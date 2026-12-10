@@ -85,6 +85,10 @@ node genera_device.js
 
 Se modifichi il device a mano in Max, non rilanciare il generatore, che sovrascriverebbe le modifiche, oppure riporta le modifiche nel generatore.
 
+## Roto-Control
+
+In Ableton lo script ROTO_CONTROL (User Library\Remote Scripts) tratta i device Max for Live (`MxDeviceInstrument`) come plug-in di terze parti: non legge i banchi dei parametri del device, ma usa la funzione **Learn** del Roto-Control. La mappatura si fa una volta sola e resta salvata nel Roto-Control, legata al nome del device e dei parametri, quindi vale per ogni istanza di cex_MacroVoice. Provato il 10/12/2026: il Learn funziona. Mappatura consigliata (due pagine da 8): Voice = Engine, Freq, Harmonics, Timbre, Morph, FM Amount, Timbre Amount, Morph Amount; Gate/Out = Decay, Colour, Out Aux, Level, Glide, Velocity, Voices, Bend. I banchi dei parametri del device restano utili per Push e per gli altri controller che leggono i banchi di Live.
+
 ## Launchpad Mini MK3
 
 Script: `mv_launchpad.js`. Un device Max for Live non può aprire le porte MIDI, quindi il device prende in prestito i controlli dello script di Live del Launchpad (`Clip_Launch_Matrix` e `Scene_Launch_Buttons`) con `grab_control`. Li restituisce con `release_control` quando si spegne il pulsante **Launchpad** o si cancella il device.
