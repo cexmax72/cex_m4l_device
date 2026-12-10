@@ -1,0 +1,66 @@
+# cex_M4L — catalogo dei device Max for Live
+
+Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurorack open source di Émilie Gillet (codice: https://github.com/pichenettes/eurorack).
+
+> Questo non è un prodotto Mutable Instruments. "Mutable Instruments" è un marchio registrato: i device hanno nomi propri e non riusano i nomi dei moduli originali, che compaiono qui solo come riferimento.
+
+## Convenzioni
+
+- Nome del device: prefisso `cex_` (es. `cex_MacroVoice.amxd`).
+- Repository: https://github.com/cexmax72/cex_m4l_device, clonato in `X:\Progetti\M4L\cex_m4l_device\`.
+- Ogni device ha la sua cartella `cex_<Nome>\` dentro il repository, che contiene sorgenti, documentazione e mockup.
+- Interfaccia in inglese, documentazione in italiano. Stile grafico: quello nativo di Live usato in Cex_GenPerf_001 (pannelli scuri, live.dial ad arco, tab selezionate in ambra).
+- Parametri e interfaccia pensati per **Launchpad Mini MK3** e **Roto-Control**. I mockup si approvano prima di costruire l'interfaccia.
+- Motore DSP:
+  - **vb.mi**: oggetti Max di Volker Böhm (`X:\Strumenti\vb.mi-dev`). Funzionano solo su Windows, finché non si usa anche la build per Mac.
+  - **gen~**: port fatti da noi, per i moduli che vb.mi non copre. Funzionano anche su Mac.
+
+## Synth (instrument)
+
+| Device | Modulo di riferimento | Motore | Stato oggetto |
+|---|---|---|---|
+| `cex_MacroVoice` | Plaits: macro-oscillatore a 24 motori | vb.mi `plts~` | **v1 costruita**, da provare in Live |
+| `cex_ShapeOsc` | Braids: macro-oscillatore, oltre 40 modelli | vb.mi `brds~` | da compilare |
+| `cex_ModalVoice` | Elements: voce modale con exciter (arco, soffio, colpo) | vb.mi `elmnts~` | da compilare |
+| `cex_Strings` | Rings come synth: risonatore con eccitazione interna | vb.mi `rngs~` | compilato |
+| `cex_TideOsc` | Tides come oscillatore | vb.mi `tds.osc~` | da compilare |
+| `cex_Wavetable` | wavetable "easter egg" di Tides | vb.mi `sheep~` | da compilare |
+
+## Effetti (audio effect)
+
+| Device | Modulo di riferimento | Motore | Stato oggetto |
+|---|---|---|---|
+| `cex_Granular` | Clouds: granulare, stretch, looping, spettrale | vb.mi `clds~` | compilato |
+| `cex_Spectral` | Clouds, phase vocoder | vb.mi `pvoc~` | da compilare |
+| `cex_Reverb` | riverbero di Clouds | vb.mi `verb~` | da compilare |
+| `cex_Resonator` | Rings come effetto | vb.mi `rngs~` | compilato |
+| `cex_ModalFx` | risonatore di Elements | vb.mi `reson~` | da compilare |
+| `cex_CrossMod` | Warps: meta-modulatore e vocoder, con sidechain | vb.mi `wrps~` | da compilare |
+| `cex_Filter` | Ripples: filtro LP/BP/HP | vb.mi `rppls~` | da compilare |
+| `cex_GrainDelay` | Beads: delay granulare, successore di Clouds | **gen~** | da scrivere |
+| `cex_Dynamics` | Streams: inviluppi, VCA e compressore "dual dynamics gate" | **gen~** | da scrivere |
+
+## Sequencer e modulatori (MIDI effect / modulator)
+
+| Device | Modulo di riferimento | Motore | Stato oggetto |
+|---|---|---|---|
+| `cex_DrumMap` | Grids: sequencer di batteria topografico (codice GPL 3) | vb.mi `grds~` | da compilare |
+| `cex_RandomSeq` | Marbles: ritmi (t) e note quantizzate (x) casuali | vb.mi `mrbls~` | compilato |
+| `cex_TideMod` | Tides: LFO, inviluppi, forme d'onda | vb.mi `tds~` / `tds1~` | da compilare |
+| `cex_RandomMod` | Two Bumps / Two Drunks: modulatori casuali | vb.mi `twobumps~` / `twodrunks~` | da compilare |
+| `cex_Segments` | Stages: generatore di segmenti (rampe, step, hold, loop) | **gen~** | da scrivere |
+| `cex_Keyframer` | Frames: interpolazione di keyframe su 4 canali | **gen~** | da scrivere |
+
+## Sorgenti per i port gen~
+
+I port gen~ partono dal codice originale, che va letto prima di scrivere l'algoritmo:
+
+- Stages: `X:\Strumenti\vb.mi-dev\source\mutableSources32\stages\`, già presente in locale.
+- Beads, Frames e Streams: vanno presi dal repository `pichenettes/eurorack`, cartelle `beads/`, `frames/` e `streams/`.
+
+## Stato
+
+| Data | Evento |
+|---|---|
+| 10/12/2026 | Catalogo e convenzioni definiti. Nessun device ancora costruito. |
+| 10/12/2026 | `cex_MacroVoice`: mockup v2 scelti (A e B con selettore); prima versione generata e provata in Max. Da provare in Live (vedi `cex_MacroVoice\cex_MacroVoice_PROGETTO.md`). |
