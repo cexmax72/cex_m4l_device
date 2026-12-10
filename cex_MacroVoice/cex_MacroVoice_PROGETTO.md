@@ -59,6 +59,8 @@ Banchi per Live e Roto-Control:
 - I parametri arrivano alle voci con `s`/`r ---nome`: il prefisso `---` rende i nomi unici per ogni istanza del device.
 - Pitch bend: `xbendin` → ±Bend semitoni.
 - `mv_engine.js` tiene in sincronia menu, selettore, mappa e testi. Il selettore e la mappa sono v8ui che mandano valori solo al clic: le prime versioni usavano live.tab nascoste, che al caricamento in Live mandavano il loro valore e cambiavano il motore.
+- Al trigger di Plaits arriva un gate (alto finché la nota è tenuta), non un impulso: i motori 6-op FM (stile DX7) lo usano come gate della nota; con un impulso di un solo blocco la nota veniva rilasciata subito e quasi non si sentiva. Gli altri motori usano solo il fronte di salita.
+- `vb.mi.plts~` è ricompilato con una correzione nel sorgente di vb.mi-dev (`plaits/dsp/fm/dx_units.h`, `Pow2Fast<1>`): `1L << 52` è sbagliato su Windows, dove `long` è a 32 bit; ora è `int64_t(1) << 52`. Serve agli inviluppi dei motori 6-op. Se si ricompila vb.mi-dev da zero, la correzione va rifatta.
 - Dentro `poly~` la voce riceve i messaggi da `[in 1]` (un `[inlet]` normale non riceve niente) e la nota si chiama `play`, perché `note` è un messaggio interno di `poly~`.
 - `mv_layout.js` sposta e nasconde gli oggetti per i due layout. La tabella delle posizioni la scrive il generatore.
 
@@ -69,6 +71,7 @@ Banchi per Live e Roto-Control:
 | `cex_MacroVoice.amxd` | il device (generato) |
 | `mv_voice.maxpat` | la voce per `poly~` (generata) |
 | `mv_alloc.js`, `mv_voice.js`, `mv_engine.js`, `mv_layout.js` | logica (v8) |
+| `mv_launchpad.js` | Launchpad Mini MK3 via Live API: motori, tastiera, snapshot |
 | `mv_xy.js`, `mv_map.js`, `mv_engsel.js` | pad XY, mappa dei motori (B) e selettore dei motori (A), in v8ui |
 | `other/genera_device.js` | generatore |
 | `_debug_*` | patch e log di prova, esclusi da git (`_debug_cex_MacroVoice.maxpat` è la stessa patch del device, da aprire in Max senza Live) |
@@ -82,13 +85,30 @@ node genera_device.js
 
 Se modifichi il device a mano in Max, non rilanciare il generatore, che sovrascriverebbe le modifiche, oppure riporta le modifiche nel generatore.
 
-## Launchpad (da fare)
+## Launchpad Mini MK3
 
-Il layout del Launchpad deciso con i mockup v1 è ancora valido:
-- righe 1–3 = i 24 motori;
-- righe 4–8 = tastiera in scala (A) oppure 40 snapshot (B).
+Script: `mv_launchpad.js`. Un device Max for Live non può aprire le porte MIDI, quindi il device prende in prestito i controlli dello script di Live del Launchpad (`Clip_Launch_Matrix` e `Scene_Launch_Buttons`) con `grab_control`. Li restituisce con `release_control` quando si spegne il pulsante **Launchpad** o si cancella il device.
 
-Un device M4L però non può aprire direttamente le porte MIDI: serve la Live API (`grab_control` sui controlli dello script del Launchpad Mini MK3). È la prossima fase, da provare con l'hardware.
+Requisiti: in Live, Preferenze → Link, Tempo & MIDI, il Launchpad Mini MK3 deve essere attivo come Control Surface. Sul Launchpad dev'essere attiva la modalità Session.
+
+**Griglia (righe dall'alto)**
+
+| Righe | Funzione |
+|---|---|
+| 1–3 | i 24 motori, una riga per gruppo (viola, corallo, verde acqua); il motore attuale è bianco |
+| 4–8, layout A | tastiera nella tonalità e scala del Live set, righe a distanza di una quarta; tonica in blu, nota suonata in verde |
+| 4–8, layout B | 40 snapshot: tocco = richiamo; tieni **Save** + tocco = salva; tieni **Clear** + tocco = cancella. Vuoto grigio, salvato azzurro, attuale ambra |
+
+**Colonna destra (dall'alto)**
+
+| Tasto | Funzione |
+|---|---|
+| 1 | cambia layout A/B (blu = A, ambra = B) |
+| 3 / 4 | ottava su / giù (layout A) |
+| 7 | Clear, da tenere premuto (layout B) |
+| 8 | Save, da tenere premuto (layout B) |
+
+Uno snapshot contiene motore, i 14 dial, Gate Mode, Voices e Poly/Mono. I 40 snapshot sono salvati con il Live set, in un `pattr` con parametro nascosto di tipo blob.
 
 ## Storia
 
@@ -97,3 +117,5 @@ Un device M4L però non può aprire direttamente le porte MIDI: serve la Live AP
 | 10/12/2026 | Mockup v1 (stile chiaro) scartati. Mockup v2 in stile Live: scelti A e B con selettore. |
 | 10/12/2026 | Prima versione generata e provata in Max: layout A e B, motore e mappa sincronizzati, console pulita. |
 | 10/12/2026 | Prima prova in Live: grafica illeggibile (colori del tema di Live) e nessun suono. Corretti: colori espliciti, selettore v8ui, `[in 1]` e messaggio `play` nella voce. Verificato in Max con un test misurato (log): la voce riceve la nota e Plaits esce dal `poly~`. |
+| 10/12/2026 | Integrazione Launchpad (Live API, grab_control): motori, tastiera in scala, 40 snapshot. Provata in Live con l'hardware: funziona. |
+| 10/12/2026 | Launchpad provato in Live: funziona. Corretti i motori 6-op FM (gate al posto dell'impulso, `vb.mi.plts~` ricompilato con la correzione `int64_t(1) << 52`): in Max i picchi sono 0,37–0,64, come gli altri motori. |

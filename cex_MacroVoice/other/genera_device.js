@@ -22,10 +22,10 @@ function io(text) {
 		'click~': [2, 1, [S]], '*~': [2, 1, [S]], '+~': [2, 1, [S]], '-~': [2, 1, [S]],
 		'vb.mi.plts~': [8, 3, [S, S, '']], 'poly~': [1, 1, [S]], 'midiin': [1, 1], 'midiparse': [1, 8],
 		'xbendin': [1, 2], '-': [2, 1], '/': [2, 1], '*': [2, 1], 'dbtoa': [1, 1], 'plugout~': [2, 2, [S, S]],
-		'sel': [2, 2], 'delay': [2, 1]
+		'sel': [2, 2], 'delay': [2, 1], 'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
 	};
 	if (c === 'v8') {
-		const n = { mv_voice: [1, 5], mv_alloc: [1, 1], mv_engine: [1, 2], mv_layout: [1, 0] };
+		const n = { mv_voice: [1, 5], mv_alloc: [1, 1], mv_engine: [1, 2], mv_layout: [1, 0], mv_launchpad: [1, 5] };
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -209,7 +209,8 @@ const R = {
 	'Gate Mode': [[526, 132, 44, 30], [304, 124, 96, 16]],
 	'Out Aux': [[580, 22, 40, 48], [304, 68, 44, 48]], Level: [[620, 22, 40, 48], [512, 92, 44, 48]],
 	Voices: [[622, 80, 36, 15], [304, 146, 36, 15]], 'Poly Mono': [[582, 100, 76, 16], [344, 146, 56, 15]],
-	UI: [[618, 4, 42, 15], [618, 4, 42, 15]]
+	UI: [[618, 4, 42, 15], [618, 4, 42, 15]],
+	Launchpad: [[582, 124, 76, 16], [560, 4, 54, 15]]
 };
 const LAYOUT = {};   // varname -> [rectA, rectB, bank]
 function place(P, id, key, bank = -1) {
@@ -232,7 +233,8 @@ function voicePatch() {
 	const pl = P.obj('vb.mi.plts~', 20, 330);
 	const ln = P.obj('line 60. 5', 20, 130), pn = P.obj('prepend note', 20, 160);
 	P.link(js, 0, ln, 0); P.link(ln, 0, pn, 0); P.link(pn, 0, pl, 0);
-	const ck = P.obj('click~', 160, 130); P.link(js, 1, ck, 0); P.link(ck, 0, pl, 6);
+	const ck = P.obj('line~', 160, 130);   // gate for the trigger inlet
+	P.link(js, 1, ck, 0); P.link(ck, 0, pl, 6);
 	const lv = P.obj('line~', 240, 130); P.link(js, 2, lv, 0); P.link(lv, 0, pl, 7);
 	P.link(js, 3, pl, 7);
 	const gl = P.obj('line~', 320, 130); P.link(js, 4, gl, 0);
@@ -346,6 +348,35 @@ function device() {
 	// parameter banks (Live / Roto-Control)
 	P.opts.parameters = { parameterbanks: {}, inherited_shortname: 1 };
 	BANKS.forEach(([n, list], i) => { P.opts.parameters.parameterbanks[String(i)] = { index: i, name: n, parameters: list }; });
+	// Launchpad Mini MK3 through the Live API (mv_launchpad.js)
+	const lpOn = P.add({ maxclass: 'live.text', numinlets: 1, numoutlets: 2, outlettype: ['', ''], parameter_enable: 1,
+		mode: 1, text: 'Launchpad', texton: 'Launchpad', patching_rect: [1300, 20, 76, 16], varname: 'Launchpad',
+		saved_attribute_attributes: { valueof: P.valueof('Launchpad', 'LP', 2, 0, 1, 0, 9,
+			{ parameter_enum: ['off', 'on'], parameter_invisible: 1 }) } });
+	place(P, lpOn, 'Launchpad');
+	const lp = P.obj('v8 mv_launchpad.js', 1300, 160);
+	const td = P.obj('live.thisdevice', 1300, 60), ini = P.msg('init', 1300, 90);
+	P.link(td, 0, ini, 0); P.link(ini, 0, lp, 0);
+	const pen = P.obj('prepend enable', 1400, 60); P.link(lpOn, 0, pen, 0); P.link(pen, 0, lp, 0);
+	const play = P.obj('prepend layout', 1500, 60); P.link(ui, 0, play, 0); P.link(play, 0, lp, 0);
+	const peng = P.obj('prepend engine', 1600, 60); P.link(em, 0, peng, 0); P.link(peng, 0, lp, 0);
+	// stored parameters: their values go to the script (snapshot capture) and come back on recall
+	const SNAP = [['Engine', em], ...DIALS.map(d => [d[0], dial[d[0]]]), ['Gate Mode', gm], ['Voices', vo], ['Poly Mono', pm]];
+	const key = n => n.replace(/ /g, '_');
+	const rr = P.obj('route ' + SNAP.map(([n]) => key(n)).join(' '), 1300, 260);
+	P.link(lp, 2, rr, 0);
+	SNAP.forEach(([n, id], i) => {
+		const pp = P.obj('prepend param ' + key(n), 1700 + (i % 6) * 130, 100 + Math.floor(i / 6) * 30);
+		P.link(id, 0, pp, 0); P.link(pp, 0, lp, 0); P.link(rr, i, id, 0);
+	});
+	P.link(lp, 0, eng, 0); P.link(lp, 1, al, 0); P.link(lp, 4, ui, 0);
+	// the 40 snapshots are saved with the Live set (pattr as a hidden "blob" parameter)
+	const pa = P.add({ maxclass: 'newobj', text: 'pattr mv_snaps', numinlets: 1, numoutlets: 3, outlettype: ['', '', ''],
+		parameter_enable: 1, patching_rect: [1300, 320, 100, 22], varname: 'mv_snaps',
+		saved_attribute_attributes: { valueof: { parameter_longname: 'Snapshots', parameter_shortname: 'Snaps',
+			parameter_type: 3, parameter_invisible: 1, parameter_modmode: 0 } } });
+	const psn = P.obj('prepend snaps', 1300, 350);
+	P.link(lp, 3, pa, 0); P.link(pa, 0, psn, 0); P.link(psn, 0, lp, 0);
 	applyTheme(P);
 	return P;
 }

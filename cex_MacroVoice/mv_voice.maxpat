@@ -123,16 +123,17 @@
 			{
 				"box": {
 					"maxclass": "newobj",
-					"text": "click~",
+					"text": "line~",
 					"numinlets": 2,
-					"numoutlets": 1,
+					"numoutlets": 2,
 					"outlettype": [
-						"signal"
+						"signal",
+						"bang"
 					],
 					"patching_rect": [
 						160,
 						130,
-						54,
+						47,
 						22
 					],
 					"id": "obj-6"

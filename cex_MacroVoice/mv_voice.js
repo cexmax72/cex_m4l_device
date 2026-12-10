@@ -5,7 +5,9 @@
 //   Hold (1): LEVEL is patched with a gate envelope (velocity = level), so the note sustains while held.
 //
 // Inlet 0: play p v | legato p | off | freq st | bend st | glide ms | mode 0/1 | velo 0..1 | decay 0..1
-// Outlets: 0 pitch "<target> <ms>" for [line] | 1 bang = trigger for [click~] | 2 level "<target> <ms>" for [line~]
+// The trigger inlet of Plaits gets a gate (high while the note is held), not a click: the 6-op FM engines
+// (DX7 style) use it as the note gate, the other engines only need its rising edge.
+// Outlets: 0 pitch "<target> <ms>" for [line] | 1 gate segments for [line~] | 2 level "<target> <ms>" for [line~]
 //          3 int 0/1 = level patched (to vb.mi.plts~ inlet 7) | 4 gain "<target> <ms>" for [line~]
 
 autowatch = 1;
@@ -26,7 +28,7 @@ function play(p, v) {
 	const g = velGain(v);
 	if (gateMode) { outlet(2, g, 3); outlet(4, 1, 5); }
 	else outlet(4, g, 5);
-	outlet(1, "bang");
+	outlet(1, 0, 0, 0, 1, 1, 0);   // 1 ms low (a new rising edge even if the gate was high), then high
 }
 function legato(p) {
 	curNote = p;
@@ -34,6 +36,7 @@ function legato(p) {
 }
 function off() {
 	gateOn = 0;
+	outlet(1, 0, 0);
 	if (gateMode) outlet(2, 0, releaseMs());
 }
 function freq(v) { freqSt = v; pitch(0); }
