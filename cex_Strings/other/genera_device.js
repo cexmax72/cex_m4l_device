@@ -1,0 +1,451 @@
+// genera_device.js - cex_Strings and cex_Resonator (the two Rings devices)
+// Generates cex_Strings.amxd (instrument) in ../ and cex_Resonator.amxd (audio effect) in ../../cex_Resonator,
+// plus their scripts (st_*.js, rs_*.js) from the templates in ./templates (with the layout table filled in).
+// Usage:  node genera_device.js
+// WARNING: it overwrites the generated files. If you edit a device or a script by hand, bring the change into
+// this generator or into the templates. The patcher builder comes from Cex_GenPerf_001 / cex_Granular.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const DEVICE_W = 664;
+
+// ---------- inlets/outlets of the objects used ----------
+function io(text) {
+	const w = text.trim().split(/\s+/);
+	const c = w[0];
+	const nargs = w.length - 1;
+	const S = 'signal';
+	const tab = {
+		'in': [0, 1], 'out~': [1, 0], 'loadbang': [1, 1], 'prepend': [1, 1], 'route': [2, nargs + 1],
+		't': [1, nargs], 'r': [0, 1], 's': [1, 0], 'line': [3, 3], 'line~': [2, 2, [S, 'bang']],
+		'click~': [2, 1, [S]], '*~': [2, 1, [S]], '+~': [2, 1, [S]], '-~': [2, 1, [S]],
+		'vb.mi.rngs~': [8, 2, [S, S]], 'plugin~': [2, 2, [S, S]], 'metro': [2, 1, ['bang']], 'sig~': [1, 1, [S]], 'noise~': [1, 1, [S]], 'midiin': [1, 1], 'midiparse': [1, 8],
+		'xbendin': [1, 2], '-': [2, 1], '/': [2, 1], '*': [2, 1], 'dbtoa': [1, 1], 'plugout~': [2, 2, [S, S]],
+		'sel': [2, 2], 'delay': [2, 1], 'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
+	};
+	if (c === 'v8') {
+		const n = { _engine: [1, 5], _layout: [1, 0], _launchpad: [1, 4] };
+		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
+		throw new Error('unknown v8: ' + text);
+	}
+	const r = tab[c];
+	if (!r) throw new Error('unknown object in the generator: ' + c);
+	return [r[0], r[1], r[2] || new Array(r[1]).fill('')];
+}
+
+// ---------- patcher builder ----------
+class Patcher {
+	constructor(rect, opts = {}) { this.rect = rect; this.opts = opts; this.boxes = []; this.lines = []; this.n = 0; }
+	add(box, pres) {
+		box.id = 'obj-' + (++this.n);
+		if (pres) { box.presentation = 1; box.presentation_rect = pres; }
+		this.boxes.push({ box });
+		return box.id;
+	}
+	get(id) { return this.boxes.find(b => b.box.id === id).box; }
+	obj(text, x, y) {
+		const [ni, no, types] = io(text);
+		return this.add({ maxclass: 'newobj', text, numinlets: ni, numoutlets: no, outlettype: types,
+			patching_rect: [x, y, Math.max(40, text.length * 7 + 12), 22] });
+	}
+	msg(text, x, y) {
+		return this.add({ maxclass: 'message', text, numinlets: 2, numoutlets: 1, outlettype: [''],
+			patching_rect: [x, y, Math.max(30, text.length * 7 + 14), 22] });
+	}
+	comment(text, x, y, w = 120, extra = {}) {
+		return this.add(Object.assign({ maxclass: 'comment', text, numinlets: 1, numoutlets: 0,
+			patching_rect: [x, y, w, 20] }, extra));
+	}
+	panel(x, y) {
+		return this.add({ maxclass: 'panel', numinlets: 1, numoutlets: 0, background: 1, border: 0, rounded: 4,
+			bgcolor: THEME.panel, patching_rect: [x, y, 60, 40] });
+	}
+	v8ui(file, outs, x, y, w, h) {
+		return this.add({ maxclass: 'v8ui', filename: file, numinlets: 1, numoutlets: outs,
+			outlettype: new Array(outs).fill(''), parameter_enable: 0, border: 0, patching_rect: [x, y, w, h],
+			textfile: { filename: file, flags: 0, embed: 0, autowatch: 1 } });
+	}
+	scope(x, y) {
+		return this.add({ maxclass: 'scope~', numinlets: 2, numoutlets: 0, patching_rect: [x, y, 96, 58],
+			bgcolor: [0.11, 0.11, 0.11, 1], fgcolor: [0.56, 0.53, 0.91, 1], gridcolor: [0.2, 0.2, 0.2, 1],
+			calccount: 32, range: [-0.6, 0.6] });
+	}
+	// Live parameter attributes; vis: 0 automated and stored, 1 stored only, 2 hidden
+	valueof(name, short, type, min, max, init, unit, extra = {}) {
+		const v = { parameter_longname: name, parameter_shortname: short, parameter_type: type,
+			parameter_mmin: min, parameter_mmax: max, parameter_unitstyle: unit, parameter_modmode: 0 };
+		if (init !== undefined) { v.parameter_initial_enable = 1; v.parameter_initial = [init]; }
+		return Object.assign(v, extra);
+	}
+	dial(name, short, min, max, init, x, y, opts = {}) {
+		const extra = {};
+		if (opts.exp) extra.parameter_exponent = opts.exp;
+		const b = { maxclass: 'live.dial', numinlets: 1, numoutlets: 2, outlettype: ['', 'float'],
+			parameter_enable: 1, patching_rect: [x, y, 44, 48], varname: name,
+			saved_attribute_attributes: { valueof: this.valueof(name, short, opts.int ? 1 : 0, min, max, init,
+				opts.unit !== undefined ? opts.unit : 1, extra) } };
+		if (opts.color) { b.activedialcolor = opts.color; b.activeneedlecolor = opts.color; }
+		return this.add(b);
+	}
+	menu(name, short, items, init, x, y) {
+		return this.add({ maxclass: 'live.menu', numinlets: 1, numoutlets: 3, outlettype: ['', '', 'float'],
+			parameter_enable: 1, patching_rect: [x, y, 120, 15], varname: name,
+			saved_attribute_attributes: { valueof: this.valueof(name, short, 2, 0, items.length - 1, init, 9,
+				{ parameter_enum: items }) } });
+	}
+	tab(name, short, items, init, x, y, w, h, vis = 0, lines = 1) {
+		return this.add({ maxclass: 'live.tab', numinlets: 1, numoutlets: 3, outlettype: ['', '', 'float'],
+			parameter_enable: 1, num_lines_patching: lines, num_lines_presentation: lines,
+			patching_rect: [x, y, w, h], varname: name,
+			saved_attribute_attributes: { valueof: this.valueof(name, short, 2, 0, items.length - 1, init, 9,
+				{ parameter_enum: items, parameter_invisible: vis }) } });
+	}
+	numbox(name, short, min, max, init, x, y) {
+		return this.add({ maxclass: 'live.numbox', numinlets: 1, numoutlets: 2, outlettype: ['', 'float'],
+			parameter_enable: 1, patching_rect: [x, y, 44, 15], varname: name,
+			saved_attribute_attributes: { valueof: this.valueof(name, short, 1, min, max, init, 0) } });
+	}
+	lbutton(name, label, x, y) {
+		return this.add({ maxclass: 'live.text', numinlets: 1, numoutlets: 2, outlettype: ['', ''],
+			parameter_enable: 0, mode: 0, text: label, texton: label, patching_rect: [x, y, 22, 18], varname: name });
+	}
+	inlet(x, y) { return this.add({ maxclass: 'inlet', numinlets: 0, numoutlets: 1, outlettype: [''], patching_rect: [x, y, 30, 30] }); }
+	name(id, v) { this.get(id).varname = v; return id; }
+	link(a, ao, b, bi) { this.lines.push({ patchline: { source: [a, ao], destination: [b, bi] } }); }
+	toJSON() {
+		const p = {
+			fileversion: 1,
+			appversion: { major: 9, minor: 0, revision: 0, architecture: 'x64', modernui: 1 },
+			classnamespace: 'box', rect: this.rect, default_fontsize: 10.0, default_fontname: 'Arial',
+			gridsize: [15.0, 15.0], boxes: this.boxes, lines: this.lines
+		};
+		Object.assign(p, this.opts);
+		return { patcher: p };
+	}
+}
+
+// ---------- colours (dark style of Cex_GenPerf_001, independent of the Live theme) ----------
+const THEME = {
+	bg: [0.13, 0.13, 0.135, 1], panel: [0.19, 0.19, 0.2, 1], text: [0.72, 0.72, 0.72, 1], value: [0.92, 0.92, 0.92, 1],
+	ctrl: [0.27, 0.27, 0.28, 1], track: [0.33, 0.33, 0.34, 1], amber: [0.94, 0.66, 0.12, 1], onText: [0.12, 0.09, 0.02, 1],
+	field: [0.1, 0.1, 0.1, 1]
+};
+function applyTheme(P) {
+	const T = THEME;
+	for (const { box: b } of P.boxes) {
+		const both = (k, v) => { b[k] = v; b['active' + k] = v; };
+		if (b.maxclass === 'live.dial') {
+			b.textcolor = T.text; b.dialcolor = T.track; b.needlecolor = T.value; b.panelcolor = T.panel;
+			if (!b.activedialcolor) { b.activedialcolor = [0.6, 0.6, 0.62, 1]; b.activeneedlecolor = [0.6, 0.6, 0.62, 1]; }
+		} else if (b.maxclass === 'live.tab' || b.maxclass === 'live.text') {
+			both('bgcolor', T.ctrl); both('bgoncolor', T.amber); both('textcolor', T.text); both('textoncolor', T.onText);
+			b.bordercolor = T.ctrl; b.focusbordercolor = T.amber;
+		} else if (b.maxclass === 'live.numbox') {
+			b.activebgcolor = T.field; b.bgcolor = T.field; b.textcolor = T.value; b.activeslidercolor = T.amber; b.tricolor = T.text;
+			b.bordercolor = T.ctrl;
+		} else if (b.maxclass === 'live.menu') {
+			b.activebgcolor = T.ctrl; b.bgcolor = T.ctrl; b.textcolor = T.value; b.tricolor = T.text; b.bordercolor = T.ctrl;
+		}
+	}
+}
+
+
+// ---------- shared definitions ----------
+const PURPLE = [0.56, 0.53, 0.91, 1], TEAL = [0.18, 0.7, 0.55, 1];
+const GREY_TXT = [0.55, 0.55, 0.55, 1], LIGHT_TXT = [0.88, 0.88, 0.88, 1];
+const MODELS = ['Modal', 'Sympa', 'Inharm', 'FM', 'Chords', 'Verb'];
+
+// dials: [name, short, min, max, initial, options, target]
+// target: 'r:<msg>' = message to vb.mi.rngs~, 'e:<msg>' = message to the engine script, 'level' / 'in' = gain stages
+const RES_DIALS = [
+	['Structure', 'Structure', 0, 1, 0.25, { color: PURPLE }, 'r:structure'],
+	['Brightness', 'Bright', 0, 1, 0.5, { color: PURPLE }, ''],
+	['Damping', 'Damping', 0, 1, 0.7, { color: PURPLE }, 'r:damping'],
+	['Position', 'Position', 0, 1, 0.25, { color: PURPLE }, 'r:position']
+];
+const OUT_DIALS = [
+	['Width', 'Width', 0, 1, 0.7, {}, 'e:width'],
+	['Level', 'Level', -70, 6, 0, { unit: 4 }, 'level']
+];
+const KINDS = {
+	strings: {
+		device: 'cex_Strings', prefix: 'st', type: 'iiii', dir: 'cex_Strings', base: 48, playLabel: 'Play',
+		dials: [
+			...RES_DIALS.map(d => d[0] === 'Brightness' ? d.slice(0, 6).concat('e:bright') : d),
+			['Transp', 'Transp', -24, 24, 0, { int: 1, unit: 7, color: PURPLE }, 'e:transp'],
+			['Fine', 'Fine', -50, 50, 0, { int: 1, unit: 0, color: PURPLE }, 'e:fine'],
+			['Velo', 'Velo', 0, 1, 0.5, { color: TEAL }, 'e:velo'],
+			['Bend', 'Bend', 0, 12, 2, { int: 1, unit: 7, color: TEAL }, 'e:bendrange'],
+			['Noise', 'Noise', 0, 1, 0, { color: TEAL }, 'e:noise'],
+			...OUT_DIALS
+		],
+		banks: [
+			['Resonator', ['Structure', 'Brightness', 'Damping', 'Position', 'Transp', 'Fine', 'Velo', 'Width']],
+			['Play/Out', ['Model', 'Synth', 'Poly', 'Noise', 'Bend', 'Level']]
+		],
+		keys: ['Model', 'Synth', 'Structure', 'Brightness', 'Damping', 'Position', 'Transp', 'Fine', 'Poly', 'Velo',
+			'Bend', 'Noise', 'Width', 'Level'],
+		rects: {
+			Transp: [[192, 92, 46, 48], [532, 20, 44, 48]], Fine: [[238, 92, 46, 48], [580, 20, 44, 48]],
+			Velo: [[436, 20, 44, 48], [320, 92, 44, 48]], Bend: [[484, 20, 44, 48], [372, 92, 44, 48]],
+			Noise: [[436, 92, 44, 48], [436, 92, 44, 48]],
+			Width: [[548, 20, 44, 48], [484, 92, 44, 48]], Level: [[604, 20, 44, 48], [532, 92, 44, 48]]
+		}
+	},
+	resonator: {
+		device: 'cex_Resonator', prefix: 'rs', type: 'aaaa', dir: 'cex_Resonator', base: 36, playLabel: 'Exciter',
+		dials: [
+			...RES_DIALS.map(d => d[0] === 'Brightness' ? d.slice(0, 6).concat('r:brightness') : d),
+			['Freq', 'Freq', 24, 96, 48, { int: 1, unit: 8, color: PURPLE }, 'e:freq'],
+			['Fine', 'Fine', -50, 50, 0, { int: 1, unit: 0, color: PURPLE }, 'e:fine'],
+			['In', 'In', -18, 18, 0, { unit: 4, color: TEAL }, 'in'],
+			['Dry Wet', 'Dry/Wet', 0, 1, 1, { color: TEAL }, 'e:drywet'],
+			...OUT_DIALS
+		],
+		banks: [
+			['Resonator', ['Structure', 'Brightness', 'Damping', 'Position', 'Freq', 'Fine', 'Dry Wet', 'Width']],
+			['Exciter/Out', ['Model', 'Synth', 'Poly', 'In', 'Strum', 'Level']]
+		],
+		keys: ['Model', 'Synth', 'Structure', 'Brightness', 'Damping', 'Position', 'Freq', 'Fine', 'Poly', 'In',
+			'Dry_Wet', 'Strum', 'Width', 'Level'],
+		rects: {
+			Freq: [[192, 92, 46, 48], [532, 20, 44, 48]], Fine: [[238, 92, 46, 48], [580, 20, 44, 48]],
+			In: [[436, 20, 44, 48], [320, 92, 44, 48]], 'Dry Wet': [[484, 20, 44, 48], [372, 92, 44, 48]],
+			lbl_strum: [[436, 92, 90, 14], [436, 92, 90, 14]], Strum: [[436, 108, 92, 16], [436, 108, 90, 16]],
+			Width: [[548, 20, 44, 48], [532, 92, 44, 48]], Level: [[604, 20, 44, 48], [580, 92, 44, 48]]
+		}
+	}
+};
+
+// presentation rects shared by both devices: [layout A, layout B] (null = hidden in that layout)
+const R_COMMON = {
+	panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+	panA1: [[2, 2, 180, 165], null], panA2: [[186, 2, 240, 165], null], panA3: [[430, 2, 108, 165], null],
+	panA4: [[542, 2, 120, 165], null],
+	panB1: [null, [2, 2, 150, 165]], panB2: [null, [156, 2, 156, 165]], panB3: [null, [316, 2, 110, 165]],
+	panB4: [null, [430, 2, 232, 165]],
+	lbl_model: [[8, 4, 60, 16], null], lbl_res: [[192, 4, 70, 16], null], lbl_play: [[436, 4, 60, 16], null],
+	lbl_out: [[548, 4, 50, 16], null],
+	Model: [[8, 22, 168, 36], [8, 28, 138, 36]], Synth: [[124, 4, 52, 15], [8, 70, 52, 18]],
+	mode_prev: [null, [8, 6, 22, 18]], mode_next: [null, [124, 6, 22, 18]],
+	mode_name: [[6, 64, 172, 20], [32, 6, 92, 20]],
+	hint1: [[8, 90, 172, 16], [8, 116, 142, 16]], hint2: [[8, 108, 172, 16], [8, 132, 142, 16]],
+	hint3: [[8, 126, 172, 16], [8, 148, 142, 16]],
+	voices: [null, [8, 94, 138, 18]],
+	Structure: [[192, 20, 46, 48], [436, 20, 44, 48]], Brightness: [[238, 20, 46, 48], null],
+	Damping: [[284, 20, 46, 48], null], Position: [[330, 20, 46, 48], [484, 20, 44, 48]],
+	lbl_poly: [[290, 94, 60, 14], null], Poly: [[290, 110, 128, 18], null],
+	Launchpad: [[548, 140, 110, 16], [320, 70, 102, 16]],
+	UI: [[618, 4, 40, 15], [618, 4, 40, 15]],
+	xy: [null, [160, 6, 148, 156]], scope: [null, [320, 6, 102, 58]]
+};
+
+// ---------- device ----------
+function device(K) {
+	const R = Object.assign({}, R_COMMON, K.rects);
+	const LAYOUT = {};
+	const place = (P, id, key) => {
+		const [a, b] = R[key];
+		const box = P.get(id);
+		box.varname = box.varname || key;
+		box.presentation = 1;
+		box.presentation_rect = a || b;
+		if (!a) box.hidden = 1;
+		LAYOUT[box.varname] = [a, b, -1];
+		return id;
+	};
+	const ltext = (P, name, short, label, mode, x, y, vis = 0) => P.add({ maxclass: 'live.text', numinlets: 1,
+		numoutlets: 2, outlettype: ['', ''], parameter_enable: 1, mode, text: label, texton: label,
+		patching_rect: [x, y, 60, 20], varname: name,
+		saved_attribute_attributes: { valueof: P.valueof(name, short, 2, 0, 1, 0, 9,
+			{ parameter_enum: ['off', 'on'], parameter_invisible: vis }) } });
+	const pre = K.prefix;
+	const P = new Patcher([60, 80, 1500, 900], { openinpresentation: 1, devicewidth: DEVICE_W });
+	Object.keys(R).filter(k => k.startsWith('pan')).sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => {
+		const p = P.panel(20 + i * 70, 860);
+		if (k === 'panBG') Object.assign(P.get(p), { bgcolor: THEME.bg, rounded: 0 });
+		place(P, P.name(p, k), k);
+	});
+
+	// engine and Rings
+	const en = P.obj(`v8 ${pre}_engine.js`, 400, 400), rg = P.obj('vb.mi.rngs~', 20, 400);
+	// outlet 0: model, easter, polyphony, brightness, frequency go unchanged to Rings
+	P.link(en, 0, rg, 0);
+	// signal values and inlet modes (outlet 2)
+	const sv = P.obj('route vo fm wa wb dry wet x0 n6 s7', 400, 480);
+	P.link(en, 2, sv, 0);
+	const ramp = (out, x, y) => { const m = P.msg('$1 20', x, y), l = P.obj('line~', x, y + 28); P.link(sv, out, m, 0); P.link(m, 0, l, 0); return l; };
+	if (K.prefix === 'st') { const vo = P.obj('sig~', 400, 520); P.link(sv, 0, vo, 0); P.link(vo, 0, rg, 6); }
+	const fm = P.obj('sig~', 450, 520); P.link(sv, 1, fm, 0); P.link(fm, 0, rg, 1);
+	P.link(sv, 6, rg, 0); P.link(sv, 7, rg, 6); P.link(sv, 8, rg, 7);
+	const wa = ramp(2, 500, 520), wb = ramp(3, 560, 520);
+	// strum (outlet 3): click on the strum inlet, noise burst on the audio inlet
+	const st = P.obj('route noise bang', 400, 600), ck = P.obj('click~', 400, 630);
+	P.link(en, 3, st, 0); P.link(st, 1, ck, 0); P.link(ck, 0, rg, 7);
+	if (K.prefix === 'st') {
+		const nm = P.msg('$1, 0 40', 480, 630), nl = P.obj('line~', 480, 660), nz = P.obj('noise~', 560, 630), nx = P.obj('*~', 480, 690);
+		P.link(st, 0, nm, 0); P.link(nm, 0, nl, 0); P.link(nz, 0, nx, 0); P.link(nl, 0, nx, 1); P.link(nx, 0, rg, 0);
+	}
+	// stereo from Out/Aux (Width) and output level
+	const aL = P.obj('*~ 1.', 20, 460), bL = P.obj('*~ 0.', 80, 460), aR = P.obj('*~ 1.', 140, 460), bR = P.obj('*~ 0.', 200, 460);
+	P.link(rg, 0, aL, 0); P.link(rg, 1, bL, 0); P.link(rg, 1, aR, 0); P.link(rg, 0, bR, 0);
+	P.link(wa, 0, aL, 1); P.link(wb, 0, bL, 1); P.link(wa, 0, aR, 1); P.link(wb, 0, bR, 1);
+	const lvL = P.obj('*~ 1.', 20, 560), lvR = P.obj('*~ 1.', 140, 560), po = P.obj('plugout~ 1 2', 20, 600);
+	P.link(lvL, 0, po, 0); P.link(lvR, 0, po, 1);
+	const db = P.obj('dbtoa', 260, 500), dm = P.msg('$1 20', 260, 530), dl = P.obj('line~', 260, 560);
+	P.link(db, 0, dm, 0); P.link(dm, 0, dl, 0); P.link(dl, 0, lvL, 1); P.link(dl, 0, lvR, 1);
+	let inDb = null;
+	if (K.prefix === 'rs') {
+		const pi = P.obj('plugin~ 1 2', 20, 300), ig = P.obj('*~ 0.5', 20, 340);
+		P.link(pi, 0, ig, 0); P.link(pi, 1, ig, 0); P.link(ig, 0, rg, 0);
+		inDb = P.obj('dbtoa', 120, 300); const ih = P.obj('* 0.5', 120, 325), im = P.msg('$1 20', 120, 350), il = P.obj('line~', 120, 375);
+		P.link(inDb, 0, ih, 0); P.link(ih, 0, im, 0); P.link(im, 0, il, 0); P.link(il, 0, ig, 1);
+		const wL = P.obj('*~ 1.', 20, 510), wR = P.obj('*~ 1.', 140, 510), dL = P.obj('*~ 0.', 260, 600), dR = P.obj('*~ 0.', 320, 600);
+		P.link(aL, 0, wL, 0); P.link(bL, 0, wL, 0); P.link(aR, 0, wR, 0); P.link(bR, 0, wR, 0);
+		P.link(wL, 0, lvL, 0); P.link(wR, 0, lvR, 0);
+		P.link(pi, 0, dL, 0); P.link(pi, 1, dR, 0); P.link(dL, 0, lvL, 0); P.link(dR, 0, lvR, 0);
+		const dry = ramp(4, 620, 520), wet = ramp(5, 680, 520);
+		P.link(dry, 0, dL, 1); P.link(dry, 0, dR, 1); P.link(wet, 0, wL, 1); P.link(wet, 0, wR, 1);
+	} else {
+		P.link(aL, 0, lvL, 0); P.link(bL, 0, lvL, 0); P.link(aR, 0, lvR, 0); P.link(bR, 0, lvR, 0);
+		// MIDI in: notes and pitch bend
+		const mi = P.obj('midiin', 600, 20), mp = P.obj('midiparse', 600, 50), pn = P.obj('prepend note', 600, 80);
+		P.link(mi, 0, mp, 0); P.link(mp, 0, pn, 0); P.link(pn, 0, en, 0);
+		const xb = P.obj('xbendin', 720, 50), sub = P.obj('- 8192', 720, 80), dv = P.obj('/ 8192.', 720, 110), pb = P.obj('prepend bend', 720, 140);
+		P.link(mi, 0, xb, 0); P.link(xb, 0, sub, 0); P.link(sub, 0, dv, 0); P.link(dv, 0, pb, 0); P.link(pb, 0, en, 0);
+	}
+
+	// dials
+	const dial = {};
+	K.dials.forEach((d, i) => {
+		const [name, short, min, max, init, opts, target] = d;
+		const x = 900 + (i % 6) * 80, y = 20 + Math.floor(i / 6) * 100;
+		const id = P.dial(name, short, min, max, init, x, y, opts);
+		place(P, id, name);
+		dial[name] = id;
+		if (target.startsWith('r:') || target.startsWith('e:')) {
+			const pp = P.obj('prepend ' + target.slice(2), x, y + 56);
+			P.link(id, 0, pp, 0); P.link(pp, 0, target[0] === 'r' ? rg : en, 0);
+		} else if (target === 'level') P.link(id, 0, db, 0);
+		else if (target === 'in') P.link(id, 0, inDb, 0);
+	});
+	// model, synth, poly, prev/next, name and hints
+	const md = P.tab('Model', 'Model', MODELS, 0, 20, 700, 168, 36, 0, 2); place(P, md, 'Model');
+	const pmd = P.obj('prepend model', 20, 750); P.link(md, 0, pmd, 0); P.link(pmd, 0, en, 0);
+	const sy = ltext(P, 'Synth', 'Synth', 'Synth', 1, 200, 700); place(P, sy, 'Synth');
+	const psy = P.obj('prepend synth', 200, 730); P.link(sy, 0, psy, 0); P.link(psy, 0, en, 0);
+	const pl = P.tab('Poly', 'Poly', ['1', '2', '4'], 0, 300, 700, 128, 18); place(P, pl, 'Poly');
+	const ppl = P.obj('prepend poly', 300, 730); P.link(pl, 0, ppl, 0); P.link(ppl, 0, en, 0);
+	const prev = P.lbutton('mode_prev', '◀', 440, 700), next = P.lbutton('mode_next', '▶', 480, 700);
+	place(P, prev, 'mode_prev'); place(P, next, 'mode_next');
+	const s1 = P.obj('sel 1', 440, 730), s2 = P.obj('sel 1', 480, 730), mp = P.msg('prev', 440, 755), mn = P.msg('next', 480, 755);
+	P.link(prev, 0, s1, 0); P.link(next, 0, s2, 0); P.link(s1, 0, mp, 0); P.link(s2, 0, mn, 0); P.link(mp, 0, en, 0); P.link(mn, 0, en, 0);
+	const ui1 = P.obj('route name hint1 hint2 hint3 voices', 600, 700); P.link(en, 1, ui1, 0);
+	const txt = (key, out, extra) => { const c = P.comment('', 600 + out * 150, 740, 140, extra); place(P, P.name(c, key), key); P.link(ui1, out, c, 0); };
+	txt('mode_name', 0, { textcolor: LIGHT_TXT, fontsize: 13 });
+	txt('hint1', 1, { textcolor: GREY_TXT }); txt('hint2', 2, { textcolor: GREY_TXT }); txt('hint3', 3, { textcolor: GREY_TXT });
+	const vo = P.v8ui(`${pre}_voices.js`, 0, 600, 780, 138, 18); place(P, P.name(vo, 'voices'), 'voices');
+	const pvo = P.obj('prepend voices', 1200, 740); P.link(ui1, 4, pvo, 0); P.link(pvo, 0, vo, 0);
+	// back to the controls (outlet 4): model, freq; the rest (interval, active) goes to the metro
+	let sm = null;
+	const bk = P.obj('route model freq', 400, 800); P.link(en, 4, bk, 0); P.link(bk, 0, md, 0);
+	if (K.prefix === 'rs') {
+		P.link(bk, 1, dial.Freq, 0);
+		const me = P.obj('metro 8n', 400, 830), tk = P.msg('tick', 400, 855);
+		P.link(bk, 2, me, 0); P.link(me, 0, tk, 0); P.link(tk, 0, en, 0);
+		sm = P.menu('Strum', 'Strum', ['Auto', '1/4', '1/8', '1/16', 'Off'], 0, 520, 830); place(P, sm, 'Strum');
+		const psm = P.obj('prepend strum', 520, 855); P.link(sm, 0, psm, 0); P.link(psm, 0, en, 0);
+	}
+	// labels
+	const labels = [['lbl_model', 'Model'], ['lbl_res', 'Resonator'], ['lbl_play', K.playLabel], ['lbl_out', 'Output'], ['lbl_poly', 'Voices']];
+	if (K.prefix === 'rs') labels.push(['lbl_strum', 'Strum']);
+	labels.forEach(([k, t], i) => place(P, P.name(P.comment(t, 20 + i * 70, 960, 60, { textcolor: GREY_TXT }), k), k));
+	// XY pad (Brightness / Damping) and scope (layout B)
+	const xy = P.v8ui(`${pre}_xy.js`, 1, 1300, 400, 148, 156); place(P, P.name(xy, 'xy'), 'xy');
+	const xr = P.obj('route x y', 1300, 570);
+	P.link(xy, 0, xr, 0); P.link(xr, 0, dial.Brightness, 0); P.link(xr, 1, dial.Damping, 0);
+	const tx = P.obj('prepend setx', 1460, 400), ty = P.obj('prepend sety', 1460, 430);
+	P.link(dial.Brightness, 0, tx, 0); P.link(dial.Damping, 0, ty, 0); P.link(tx, 0, xy, 0); P.link(ty, 0, xy, 0);
+	const sc = P.scope(20, 660); place(P, P.name(sc, 'scope'), 'scope'); P.link(lvL, 0, sc, 0);
+	// UI layout
+	const ui = P.tab('UI', 'UI', ['A', 'B'], 0, 1000, 300, 40, 15, 1); place(P, ui, 'UI');
+	const lay = P.obj(`v8 ${pre}_layout.js`, 1000, 360), pla = P.obj('prepend layout', 1000, 330);
+	P.link(ui, 0, pla, 0); P.link(pla, 0, lay, 0);
+	// Launchpad Mini MK3 through the Live API
+	const lpOn = P.add({ maxclass: 'live.text', numinlets: 1, numoutlets: 2, outlettype: ['', ''], parameter_enable: 1,
+		mode: 1, text: 'Launchpad', texton: 'Launchpad', patching_rect: [1600, 20, 76, 16], varname: 'Launchpad',
+		saved_attribute_attributes: { valueof: P.valueof('Launchpad', 'LP', 2, 0, 1, 0, 9,
+			{ parameter_enum: ['off', 'on'], parameter_invisible: 1 }) } });
+	place(P, lpOn, 'Launchpad');
+	const lp = P.obj(`v8 ${pre}_launchpad.js`, 1600, 160);
+	const td = P.obj('live.thisdevice', 1600, 60), ini = P.msg('init', 1600, 90);
+	P.link(td, 0, ini, 0); P.link(ini, 0, lp, 0);
+	const pen = P.obj('prepend enable', 1700, 60); P.link(lpOn, 0, pen, 0); P.link(pen, 0, lp, 0);
+	const play = P.obj('prepend layout', 1800, 60); P.link(ui, 0, play, 0); P.link(play, 0, lp, 0);
+	const ctl = { Model: md, Synth: sy, Poly: pl };
+	if (sm) ctl.Strum = sm;
+	const key = n => n.replace(/ /g, '_');
+	const idFor = k => ctl[k] || dial[k] || dial[k.replace(/_/g, ' ')];
+	const rr = P.obj('route ' + K.keys.join(' '), 1600, 260);
+	P.link(lp, 0, rr, 0);
+	K.keys.forEach((k, i) => {
+		const id = idFor(k);
+		if (!id) throw new Error('no object for key ' + k);
+		const pp = P.obj('prepend param ' + key(k), 2000 + (i % 6) * 130, 100 + Math.floor(i / 6) * 30);
+		P.link(id, 0, pp, 0); P.link(pp, 0, lp, 0); P.link(rr, i, id, 0);
+	});
+	P.link(lp, 2, ui, 0); P.link(lp, 3, en, 0);
+	const pa = P.add({ maxclass: 'newobj', text: `pattr ${pre}_snaps`, numinlets: 1, numoutlets: 3, outlettype: ['', '', ''],
+		parameter_enable: 1, patching_rect: [1600, 320, 100, 22], varname: `${pre}_snaps`,
+		saved_attribute_attributes: { valueof: { parameter_longname: 'Snapshots', parameter_shortname: 'Snaps',
+			parameter_type: 3, parameter_invisible: 1, parameter_modmode: 0 } } });
+	const psn = P.obj('prepend snaps', 1600, 350);
+	P.link(lp, 1, pa, 0); P.link(pa, 0, psn, 0); P.link(psn, 0, lp, 0);
+	// parameter banks (Push and controllers that read Live banks; the Roto-Control uses Learn)
+	P.opts.parameters = { parameterbanks: {}, inherited_shortname: 1 };
+	K.banks.forEach(([n, list], i) => { P.opts.parameters.parameterbanks[String(i)] = { index: i, name: n, parameters: list }; });
+	applyTheme(P);
+	return { P, LAYOUT };
+}
+
+// ---------- output ----------
+function checkLinks(P) {
+	const ids = new Map(P.boxes.map(b => [b.box.id, b.box]));
+	let bad = 0;
+	for (const { patchline: l } of P.lines) {
+		const s = ids.get(l.source[0]), d = ids.get(l.destination[0]);
+		if (!s || !d || l.source[1] >= s.numoutlets || l.destination[1] >= d.numinlets) { bad++; console.log('bad line', JSON.stringify(l)); }
+	}
+	return bad;
+}
+function writeDevice(K) {
+	const { P, LAYOUT } = device(K);
+	const dir = path.join(ROOT, K.dir);
+	if (checkLinks(P)) throw new Error('bad patch lines in ' + K.device);
+	const json = Buffer.from(JSON.stringify(P.toJSON(), null, '\t') + '\n\0', 'utf8');
+	const u32 = n => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
+	const buf = Buffer.concat([Buffer.from('ampf'), u32(4), Buffer.from(K.type), Buffer.from('meta'), u32(4), u32(0),
+		Buffer.from('ptch'), u32(json.length), json]);
+	fs.writeFileSync(path.join(dir, K.device + '.amxd'), buf);
+	fs.writeFileSync(path.join(dir, '_debug_' + K.device + '.maxpat'), JSON.stringify(P.toJSON(), null, '\t') + '\n', 'utf8');
+	// scripts from the templates
+	const tdir = path.join(__dirname, 'templates');
+	const kind = K.prefix === 'st' ? 'strings' : 'resonator';
+	for (const t of ['engine', 'layout', 'xy', 'voices', 'launchpad']) {
+		let s = fs.readFileSync(path.join(tdir, t + '.js'), 'utf8')
+			.replace(/__P__/g, K.prefix).replace(/__DEVICE__/g, K.device).replace(/__KIND__/g, kind)
+			.replace(/__KEYS__/g, JSON.stringify(K.keys.map(k => k.replace(/ /g, '_'))))
+			.replace(/__BASE__/g, String(K.base));
+		if (t === 'layout') {
+			const body = Object.entries(LAYOUT).map(([k, v]) => '\t' + JSON.stringify(k) + ': ' + JSON.stringify(v)).join(',\n');
+			s = s.replace(/\/\/ <LAYOUT>[\s\S]*\/\/ <\/LAYOUT>/, '// <LAYOUT>\nconst LAYOUT = {\n' + body + '\n};\n// </LAYOUT>');
+		}
+		fs.writeFileSync(path.join(dir, `${K.prefix}_${t}.js`), s, 'utf8');
+	}
+	console.log('written', K.device, '(' + P.boxes.length + ' boxes, ' + P.lines.length + ' lines, ' + Object.keys(LAYOUT).length + ' layout objects)');
+}
+
+writeDevice(KINDS.strings);
+writeDevice(KINDS.resonator);

@@ -2,7 +2,7 @@
 
 Effetto audio Max for Live basato su `vb.mi.clds~` (port di Volker Böhm del codice di Clouds, licenza MIT).
 
-**Stato (11/12/2026): prima versione costruita, provata in Max e in Live.**
+**Stato (11/12/2026): completo, provato in Live con Launchpad e Roto-Control.**
 
 ## Motore
 

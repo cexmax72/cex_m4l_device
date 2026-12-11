@@ -16,7 +16,9 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | Device | Tipo | Ispirato a | Stato |
 |---|---|---|---|
 | [`cex_MacroVoice`](cex_MacroVoice/) | Instrument | Plaits | completo |
-| [`cex_Granular`](cex_Granular/) | Audio effect | Clouds | v1 provata in Live |
+| [`cex_Granular`](cex_Granular/) | Audio effect | Clouds | completo |
+| [`cex_Strings`](cex_Strings/) | Instrument | Rings | v1, provato in Live |
+| [`cex_Resonator`](cex_Resonator/) | Audio effect | Rings | v1, provato in Live |
 
 Il piano completo (synth, effetti, sequencer e modulatori) è nel [catalogo](cex_M4L_CATALOGO.md).
 
@@ -69,6 +71,50 @@ Dettagli: [cex_Granular_PROGETTO.md](cex_Granular/cex_Granular_PROGETTO.md)
 
 ---
 
+### cex_Strings
+
+Synth basato sul risonatore di Rings: ogni nota MIDI "pizzica" il risonatore con l'eccitatore interno. **6 modelli** (Modal, Sympathetic strings, Inharmonic string, FM voice, Chords, String + reverb) più il modo **Synth** (string synth con 6 effetti). Polifonia interna di Rings: 1, 2 o 4 voci.
+
+**Layout A – Panel**
+
+![cex_Strings, layout A](docs/img/cex_Strings_A.png)
+
+**Layout B – Performance**
+
+![cex_Strings, layout B](docs/img/cex_Strings_B.png)
+
+- **Resonator:** Structure, Brightness, Damping, Position; Transp (±24 st), Fine (±50 cent), Voices 1/2/4. Per ogni modello l'interfaccia spiega cosa fanno Structure, Brightness e Position.
+- **Play:** Velo (quanto la velocity apre Brightness), Bend (estensione del pitch bend), Noise (burst di rumore aggiunto al colpo).
+- **Output:** Width (stereo dalle uscite Out/Aux di Rings) e Level.
+- **Layout B:** pad XY Brightness/Damping, LED delle voci, oscilloscopio.
+- **Launchpad:** riga 1 = 6 modelli, Synth, Voices; righe 2–3 = 16 passi di Structure (gli accordi nel modello Chords); righe 4–8 = tastiera in scala (A) o 40 snapshot (B).
+- **Roto-Control:** pagina *Resonator* (Structure, Brightness, Damping, Position, Transp, Fine, Velo, Width) e pagina *Play/Out* (Model, Synth, Poly, Noise, Bend, Level).
+
+Dettagli: [cex_Strings_PROGETTO.md](cex_Strings/cex_Strings_PROGETTO.md)
+
+---
+
+### cex_Resonator
+
+Lo stesso risonatore come effetto: l'audio della traccia eccita le corde, il modale o la voce FM, che risuonano sulla nota scelta con **Freq**.
+
+**Layout A – Panel**
+
+![cex_Resonator, layout A](docs/img/cex_Resonator_A.png)
+
+**Layout B – Performance**
+
+![cex_Resonator, layout B](docs/img/cex_Resonator_B.png)
+
+- **Resonator:** come cex_Strings, con **Freq** (nota, C0–C6) e Fine al posto di Transp.
+- **Exciter:** In (±18 dB), Dry/Wet, **Strum**: Auto (Rings rileva gli attacchi), 1/4, 1/8, 1/16 (a tempo con Live), Off (risonanza continua).
+- **Launchpad:** come cex_Strings; nel layout A la tastiera imposta Freq e fa uno strum.
+- **Roto-Control:** pagina *Resonator* (Structure, Brightness, Damping, Position, Freq, Fine, Dry/Wet, Width) e pagina *Exciter/Out* (Model, Synth, Poly, In, Strum, Level).
+
+Dettagli: [cex_Resonator_PROGETTO.md](cex_Resonator/cex_Resonator_PROGETTO.md)
+
+---
+
 ## Requisiti
 
 - Ableton Live 12 Suite (o Live 12 con Max for Live) e Max 9.
@@ -95,14 +141,23 @@ cex_m4l_device/
 │   ├── mv_*.js, mv_voice.maxpat
 │   ├── cex_MacroVoice_PROGETTO.md
 │   └── other/genera_device.js  generatore del device
-└── cex_Granular/
-    ├── cex_Granular.amxd
-    ├── gr_*.js
-    ├── cex_Granular_PROGETTO.md
-    └── other/genera_device.js
+├── cex_Granular/
+│   ├── cex_Granular.amxd
+│   ├── gr_*.js
+│   ├── cex_Granular_PROGETTO.md
+│   └── other/genera_device.js
+├── cex_Strings/
+│   ├── cex_Strings.amxd
+│   ├── st_*.js
+│   ├── cex_Strings_PROGETTO.md
+│   └── other/                  generatore dei due device Rings e modelli degli script
+└── cex_Resonator/
+    ├── cex_Resonator.amxd
+    ├── rs_*.js
+    └── cex_Resonator_PROGETTO.md
 ```
 
-I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. Le modifiche si fanno nel generatore, non a mano in Max.
+I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`. Le modifiche si fanno nel generatore, non a mano in Max.
 
 ## Crediti e licenze
 
