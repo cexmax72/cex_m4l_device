@@ -1,0 +1,73 @@
+# cex_RandomSeq — progetto
+
+Sequencer generativo Max for Live (**MIDI effect**) basato su Marbles: genera ritmi casuali (sezione T) e note casuali quantizzate in scala (sezione X), con la memoria "Déjà vu" che trasforma il caso in loop ripetibili. Va messo davanti a uno strumento, per esempio `cex_MacroVoice` o `cex_Strings`, oppure a un Drum Rack.
+
+**Stato (11/12/2026): v1 provata in Live: note, sync, scale, Launchpad e Roto-Control funzionano.**
+
+## Motore: `vb.mi.mrbls~`
+
+Studiato dal sorgente (`X:\Strumenti\vb.mi-dev\source\projects\vb.mi.mrbls_tilde`).
+
+- 10 ingressi: 0 clock esterno T (segnale; int 1 = clock esterno attivo), 1–8 CV/float (T rate, T bias, T jitter, Déjà vu, ingresso esterno, X spread, X bias, X steps), 9 clock esterno XY.
+- 8 uscite: `t1`, `t2`, `t3` (gate 0/1), `y` (tensione lenta), `X1`, `X2`, `X3` (tensioni in volt), più un'uscita info.
+- Messaggi: `rate` (0..1) o `bpm` (10..800), `t_bias`, `jitter`, `dejavu`, `length` (1..16), `spread`, `xbias`, `steps`, `t 0/1/2` e `x 0/1/2` (Déjà vu off / on / locked), `set_scale <lista di semitoni>`.
+- Attributi: `t_model` (coin, divide, pattern), `t_range` (/4, x1, x4), `x_mode` (identical, bump, tilt), `x_range` (+2, +5, ±5 V), `x_scale` (major, minor, penta, gamelan, bhairav, shree), `y_div`, `y_spread`, `y_bias`, `y_steps`.
+- `t2` è il clock principale; `t1` e `t3` sono i gate casuali. Ogni uscita X viene campionata sul suo gate (X1 su t1, X2 su t2, X3 su t3).
+- X e Y escono in decimi di volt (0,1 = 1 V = 12 semitoni, come nella patch di aiuto di vb.mi), già quantizzati alla scala quando Steps supera la metà.
+- Il blocco interno è di 64 campioni: il vettore di segnale di Max deve essere almeno 64 (in Max for Live lo è).
+
+### Cose da sapere emerse dal sorgente
+
+- **Bug dell'ingresso 3:** un float su quell'ingresso (Jitter) imposta anche Déjà vu, perché nel codice manca un `break`. Il device userà i messaggi (`jitter`, `dejavu`…) invece degli ingressi float.
+- **Gate cortissimi:** la larghezza dei gate è fissa al 5% del passo (i messaggi per cambiarla sono commentati nel port). La durata delle note la decide il device con il dial **Gate**.
+- `set_scale` sovrascrive la scala selezionata solo in questa istanza: serve per usare la scala del Live set.
+
+## Come funziona
+
+- **Sync:** con Sync attivo, il clock arriva da Live (un impulso a ogni 1/16 dal trasporto) e Rate sceglie la divisione (`t_range` /4, x1, x4). Senza Sync, Rate imposta i BPM interni.
+- **Tre voci:** voce 1 = t1 + X1, voce 2 = t2 + X2, voce 3 = t3 + X3. Ogni voce si può spegnere (pulsanti 1, 2, 3).
+- **Output Melody:** nota = ottava base + X × 12, nella scala scelta. **Scale: Live** legge tonica e scala del Live set (Live 12) e le passa a Marbles con `set_scale`; in alternativa le 6 scale di Marbles.
+- **Output Drums:** t1, t2, t3 suonano note fisse (C1, D1, F#1: cassa, rullante, charleston del Drum Rack); X diventa la velocity.
+- **Velocity:** valore base più la quantità di Y (Y→Vel).
+- **Gate:** durata della nota in percentuale del passo; il passo è misurato tra due impulsi di t2 (il clock principale).
+- **Le scale di Marbles** (Major, Minor…) sono trasposte nella tonica del Live set, come la scala Live.
+- **Note solo in Play:** il device legge lo stato del trasporto di Live; quando Live si ferma chiude le note aperte. Il MIDI in ingresso passa attraverso.
+- **Clock in Sync:** quattro `phasor~` agganciati al trasporto (1/4, 1/8, 1/16, 1/32); a ogni giro un impulso entra nell'ingresso clock di Marbles. Marbles impiega qualche passo ad agganciarsi al clock.
+- **Dai gate alle note:** il fronte di salita di t1, t2, t3 (`edge~`) campiona X1, X2, X3 e Y (`snapshot~`); lo script `rq_engine.js` calcola nota, velocity e durata e le manda a `makenote` → `midiformat` → `midiout`.
+
+## Layout
+
+- **A · Panel:** sezioni T (modello, range, Sync, Rate, Bias, Jitter, Gate), Déjà vu (T, X, Lock, Amount, Length), X (scala, estensione, Spread, Bias, Steps, modo), Output (Melody/Drums, Octave, Y→Vel, voci 1-2-3, selettore A|B).
+- **B · Performance:** display dell'attività delle tre voci (note come barre, altezza = nota), grande dial Déjà vu con Lock, grafico della distribuzione di X (Spread e Bias), quattro dial macro (Rate, Spread, T bias, Steps).
+
+## Launchpad Mini MK3
+
+| Zona | Funzione |
+|---|---|
+| Riga 1 | T model (Coin, Divide, Pattern), T range (/4, x1, x4), Déjà vu T, Déjà vu X |
+| Riga 2 | Déjà vu Length: 1, 2, 3, 4, 5, 6, 8, 16 |
+| Righe 3–7 (layout A) | cinque "fader" orizzontali da 8 pad: Déjà vu, T bias, Spread, X bias, Steps |
+| Riga 8 (layout A) | voci 1, 2, 3 on/off; Lock; Melody/Drums; Sync; ottava −/+ |
+| Riga 3 (layout B) | fader Déjà vu |
+| Righe 4–8 (layout B) | 40 snapshot, come negli altri device |
+| Colonna destra | 1 = layout A/B; 7 = Clear; 8 = Save |
+
+## Roto-Control (Learn)
+
+- **Pagina T:** Rate, T bias, Jitter, Déjà vu, Length, Gate, T model, T range.
+- **Pagina X:** Spread, X bias, Steps, Scale, Range, X mode, Octave, Y→Vel.
+
+## File
+
+- `cex_RandomSeq.amxd`: il device (MIDI effect), scritto da `other/genera_device.js` (`node genera_device.js`), che scrive anche `rq_layout.js`.
+- `rq_engine.js`: logica (messaggi a Marbles, scala, clock, note).
+- `rq_launchpad.js`: Launchpad Mini MK3 via Live API.
+- `rq_activity.js`, `rq_dist.js`: display del layout B.
+
+## Storia
+
+| Data | Evento |
+|---|---|
+| 11/12/2026 | Studio di `vb.mi.mrbls~` e mockup v1 approvati. |
+| 11/12/2026 | v1 costruita e provata in Max. Corretti in prova: X e Y escono in decimi di volt (le note erano troppo vicine), la lista della scala arrivava a Marbles come array annidato. In layout B, Length accanto a Déjà vu. |
+| 11/12/2026 | Provata in Live dall'utente. Il Launchpad all'inizio non veniva trovato tra le Control Surface di Live; dopo il controllo delle preferenze di Live e degli altri device funziona. |

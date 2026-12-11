@@ -19,6 +19,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_Granular`](cex_Granular/) | Audio effect | Clouds | completo |
 | [`cex_Strings`](cex_Strings/) | Instrument | Rings | v1, provato in Live |
 | [`cex_Resonator`](cex_Resonator/) | Audio effect | Rings | v1, provato in Live |
+| [`cex_RandomSeq`](cex_RandomSeq/) | MIDI effect | Marbles | v1, provato in Live |
 
 Il piano completo (synth, effetti, sequencer e modulatori) è nel [catalogo](cex_M4L_CATALOGO.md).
 
@@ -115,6 +116,30 @@ Dettagli: [cex_Resonator_PROGETTO.md](cex_Resonator/cex_Resonator_PROGETTO.md)
 
 ---
 
+### cex_RandomSeq
+
+Sequencer generativo: tre voci di ritmi e note casuali quantizzate in scala, con la memoria **Déjà vu** che trasforma il caso in loop ripetibili. È un MIDI effect: va davanti a uno strumento (per esempio cex_MacroVoice o cex_Strings) o a un Drum Rack.
+
+**Layout A – Panel**
+
+![cex_RandomSeq, layout A](docs/img/cex_RandomSeq_A.png)
+
+**Layout B – Performance**
+
+![cex_RandomSeq, layout B](docs/img/cex_RandomSeq_B.png)
+
+- **T · rhythm:** modello (Coin, Divide, Pattern), range (/4, x1, x4), **Sync** al tempo di Live con divisione 1/4–1/32 (senza Sync, Rate in BPM), T Bias, Jitter, **Gate** (durata delle note in % del passo).
+- **Déjà vu:** T e X attivano la memoria per ritmo e note, Amount la dosa (a metà ripete il loop), Length 1–16 passi, **Lock** congela il loop.
+- **X · pitch:** scala del Live set (**Live**) o una delle 6 scale di Marbles, sempre nella tonalità del Live set; estensione 2 o 5 ottave; Spread, X Bias, Steps (sopra metà quantizza alla scala); modo Ident/Bump/Tilt.
+- **Output:** **Melody** (le tre voci suonano note) o **Drums** (C1, D1, F#1 per il Drum Rack, X diventa la velocity); Octave; Y>Vel (quanto la tensione lenta Y muove la velocity); voci 1-2-3 on/off.
+- Le note escono solo con Live in Play; il MIDI in ingresso passa attraverso.
+- **Launchpad:** riga 1 modello e range di T, Déjà vu T e X; riga 2 lunghezza del loop; layout A: cinque fader (Déjà vu, T Bias, Spread, X Bias, Steps) e riga 8 per voci, Lock, Melody/Drums, Sync e ottava; layout B: fader Déjà vu e 40 snapshot.
+- **Roto-Control:** pagina *T* (Rate, T Bias, Jitter, Déjà vu, Length, Gate, T Model, T Range) e pagina *X* (Spread, X Bias, Steps, Scale, X Range, X Mode, Octave, Y>Vel).
+
+Dettagli: [cex_RandomSeq_PROGETTO.md](cex_RandomSeq/cex_RandomSeq_PROGETTO.md)
+
+---
+
 ## Requisiti
 
 - Ableton Live 12 Suite (o Live 12 con Max for Live) e Max 9.
@@ -125,7 +150,7 @@ Dettagli: [cex_Resonator_PROGETTO.md](cex_Resonator/cex_Resonator_PROGETTO.md)
 
 1. Clona il repository o scarica lo zip.
 2. Nel browser di Live aggiungi la cartella del repository ai **Places**.
-3. Trascina il file `.amxd` del device su una traccia: gli instrument su una traccia MIDI, gli audio effect su una traccia audio o dopo uno strumento.
+3. Trascina il file `.amxd` del device su una traccia: gli instrument su una traccia MIDI, gli audio effect su una traccia audio o dopo uno strumento, i MIDI effect prima di uno strumento.
 4. Per il Launchpad: in *Preferenze → Link, Tempo & MIDI* il Launchpad Mini MK3 deve essere attivo come Control Surface; poi accendi il pulsante **Launchpad** sul device.
 5. Per il Roto-Control: in modalità Plugin, fai il **Learn** dei parametri secondo le due pagine indicate sopra (si fa una volta sola per device).
 
@@ -151,10 +176,15 @@ cex_m4l_device/
 │   ├── st_*.js
 │   ├── cex_Strings_PROGETTO.md
 │   └── other/                  generatore dei due device Rings e modelli degli script
-└── cex_Resonator/
-    ├── cex_Resonator.amxd
-    ├── rs_*.js
-    └── cex_Resonator_PROGETTO.md
+├── cex_Resonator/
+│   ├── cex_Resonator.amxd
+│   ├── rs_*.js
+│   └── cex_Resonator_PROGETTO.md
+└── cex_RandomSeq/
+    ├── cex_RandomSeq.amxd
+    ├── rq_*.js
+    ├── cex_RandomSeq_PROGETTO.md
+    └── other/genera_device.js
 ```
 
 I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`. Le modifiche si fanno nel generatore, non a mano in Max.
