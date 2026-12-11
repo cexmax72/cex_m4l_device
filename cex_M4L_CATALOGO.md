@@ -44,7 +44,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 
 | Device | Modulo di riferimento | Motore | Stato oggetto |
 |---|---|---|---|
-| `cex_DrumMap` | Grids: sequencer di batteria topografico (codice GPL 3) | vb.mi `grds~` | da compilare |
+| `cex_DrumMap` | Grids: sequencer di batteria topografico (codice GPL 3) | vb.mi `grds~` (compilato) | **v1 provata in Live** |
 | `cex_RandomSeq` | Marbles: ritmi (t) e note quantizzate (x) casuali | vb.mi `mrbls~` | **v1 provata in Live** |
 | `cex_TideMod` | Tides: LFO, inviluppi, forme d'onda | vb.mi `tds~` / `tds1~` | da compilare |
 | `cex_RandomMod` | Two Bumps / Two Drunks: modulatori casuali | vb.mi `twobumps~` / `twodrunks~` | da compilare |
@@ -73,3 +73,5 @@ I port gen~ partono dal codice originale, che va letto prima di scrivere l'algor
 | 11/12/2026 | `cex_Strings` e `cex_Resonator` provati in Live: funzionano. |
 | 11/12/2026 | `cex_RandomSeq` (Marbles): studio di `vb.mi.mrbls~` e mockup v1 (MIDI effect). |
 | 11/12/2026 | `cex_RandomSeq` v1 costruito (MIDI effect) e provato in Max. Da provare in Live. |
+| 11/12/2026 | `cex_RandomSeq` provato in Live: funziona (Launchpad compreso). |
+| 11/12/2026 | `cex_DrumMap` v1 costruito (MIDI effect, `vb.mi.grds~` compilato e corretto per Windows), provato in Max e in Live: funziona. |

@@ -20,6 +20,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_Strings`](cex_Strings/) | Instrument | Rings | v1, provato in Live |
 | [`cex_Resonator`](cex_Resonator/) | Audio effect | Rings | v1, provato in Live |
 | [`cex_RandomSeq`](cex_RandomSeq/) | MIDI effect | Marbles | v1, provato in Live |
+| [`cex_DrumMap`](cex_DrumMap/) | MIDI effect | Grids | v1, provato in Live |
 
 Il piano completo (synth, effetti, sequencer e modulatori) è nel [catalogo](cex_M4L_CATALOGO.md).
 
@@ -140,10 +141,36 @@ Dettagli: [cex_RandomSeq_PROGETTO.md](cex_RandomSeq/cex_RandomSeq_PROGETTO.md)
 
 ---
 
+### cex_DrumMap
+
+Sequencer di batteria: cassa, rullante e charleston letti da una mappa di ritmi (X/Y), oppure in modo euclideo. È un MIDI effect: va davanti a un Drum Rack.
+
+**Layout A – Panel**
+
+![cex_DrumMap, layout A](docs/img/cex_DrumMap_A.png)
+
+**Layout B – Performance**
+
+![cex_DrumMap, layout B](docs/img/cex_DrumMap_B.png)
+
+- **Map:** X e Y scelgono il ritmo sulla mappa di Grids, Chaos lo varia in modo casuale; BD, SD, HH sono le densità.
+- **Euclid:** BD, SD, HH diventano il Fill, e Length (1–32) la lunghezza di ogni pattern.
+- **Clock:** con **Sync** segue il trasporto di Live (1/32, una battuta = 32 passi); senza Sync, Rate in BPM. **Swing** sposta il 2° e il 4° trentaduesimo di ogni ottavo. **Reset** riporta il pattern al passo 1 (succede anche quando Live parte).
+- **Output:** mute di BD, SD, HH; **Acc** usa gli accenti di Grids (velocity **Acc Vel**, altrimenti **Vel**); note del Drum Rack (default C1, D1, F#1).
+- Il layout B mostra l'ultima battuta suonata (colpi in arancione, accenti più chiari) con il passo corrente.
+- Le note escono solo con Live in Play; il MIDI in ingresso passa attraverso.
+- **Launchpad:** riga 1 Map, Euclid, Sync, Reset, mute BD/SD/HH, Accenti; layout A: fader BD, SD, HH, X, Y, Chaos, Swing; layout B: fader X e Y e 40 snapshot.
+- **Roto-Control:** pagina *Map* (X, Y, Chaos, BD, SD, HH, Swing, Mode) e pagina *Out* (BD Len, SD Len, HH Len, Vel, Acc Vel, Rate, Sync, Accents).
+
+Dettagli: [cex_DrumMap_PROGETTO.md](cex_DrumMap/cex_DrumMap_PROGETTO.md)
+
+---
+
 ## Requisiti
 
 - Ableton Live 12 Suite (o Live 12 con Max for Live) e Max 9.
 - Per i device basati su vb.mi: il package **vb.mi** di Volker Böhm ([v7b1/vb.mi-dev](https://github.com/v7b1/vb.mi-dev)) installato in `Documenti\Max 9\Packages\vb.mi`. Per ora i device usano la build Windows.
+- `cex_DrumMap` richiede una build di `vb.mi.grds~` con la correzione del clock per Windows (vedi il documento di progetto).
 - `cex_MacroVoice` richiede una build di `vb.mi.plts~` con la correzione per Windows dei motori 6-op (vedi il documento di progetto).
 
 ## Installazione
@@ -180,10 +207,15 @@ cex_m4l_device/
 │   ├── cex_Resonator.amxd
 │   ├── rs_*.js
 │   └── cex_Resonator_PROGETTO.md
-└── cex_RandomSeq/
-    ├── cex_RandomSeq.amxd
-    ├── rq_*.js
-    ├── cex_RandomSeq_PROGETTO.md
+├── cex_RandomSeq/
+│   ├── cex_RandomSeq.amxd
+│   ├── rq_*.js
+│   ├── cex_RandomSeq_PROGETTO.md
+│   └── other/genera_device.js
+└── cex_DrumMap/
+    ├── cex_DrumMap.amxd
+    ├── dm_*.js
+    ├── cex_DrumMap_PROGETTO.md
     └── other/genera_device.js
 ```
 
