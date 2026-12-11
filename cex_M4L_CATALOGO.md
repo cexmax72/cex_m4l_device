@@ -19,7 +19,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 
 | Device | Modulo di riferimento | Motore | Stato oggetto |
 |---|---|---|---|
-| `cex_MacroVoice` | Plaits: macro-oscillatore a 24 motori | vb.mi `plts~` | **v1 costruita**, da provare in Live |
+| `cex_MacroVoice` | Plaits: macro-oscillatore a 24 motori | vb.mi `plts~` | **completo** (Live, Launchpad, Roto-Control) |
 | `cex_ShapeOsc` | Braids: macro-oscillatore, oltre 40 modelli | vb.mi `brds~` | da compilare |
 | `cex_ModalVoice` | Elements: voce modale con exciter (arco, soffio, colpo) | vb.mi `elmnts~` | da compilare |
 | `cex_Strings` | Rings come synth: risonatore con eccitazione interna | vb.mi `rngs~` | compilato |
@@ -30,7 +30,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 
 | Device | Modulo di riferimento | Motore | Stato oggetto |
 |---|---|---|---|
-| `cex_Granular` | Clouds: granulare, stretch, looping, spettrale | vb.mi `clds~` | compilato |
+| `cex_Granular` | Clouds: granulare, stretch, looping, spettrale | vb.mi `clds~` | **v1 provata in Live** |
 | `cex_Spectral` | Clouds, phase vocoder | vb.mi `pvoc~` | da compilare |
 | `cex_Reverb` | riverbero di Clouds | vb.mi `verb~` | da compilare |
 | `cex_Resonator` | Rings come effetto | vb.mi `rngs~` | compilato |
@@ -64,3 +64,6 @@ I port gen~ partono dal codice originale, che va letto prima di scrivere l'algor
 |---|---|
 | 10/12/2026 | Catalogo e convenzioni definiti. Nessun device ancora costruito. |
 | 10/12/2026 | `cex_MacroVoice`: mockup v2 scelti (A e B con selettore); prima versione generata e provata in Max. Da provare in Live (vedi `cex_MacroVoice\cex_MacroVoice_PROGETTO.md`). |
+| 10/12/2026 | `cex_MacroVoice` completo: provato in Live, Launchpad via Live API, motori 6-op corretti, Roto-Control con Learn. |
+| 11/12/2026 | `cex_Granular`: mockup A/B approvati; prima versione generata e provata in Max. Da provare in Live. |
+| 11/12/2026 | `cex_Granular` provato in Live: ok. |
