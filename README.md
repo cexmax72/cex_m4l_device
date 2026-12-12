@@ -369,18 +369,16 @@ Dettagli: [cex_CrossMod_PROGETTO.md](cex_CrossMod/cex_CrossMod_PROGETTO.md)
 ## Requisiti
 
 - Ableton Live 12 Suite (o Live 12 con Max for Live) e Max 9.
-- Per i device basati su vb.mi: il package **vb.mi** di Volker Böhm ([v7b1/vb.mi-dev](https://github.com/v7b1/vb.mi-dev)) installato in `Documenti\Max 9\Packages\vb.mi`. Per ora i device usano la build Windows.
-- `cex_DrumMap` richiede una build di `vb.mi.grds~` con la correzione del clock per Windows (vedi il documento di progetto).
-- `cex_Filter` richiede una build di `vb.mi.rppls~` per Windows: nel sorgente originale è esclusa (vedi il documento di progetto).
-- `cex_MacroVoice` richiede una build di `vb.mi.plts~` con la correzione per Windows dei motori 6-op (vedi il documento di progetto).
+- Gli oggetti **vb.mi** di Volker Böhm ([v7b1/vb.mi-dev](https://github.com/v7b1/vb.mi-dev)) nelle build Windows di questo repository, in `vb.mi-win64/`: alcune hanno correzioni che il package originale non ha (`plts~`, `grds~`, `rppls~`), quindi servono queste anche se vb.mi è già installato. Senza, i device si caricano ma non suonano (in console: `vb.mi.…~: No such object`). Per ora i device funzionano solo su Windows.
 
 ## Installazione
 
 1. Clona il repository o scarica lo zip.
-2. Nel browser di Live aggiungi la cartella del repository ai **Places**.
-3. Trascina il file `.amxd` del device su una traccia: gli instrument su una traccia MIDI, gli audio effect su una traccia audio o dopo uno strumento, i MIDI effect prima di uno strumento.
-4. Per il Launchpad: in *Preferenze → Link, Tempo & MIDI* il Launchpad Mini MK3 deve essere attivo come Control Surface; poi accendi il pulsante **Launchpad** sul device.
-5. Per il Roto-Control: in modalità Plugin, fai il **Learn** dei parametri secondo le due pagine indicate sopra (si fa una volta sola per device).
+2. Chiudi Live e Max e installa gli oggetti vb.mi: in PowerShell, dalla cartella `vb.mi-win64`, `powershell -ExecutionPolicy Bypass -File install.ps1` (dettagli in [vb.mi-win64/README.md](vb.mi-win64/README.md)).
+3. Nel browser di Live aggiungi la cartella del repository ai **Places**.
+4. Trascina il file `.amxd` del device su una traccia: gli instrument su una traccia MIDI, gli audio effect su una traccia audio o dopo uno strumento, i MIDI effect prima di uno strumento.
+5. Per il Launchpad: in *Preferenze → Link, Tempo & MIDI* il Launchpad Mini MK3 deve essere attivo come Control Surface; poi accendi il pulsante **Launchpad** sul device.
+6. Per il Roto-Control: in modalità Plugin, fai il **Learn** dei parametri secondo le due pagine indicate sopra (si fa una volta sola per device).
 
 ## Struttura del repository
 
@@ -389,6 +387,7 @@ cex_m4l_device/
 ├── README.md
 ├── cex_M4L_CATALOGO.md         piano dei device e convenzioni
 ├── docs/img/                   schermate dei device
+├── vb.mi-win64/                oggetti vb.mi compilati per Windows, install.ps1, patch del sorgente
 ├── cex_MacroVoice/
 │   ├── cex_MacroVoice.amxd     il device
 │   ├── mv_*.js, mv_voice.maxpat

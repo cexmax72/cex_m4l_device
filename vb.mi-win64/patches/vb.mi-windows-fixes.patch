@@ -1,0 +1,356 @@
+diff --git a/source/mutableSources64/plaits/dsp/fm/dx_units.h b/source/mutableSources64/plaits/dsp/fm/dx_units.h
+index 6dc7563..607201f 100644
+--- a/source/mutableSources64/plaits/dsp/fm/dx_units.h
++++ b/source/mutableSources64/plaits/dsp/fm/dx_units.h
+@@ -59,7 +59,7 @@ inline double Pow2Fast(double x) {
+ 
+ 
+   if (order == 1) {
+-    r.w = double(1L << 52) * (1023.0 + x);
++    r.w = double(int64_t(1) << 52) * (1023.0 + x);   // cex: was 1L << 52, wrong on Windows (32-bit long)
+     return r.f;
+   }
+ 
+diff --git a/source/projects/vb.mi.grds_tilde/vb.mi.grds_tilde.cpp b/source/projects/vb.mi.grds_tilde/vb.mi.grds_tilde.cpp
+index 94efbbf..5d5f10b 100644
+--- a/source/projects/vb.mi.grds_tilde/vb.mi.grds_tilde.cpp
++++ b/source/projects/vb.mi.grds_tilde/vb.mi.grds_tilde.cpp
+@@ -103,7 +103,7 @@ void* myObj_new(t_symbol *s, long argc, t_atom *argv)
+         
+ 
+         self->sr = sys_getsr();
+-        self->c = ((1L<<32) * 8) / (120 * self->sr / COUNTMAX );
++        self->c = (4294967296.0 * 8) / (120 * self->sr / COUNTMAX );
+         
+         self->clock.Init(self->c);
+         self->pattern_generator.Init();
+@@ -444,7 +444,7 @@ void myObj_dsp64(t_myObj* self, t_object* dsp64, short* count, double samplerate
+     self->reset_connected = count[7];
+     if (samplerate != self->sr) {
+         self->sr = samplerate;
+-        self->c = ((1L<<32) * 8) / (120 * self->sr / COUNTMAX );
++        self->c = (4294967296.0 * 8) / (120 * self->sr / COUNTMAX );
+         if ( !self->clock.locked() ) {
+             self->clock.Update_f(self->clock.bpm(), self->c, self->pattern_generator.clock_resolution());
+         }
+diff --git a/source/projects/vb.mi.rppls_tilde/CMakeLists.txt b/source/projects/vb.mi.rppls_tilde/CMakeLists.txt
+index 2e2593d..98b1119 100755
+--- a/source/projects/vb.mi.rppls_tilde/CMakeLists.txt
++++ b/source/projects/vb.mi.rppls_tilde/CMakeLists.txt
+@@ -12,7 +12,7 @@ if (APPLE)
+ endif()
+ 
+ if (MSVC)
+-    set(SKIP_RPPLS TRUE)
++    set(SKIP_RPPLS FALSE)
+     message("skipping rppls")
+ endif()
+ 
+@@ -49,6 +49,11 @@ include_directories(
+ )
+ 
+ 
++if (MSVC)
++    target_compile_definitions(${PROJECT_NAME} PRIVATE _USE_MATH_DEFINES NOMINMAX)
++    target_compile_options(${PROJECT_NAME} PRIVATE /std:c++17 /FI${CMAKE_CURRENT_SOURCE_DIR}/msvc_compat.h)
++endif()
++
+ # create groups in our project
+ source_group(TREE ${RPPLS_PATH} FILES ${VCV_SOURCES})
+ 
+diff --git a/source/projects/vb.mi.rppls_tilde/vcvrack/Ripples/rack.hpp b/source/projects/vb.mi.rppls_tilde/vcvrack/Ripples/rack.hpp
+index 304c26e..da39a92 100644
+--- a/source/projects/vb.mi.rppls_tilde/vcvrack/Ripples/rack.hpp
++++ b/source/projects/vb.mi.rppls_tilde/vcvrack/Ripples/rack.hpp
+@@ -1,145 +1,147 @@
+-#pragma once
+-
+-/*
+-The following headers are the "public" API of Rack.
+-
+-Directly including Rack headers other than rack.hpp in your plugin is unsupported/unstable, since filenames and locations of symbols may change in any Rack version.
+-*/
+-
+-#ifdef PRIVATE
+-#warning "Plugins must only include rack.hpp. Including other Rack headers is unsupported."
+-#endif
+-
+-/** Functions with the PRIVATE attribute should not be called by plugins.
+-*/
+-#ifdef __clang__
+-#define PRIVATE __attribute__((deprecated("Using internal Rack function or symbol")))
+-#else
+-#define PRIVATE __attribute__((error("Using internal Rack function or symbol")))
+-#endif
+-
+-
+-#include <common.hpp>
+-#include <math.hpp>
+-#include <string.hpp>
+-#include <system.hpp>
+-#include <mutex.hpp>
++#pragma once
++
++/*
++The following headers are the "public" API of Rack.
++
++Directly including Rack headers other than rack.hpp in your plugin is unsupported/unstable, since filenames and locations of symbols may change in any Rack version.
++*/
++
++#ifdef PRIVATE
++#warning "Plugins must only include rack.hpp. Including other Rack headers is unsupported."
++#endif
++
++/** Functions with the PRIVATE attribute should not be called by plugins.
++*/
++#ifdef __clang__
++#define PRIVATE __attribute__((deprecated("Using internal Rack function or symbol")))
++#else
++#define PRIVATE __attribute__((error("Using internal Rack function or symbol")))
++#endif
++
++
++#include <common.hpp>
++#include <math.hpp>
++#include <string.hpp>
++#ifndef _MSC_VER
++#include <system.hpp>
++#include <mutex.hpp>
+ #include <random.hpp>
+-//#include <network.hpp>
+-//#include <asset.hpp>
+-//#include <window/Window.hpp>
+-//#include <context.hpp>
+-//#include <audio.hpp>
+-//#include <midi.hpp>
+-//#include <settings.hpp>
+-//#include <helpers.hpp>
+-//#include <componentlibrary.hpp>
+-//
+-//#include <widget/TransparentWidget.hpp>
+-//#include <widget/OpenGlWidget.hpp>
+-//#include <widget/OpaqueWidget.hpp>
+-//#include <widget/FramebufferWidget.hpp>
+-//#include <widget/TransformWidget.hpp>
+-//#include <widget/event.hpp>
+-//#include <widget/ZoomWidget.hpp>
+-//#include <widget/SvgWidget.hpp>
+-//#include <widget/Widget.hpp>
+-//
+-//#include <ui/Tooltip.hpp>
+-//#include <ui/MenuLabel.hpp>
+-//#include <ui/MenuEntry.hpp>
+-//#include <ui/List.hpp>
+-//#include <ui/TooltipOverlay.hpp>
+-//#include <ui/Slider.hpp>
+-//#include <ui/Scrollbar.hpp>
+-//#include <ui/ProgressBar.hpp>
+-//#include <ui/MenuSeparator.hpp>
+-//#include <ui/MenuOverlay.hpp>
+-//#include <ui/Label.hpp>
+-//#include <ui/TextField.hpp>
+-//#include <ui/SequentialLayout.hpp>
+-//#include <ui/MenuItem.hpp>
+-//#include <ui/Button.hpp>
+-//#include <ui/ChoiceButton.hpp>
+-//#include <ui/OptionButton.hpp>
+-//#include <ui/RadioButton.hpp>
+-//#include <ui/Menu.hpp>
+-//#include <ui/ScrollWidget.hpp>
+-//
+-//#include <app/SliderKnob.hpp>
+-//#include <app/MultiLightWidget.hpp>
+-//#include <app/MidiDisplay.hpp>
+-//#include <app/CircularShadow.hpp>
+-//#include <app/AudioDisplay.hpp>
+-//#include <app/LedDisplay.hpp>
+-//#include <app/ModuleLightWidget.hpp>
+-//#include <app/LightWidget.hpp>
+-//#include <app/RailWidget.hpp>
+-//#include <app/PortWidget.hpp>
+-//#include <app/CableWidget.hpp>
+-//#include <app/Switch.hpp>
+-//#include <app/RackScrollWidget.hpp>
+-//#include <app/Knob.hpp>
+-//#include <app/Scene.hpp>
+-//#include <app/RackWidget.hpp>
+-//#include <app/ParamWidget.hpp>
+-//#include <app/SvgKnob.hpp>
+-//#include <app/SvgPanel.hpp>
+-//#include <app/SvgPort.hpp>
+-//#include <app/SvgSwitch.hpp>
+-//#include <app/SvgScrew.hpp>
+-//#include <app/ModuleWidget.hpp>
+-//#include <app/SvgSlider.hpp>
+-//#include <app/SvgButton.hpp>
+-
+-//#include <engine/Param.hpp>
+-//#include <engine/ParamHandle.hpp>
+-//#include <engine/LightInfo.hpp>
+-//#include <engine/PortInfo.hpp>
+-//#include <engine/Light.hpp>
+-//#include <engine/Cable.hpp>
+-//#include <engine/Port.hpp>
+-//#include <engine/ParamQuantity.hpp>
+-//#include <engine/Module.hpp>
+-//#include <engine/Engine.hpp>
+-
+-//#include <plugin/Plugin.hpp>
+-//#include <plugin/Model.hpp>
+-//#include <plugin/callbacks.hpp>
+-
+-#include <dsp/common.hpp>
+-//#include <dsp/window.hpp>
+-//#include <dsp/ode.hpp>
+-//#include <dsp/minblep.hpp>
+-//#include <dsp/fft.hpp>
+-//#include <dsp/ringbuffer.hpp>
+-//#include <dsp/resampler.hpp>
+-//#include <dsp/fir.hpp>
+-//#include <dsp/approx.hpp>
+-//#include <dsp/midi.hpp>
+-//#include <dsp/vumeter.hpp>
+-#include <dsp/filter.hpp>
+-#include <dsp/digital.hpp>
+-//#include <dsp/convert.hpp>
+-
+-//#include <simd/Vector.hpp>
+-//#include <simd/functions.hpp>
+-
+-
+-namespace rack {
+-
+-
+-// Import some namespaces for convenience
+-using namespace logger;
+-using namespace math;
+-//using namespace window;
+-//using namespace widget;
+-//using namespace ui;
+-//using namespace app;
+-//using plugin::Plugin;
+-//using plugin::Model;
+-//using namespace engine;
+-//using namespace componentlibrary;
+-
+-
+-} // namespace rack
++#endif
++//#include <network.hpp>
++//#include <asset.hpp>
++//#include <window/Window.hpp>
++//#include <context.hpp>
++//#include <audio.hpp>
++//#include <midi.hpp>
++//#include <settings.hpp>
++//#include <helpers.hpp>
++//#include <componentlibrary.hpp>
++//
++//#include <widget/TransparentWidget.hpp>
++//#include <widget/OpenGlWidget.hpp>
++//#include <widget/OpaqueWidget.hpp>
++//#include <widget/FramebufferWidget.hpp>
++//#include <widget/TransformWidget.hpp>
++//#include <widget/event.hpp>
++//#include <widget/ZoomWidget.hpp>
++//#include <widget/SvgWidget.hpp>
++//#include <widget/Widget.hpp>
++//
++//#include <ui/Tooltip.hpp>
++//#include <ui/MenuLabel.hpp>
++//#include <ui/MenuEntry.hpp>
++//#include <ui/List.hpp>
++//#include <ui/TooltipOverlay.hpp>
++//#include <ui/Slider.hpp>
++//#include <ui/Scrollbar.hpp>
++//#include <ui/ProgressBar.hpp>
++//#include <ui/MenuSeparator.hpp>
++//#include <ui/MenuOverlay.hpp>
++//#include <ui/Label.hpp>
++//#include <ui/TextField.hpp>
++//#include <ui/SequentialLayout.hpp>
++//#include <ui/MenuItem.hpp>
++//#include <ui/Button.hpp>
++//#include <ui/ChoiceButton.hpp>
++//#include <ui/OptionButton.hpp>
++//#include <ui/RadioButton.hpp>
++//#include <ui/Menu.hpp>
++//#include <ui/ScrollWidget.hpp>
++//
++//#include <app/SliderKnob.hpp>
++//#include <app/MultiLightWidget.hpp>
++//#include <app/MidiDisplay.hpp>
++//#include <app/CircularShadow.hpp>
++//#include <app/AudioDisplay.hpp>
++//#include <app/LedDisplay.hpp>
++//#include <app/ModuleLightWidget.hpp>
++//#include <app/LightWidget.hpp>
++//#include <app/RailWidget.hpp>
++//#include <app/PortWidget.hpp>
++//#include <app/CableWidget.hpp>
++//#include <app/Switch.hpp>
++//#include <app/RackScrollWidget.hpp>
++//#include <app/Knob.hpp>
++//#include <app/Scene.hpp>
++//#include <app/RackWidget.hpp>
++//#include <app/ParamWidget.hpp>
++//#include <app/SvgKnob.hpp>
++//#include <app/SvgPanel.hpp>
++//#include <app/SvgPort.hpp>
++//#include <app/SvgSwitch.hpp>
++//#include <app/SvgScrew.hpp>
++//#include <app/ModuleWidget.hpp>
++//#include <app/SvgSlider.hpp>
++//#include <app/SvgButton.hpp>
++
++//#include <engine/Param.hpp>
++//#include <engine/ParamHandle.hpp>
++//#include <engine/LightInfo.hpp>
++//#include <engine/PortInfo.hpp>
++//#include <engine/Light.hpp>
++//#include <engine/Cable.hpp>
++//#include <engine/Port.hpp>
++//#include <engine/ParamQuantity.hpp>
++//#include <engine/Module.hpp>
++//#include <engine/Engine.hpp>
++
++//#include <plugin/Plugin.hpp>
++//#include <plugin/Model.hpp>
++//#include <plugin/callbacks.hpp>
++
++#include <dsp/common.hpp>
++//#include <dsp/window.hpp>
++//#include <dsp/ode.hpp>
++//#include <dsp/minblep.hpp>
++//#include <dsp/fft.hpp>
++//#include <dsp/ringbuffer.hpp>
++//#include <dsp/resampler.hpp>
++//#include <dsp/fir.hpp>
++//#include <dsp/approx.hpp>
++//#include <dsp/midi.hpp>
++//#include <dsp/vumeter.hpp>
++#include <dsp/filter.hpp>
++#include <dsp/digital.hpp>
++//#include <dsp/convert.hpp>
++
++//#include <simd/Vector.hpp>
++//#include <simd/functions.hpp>
++
++
++namespace rack {
++
++
++// Import some namespaces for convenience
++using namespace logger;
++using namespace math;
++//using namespace window;
++//using namespace widget;
++//using namespace ui;
++//using namespace app;
++//using plugin::Plugin;
++//using plugin::Model;
++//using namespace engine;
++//using namespace componentlibrary;
++
++
++} // namespace rack
