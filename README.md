@@ -22,6 +22,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_RandomSeq`](cex_RandomSeq/) | MIDI effect | Marbles | v1, provato in Live |
 | [`cex_DrumMap`](cex_DrumMap/) | MIDI effect | Grids | v1, provato in Live |
 | [`cex_ShapeOsc`](cex_ShapeOsc/) | Instrument | Braids | v1, provato in Live |
+| [`cex_ModalVoice`](cex_ModalVoice/) | Instrument | Elements | v1, provato in Live |
 
 Il piano completo (synth, effetti, sequencer e modulatori) è nel [catalogo](cex_M4L_CATALOGO.md).
 
@@ -193,6 +194,30 @@ Dettagli: [cex_ShapeOsc_PROGETTO.md](cex_ShapeOsc/cex_ShapeOsc_PROGETTO.md)
 
 ---
 
+### cex_ModalVoice
+
+Voce modale polifonica: un eccitatore (arco, soffio, colpo) fa suonare un risonatore modale o a corda, con riverbero stereo. Il motore ha una voce sola: il device ne mette fino a 4 in parallelo.
+
+**Layout A – Panel**
+
+![cex_ModalVoice, layout A](docs/img/cex_ModalVoice_A.png)
+
+**Layout B – Performance**
+
+![cex_ModalVoice, layout B](docs/img/cex_ModalVoice_B.png)
+
+- **Model:** Modal, String, Strings e Ominous (il modo nascosto del modulo: un drone FM scuro). Sotto i tab, cosa fa Geometry nel modello scelto.
+- **Exciter:** tre sorgenti da mescolare. **Bow** (arco, suona finché la nota è tenuta) con Bow T; **Blow** (soffio) con **Flow** e Blow T; **Strike** (colpo) con **Mallet** e Strike T. **Contour** è la forma dell'inviluppo dell'eccitatore, da percussivo a lento.
+- **Resonator:** Geometry, Brightness, Damping (durata della coda), Position (punto di eccitazione), Space (stereo e riverbero), Fine.
+- **Play · Out:** Transp (±24 st), Glide, Bend, Velo (quanto la velocity rende il colpo più forte), Voices (1–4), Level.
+- Il layout B ha i tasti grandi dei modelli, tre fader per mescolare Bow, Blow e Strike, **Timbre** (muove insieme i tre timbri) e il pad XY Geometry/Brightness.
+- **Launchpad:** riga 1 modelli e numero di voci; righe 2–4 fader Bow, Blow e Strike; righe 5–8 tastiera nella scala del Live set (layout A) o 32 snapshot (layout B).
+- **Roto-Control:** pagina *Exciter* (Bow, Blow, Strike, Contour, Flow, Mallet, Bow T, Strike T) e pagina *Resonator* (Geometry, Brightness, Damping, Position, Space, Blow T, Transp, Level).
+
+Dettagli: [cex_ModalVoice_PROGETTO.md](cex_ModalVoice/cex_ModalVoice_PROGETTO.md)
+
+---
+
 ## Requisiti
 
 - Ableton Live 12 Suite (o Live 12 con Max for Live) e Max 9.
@@ -244,10 +269,15 @@ cex_m4l_device/
 │   ├── dm_*.js
 │   ├── cex_DrumMap_PROGETTO.md
 │   └── other/genera_device.js
-└── cex_ShapeOsc/
-    ├── cex_ShapeOsc.amxd
-    ├── so_*.js, so_voice.maxpat
-    ├── cex_ShapeOsc_PROGETTO.md
+├── cex_ShapeOsc/
+│   ├── cex_ShapeOsc.amxd
+│   ├── so_*.js, so_voice.maxpat
+│   ├── cex_ShapeOsc_PROGETTO.md
+│   └── other/genera_device.js
+└── cex_ModalVoice/
+    ├── cex_ModalVoice.amxd
+    ├── mo_*.js, mo_voice.maxpat
+    ├── cex_ModalVoice_PROGETTO.md
     └── other/genera_device.js
 ```
 

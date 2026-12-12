@@ -1,0 +1,85 @@
+# cex_ModalVoice — progetto
+
+Instrument Max for Live ispirato a Elements (voce modale di Émilie Gillet, codice MIT): un eccitatore (arco, soffio, colpo) che fa suonare un risonatore modale o a corda, con riverbero. Nome proprio: non usa il marchio né il nome del modulo.
+
+**Stato (12/12/2026): v1 provata in Max e in Live: funziona.**
+
+## Motore: vb.mi.elmnts~
+
+- Compilato da `X:\Strumenti\vb.mi-dev` (MSBuild, Release x64) e installato in `Documenti\Max 9\Packages\vb.mi\externals`.
+- Gira alla frequenza di Live (si reinizializza quando cambia), a blocchi interni piccoli; uscita con soft limiter.
+- **Monofonico**: nel sorgente `kNumVoices = 1`. La polifonia la fa il device con `poly~` (ogni voce ha il suo riverbero).
+- Ingressi (16):
+  0. audio Blow (ingresso esterno del soffio);
+  1. audio Strike (ingresso esterno del colpo);
+  2. V/oct (segnale, si somma alla nota);
+  3. FM;
+  4. Strength (segnale −1…1 → 0…1; a 0 vale 0,5): la uso per la velocity;
+  5–14. CV di Bow timbre, Flow, Blow timbre, Mallet, Strike timbre, Damping, Geometry, Position, Brightness, Space (un float imposta l'attenuverter);
+  15. Gate (segnale).
+- Uscite: Out e Aux (stereo, allargato da Space) e un'uscita info.
+- Messaggi:
+  - eccitatore: `contour`, `bow`, `blow`, `strike` (livelli), `flow`, `mallet`, `bow_timbre`, `blow_timbre`, `strike_timbre` (0–1);
+  - risonatore: `geometry`, `brightness`, `damping`, `position`, `space` (0–1; oltre 1 Space congela il riverbero), `fine`, `fm` (±1);
+  - `note <midi>` (altezza diretta), `play 0/1` (gate), `model 0–2` (Modal, String, Strings), `easteregg 0/1` (Ominous voice), `bypass`, `info`.
+
+## Come funziona
+
+- **Model**: 4 scelte. Modal, String e Strings sono i tre risonatori (`model 0–2`); Ominous è l'easter egg del modulo (`easteregg 1`), un drone scuro a due oscillatori FM.
+- **Exciter**: tre sorgenti mescolabili:
+  - **Bow** (arco: rumore continuo finché la nota è tenuta) con Bow T;
+  - **Blow** (soffio: rumore filtrato con Flow) con Blow T;
+  - **Strike** (colpo: martelletto e campioni, scelti con Mallet) con Strike T;
+  - **Contour**: forma dell'inviluppo dell'eccitatore, da percussivo a lento.
+- **Resonator**: Geometry (da piastra a campana, o forma della corda), Brightness, Damping (durata della coda), Position (punto di eccitazione), Space (stereo e riverbero).
+- **Note e gate**: ogni nota MIDI manda `note` e `play 1` a una voce di `poly~`; il note off manda `play 0`. Bow e Blow suonano finché la nota è tenuta; Strike è un colpo.
+- **Velocity**: va sull'ingresso Strength, scalata da Velo.
+- **Pitch**: Transp ±24 st, Fine ±1 (circa ±0,6 st, come la manopola del modulo), Glide, Bend.
+- **Voices**: da 1 a 4 (default 2), con l'allocatore di cex_MacroVoice.
+- Nessun inviluppo aggiunto: lo fanno Contour e Damping.
+
+## Layout
+
+- **A · Panel**:
+  - Model: 4 tab con un suggerimento su cosa fa Geometry;
+  - Exciter (verde acqua), griglia 3×3: livelli Bow, Blow, Strike; Contour, Flow, Mallet; Bow T, Blow T, Strike T;
+  - Resonator (viola): Geometry, Brightness, Damping, Position, Space, Fine;
+  - Play · Out (grigio): Transp, Glide, Bend, Velo, Voices, Level.
+- **B · Performance**:
+  - Model: 4 tasti grandi;
+  - Exciter mix: 3 fader verticali Bow, Blow, Strike, più Contour e **Timbre** (una macro che muove insieme Bow T, Blow T e Strike T);
+  - pad XY Geometry (x) × Brightness (y);
+  - Damping, Position, Space, Transp, Velo, Level.
+- Selettore A/B e pulsante Launchpad nella barra in alto, come negli altri device.
+
+## Launchpad Mini MK3
+
+- **Riga 1**: i 4 modelli; pad 5–8 = Voices 1–4.
+- **Righe 2–4**: fader orizzontali (8 passi) per Bow, Blow e Strike.
+- **Righe 5–8**:
+  - layout A: tastiera nella scala del Live set, come in cex_Strings;
+  - layout B: 32 snapshot.
+- Tasti scena: 1 = layout, 3–4 = ottava, 7 = Clear, 8 = Save.
+
+## Roto-Control (Learn)
+
+- **Pagina Exciter**: Bow, Blow, Strike, Contour, Flow, Mallet, Bow T, Strike T.
+- **Pagina Resonator**: Geometry, Brightness, Damping, Position, Space, Blow T, Transp, Level.
+
+## Storia
+
+| Data | Cosa |
+|---|---|
+| 12/12/2026 | Compilato `vb.mi.elmnts~`, studio del motore, mockup A/B. |
+| 12/12/2026 | Mockup approvati; v1 costruita e provata in Max: picchi 0,4–0,5 con Modal e String, layout A e B come nei mockup. |
+| 12/12/2026 | Provata in Live: funziona. |
+
+## Note di costruzione
+
+- Generatore: `other/genera_device.js` (dal generatore di cex_ShapeOsc). Scrive `cex_ModalVoice.amxd`, `mo_voice.maxpat` e la tabella dei layout in `mo_layout.js`.
+- **Gate**: Elements riconosce una nota nuova solo da un fronte di salita del gate tra due blocchi. Quando una voce già suonata viene riassegnata, `mo_voice.js` manda `play 0` e dopo 4 ms `play 1`.
+- **Model**: `live.tab` a 4 righe; il valore va alle voci come `model 0–2` (con `minimum 2`) e `easteregg 0/1` (con `>= 3`).
+- **Space**: nell'oggetto il valore è moltiplicato per 1,11 e da 1,1 in su congela il riverbero; il device lo scala per 0,98, così il dial al massimo non congela.
+- **Timbre** (layout B) passa da un `gate` che si apre 1 s dopo il caricamento: il valore salvato non sovrascrive i tre timbri all'apertura del set.
+- **Fader di Bow, Blow e Strike** (layout B): un `v8ui` (`mo_mix.js`) che muove i dial, come il pad XY.
+- Le voci sono sempre 4 in `poly~` (Voices limita solo l'allocazione): ognuna calcola anche quando tace.
