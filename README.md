@@ -25,6 +25,8 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_ModalVoice`](cex_ModalVoice/) | Instrument | Elements | completo |
 | [`cex_TideOsc`](cex_TideOsc/) | Instrument | Tides 2 (oscillatore) | completo |
 | [`cex_Wavetable`](cex_Wavetable/) | Instrument | Tides 1 (firmware wavetable) | completo |
+| [`cex_Filter`](cex_Filter/) | Audio effect | Ripples | completo |
+| [`cex_Reverb`](cex_Reverb/) | Audio effect | Clouds (riverbero) | completo |
 
 Il piano completo (synth, effetti, sequencer e modulatori) è nel [catalogo](cex_M4L_CATALOGO.md).
 
@@ -269,11 +271,59 @@ Dettagli: [cex_Wavetable_PROGETTO.md](cex_Wavetable/cex_Wavetable_PROGETTO.md)
 
 ---
 
+### cex_Filter
+
+Filtro stereo costruito sul modello analogico di Ripples (un `vb.mi.rppls~` per canale): passa-banda a 2 poli, passa-basso a 2 o 4 poli, con un LFO e un inseguitore d'inviluppo che muovono il cutoff.
+
+**Layout A – Panel**
+
+![cex_Filter, layout A](docs/img/cex_Filter_A.png)
+
+**Layout B – Performance**
+
+![cex_Filter, layout B](docs/img/cex_Filter_B.png)
+
+- **Filter:** **Mode** (BP2, LP2, LP4), **Cutoff** (20 Hz–20 kHz), **Res** (in alto il filtro va in autooscillazione), **Drive** (guadagno in ingresso, con l'uscita compensata di metà), **Spread** (cutoff diverso tra sinistra e destra, in semitoni).
+- **LFO:** Sine, Tri o S&H; **Rate** in Hz oppure, con **Sync**, **Div** a tempo con Live (1/1…1/32, terzine e puntate); **Phase** sfasa il canale destro; **LFO>Cut** è la profondità in ottave. Il display mostra le due fasi.
+- **Envelope:** inseguitore d'inviluppo del segnale in ingresso con Attack e Release; **Env>Cut** (ottave, bipolare) e **Env>Res**.
+- **Response:** curva di risposta approssimata del modo scelto, al Cutoff e alla Res dei dial (senza modulazione). **Output:** Dry/Wet e Level.
+- Il layout B ha il pad XY Cutoff × Res (il cerchio mostra la profondità dell'LFO), i fader Drive, LFO, Env e Mix, l'LFO e 8 snapshot sullo schermo.
+- **Launchpad:** riga 1 i tre modi, Sync e le tre forme dell'LFO; righe 2–3 Dry/Wet in 16 passi; righe 4–8 pad XY Cutoff × Res (layout A) o 40 snapshot (layout B).
+- **Roto-Control:** pagina *Filter · Out* (Cutoff, Res, Mode, Drive, Spread, Env Amt, Dry/Wet, Level) e pagina *Mod* (Rate, Div, LFO Amt, Shape, Phase, Attack, Release, Res Mod).
+
+Dettagli: [cex_Filter_PROGETTO.md](cex_Filter/cex_Filter_PROGETTO.md)
+
+---
+
+### cex_Reverb
+
+Il riverbero di Clouds (topologia Griesinger/Dattorro) come effetto stereo, con Freeze, ducking e controllo della larghezza.
+
+**Layout A – Panel**
+
+![cex_Reverb, layout A](docs/img/cex_Reverb_A.png)
+
+**Layout B – Performance**
+
+![cex_Reverb, layout B](docs/img/cex_Reverb_B.png)
+
+- **Reverb:** **Time** (fino a 1.25: sopra 1 la coda cresce e distorce, è voluto), **Diffusion**, **Damping**, **Low Cut**, **Input** (guadagno verso il riverbero), **Shimmer** (velocità dei due LFO interni della coda), **Width** (0 = mono, 1 = normale, 2 = più largo).
+- **Freeze:** il tasto grande congela la coda. Latch o Momentary decidono come lo usa il Launchpad (tieni premuto o accendi/spegni). **Duck** abbassa la coda quando entra segnale; **Tail Mix** è il livello della coda mentre è congelata.
+- **Output:** Dry/Wet e Level.
+- Il layout B ha il pad XY Time × Damping, i fader Mix, Time, Diffusion e Low Cut, Freeze, Level, Duck e 8 snapshot sullo schermo.
+- **Launchpad:** riga 1 Freeze, Latch/Momentary e quattro valori di Time; righe 2–3 Dry/Wet in 16 passi; righe 4–8 pad XY Time × Damping (layout A) o 40 snapshot (layout B).
+- **Roto-Control:** pagina *Reverb* (Time, Diffusion, Damping, Low Cut, Input, Shimmer, Dry/Wet, Level) e pagina *Freeze · Out* (Freeze, Freeze Mode, Duck, Tail Mix, Width).
+
+Dettagli: [cex_Reverb_PROGETTO.md](cex_Reverb/cex_Reverb_PROGETTO.md)
+
+---
+
 ## Requisiti
 
 - Ableton Live 12 Suite (o Live 12 con Max for Live) e Max 9.
 - Per i device basati su vb.mi: il package **vb.mi** di Volker Böhm ([v7b1/vb.mi-dev](https://github.com/v7b1/vb.mi-dev)) installato in `Documenti\Max 9\Packages\vb.mi`. Per ora i device usano la build Windows.
 - `cex_DrumMap` richiede una build di `vb.mi.grds~` con la correzione del clock per Windows (vedi il documento di progetto).
+- `cex_Filter` richiede una build di `vb.mi.rppls~` per Windows: nel sorgente originale è esclusa (vedi il documento di progetto).
 - `cex_MacroVoice` richiede una build di `vb.mi.plts~` con la correzione per Windows dei motori 6-op (vedi il documento di progetto).
 
 ## Installazione
@@ -335,15 +385,25 @@ cex_m4l_device/
 │   ├── to_*.js, to_voice.maxpat
 │   ├── cex_TideOsc_PROGETTO.md
 │   └── other/                  generatore dei due device Tides e modelli degli script
-└── cex_Wavetable/
-    ├── cex_Wavetable.amxd
-    ├── wt_*.js, wt_voice.maxpat
-    └── cex_Wavetable_PROGETTO.md
+├── cex_Wavetable/
+│   ├── cex_Wavetable.amxd
+│   ├── wt_*.js, wt_voice.maxpat
+│   └── cex_Wavetable_PROGETTO.md
+├── cex_Filter/
+│   ├── cex_Filter.amxd
+│   ├── fl_*.js
+│   ├── cex_Filter_PROGETTO.md
+│   └── other/                  generatore dei due effetti (Filter, Reverb) e modelli degli script
+└── cex_Reverb/
+    ├── cex_Reverb.amxd
+    ├── rv_*.js
+    └── cex_Reverb_PROGETTO.md
 ```
 
-I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per i due device Tides (in `cex_TideOsc/other/`). Le modifiche si fanno nel generatore, non a mano in Max.
+I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per i due device Tides (in `cex_TideOsc/other/`) e per `cex_Filter` e `cex_Reverb` (in `cex_Filter/other/`). Le modifiche si fanno nel generatore, non a mano in Max.
 
 ## Crediti e licenze
 
 - DSP: codice di Émilie Gillet / Mutable Instruments (licenza MIT per i moduli STM32; GPL 3 per Grids), portato in Max da Volker Böhm (vb.mi).
+- `vb.mi.rppls~` usa l'emulazione di Ripples per VCV Rack di Tyler Coy / Alright Devices (GPL 3).
 - Device, interfacce, script e integrazione con i controller: cexmax72.

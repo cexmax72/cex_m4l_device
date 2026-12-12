@@ -32,11 +32,11 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 |---|---|---|---|
 | `cex_Granular` | Clouds: granulare, stretch, looping, spettrale | vb.mi `clds~` | **completo** (Live, Launchpad, Roto-Control) |
 | `cex_Spectral` | Clouds, phase vocoder | vb.mi `pvoc~` | da compilare |
-| `cex_Reverb` | riverbero di Clouds | vb.mi `verb~` | da compilare |
+| `cex_Reverb` | riverbero di Clouds | vb.mi `verb~` (compilato) | **completo** |
 | `cex_Resonator` | Rings come effetto | vb.mi `rngs~` | **completo** |
 | `cex_ModalFx` | risonatore di Elements | vb.mi `reson~` | da compilare |
 | `cex_CrossMod` | Warps: meta-modulatore e vocoder, con sidechain | vb.mi `wrps~` | da compilare |
-| `cex_Filter` | Ripples: filtro LP/BP/HP | vb.mi `rppls~` | da compilare |
+| `cex_Filter` | Ripples: filtro BP2/LP2/LP4 | vb.mi `rppls~` (compilato, build Windows corretta) | **completo** |
 | `cex_GrainDelay` | Beads: delay granulare, successore di Clouds | **gen~** | da scrivere |
 | `cex_Dynamics` | Streams: inviluppi, VCA e compressore "dual dynamics gate" | **gen~** | da scrivere |
 
@@ -81,3 +81,5 @@ I port gen~ partono dal codice originale, che va letto prima di scrivere l'algor
 | 12/12/2026 | `cex_TideOsc` e `cex_Wavetable` (Tides): compilati `vb.mi.tds.osc~` e `vb.mi.sheep~`, mockup A/B approvati, v1 costruite con un generatore condiviso e provate in Max. |
 | 12/12/2026 | `cex_TideOsc` e `cex_Wavetable` provati in Live: funzionano. |
 | 12/12/2026 | Tutti i device realizzati finora (10) segnati come completi. |
+| 12/12/2026 | `cex_Filter` e `cex_Reverb`: compilati `vb.mi.rppls~` (riattivato su Windows) e `vb.mi.verb~`, mockup A/B approvati, v1 costruite con un generatore condiviso per gli audio effect e provate in Max. |
+| 12/12/2026 | `cex_Filter` e `cex_Reverb` provati in Live: funzionano. |
