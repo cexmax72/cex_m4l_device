@@ -20,11 +20,11 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | Device | Modulo di riferimento | Motore | Stato oggetto |
 |---|---|---|---|
 | `cex_MacroVoice` | Plaits: macro-oscillatore a 24 motori | vb.mi `plts~` | **completo** (Live, Launchpad, Roto-Control) |
-| `cex_ShapeOsc` | Braids: macro-oscillatore, oltre 40 modelli | vb.mi `brds~` (compilato) | **v1 provata in Live** |
-| `cex_ModalVoice` | Elements: voce modale con exciter (arco, soffio, colpo) | vb.mi `elmnts~` (compilato) | **v1 provata in Live** |
-| `cex_Strings` | Rings come synth: risonatore con eccitazione interna | vb.mi `rngs~` | **v1 provata in Live** |
-| `cex_TideOsc` | Tides come oscillatore | vb.mi `tds.osc~` (compilato) | **v1 provata in Live** |
-| `cex_Wavetable` | wavetable "easter egg" di Tides | vb.mi `sheep~` (compilato) | **v1 provata in Live** |
+| `cex_ShapeOsc` | Braids: macro-oscillatore, oltre 40 modelli | vb.mi `brds~` (compilato) | **completo** |
+| `cex_ModalVoice` | Elements: voce modale con exciter (arco, soffio, colpo) | vb.mi `elmnts~` (compilato) | **completo** |
+| `cex_Strings` | Rings come synth: risonatore con eccitazione interna | vb.mi `rngs~` | **completo** |
+| `cex_TideOsc` | Tides come oscillatore | vb.mi `tds.osc~` (compilato) | **completo** |
+| `cex_Wavetable` | wavetable "easter egg" di Tides | vb.mi `sheep~` (compilato) | **completo** |
 
 ## Effetti (audio effect)
 
@@ -33,7 +33,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_Granular` | Clouds: granulare, stretch, looping, spettrale | vb.mi `clds~` | **completo** (Live, Launchpad, Roto-Control) |
 | `cex_Spectral` | Clouds, phase vocoder | vb.mi `pvoc~` | da compilare |
 | `cex_Reverb` | riverbero di Clouds | vb.mi `verb~` | da compilare |
-| `cex_Resonator` | Rings come effetto | vb.mi `rngs~` | **v1 provata in Live** |
+| `cex_Resonator` | Rings come effetto | vb.mi `rngs~` | **completo** |
 | `cex_ModalFx` | risonatore di Elements | vb.mi `reson~` | da compilare |
 | `cex_CrossMod` | Warps: meta-modulatore e vocoder, con sidechain | vb.mi `wrps~` | da compilare |
 | `cex_Filter` | Ripples: filtro LP/BP/HP | vb.mi `rppls~` | da compilare |
@@ -44,8 +44,8 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 
 | Device | Modulo di riferimento | Motore | Stato oggetto |
 |---|---|---|---|
-| `cex_DrumMap` | Grids: sequencer di batteria topografico (codice GPL 3) | vb.mi `grds~` (compilato) | **v1 provata in Live** |
-| `cex_RandomSeq` | Marbles: ritmi (t) e note quantizzate (x) casuali | vb.mi `mrbls~` | **v1 provata in Live** |
+| `cex_DrumMap` | Grids: sequencer di batteria topografico (codice GPL 3) | vb.mi `grds~` (compilato) | **completo** |
+| `cex_RandomSeq` | Marbles: ritmi (t) e note quantizzate (x) casuali | vb.mi `mrbls~` | **completo** |
 | `cex_TideMod` | Tides: LFO, inviluppi, forme d'onda | vb.mi `tds~` / `tds1~` | da compilare |
 | `cex_RandomMod` | Two Bumps / Two Drunks: modulatori casuali | vb.mi `twobumps~` / `twodrunks~` | da compilare |
 | `cex_Segments` | Stages: generatore di segmenti (rampe, step, hold, loop) | **gen~** | da scrivere |
@@ -80,3 +80,4 @@ I port gen~ partono dal codice originale, che va letto prima di scrivere l'algor
 | 12/12/2026 | `cex_ModalVoice`: compilato `vb.mi.elmnts~`, mockup A/B approvati, v1 costruita (fino a 4 voci con `poly~`) e provata in Max e in Live: funziona. |
 | 12/12/2026 | `cex_TideOsc` e `cex_Wavetable` (Tides): compilati `vb.mi.tds.osc~` e `vb.mi.sheep~`, mockup A/B approvati, v1 costruite con un generatore condiviso e provate in Max. |
 | 12/12/2026 | `cex_TideOsc` e `cex_Wavetable` provati in Live: funzionano. |
+| 12/12/2026 | Tutti i device realizzati finora (10) segnati come completi. |

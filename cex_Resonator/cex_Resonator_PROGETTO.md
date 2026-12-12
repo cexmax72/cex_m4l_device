@@ -2,7 +2,7 @@
 
 Audio effect Max for Live basato su Rings: il segnale della traccia eccita il risonatore (corde, modale, FM…), che "risuona" sulla nota scelta.
 
-**Stato (11/12/2026): v1 provata in Live dall'utente: funziona.**
+**Stato (12/12/2026): completo.** Ultima verifica: v1 provata in Live dall'utente: funziona.
 
 Device gemello: [cex_Strings](../cex_Strings/cex_Strings_PROGETTO.md). Motore, modelli e suggerimenti sono gli stessi: vedi lì.
 
@@ -40,6 +40,7 @@ Model, Synth, Structure, Brightness, Damping, Position, Freq, Fine, Poly, In, Dr
 |---|---|
 | 11/12/2026 | Mockup v1. |
 | 11/12/2026 | v1 costruita (generatore in `cex_Strings/other/`); provata in Max con un segnale di prova. |
+| 12/12/2026 | Segnato come completo. |
 
 ## Come funziona
 

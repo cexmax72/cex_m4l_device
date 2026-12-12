@@ -2,7 +2,7 @@
 
 Instrument Max for Live costruito sul firmware non ufficiale "sheep" di Tides 1 (codice MIT di Émilie Gillet): un oscillatore wavetable con una mappa di 8×8 onde da percorrere con X e Y, in tre banchi. Nome proprio: non usa il marchio né il nome del modulo.
 
-**Stato (12/12/2026): v1 provata in Max e in Live: funziona.**
+**Stato (12/12/2026): completo.** Ultima verifica: v1 provata in Max e in Live: funziona.
 
 ## Motore: vb.mi.sheep~
 
@@ -52,6 +52,7 @@ Instrument Max for Live costruito sul firmware non ufficiale "sheep" di Tides 1 
 | 12/12/2026 | Compilato `vb.mi.sheep~`, studio del motore, mockup A/B approvati (senza Sub oct). |
 | 12/12/2026 | v1 costruita e provata in Max: suona (picchi circa 1 per voce), pitch giusto (Do centrale ≈ 262 Hz allo scope), banco Wave map, orbita, Square e Smooth funzionano; layout A e B come nei mockup. |
 | 12/12/2026 | Provata in Live: funziona. |
+| 12/12/2026 | Segnato come completo. |
 
 ## Note di costruzione
 

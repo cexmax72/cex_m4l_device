@@ -2,7 +2,7 @@
 
 Sequencer generativo Max for Live (**MIDI effect**) basato su Marbles: genera ritmi casuali (sezione T) e note casuali quantizzate in scala (sezione X), con la memoria "Déjà vu" che trasforma il caso in loop ripetibili. Va messo davanti a uno strumento, per esempio `cex_MacroVoice` o `cex_Strings`, oppure a un Drum Rack.
 
-**Stato (11/12/2026): v1 provata in Live: note, sync, scale, Launchpad e Roto-Control funzionano.**
+**Stato (12/12/2026): completo.** Ultima verifica: v1 provata in Live: note, sync, scale, Launchpad e Roto-Control funzionano.
 
 ## Motore: `vb.mi.mrbls~`
 
@@ -71,3 +71,4 @@ Studiato dal sorgente (`X:\Strumenti\vb.mi-dev\source\projects\vb.mi.mrbls_tilde
 | 11/12/2026 | Studio di `vb.mi.mrbls~` e mockup v1 approvati. |
 | 11/12/2026 | v1 costruita e provata in Max. Corretti in prova: X e Y escono in decimi di volt (le note erano troppo vicine), la lista della scala arrivava a Marbles come array annidato. In layout B, Length accanto a Déjà vu. |
 | 11/12/2026 | Provata in Live dall'utente. Il Launchpad all'inizio non veniva trovato tra le Control Surface di Live; dopo il controllo delle preferenze di Live e degli altri device funziona. |
+| 12/12/2026 | Segnato come completo. |

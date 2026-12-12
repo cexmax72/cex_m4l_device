@@ -2,7 +2,7 @@
 
 Synth Max for Live (instrument) basato sul risonatore di Rings, con eccitazione interna: ogni nota MIDI "pizzica" il risonatore.
 
-**Stato (11/12/2026): v1 provata in Live dall'utente: funziona.**
+**Stato (12/12/2026): completo.** Ultima verifica: v1 provata in Live dall'utente: funziona.
 
 Device gemello: [cex_Resonator](../cex_Resonator/cex_Resonator_PROGETTO.md), lo stesso motore come audio effect. I due device condividono generatore e script dove possibile.
 
@@ -70,6 +70,7 @@ Verificato nel sorgente: il colpo dell'eccitatore interno ha forza fissa (`part.
 |---|---|
 | 11/12/2026 | Studio di `vb.mi.rngs~`, mockup v1 A/B. |
 | 11/12/2026 | v1 costruita con il generatore condiviso; provata in Max: picchi 0,2–0,5 su sei note, La3 = 220,02 Hz, layout A e B. |
+| 12/12/2026 | Segnato come completo. |
 
 ## Come funziona
 

@@ -2,7 +2,7 @@
 
 Instrument Max for Live ispirato a Elements (voce modale di Émilie Gillet, codice MIT): un eccitatore (arco, soffio, colpo) che fa suonare un risonatore modale o a corda, con riverbero. Nome proprio: non usa il marchio né il nome del modulo.
 
-**Stato (12/12/2026): v1 provata in Max e in Live: funziona.**
+**Stato (12/12/2026): completo.** Ultima verifica: v1 provata in Max e in Live: funziona.
 
 ## Motore: vb.mi.elmnts~
 
@@ -73,6 +73,7 @@ Instrument Max for Live ispirato a Elements (voce modale di Émilie Gillet, codi
 | 12/12/2026 | Compilato `vb.mi.elmnts~`, studio del motore, mockup A/B. |
 | 12/12/2026 | Mockup approvati; v1 costruita e provata in Max: picchi 0,4–0,5 con Modal e String, layout A e B come nei mockup. |
 | 12/12/2026 | Provata in Live: funziona. |
+| 12/12/2026 | Segnato come completo. |
 
 ## Note di costruzione
 

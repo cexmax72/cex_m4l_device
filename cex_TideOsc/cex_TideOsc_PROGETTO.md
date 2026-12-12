@@ -2,7 +2,7 @@
 
 Instrument Max for Live costruito sull'oscillatore di Tides 2 (generatore di rampe di Émilie Gillet, codice MIT): una forma d'onda sola, scolpita da Shape, Slope e Smooth, con un inviluppo di modulazione che la muove. Nome proprio: non usa il marchio né il nome del modulo.
 
-**Stato (12/12/2026): v1 provata in Max e in Live: funziona.**
+**Stato (12/12/2026): completo.** Ultima verifica: v1 provata in Max e in Live: funziona.
 
 ## Motore: vb.mi.tds.osc~
 
@@ -50,6 +50,7 @@ Instrument Max for Live costruito sull'oscillatore di Tides 2 (generatore di ram
 | 12/12/2026 | Compilato `vb.mi.tds.osc~`, studio del motore, mockup A/B approvati. |
 | 12/12/2026 | v1 costruita e provata in Max: suona (picchi 0,75–0,93 con 4 note), i quattro preset danno le forme attese allo scope, layout A e B come nei mockup. |
 | 12/12/2026 | Provata in Live: funziona. |
+| 12/12/2026 | Segnato come completo. |
 
 ## Note di costruzione
 

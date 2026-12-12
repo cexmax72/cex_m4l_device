@@ -2,7 +2,7 @@
 
 Instrument Max for Live polifonico basato sul macro-oscillatore Plaits (Émilie Gillet, licenza MIT), tramite l'oggetto `vb.mi.plts~` di Volker Böhm.
 
-**Stato (10/12/2026): seconda versione, funzionante in Live (suono e interfaccia confermati).**
+**Stato (12/12/2026): completo.** Ultima verifica: seconda versione, funzionante in Live (suono e interfaccia confermati).
 - **Provato in Max:** il device si carica, le 8 voci Plaits partono e la console non mostra errori nuovi.
 - **Interfaccia:** layout A e B corrispondono al mockup v2 approvato e il selettore A/B funziona.
 - **Da provare in Live:** caricamento del `.amxd`, suono e intonazione, parametri e banchi sul Roto-Control.
@@ -123,3 +123,4 @@ Uno snapshot contiene motore, i 14 dial, Gate Mode, Voices e Poly/Mono. I 40 sna
 | 10/12/2026 | Prima prova in Live: grafica illeggibile (colori del tema di Live) e nessun suono. Corretti: colori espliciti, selettore v8ui, `[in 1]` e messaggio `play` nella voce. Verificato in Max con un test misurato (log): la voce riceve la nota e Plaits esce dal `poly~`. |
 | 10/12/2026 | Integrazione Launchpad (Live API, grab_control): motori, tastiera in scala, 40 snapshot. Provata in Live con l'hardware: funziona. |
 | 10/12/2026 | Launchpad provato in Live: funziona. Corretti i motori 6-op FM (gate al posto dell'impulso, `vb.mi.plts~` ricompilato con la correzione `int64_t(1) << 52`): in Max i picchi sono 0,37–0,64, come gli altri motori. |
+| 12/12/2026 | Segnato come completo. |

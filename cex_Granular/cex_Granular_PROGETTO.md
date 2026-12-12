@@ -2,7 +2,7 @@
 
 Effetto audio Max for Live basato su `vb.mi.clds~` (port di Volker Böhm del codice di Clouds, licenza MIT).
 
-**Stato (11/12/2026): completo, provato in Live con Launchpad e Roto-Control.**
+**Stato (12/12/2026): completo.** Ultima verifica: provato in Live con Launchpad e Roto-Control.
 
 ## Motore
 
@@ -67,3 +67,4 @@ Colonna destra: 1 layout A/B, 7 Clear, 8 Save.
 | 11/12/2026 | Studio di vb.mi.clds~ e mockup v1 (A e B). |
 | 11/12/2026 | Prima versione generata e provata in Max: console pulita, layout A e B corretti, segnale in uscita (sinusoide in ingresso, picco 0,25). |
 | 11/12/2026 | Provato in Live: ok. |
+| 12/12/2026 | Segnato come completo. |

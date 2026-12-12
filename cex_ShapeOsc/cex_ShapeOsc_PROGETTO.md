@@ -2,7 +2,7 @@
 
 Instrument Max for Live ispirato a Braids (macro-oscillatore di Émilie Gillet, codice MIT). Nome proprio: non usa il marchio né il nome del modulo.
 
-**Stato (12/12/2026): v1 provata in Max e in Live: funziona.**
+**Stato (12/12/2026): completo.** Ultima verifica: v1 provata in Max e in Live: funziona.
 
 ## Motore: vb.mi.brds~
 
@@ -62,6 +62,7 @@ Instrument Max for Live ispirato a Braids (macro-oscillatore di Émilie Gillet, 
 | 12/12/2026 | Mockup B rifatto: famiglie in colonna e modelli della famiglia scelta in tasti grandi, al posto della griglia da 48. |
 | 12/12/2026 | Mockup approvati; v1 costruita e provata in Max. |
 | 12/12/2026 | Provata in Live: funziona. |
+| 12/12/2026 | Segnato come completo. |
 
 ## Note di costruzione
 

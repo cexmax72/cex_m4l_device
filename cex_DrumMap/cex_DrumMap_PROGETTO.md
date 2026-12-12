@@ -2,7 +2,7 @@
 
 Sequencer di batteria Max for Live (**MIDI effect**) basato su Grids: genera pattern di cassa, rullante e charleston leggendoli da una mappa di ritmi (X/Y), oppure in modo euclideo. Va messo davanti a un Drum Rack.
 
-**Stato (11/12/2026): v1 costruita e provata in Max (note, accenti, layout A e B, console pulita), poi provata in Live: funziona.**
+**Stato (12/12/2026): completo.** Ultima verifica: v1 costruita e provata in Max (note, accenti, layout A e B, console pulita), poi provata in Live: funziona.
 
 ## Motore: `vb.mi.grds~`
 
@@ -64,3 +64,4 @@ Compilato l'11/12/2026 da `X:\Strumenti\vb.mi-dev` (MSBuild, Release x64) e inst
 | 11/12/2026 | Compilato `vb.mi.grds~`, corretto il bug `1L<<32`, studio del motore e mockup v1 approvati. |
 | 11/12/2026 | v1 costruita e provata in Max. Il clock a 1/32 con swing è fatto con comparatori MSP (`expr~` non esiste in Max). |
 | 11/12/2026 | v1 provata in Live: funziona. |
+| 12/12/2026 | Segnato come completo. |

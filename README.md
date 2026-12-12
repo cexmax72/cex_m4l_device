@@ -17,14 +17,14 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 |---|---|---|---|
 | [`cex_MacroVoice`](cex_MacroVoice/) | Instrument | Plaits | completo |
 | [`cex_Granular`](cex_Granular/) | Audio effect | Clouds | completo |
-| [`cex_Strings`](cex_Strings/) | Instrument | Rings | v1, provato in Live |
-| [`cex_Resonator`](cex_Resonator/) | Audio effect | Rings | v1, provato in Live |
-| [`cex_RandomSeq`](cex_RandomSeq/) | MIDI effect | Marbles | v1, provato in Live |
-| [`cex_DrumMap`](cex_DrumMap/) | MIDI effect | Grids | v1, provato in Live |
-| [`cex_ShapeOsc`](cex_ShapeOsc/) | Instrument | Braids | v1, provato in Live |
-| [`cex_ModalVoice`](cex_ModalVoice/) | Instrument | Elements | v1, provato in Live |
-| [`cex_TideOsc`](cex_TideOsc/) | Instrument | Tides 2 (oscillatore) | v1, provato in Live |
-| [`cex_Wavetable`](cex_Wavetable/) | Instrument | Tides 1 (firmware wavetable) | v1, provato in Live |
+| [`cex_Strings`](cex_Strings/) | Instrument | Rings | completo |
+| [`cex_Resonator`](cex_Resonator/) | Audio effect | Rings | completo |
+| [`cex_RandomSeq`](cex_RandomSeq/) | MIDI effect | Marbles | completo |
+| [`cex_DrumMap`](cex_DrumMap/) | MIDI effect | Grids | completo |
+| [`cex_ShapeOsc`](cex_ShapeOsc/) | Instrument | Braids | completo |
+| [`cex_ModalVoice`](cex_ModalVoice/) | Instrument | Elements | completo |
+| [`cex_TideOsc`](cex_TideOsc/) | Instrument | Tides 2 (oscillatore) | completo |
+| [`cex_Wavetable`](cex_Wavetable/) | Instrument | Tides 1 (firmware wavetable) | completo |
 
 Il piano completo (synth, effetti, sequencer e modulatori) è nel [catalogo](cex_M4L_CATALOGO.md).
 
