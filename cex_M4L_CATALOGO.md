@@ -20,7 +20,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | Device | Modulo di riferimento | Motore | Stato oggetto |
 |---|---|---|---|
 | `cex_MacroVoice` | Plaits: macro-oscillatore a 24 motori | vb.mi `plts~` | **completo** (Live, Launchpad, Roto-Control) |
-| `cex_ShapeOsc` | Braids: macro-oscillatore, oltre 40 modelli | vb.mi `brds~` | da compilare |
+| `cex_ShapeOsc` | Braids: macro-oscillatore, oltre 40 modelli | vb.mi `brds~` (compilato) | **v1 provata in Live** |
 | `cex_ModalVoice` | Elements: voce modale con exciter (arco, soffio, colpo) | vb.mi `elmnts~` | da compilare |
 | `cex_Strings` | Rings come synth: risonatore con eccitazione interna | vb.mi `rngs~` | **v1 provata in Live** |
 | `cex_TideOsc` | Tides come oscillatore | vb.mi `tds.osc~` | da compilare |
@@ -72,6 +72,8 @@ I port gen~ partono dal codice originale, che va letto prima di scrivere l'algor
 | 11/12/2026 | `cex_Strings` e `cex_Resonator` v1 costruiti con un generatore condiviso e provati in Max. |
 | 11/12/2026 | `cex_Strings` e `cex_Resonator` provati in Live: funzionano. |
 | 11/12/2026 | `cex_RandomSeq` (Marbles): studio di `vb.mi.mrbls~` e mockup v1 (MIDI effect). |
-| 11/12/2026 | `cex_RandomSeq` v1 costruito (MIDI effect) e provato in Max. Da provare in Live. |
+| 11/12/2026 | `cex_RandomSeq` v1 costruito (MIDI effect) e provato in Max e in Live: funziona. |
 | 11/12/2026 | `cex_RandomSeq` provato in Live: funziona (Launchpad compreso). |
 | 11/12/2026 | `cex_DrumMap` v1 costruito (MIDI effect, `vb.mi.grds~` compilato e corretto per Windows), provato in Max e in Live: funziona. |
+| 12/12/2026 | `cex_ShapeOsc`: compilato `vb.mi.brds~`, studio del motore e mockup A/B. |
+| 12/12/2026 | `cex_ShapeOsc` v1 costruito (instrument polifonico, inviluppo e VCA aggiunti nel device) e provato in Max e in Live: funziona. |

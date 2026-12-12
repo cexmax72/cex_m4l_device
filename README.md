@@ -21,6 +21,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_Resonator`](cex_Resonator/) | Audio effect | Rings | v1, provato in Live |
 | [`cex_RandomSeq`](cex_RandomSeq/) | MIDI effect | Marbles | v1, provato in Live |
 | [`cex_DrumMap`](cex_DrumMap/) | MIDI effect | Grids | v1, provato in Live |
+| [`cex_ShapeOsc`](cex_ShapeOsc/) | Instrument | Braids | v1, provato in Live |
 
 Il piano completo (synth, effetti, sequencer e modulatori) è nel [catalogo](cex_M4L_CATALOGO.md).
 
@@ -166,6 +167,32 @@ Dettagli: [cex_DrumMap_PROGETTO.md](cex_DrumMap/cex_DrumMap_PROGETTO.md)
 
 ---
 
+### cex_ShapeOsc
+
+Macro-oscillatore polifonico con 48 modelli: analogici, sync, triple, filtri digitali, formanti, FM, modelli fisici, percussioni, wavetable e rumori. Il modulo non ha inviluppo né VCA: il device li aggiunge.
+
+**Layout A – Panel**
+
+![cex_ShapeOsc, layout A](docs/img/cex_ShapeOsc_A.png)
+
+**Layout B – Performance**
+
+![cex_ShapeOsc, layout B](docs/img/cex_ShapeOsc_B.png)
+
+- **Model:** 48 modelli in 9 famiglie; ◀ ▶ scorrono i modelli. Per ogni modello un suggerimento dice cosa fanno **Timbre** e **Color**.
+- **Envelope:** Attack, Decay, Sustain, Release, con tre modi: **ADSR** (inviluppo classico), **Strike** (il suono lo decide il modello, adatto a plucked e percussioni; Release chiude alla fine) e **Drone** (VCA sempre aperto).
+- **Env›T / Env›C:** quanto l'inviluppo modula Timbre e Color.
+- **Pitch:** Coarse (±24 st), Fine (±100 ct), Drift (instabilità del VCO), Glide; quantizzatore di Braids con 49 scale (comprese quelle indiane) e tonica (**Root**).
+- **Lo-fi:** Rate (frequenza di campionamento) e Bits.
+- **Play:** Velo (quanto la velocity agisce sul volume), Bend (range del pitch bend), Voices (1–8).
+- Il layout B mostra le famiglie in colonna e i modelli della famiglia scelta in tasti grandi, con il pad XY Timbre/Color.
+- **Launchpad:** righe 1–6 i 48 modelli, un pad per modello, colorati per famiglia; layout A: fader Timbre e Color sulle righe 7–8; layout B: 16 snapshot.
+- **Roto-Control:** pagina *Tone* (Model, Timbre, Color, Env›T, Env›C, Coarse, Fine, Drift) e pagina *Env/Out* (Attack, Decay, Sustain, Release, Rate, Bits, Level, Glide).
+
+Dettagli: [cex_ShapeOsc_PROGETTO.md](cex_ShapeOsc/cex_ShapeOsc_PROGETTO.md)
+
+---
+
 ## Requisiti
 
 - Ableton Live 12 Suite (o Live 12 con Max for Live) e Max 9.
@@ -212,10 +239,15 @@ cex_m4l_device/
 │   ├── rq_*.js
 │   ├── cex_RandomSeq_PROGETTO.md
 │   └── other/genera_device.js
-└── cex_DrumMap/
-    ├── cex_DrumMap.amxd
-    ├── dm_*.js
-    ├── cex_DrumMap_PROGETTO.md
+├── cex_DrumMap/
+│   ├── cex_DrumMap.amxd
+│   ├── dm_*.js
+│   ├── cex_DrumMap_PROGETTO.md
+│   └── other/genera_device.js
+└── cex_ShapeOsc/
+    ├── cex_ShapeOsc.amxd
+    ├── so_*.js, so_voice.maxpat
+    ├── cex_ShapeOsc_PROGETTO.md
     └── other/genera_device.js
 ```
 
