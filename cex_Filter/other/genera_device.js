@@ -1,6 +1,6 @@
-// genera_device.js - cex_Filter and cex_Reverb (shared generator for audio effects)
+// genera_device.js - cex_Filter, cex_Reverb, cex_ModalFx, cex_CrossMod (shared generator for audio effects)
 // Generates the two Max for Live audio effects, their scripts (from other/templates) and the layout
-// tables. Usage:  node genera_device.js [filter|reverb]   (no argument = both)
+// tables. Usage:  node genera_device.js [filter|reverb|modalfx|crossmod]   (no argument = all)
 // WARNING: it overwrites the generated files. If you edit a device by hand in Max, do not run it again
 // (or bring the changes here). The patcher builder comes from cex_TideOsc/other/genera_device.js.
 'use strict';
@@ -19,12 +19,14 @@ function io(text) {
 	const S = 'signal';
 	const tab = {
 		'loadbang': [1, 1], 'prepend': [1, 1], 'route': [2, nargs + 1], 't': [1, nargs], 'sel': [2, nargs + 1],
-		'plugin~': [2, 2, [S, S]], 'plugout~': [2, 2, [S, S]], 'line~': [2, 2, [S, 'bang']],
+		'plugin~': [nargs || 2, nargs || 2, new Array(nargs || 2).fill(S)], 'plugout~': [nargs || 2, nargs || 2, new Array(nargs || 2).fill(S)], 'line~': [2, 2, [S, 'bang']],
 		'*~': [2, 1, [S]], '+~': [2, 1, [S]], '-~': [2, 1, [S]], '!-~': [2, 1, [S]], '%~': [2, 1, [S]],
 		'abs~': [1, 1, [S]], 'noise~': [1, 1, [S]], 'phasor~': [2, 1, [S]], 'cycle~': [2, 1, [S]],
 		'sah~': [2, 1, [S]], 'selector~': [Number(w[1]) + 1, 1, [S]], 'sig~': [1, 1, [S]], 'slide~': [3, 1, [S]],
 		'clip~': [3, 1, [S]], 'dspstate~': [1, 4, ['int', 'float', 'int', 'int']],
 		'vb.mi.rppls~': [3, 3, [S, S, S]], 'vb.mi.verb~': [2, 2, [S, S]],
+		'vb.mi.reson~': [1, 3, [S, S, '']], 'vb.mi.wrps~': [6, 2, [S, S]], 'snapshot~': [2, 1, ['float']],
+		'live.routing': [1, 5], 'iter': [1, 1], 'zl.lookup': [2, 2],
 		'-': [2, 1], '/': [2, 1], '*': [2, 1], '+': [2, 1], 'dbtoa': [1, 1], 'abs': [1, 1],
 		'scale': [6, 1], 'pack': [nargs, 1], 'pattr': [1, 3], 'expr': [/\$[if]2/.test(text) ? 2 : 1, 1],
 		'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
@@ -101,6 +103,11 @@ class Patcher {
 			mode: 1, text: label, texton: label, patching_rect: [x, y, w, h], varname: name,
 			saved_attribute_attributes: { valueof: this.valueof(name, short, 2, 0, 1, init, 9,
 				{ parameter_enum: ['off', 'on'], parameter_invisible: vis }) } });
+	}
+	menu(x, y, w = 160) {
+		return this.add({ maxclass: 'umenu', numinlets: 1, numoutlets: 3, outlettype: ['int', '', ''], parameter_enable: 0,
+			items: [], fontsize: 10, patching_rect: [x, y, w, 18], textcolor: THEME.text,
+			bgfillcolor_type: 'color', bgfillcolor_color: THEME.ctrl, color: THEME.text });
 	}
 	link(a, ao, b, bi) { this.lines.push({ patchline: { source: [a, ao], destination: [b, bi] } }); }
 	toJSON() {
@@ -431,6 +438,231 @@ const REVERB = {
 };
 
 // =====================================================================================
+// cex_ModalFx (resonator of Elements)
+// =====================================================================================
+const FREQ_EXPR = 'expr 440.*pow(2.\\,($f1+$f2/100.-69.)/12.)';
+// note + fine (cents) -> Hz; Fine re-triggers the expression
+function freqOf(P, dial, x, y) {
+	const ex = P.obj(FREQ_EXPR, x, y), tb = P.obj('t b f', x + 200, y - 30);
+	P.link(dial.Freq, 0, ex, 0); P.link(dial.Fine, 0, tb, 0); P.link(tb, 1, ex, 1); P.link(tb, 0, ex, 0);
+	return ex;
+}
+const MODALFX = {
+	name: 'cex_ModalFx', p: 'mf', dir: 'cex_ModalFx',
+	DIALS: [
+		['Geometry', 'Geometry', 0, 1, 0.4, { color: AMBER }],
+		['Bright', 'Bright', 0, 1, 0.55, { color: AMBER }],
+		['Damping', 'Damping', 0, 1, 0.6, { color: AMBER }],
+		['Position', 'Position', 0, 1, 0.3, { color: AMBER }],
+		['Freq', 'Freq', 24, 96, 36, { unit: 8, int: true, color: AMBER }],
+		['Fine', 'Fine', -50, 50, 0, { unit: 0, int: true, color: AMBER }],
+		['Blend', 'Blend', 0, 1, 0.5, { color: AMBER }],
+		['Width', 'Width', 0, 1, 0.5, { color: AMBER }],
+		['Rate', 'Rate', 0.02, 10, 0.3, { unit: 3, exp: 3, color: PURPLE }],
+		['Division', 'Div', 0, 0, 2, { enum: DIV_LABELS, color: PURPLE }],
+		['LFO Amt', 'Amount', 0, 1, 0, { color: PURPLE }],
+		['Input', 'In', -24, 12, 0, { unit: 4, color: TEAL }],
+		['Env Damp', 'Env>Damp', -1, 1, 0, { color: TEAL }],
+		['Mix', 'Dry/Wet', 0, 1, 0.5, {}],
+		['Level', 'Level', -24, 6, 0, { unit: 4 }]
+	],
+	TABS: [['Mode', ['Both', 'Modal', 'Bowed'], 1]],
+	TOGGLES: [['Sync', 'Sync', 'Sync', 0]],
+	EXTRA_KEYS: [],
+	BANKS: [
+		['Resonator', ['Geometry', 'Bright', 'Damping', 'Position', 'Freq', 'Fine', 'Mode', 'Blend']],
+		['Motion · Out', ['Rate', 'Division', 'LFO Amt', 'Input', 'Env Damp', 'Width', 'Mix', 'Level']]
+	],
+	FADERS: [['Bright', 0, 1], ['Damping', 0, 1], ['Blend', 0, 1], ['Mix', 0, 1]],
+	R: {
+		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+		panR: [[2, 2, 262, 165], null], panM: [[268, 2, 150, 165], null], panI: [[422, 2, 96, 165], null], panO: [[522, 2, 140, 165], null],
+		panXY: [null, [2, 2, 290, 165]], panP: [null, [296, 2, 366, 165]],
+		lbl_r: [[8, 4, 70, 16], null], lbl_m: [[274, 4, 60, 16], null], lbl_i: [[428, 4, 60, 16], null], lbl_o: [[528, 4, 50, 16], null],
+		lbl_xy: [null, [8, 4, 140, 14]], lbl_p: [null, [302, 4, 120, 14]],
+		Mode: [[8, 22, 250, 16], [302, 22, 150, 16]],
+		Geometry: [d(8, 44), null], Bright: [d(72, 44), null], Damping: [d(136, 44), null], Position: [d(200, 44), null],
+		Freq: [d(8, 104), d(458, 42)], Fine: [d(72, 104), null], Blend: [d(136, 104), null], Width: [d(200, 104), d(502, 42)],
+		Sync: [[274, 22, 40, 16], null], Rate: [d(274, 44), null], Division: [d(330, 44), null], 'LFO Amt': [d(274, 104), d(502, 96)],
+		Input: [d(449, 44), null], 'Env Damp': [[440, 104, 60, 48], null],
+		Mix: [d(528, 44), null], Level: [d(580, 44), d(458, 96)],
+		xy: [null, [8, 20, 278, 140]], mix: [null, [302, 42, 150, 118]], snapui: [null, [550, 42, 106, 100]],
+		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
+		Launchpad: [[528, 146, 128, 16], [458, 146, 198, 16]]
+	},
+	LABELS: [['lbl_r', 'Resonator', AMBER], ['lbl_m', 'Motion', PURPLE], ['lbl_i', 'Input', TEAL], ['lbl_o', 'Output', GREY_TXT],
+		['lbl_xy', 'Geometry × Position', AMBER], ['lbl_p', 'Performance', GREY_TXT]],
+	lp: {
+		top: [{ type: 'set', key: 'Mode', val: 0, color: 'purple' }, { type: 'set', key: 'Mode', val: 1, color: 'purple' },
+			{ type: 'set', key: 'Mode', val: 2, color: 'purple' }, { type: 'toggle', key: 'Sync', color: 'teal' },
+			{ type: 'set', key: 'Freq', val: 24, color: 'blue' }, { type: 'set', key: 'Freq', val: 36, color: 'blue' },
+			{ type: 'set', key: 'Freq', val: 48, color: 'blue' }, { type: 'set', key: 'Freq', val: 60, color: 'blue' }],
+		fader: { key: 'Mix', min: 0, max: 1 },
+		xy: { x: { key: 'Geometry', min: 0, max: 1 }, y: { key: 'Position', min: 0, max: 1 } },
+		cur: { Mode: 1, Sync: 0, Freq: 36, Mix: 0.5, Geometry: 0.4, Position: 0.3 }
+	},
+	scripts: { xy: { x: 0.4, y: 0.3, lx: 'Geometry', ly: 'Position', color: AMBER_UI, grid: true },
+		mix: { names: ['Bright', 'Damping', 'Blend', 'Mix'], labels: ['Bright', 'Damp', 'Blend', 'Mix'], init: [0.55, 0.6, 0.5, 0.5], color: AMBER_UI },
+		extra: ['lfo'] },
+	engine(P, dial, ctl, pin, po) {
+		// mono input (Elements has one input) with gain
+		const ig = sigOf(P, dial.Input, 20, 100, 'dbtoa');
+		const sm = P.obj('+~', 20, 200), hf = P.obj('*~ 0.5', 20, 225), gi = P.obj('*~', 20, 250);
+		P.link(pin, 0, sm, 0); P.link(pin, 1, sm, 1); P.link(sm, 0, hf, 0); P.link(hf, 0, gi, 0); P.link(ig, 0, gi, 1);
+		const r = P.obj('vb.mi.reson~', 20, 300);
+		P.get(r).patching_rect[2] = 200;
+		P.link(gi, 0, r, 0);
+		const pm = P.obj('prepend mode', 260, 100); P.link(ctl.Mode, 0, pm, 0); P.link(pm, 0, r, 0);
+		[['Geometry', 'geometry'], ['Bright', 'brightness'], ['Blend', 'xfade'], ['Width', 'spread']].forEach(([n, m], i) => {
+			const p = P.obj('prepend ' + m, 380 + i * 120, 200); P.link(dial[n], 0, p, 0); P.link(p, 0, r, 0);
+		});
+		const fq = freqOf(P, dial, 860, 170), pf = P.obj('prepend frequency', 860, 200);
+		P.link(fq, 0, pf, 0); P.link(pf, 0, r, 0);
+		// position, moved by a sine LFO (free or synced)
+		const lr = P.obj('v8 mf_lfo.js', 20, 420), ph = P.obj('phasor~ 1. @lock 1', 20, 450), sn = P.obj('cycle~ 0.', 20, 480);
+		P.link(lr, 0, ph, 0); P.link(ph, 0, sn, 1);
+		const pr = P.obj('prepend rate', 20, 390); P.link(dial.Rate, 0, pr, 0); P.link(pr, 0, lr, 0);
+		const pdv = P.obj('prepend div', 130, 390); P.link(dial.Division, 0, pdv, 0); P.link(pdv, 0, lr, 0);
+		const psy = P.obj('prepend sync', 240, 390); P.link(ctl.Sync, 0, psy, 0); P.link(psy, 0, lr, 0);
+		const amt = sigOf(P, dial['LFO Amt'], 360, 390, '* 0.5'), pos = sigOf(P, dial.Position, 480, 390);
+		const lm = P.obj('*~', 20, 510), ps = P.obj('+~', 20, 535), pc = P.obj('clip~ 0. 1.', 20, 560), pss = P.obj('snapshot~ 20', 20, 585),
+			pp = P.obj('prepend position', 20, 610);
+		P.link(sn, 0, lm, 0); P.link(amt, 0, lm, 1); P.link(lm, 0, ps, 0); P.link(pos, 0, ps, 1); P.link(ps, 0, pc, 0);
+		P.link(pc, 0, pss, 0); P.link(pss, 0, pp, 0); P.link(pp, 0, r, 0);
+		// damping, opened or closed by the input level
+		const aL = P.obj('abs~', 640, 420), aR = P.obj('abs~', 700, 420), sl = P.obj('slide~ 220 6600', 640, 450),
+			g4 = P.obj('*~ 4.', 640, 475), cl = P.obj('clip~ 0. 1.', 640, 500), em = P.obj('*~', 640, 525), ds = P.obj('+~', 640, 550),
+			dc = P.obj('clip~ 0. 1.', 640, 575), dss = P.obj('snapshot~ 30', 640, 600), pd = P.obj('prepend damping', 640, 625);
+		P.link(pin, 0, aL, 0); P.link(pin, 1, aR, 0); P.link(aL, 0, sl, 0); P.link(aR, 0, sl, 0); P.link(sl, 0, g4, 0); P.link(g4, 0, cl, 0);
+		P.link(cl, 0, em, 0);
+		const ea = sigOf(P, dial['Env Damp'], 800, 420), dm = sigOf(P, dial.Damping, 920, 420);
+		P.link(ea, 0, em, 1); P.link(em, 0, ds, 0); P.link(dm, 0, ds, 1); P.link(ds, 0, dc, 0); P.link(dc, 0, dss, 0); P.link(dss, 0, pd, 0); P.link(pd, 0, r, 0);
+		return [r, r].map((x, c) => { const o = P.obj('*~ 1.', 20 + c * 100, 660); P.link(r, c, o, 0); return o; });
+	},
+	extras(P, dial, ctl, place) {
+		const xy = P.v8ui('mf_xy.js', 1, 1500, 660, 278, 140); place(P.namebox(xy, 'xy'), 'xy');
+		const xr = P.obj('route x y', 1500, 820);
+		P.link(xy, 0, xr, 0); P.link(xr, 0, dial.Geometry, 0); P.link(xr, 1, dial.Position, 0);
+		const sx = P.obj('prepend setx', 1800, 690), sy = P.obj('prepend sety', 1800, 720);
+		P.link(dial.Geometry, 0, sx, 0); P.link(dial.Position, 0, sy, 0); P.link(sx, 0, xy, 0); P.link(sy, 0, xy, 0);
+		const so = P.obj('prepend orbit', 1800, 760); P.link(dial['LFO Amt'], 0, so, 0); P.link(so, 0, xy, 0);
+		faders(P, this, dial, place, 2000, 400);
+	}
+};
+
+// =====================================================================================
+// cex_CrossMod (Warps): carrier from a sidechain (inputs 3-4) or the internal oscillator
+// =====================================================================================
+const CROSSMOD = {
+	name: 'cex_CrossMod', p: 'cm', dir: 'cex_CrossMod', pin: 'plugin~ 1 2 3 4',
+	DIALS: [
+		['Algo', 'Algo', 0, 1, 0.25, { color: AMBER }],
+		['Timbre', 'Timbre', 0, 1, 0.5, { color: AMBER }],
+		['Freq', 'Freq', 24, 96, 45, { unit: 8, int: true, color: PURPLE }],
+		['Fine', 'Fine', -50, 50, 0, { unit: 0, int: true, color: PURPLE }],
+		['Carrier', 'Carrier', 0, 1, 0.85, { color: TEAL }],
+		['Modulator', 'Modulator', 0, 1, 0.85, { color: TEAL }],
+		['Mix', 'Dry/Wet', 0, 1, 1, {}],
+		['Level', 'Level', -24, 6, 0, { unit: 4 }]
+	],
+	TABS: [['Mode', ['X-Mod', 'Shift'], 0], ['Source', ['Side', 'Sine', 'Tri', 'Saw'], 0]],
+	TOGGLES: [['Swap', 'Swap', 'Swap', 0]],
+	EXTRA_KEYS: [],
+	BANKS: [
+		['CrossMod', ['Algo', 'Timbre', 'Mode', 'Source', 'Freq', 'Fine', 'Carrier', 'Modulator']],
+		['Out', ['Swap', 'Mix', 'Level']]
+	],
+	FADERS: [['Carrier', 0, 1], ['Modulator', 0, 1], ['Mix', 0, 1], ['Level', -24, 6]],
+	R: {
+		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+		panA: [[2, 2, 190, 165], null], panC: [[196, 2, 214, 165], null], panL: [[414, 2, 104, 165], null], panO: [[522, 2, 140, 165], null],
+		panXY: [null, [2, 2, 290, 165]], panP: [null, [296, 2, 366, 165]],
+		lbl_a: [[8, 4, 70, 16], null], lbl_c: [[202, 4, 60, 16], null], lbl_l: [[420, 4, 60, 16], null], lbl_o: [[528, 4, 50, 16], null],
+		lbl_xy: [null, [8, 4, 140, 14]], lbl_p: [null, [302, 4, 120, 14]],
+		Mode: [[8, 22, 178, 16], [458, 96, 88, 16]],
+		Algo: [d(8, 44), null], Timbre: [d(56, 44), null], algoname: [[104, 58, 84, 18], null],
+		Source: [[202, 22, 202, 16], [302, 22, 150, 16]],
+		rtype: [[202, 44, 202, 18], null], rchan: [[202, 66, 202, 18], null],
+		Freq: [d(202, 96), d(458, 42)], Fine: [d(250, 96), d(502, 42)], Swap: [[302, 112, 50, 16], null],
+		Carrier: [[436, 44, 60, 48], null], Modulator: [[436, 104, 60, 48], null],
+		Mix: [d(528, 44), null], Level: [d(580, 44), null],
+		xy: [null, [8, 20, 278, 140]], mix: [null, [302, 42, 150, 118]], snapui: [null, [550, 42, 106, 100]],
+		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
+		Launchpad: [[528, 146, 128, 16], [458, 146, 198, 16]]
+	},
+	LABELS: [['lbl_a', 'Algorithm', AMBER], ['lbl_c', 'Carrier', PURPLE], ['lbl_l', 'Levels', TEAL], ['lbl_o', 'Output', GREY_TXT],
+		['lbl_xy', 'Algo × Timbre', AMBER], ['lbl_p', 'Performance', GREY_TXT]],
+	lp: {
+		top: [{ type: 'set', key: 'Source', val: 0, color: 'purple' }, { type: 'set', key: 'Source', val: 1, color: 'purple' },
+			{ type: 'set', key: 'Source', val: 2, color: 'purple' }, { type: 'set', key: 'Source', val: 3, color: 'purple' },
+			{ type: 'toggle', key: 'Mode', color: 'red' }, { type: 'toggle', key: 'Swap', color: 'teal' },
+			{ type: 'set', key: 'Algo', val: 0.3, color: 'blue' }, { type: 'set', key: 'Algo', val: 0.85, color: 'blue' }],
+		fader: { key: 'Mix', min: 0, max: 1 },
+		xy: { x: { key: 'Algo', min: 0, max: 1 }, y: { key: 'Timbre', min: 0, max: 1 } },
+		cur: { Source: 0, Mode: 0, Swap: 0, Mix: 1, Algo: 0.25, Timbre: 0.5 }
+	},
+	scripts: { xy: { x: 0.25, y: 0.5, lx: 'Algo', ly: 'Timbre', color: AMBER_UI, grid: true },
+		mix: { names: ['Carrier', 'Modulator', 'Mix', 'Level'], labels: ['Car', 'Mod', 'Mix', 'Lvl'], init: [0.85, 0.85, 1, 0.8], color: AMBER_UI },
+		extra: [] },
+	engine(P, dial, ctl, pin, po) {
+		// sidechain (inputs 3-4) as mono; Swap exchanges the roles of track and sidechain
+		const ss = P.obj('+~', 20, 100), sh = P.obj('*~ 0.5', 20, 125);
+		P.link(pin, 2, ss, 0); P.link(pin, 3, ss, 1); P.link(ss, 0, sh, 0);
+		const sw = sigOf(P, ctl.Swap, 140, 100), si = P.obj('!-~ 1.', 140, 175);
+		P.link(sw, 0, si, 0);
+		// the wrapper ignores @attributes in the box and leaves the vocoder limiter gain at 0 (silent vocoder)
+		const lb = P.obj('loadbang', 1240, 80), pg = P.msg('pre_gain 1', 1240, 110);
+		P.link(lb, 0, pg, 0);
+		const msgs = [pg];
+		[['Algo', 'algo', '* 8.'], ['Timbre', 'timbre'], ['Carrier', 'level1'], ['Modulator', 'level2']].forEach(([n, m, post], i) => {
+			let s = dial[n];
+			if (post) { const p = P.obj(post, 300 + i * 110, 80); P.link(s, 0, p, 0); s = p; }
+			const p = P.obj('prepend ' + m, 300 + i * 110, 110); P.link(s, 0, p, 0); msgs.push(p);
+		});
+		const fq = freqOf(P, dial, 760, 110), pf = P.obj('prepend freq', 760, 140); P.link(fq, 0, pf, 0); msgs.push(pf);
+		const po2 = P.obj('prepend osc_shape', 960, 110); P.link(ctl.Source, 0, po2, 0); msgs.push(po2);
+		const pe = P.obj('prepend easteregg', 1100, 110); P.link(ctl.Mode, 0, pe, 0); msgs.push(pe);
+		return [0, 1].map(c => {
+			const x = 20 + c * 400;
+			const w = P.obj('vb.mi.wrps~', x, 330);
+			P.get(w).patching_rect[2] = 200;
+			const ct = P.obj('*~', x, 250), cs = P.obj('*~', x + 50, 250), mt = P.obj('*~', x + 100, 250), ms = P.obj('*~', x + 150, 250);
+			P.link(pin, c, ct, 0); P.link(sw, 0, ct, 1); P.link(sh, 0, cs, 0); P.link(si, 0, cs, 1);
+			P.link(pin, c, mt, 0); P.link(si, 0, mt, 1); P.link(sh, 0, ms, 0); P.link(sw, 0, ms, 1);
+			P.link(ct, 0, w, 0); P.link(cs, 0, w, 0); P.link(mt, 0, w, 1); P.link(ms, 0, w, 1);
+			msgs.forEach(m => P.link(m, 0, w, 0));
+			return w;
+		});
+	},
+	extras(P, dial, ctl, place) {
+		// name of the algorithm zone under the Algo dial
+		const ex = P.obj('expr ($f1>0.98) + ($f1>0.7)*6 + ($f1<=0.7)*min(int($f1*8.)\\,5)', 1500, 300),
+			zl = P.obj('zl.lookup Xfade Fold Diode Ring XOR Comp Vocoder Freeze', 1500, 330), ps = P.obj('prepend set', 1500, 360);
+		const nm = P.comment('Fold', 1500, 390, 84, { textcolor: THEME.value, fontsize: 12 });
+		place(P.namebox(nm, 'algoname'), 'algoname');
+		P.link(dial.Algo, 0, ex, 0); P.link(ex, 0, zl, 0); P.link(zl, 0, ps, 0); P.link(ps, 0, nm, 0);
+		// sidechain source: Live routing of the second audio input (channels 3-4)
+		const td = P.obj('live.thisdevice', 1700, 200), pt = P.msg('port audio_inputs 1', 1700, 230), lr = P.obj('live.routing', 1700, 270);
+		P.link(td, 0, pt, 0); P.link(pt, 0, lr, 0);
+		[['rtype', 2, 0, 'type $1'], ['rchan', 3, 1, 'channel $1']].forEach(([k, avail, cur, m], i) => {
+			const x = 1700 + i * 260;
+			const tl = P.obj('t l clear', x, 310), it = P.obj('iter', x, 340), ap = P.obj('prepend append', x, 370), sy = P.obj('prepend setsymbol', x + 120, 340);
+			const mn = P.menu(x, 410, 202); place(P.namebox(mn, k), k);
+			const mm = P.msg(m, x, 440);
+			P.link(lr, avail, tl, 0); P.link(tl, 1, mn, 0); P.link(tl, 0, it, 0); P.link(it, 0, ap, 0); P.link(ap, 0, mn, 0);
+			P.link(lr, cur, sy, 0); P.link(sy, 0, mn, 0);
+			P.link(mn, 0, mm, 0); P.link(mm, 0, lr, 0);
+		});
+		const xy = P.v8ui('cm_xy.js', 1, 1500, 660, 278, 140); place(P.namebox(xy, 'xy'), 'xy');
+		const xr = P.obj('route x y', 1500, 820);
+		P.link(xy, 0, xr, 0); P.link(xr, 0, dial.Algo, 0); P.link(xr, 1, dial.Timbre, 0);
+		const sx = P.obj('prepend setx', 1800, 690), sy = P.obj('prepend sety', 1800, 720);
+		P.link(dial.Algo, 0, sx, 0); P.link(dial.Timbre, 0, sy, 0); P.link(sx, 0, xy, 0); P.link(sy, 0, xy, 0);
+		faders(P, this, dial, place, 2000, 400);
+	}
+};
+
+// =====================================================================================
 // common build
 // =====================================================================================
 function device(C) {
@@ -451,7 +683,7 @@ function device(C) {
 		if (k === 'panBG') Object.assign(P.get(p), { bgcolor: THEME.bg, rounded: 0 });
 		place(P.namebox(p, k), k);
 	});
-	const pin = P.obj('plugin~ 1 2', 20, 20), po = P.obj('plugout~ 1 2', 20, 940);
+	const pin = P.obj(C.pin || 'plugin~ 1 2', 20, 20), po = P.obj('plugout~ 1 2', 20, 940);
 	// controls
 	const dial = {}, ctl = {};
 	C.DIALS.forEach((dd, i) => {
@@ -548,3 +780,5 @@ function build(C) {
 const which = process.argv[2];
 if (!which || which === 'filter') build(FILTER);
 if (!which || which === 'reverb') build(REVERB);
+if (!which || which === 'modalfx') build(MODALFX);
+if (!which || which === 'crossmod') build(CROSSMOD);

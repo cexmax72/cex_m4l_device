@@ -1,0 +1,64 @@
+# cex_ModalFx — progetto
+
+Audio effect Max for Live basato sul risonatore di Elements: qualunque traccia eccita un risonatore modale (64 modi) e un banco di guide d'onda "ad arco", accordati su una nota.
+
+**Stato (12/12/2026): v1 completa, provata in Live.** Provata in Max con impulsi in ingresso: suona su tutti e due i canali, nessun errore in console.
+
+Device gemelli (stesso generatore): [cex_Filter](../cex_Filter/cex_Filter_PROGETTO.md), [cex_Reverb](../cex_Reverb/cex_Reverb_PROGETTO.md), [cex_CrossMod](../cex_CrossMod/cex_CrossMod_PROGETTO.md).
+
+## Motore: vb.mi.reson~
+
+- Port di Volker Böhm del risonatore di Elements (codice MIT di Émilie Gillet). Compilato su Windows senza modifiche (l'opzione `-framework Accelerate` del CMakeLists, solo per Mac, dà un avviso del linker ed è ignorata).
+- Un ingresso mono, due uscite (centro ± lato × spread) con un soft limiter.
+- Messaggi: `frequency` (Hz, 8–15000), `geometry`, `brightness`, `damping`, `position`, `spread` (0–1), `mode` (0 = entrambi, 1 = modale, 2 = guide d'onda), `xfade` (dosaggio tra le due parti).
+- Geometry, Brightness, Damping e Frequency ricalcolano i filtri dei 64 modi a ogni messaggio; Position no.
+- Livello misurato: impulsi a 0.4 → circa 0.6–0.67.
+
+## Controlli
+
+| Sezione | Controlli |
+|---|---|
+| Resonator | Mode (Both, Modal, Bowed), Geometry, Bright, Damping, Position, Freq (nota, C0…C6), Fine (±50 cent), Blend, Width |
+| Motion | Sync, Rate (0.02–10 Hz), Div (1/1…1/32, T, D), Amount (LFO su Position) |
+| Input | In (−24…+12 dB), Env>Damp (±1) |
+| Output | Dry/Wet, Level (−24…+6 dB) |
+
+## Come funziona
+
+- **Ingresso:** (L + R) / 2 × In → `vb.mi.reson~`. Elements ha un solo ingresso, lo stereo viene dallo spread del risonatore (Width).
+- **Freq:** nota + Fine in cent → Hz (`440 · 2^((n + c/100 − 69)/12)`) → messaggio `frequency`. Un audio effect non riceve MIDI: la nota si sceglie con la manopola (o dal Launchpad, riga 1).
+- **Motion:** un LFO sinusoidale (`phasor~ @lock 1`, libero o a tempo come in cex_Filter) somma ±Amount/2 a Position; il risultato è letto ogni 20 ms (`snapshot~`) e mandato come `position`. **Con Sync l'LFO segue il trasporto di Live: a trasporto fermo resta fermo.**
+- **Env>Damp:** inviluppo del segnale in ingresso (|L| + |R|, `slide~`) × Env>Damp sommato a Damping, letto ogni 30 ms. Positivo: i colpi forti allungano la coda; negativo: la accorciano.
+- **Uscita:** Dry/Wet lineare tra la traccia e il risonatore, poi Level.
+
+## Interfaccia
+
+- **A Panel:** Resonator · Motion · Input · Output.
+- **B Performance:** pad XY Geometry × Position (il cerchio = profondità dell'LFO), fader Bright, Damp, Blend, Mix, Mode, Freq, Width, Level, Amount, 8 snapshot sullo schermo con Clear e Save.
+
+## Launchpad Mini MK3
+
+- Riga 1: Both, Modal, Bowed, Sync, Freq C0 / C1 / C2 / C3 (nomi delle note come in Live).
+- Righe 2–3: Dry/Wet in 16 passi.
+- Righe 4–8: pad XY 8×5 Geometry × Position (layout A) oppure 40 snapshot (layout B).
+- Colonna destra: 1 = A/B, 7 = Clear, 8 = Save.
+
+## Roto-Control (Learn)
+
+- Pagina **Resonator:** Geometry, Bright, Damping, Position, Freq, Fine, Mode, Blend.
+- Pagina **Motion · Out:** Rate, Div, Amount, In, Env>Damp, Width, Dry/Wet, Level.
+
+## File
+
+| File | Cosa |
+|---|---|
+| `cex_ModalFx.amxd` | il device (audio effect) |
+| `mf_layout.js`, `mf_xy.js`, `mf_mix.js`, `mf_snaps.js`, `mf_launchpad.js`, `mf_lfo.js` | script generati dai modelli in `cex_Filter/other/templates` |
+| `../cex_Filter/other/genera_device.js` | generatore (`node genera_device.js modalfx`) |
+
+## Storia
+
+| Data | Cosa |
+|---|---|
+| 12/12/2026 | Compilato `vb.mi.reson~`; mockup A/B approvati; v1 costruita con il generatore degli audio effect e provata in Max. |
+| 12/12/2026 | Provata in Live: funziona. |

@@ -4,7 +4,7 @@ Audio effect Max for Live basato su Ripples: filtro stereo con il modello analog
 
 **Stato (12/12/2026): v1 completa, provata in Live (Launchpad e Roto-Control compresi).** Provata in Max con un segnale di prova: suona su tutti e due i canali, nessun errore in console.
 
-Device gemello (stesso generatore): [cex_Reverb](../cex_Reverb/cex_Reverb_PROGETTO.md).
+Device gemelli (stesso generatore): [cex_Reverb](../cex_Reverb/cex_Reverb_PROGETTO.md), [cex_ModalFx](../cex_ModalFx/cex_ModalFx_PROGETTO.md), [cex_CrossMod](../cex_CrossMod/cex_CrossMod_PROGETTO.md).
 
 ## Motore: vb.mi.rppls~
 
@@ -65,7 +65,7 @@ Poi CMake (rigenerare `build`) e MSBuild Release x64; il file `vb.mi.rppls~.mxe6
 | `cex_Filter.amxd` | il device (audio effect) |
 | `fl_layout.js`, `fl_xy.js`, `fl_mix.js`, `fl_snaps.js`, `fl_launchpad.js` | script generati dai modelli in `other/templates` |
 | `fl_lfo.js`, `fl_resp.js`, `fl_lfoview.js` | rate dell'LFO, display della risposta e dell'LFO |
-| `other/genera_device.js` | generatore di cex_Filter e cex_Reverb (`node genera_device.js [filter\|reverb]`) |
+| `other/genera_device.js` | generatore degli audio effect: cex_Filter, cex_Reverb, cex_ModalFx, cex_CrossMod (`node genera_device.js [filter\|reverb\|modalfx\|crossmod]`) |
 
 ## Storia
 

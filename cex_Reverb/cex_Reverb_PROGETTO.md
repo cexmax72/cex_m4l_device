@@ -4,7 +4,7 @@ Audio effect Max for Live con il riverbero di Clouds (topologia Griesinger descr
 
 **Stato (12/12/2026): v1 completa, provata in Live (Launchpad e Roto-Control compresi).** Provata in Max con rumore in ingresso: suona su tutti e due i canali, Freeze e Duck funzionano, nessun errore in console.
 
-Device gemello (stesso generatore): [cex_Filter](../cex_Filter/cex_Filter_PROGETTO.md). Il generatore è in `cex_Filter/other/`.
+Device gemelli (stesso generatore): [cex_Filter](../cex_Filter/cex_Filter_PROGETTO.md), [cex_ModalFx](../cex_ModalFx/cex_ModalFx_PROGETTO.md), [cex_CrossMod](../cex_CrossMod/cex_CrossMod_PROGETTO.md). Il generatore è in `cex_Filter/other/`.
 
 ## Motore: vb.mi.verb~
 
