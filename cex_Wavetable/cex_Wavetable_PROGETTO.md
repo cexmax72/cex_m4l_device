@@ -1,0 +1,60 @@
+# cex_Wavetable — progetto
+
+Instrument Max for Live costruito sul firmware non ufficiale "sheep" di Tides 1 (codice MIT di Émilie Gillet): un oscillatore wavetable con una mappa di 8×8 onde da percorrere con X e Y, in tre banchi. Nome proprio: non usa il marchio né il nome del modulo.
+
+**Stato (12/12/2026): v1 provata in Max e in Live: funziona.**
+
+## Motore: vb.mi.sheep~
+
+- Compilato da `X:\Strumenti\vb.mi-dev` (MSBuild Release x64) e installato in `Documenti\Max 9\Packages\vb.mi\externals`. Il modo wavetable è il `ProcessWavetable` di `tides/generator.h`, attivato da `WAVETABLE_HACK` nel sorgente dell'oggetto.
+- Ingressi (7):
+  0. pitch in **note MIDI** (segnale, si somma a `freq`; l'oggetto corregge da solo la frequenza di campionamento);
+  1. "shape" = **Y** della mappa (−1…1);
+  2. "slope" = **X** della mappa (−1…1);
+  3. Smooth (−1…1: negativo filtra, positivo ripiega l'onda);
+  4. freeze; 5. trigger (reset di fase); 6. clock (cambia banco a ogni fronte, o sync).
+- Uscite (4): onda bipolare, onda unipolare, 1 bit (segno dell'onda, 0/1), quadra (fase, 0/1, alla stessa altezza della nota).
+- Attributi: `wt_banks` 0–2 (Harmonics, PWMish, Braids wave map), `range` (0 = high, default).
+- Legge gli ingressi a segnale una volta ogni 16 campioni.
+
+## Come funziona
+
+- **Voci**: `poly~ wt_voice 4` con l'allocatore di cex_MacroVoice (Voices 1–4, default 4).
+- **Pitch**: nota MIDI + Transp + Fine + bend → `line~` (Glide) → ingresso 0. Il valore fisso `freq` è messo a 0 al caricamento.
+- **X e Y**: dial 0–1, convertiti in −1…1 e mandati come `slope` (X) e `shape` (Y).
+- **Mod**: un `adsr~` con sustain 0 (Env A, Env D) moltiplicato per Env>X e Env>Y; un LFO (due `cycle~` sfasati di un quarto: seno su X, coseno su Y) moltiplicato per Orbit/2. Le due somme, ×2 (unità del dial), vanno sugli ingressi X e Y.
+- **Mix**: Wave sull'uscita bipolare; Square e 1-bit dalle uscite 0/1 portate a −1…1 e a metà livello (sono più forti). Poi il VCA.
+- **Amp**: `adsr~` (Attack, Decay, Sustain, Release); la velocity fissa il livello del trigger, scalata da Velo.
+- **Pad X × Y**: disegna la griglia 8×8 e il cerchio dell'orbita (raggio = Orbit).
+
+## Layout
+
+- **A · Panel**: Wave (Bank, griglia, X, Y, Smooth, Fine), Mix (Wave, Square, 1-bit), Mod (Env A, Env D, LFO Rate, Env>X, Env>Y, Orbit), Amp (A, D, S, R, pulsante Launchpad), Play · Out (Transp, Glide, Bend, Velo, Voices, Level).
+- **B · Performance**: banchi grandi, pad X × Y con l'orbita, tre fader di mix, poi Smooth, Orbit, LFO Rate, Env>X, Env>Y, Attack, Release, Transp, Velo, Level.
+- Rispetto al mockup: tolto il dial "Sub oct" (la quadra del motore è alla stessa altezza della nota) e il piccolo display dell'onda nel layout A (le onde sono tabelle del motore, che lo script non può leggere).
+
+## Launchpad Mini MK3
+
+- **Riga 1**: pad 1–3 i banchi; pad 5–8 Voices 1–4.
+- **Righe 2–4**: fader orizzontali (8 passi) per X, Y e Smooth (−1…1).
+- **Righe 5–8**: layout A tastiera nella scala del Live set; layout B 32 snapshot.
+- Tasti scena: 1 = layout, 3–4 = ottava, 7 = Clear, 8 = Save.
+
+## Roto-Control (Learn)
+
+- **Pagina Wave · Mix**: X, Y, Smooth, Bank, Wave, Square, Bit, Orbit.
+- **Pagina Mod · Amp**: Env Attack, Env Decay, Env X, Env Y, LFO Rate, Attack, Release, Level.
+
+## Storia
+
+| Data | Cosa |
+|---|---|
+| 12/12/2026 | Compilato `vb.mi.sheep~`, studio del motore, mockup A/B approvati (senza Sub oct). |
+| 12/12/2026 | v1 costruita e provata in Max: suona (picchi circa 1 per voce), pitch giusto (Do centrale ≈ 262 Hz allo scope), banco Wave map, orbita, Square e Smooth funzionano; layout A e B come nei mockup. |
+| 12/12/2026 | Provata in Live: funziona. |
+
+## Note di costruzione
+
+- Il generatore è condiviso con cex_TideOsc: `cex_TideOsc/other/genera_device.js` (`node genera_device.js wt` per questo solo). Scrive `cex_Wavetable.amxd`, `wt_voice.maxpat`, gli script `wt_*.js` dai modelli in `cex_TideOsc/other/templates/` e la tabella dei layout.
+- Il parametro del mix 1-bit si chiama `Bit` (nome breve "1-bit"), per evitare il trattino nei nomi dei messaggi.
+- Provata in Live dall'utente: funziona.

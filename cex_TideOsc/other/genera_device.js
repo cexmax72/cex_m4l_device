@@ -1,0 +1,544 @@
+// genera_device.js - cex_TideOsc and cex_Wavetable (shared generator)
+// Generates the two Max for Live instruments, their voice patches for poly~, the scripts (from
+// other/templates) and the layout tables. Usage:  node genera_device.js [tide|wt]   (no argument = both)
+// WARNING: it overwrites the generated files. If you edit a device by hand in Max, do not run it again
+// (or bring the changes here). The patcher builder comes from cex_MacroVoice (via cex_ModalVoice).
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const TPL = path.join(__dirname, 'templates');
+const DEVICE_W = 664;
+
+// ---------- inlets/outlets of the objects used ----------
+function io(text) {
+	const w = text.trim().split(/\s+/);
+	const c = w[0];
+	const nargs = w.length - 1;
+	const S = 'signal';
+	const tab = {
+		'in': [0, 1], 'out~': [1, 0], 'loadbang': [1, 1], 'prepend': [1, 1], 'route': [2, nargs + 1],
+		't': [1, nargs], 'r': [0, 1], 's': [1, 0], 'line~': [2, 2, [S, 'bang']], 'unpack': [1, nargs],
+		'*~': [2, 1, [S]], '-~': [2, 1, [S]], 'mtof~': [1, 1, [S]], 'cycle~': [2, 1, [S]],
+		'adsr~': [5, 4, [S, S, '', '']], 'vb.mi.tds.osc~': [4, 1, [S]], 'vb.mi.sheep~': [7, 4, [S, S, S, S]],
+		'poly~': [1, 1, [S]], 'midiin': [1, 1], 'midiparse': [1, 8],
+		'xbendin': [1, 2], '-': [2, 1], '/': [2, 1], '*': [2, 1], 'dbtoa': [1, 1],
+		'plugout~': [2, 2, [S, S]], 'sel': [2, nargs + 1], 'pattr': [1, 3],
+		'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
+	};
+	if (c === 'v8') {
+		const n = { _voice: [1, 3], _alloc: [1, 1], _layout: [1, 0], _launchpad: [1, 4] };
+		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
+		throw new Error('unknown v8: ' + text);
+	}
+	const r = tab[c];
+	if (!r) throw new Error('unknown object in the generator: ' + c);
+	return [r[0], r[1], r[2] || new Array(r[1]).fill('')];
+}
+
+// ---------- patcher builder ----------
+class Patcher {
+	constructor(rect, opts = {}) { this.rect = rect; this.opts = opts; this.boxes = []; this.lines = []; this.n = 0; }
+	add(box) {
+		box.id = 'obj-' + (++this.n);
+		this.boxes.push({ box });
+		return box.id;
+	}
+	get(id) { return this.boxes.find(b => b.box.id === id).box; }
+	obj(text, x, y) {
+		const [ni, no, types] = io(text);
+		return this.add({ maxclass: 'newobj', text, numinlets: ni, numoutlets: no, outlettype: types,
+			patching_rect: [x, y, Math.max(40, text.length * 7 + 12), 22] });
+	}
+	msg(text, x, y) {
+		return this.add({ maxclass: 'message', text, numinlets: 2, numoutlets: 1, outlettype: [''],
+			patching_rect: [x, y, Math.max(30, text.length * 7 + 14), 22] });
+	}
+	comment(text, x, y, w = 120, extra = {}) {
+		return this.add(Object.assign({ maxclass: 'comment', text, numinlets: 1, numoutlets: 0,
+			patching_rect: [x, y, w, 20] }, extra));
+	}
+	panel(x, y) {
+		return this.add({ maxclass: 'panel', numinlets: 1, numoutlets: 0, background: 1, border: 0, rounded: 4,
+			bgcolor: THEME.panel, patching_rect: [x, y, 60, 40] });
+	}
+	v8ui(file, outs, x, y, w, h) {
+		return this.add({ maxclass: 'v8ui', filename: file, numinlets: 1, numoutlets: outs,
+			outlettype: new Array(outs).fill(''), parameter_enable: 0, border: 0, patching_rect: [x, y, w, h],
+			textfile: { filename: file, flags: 0, embed: 0, autowatch: 1 } });
+	}
+	// Live parameter attributes; vis: 0 automated and stored, 1 stored only, 2 hidden
+	valueof(name, short, type, min, max, init, unit, extra = {}) {
+		const v = { parameter_longname: name, parameter_shortname: short, parameter_type: type,
+			parameter_mmin: min, parameter_mmax: max, parameter_unitstyle: unit, parameter_modmode: 0 };
+		if (init !== undefined) { v.parameter_initial_enable = 1; v.parameter_initial = [init]; }
+		return Object.assign(v, extra);
+	}
+	dial(name, short, min, max, init, x, y, opts = {}) {
+		const extra = {};
+		if (opts.exp) extra.parameter_exponent = opts.exp;
+		const b = { maxclass: 'live.dial', numinlets: 1, numoutlets: 2, outlettype: ['', 'float'],
+			parameter_enable: 1, patching_rect: [x, y, 44, 48], varname: name,
+			saved_attribute_attributes: { valueof: this.valueof(name, short, opts.int ? 1 : 0, min, max, init,
+				opts.unit !== undefined ? opts.unit : 1, extra) } };
+		if (opts.color) { b.activedialcolor = opts.color; b.activeneedlecolor = opts.color; }
+		return this.add(b);
+	}
+	tab(name, short, items, init, x, y, w, h, vis = 0, lines = 1) {
+		return this.add({ maxclass: 'live.tab', numinlets: 1, numoutlets: 3, outlettype: ['', '', 'float'],
+			parameter_enable: 1, num_lines_patching: lines, num_lines_presentation: lines,
+			patching_rect: [x, y, w, h], varname: name,
+			saved_attribute_attributes: { valueof: this.valueof(name, short, 2, 0, items.length - 1, init, 9,
+				{ parameter_enum: items, parameter_invisible: vis }) } });
+	}
+	link(a, ao, b, bi) { this.lines.push({ patchline: { source: [a, ao], destination: [b, bi] } }); }
+	toJSON() {
+		const p = {
+			fileversion: 1,
+			appversion: { major: 9, minor: 0, revision: 0, architecture: 'x64', modernui: 1 },
+			classnamespace: 'box', rect: this.rect, default_fontsize: 10.0, default_fontname: 'Arial',
+			gridsize: [15.0, 15.0], boxes: this.boxes, lines: this.lines
+		};
+		Object.assign(p, this.opts);
+		return { patcher: p };
+	}
+}
+
+// ---------- colours (dark style of Cex_GenPerf_001, independent of the Live theme) ----------
+const THEME = {
+	bg: [0.13, 0.13, 0.135, 1], panel: [0.19, 0.19, 0.2, 1], text: [0.72, 0.72, 0.72, 1], value: [0.92, 0.92, 0.92, 1],
+	ctrl: [0.27, 0.27, 0.28, 1], track: [0.33, 0.33, 0.34, 1], amber: [0.94, 0.66, 0.12, 1], onText: [0.12, 0.09, 0.02, 1],
+	field: [0.1, 0.1, 0.1, 1]
+};
+function applyTheme(P) {
+	const T = THEME;
+	for (const { box: b } of P.boxes) {
+		const both = (k, v) => { b[k] = v; b['active' + k] = v; };
+		if (b.maxclass === 'live.dial') {
+			b.textcolor = T.text; b.dialcolor = T.track; b.needlecolor = T.value; b.panelcolor = T.panel;
+			if (!b.activedialcolor) { b.activedialcolor = [0.6, 0.6, 0.62, 1]; b.activeneedlecolor = [0.6, 0.6, 0.62, 1]; }
+		} else if (b.maxclass === 'live.tab' || b.maxclass === 'live.text') {
+			both('bgcolor', T.ctrl); both('bgoncolor', T.amber); both('textcolor', T.text); both('textoncolor', T.onText);
+			b.bordercolor = T.ctrl; b.focusbordercolor = T.amber;
+		}
+	}
+}
+
+const AMBER = [0.94, 0.66, 0.12, 1], TEAL = [0.18, 0.7, 0.55, 1];
+const GREY_TXT = [0.55, 0.55, 0.55, 1], PURPLE = [0.69, 0.66, 0.93, 1];
+const TEAL_UI = [0.36, 0.79, 0.65];
+const d = (x, y, h = 48) => [x, y, 42, h];
+const snd = n => n.toLowerCase().replace(/ /g, '_');
+const key = n => n.replace(/ /g, '_');
+
+// dials: [varname/longname, short name, min, max, initial, options, destination]
+// destination: 'voice' = [r ---<name>] inside every voice, 'main' = main patch, 'alloc' = voice allocator
+const PLAY = [
+	['Fine', 'Fine', -100, 100, 0, { unit: 0, int: true }, 'voice'],
+	['Transp', 'Transp', -24, 24, 0, { unit: 7, int: true }, 'voice'],
+	['Glide', 'Glide', 0, 2000, 0, { unit: 2, exp: 2 }, 'voice'],
+	['Bend', 'Bend', 0, 24, 2, { unit: 7, int: true }, 'main'],
+	['Velo', 'Velo', 0, 1, 0.5, {}, 'voice'],
+	['Voices', 'Voices', 1, 4, 4, { unit: 0, int: true }, 'alloc'],
+	['Level', 'Level', -70, 6, -6, { unit: 4 }, 'main']
+];
+const AMP = [
+	['Attack', 'Attack', 0, 5000, 2, { unit: 2, exp: 3 }, 'voice'],
+	['Decay', 'Decay', 1, 5000, 300, { unit: 2, exp: 3 }, 'voice'],
+	['Sustain', 'Sustain', 0, 1, 0.7, {}, 'voice'],
+	['Release', 'Release', 1, 10000, 400, { unit: 2, exp: 3 }, 'voice']
+];
+
+// =====================================================================================
+// cex_TideOsc
+// =====================================================================================
+const TIDE = {
+	name: 'cex_TideOsc', p: 'to', dir: 'cex_TideOsc',
+	DIALS: [
+		['Shape', 'Shape', 0, 1, 0.5, { color: TEAL }, 'voice'],
+		['Slope', 'Slope', 0, 1, 0.5, { color: TEAL }, 'voice'],
+		['Smooth', 'Smooth', 0, 1, 0.5, { color: TEAL }, 'voice'],
+		['Mod Attack', 'Attack', 0, 5000, 2, { unit: 2, exp: 3, color: PURPLE }, 'voice'],
+		['Mod Decay', 'Decay', 1, 5000, 300, { unit: 2, exp: 3, color: PURPLE }, 'voice'],
+		['Mod Amt', 'Mod Amt', 0, 1, 1, { color: PURPLE }, 'voice'],
+		['Shape Mod', '> Shape', -1, 1, 0, { color: PURPLE }, 'voice'],
+		['Slope Mod', '> Slope', -1, 1, 0, { color: PURPLE }, 'voice'],
+		['Smooth Mod', '> Smooth', -1, 1, 0.3, { color: PURPLE }, 'voice'],
+		...AMP, ...PLAY
+	],
+	BANKS: [
+		['Wave · Mod', ['Shape', 'Slope', 'Smooth', 'Mod Amt', 'Mod Attack', 'Mod Decay', 'Shape Mod', 'Smooth Mod']],
+		['Amp · Out', ['Attack', 'Decay', 'Sustain', 'Release', 'Slope Mod', 'Transp', 'Glide', 'Level']]
+	],
+	// wave presets: [Shape, Slope, Smooth]
+	PRESETS: [['Saw', [0.5, 0.0, 0.5]], ['Tri', [0.5, 0.5, 0.5]], ['Pulse', [1.0, 0.5, 0.5]], ['Fold', [0.5, 0.5, 0.85]]],
+	R: {
+		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+		panW: [[2, 2, 178, 165], [2, 2, 200, 165]], panA2: [[184, 2, 160, 165], null], panA3: [[348, 2, 128, 165], null],
+		panA4: [[480, 2, 182, 165], null], panB2: [null, [206, 2, 190, 165]], panB3: [null, [400, 2, 262, 165]],
+		lbl_wave: [[8, 4, 60, 16], [8, 4, 60, 16]], lbl_mod: [[190, 4, 80, 16], null], lbl_amp: [[354, 4, 60, 16], null],
+		lbl_play: [[486, 4, 80, 16], null], lbl_xy: [null, [212, 4, 120, 14]], lbl_mout: [null, [406, 4, 140, 14]],
+		wave: [[8, 20, 166, 50], [8, 20, 188, 104]],
+		Shape: [d(8, 74), null], Slope: [d(50, 74), null], Smooth: [d(92, 74), null], Fine: [d(134, 74), null],
+		Wave: [[8, 128, 166, 16], [8, 130, 188, 18]],
+		'Mod Attack': [d(190, 22), null], 'Mod Decay': [d(240, 22), null], 'Mod Amt': [d(290, 22), d(616, 22)],
+		'Shape Mod': [d(190, 94), null], 'Slope Mod': [d(240, 94), null], 'Smooth Mod': [d(290, 94), null],
+		adsr: [[354, 20, 116, 40], [406, 20, 120, 44]],
+		Attack: [d(356, 64), d(532, 22)], Decay: [d(414, 64), d(406, 92)], Sustain: [d(356, 114), d(456, 92)],
+		Release: [d(414, 114), d(574, 22)],
+		Transp: [d(486, 22), d(506, 92)], Glide: [d(544, 22), null], Bend: [d(602, 22), null],
+		Velo: [d(486, 92), d(556, 92)], Voices: [d(544, 92), null], Level: [d(602, 92), d(606, 92)],
+		xy: [null, [212, 20, 140, 140]], mix: [null, [358, 20, 34, 140]],
+		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
+		Launchpad: [[486, 146, 170, 16], [406, 146, 250, 16]]
+	},
+	LABELS: [['lbl_wave', 'Wave', TEAL], ['lbl_mod', 'Mod env', PURPLE], ['lbl_amp', 'Amp', GREY_TXT],
+		['lbl_play', 'Play · Out', GREY_TXT], ['lbl_xy', 'Shape × Slope', TEAL], ['lbl_mout', 'Mod · Amp · Out', GREY_TXT]],
+	lp: { top: { key: 'Wave', n: 4, stored: false }, faders: [['Shape', 0, 1], ['Slope', 0, 1], ['Smooth', 0, 1]],
+		cur: { Shape: 0.5, Slope: 0.5, Smooth: 0.5 } },
+	tabs: [],    // stored tabs that are Launchpad keys (none: Wave is a preset tab, not stored)
+	scripts: {
+		xy: { x: 0.5, y: 0.5, lx: 'Shape', ly: 'Slope', color: TEAL_UI, grid: false },
+		mix: { names: ['Smooth'], labels: ['Smooth'], init: [0.5], color: TEAL_UI },
+		wave: true, adsr: true
+	},
+	voice(P, js, recv) {
+		const osc = P.obj('vb.mi.tds.osc~ @range 1', 20, 360);
+		P.get(osc).patching_rect[2] = 300;
+		const lb = P.obj('loadbang', 340, 300), f0 = P.msg('freq 0', 340, 330);
+		P.link(lb, 0, f0, 0); P.link(f0, 0, osc, 0);
+		const ln = P.obj('line~', 20, 130), mt = P.obj('mtof~', 20, 160);
+		P.link(js, 0, ln, 0); P.link(ln, 0, mt, 0); P.link(mt, 0, osc, 0);
+		const amp = P.obj('adsr~ 2 300 0.7 400', 200, 130), mod = P.obj('adsr~ 2 300 0 300', 360, 130);
+		P.link(js, 1, amp, 0); P.link(js, 2, mod, 0);
+		const ma = P.obj('*~ 1.', 360, 190);
+		P.link(mod, 0, ma, 0);
+		['Shape Mod', 'Slope Mod', 'Smooth Mod'].forEach((n, i) => {
+			const m = P.obj('*~ 0.', 360 + i * 70, 250);
+			P.link(ma, 0, m, 0); P.link(m, 0, osc, i + 1); P.link(recv(n), 0, m, 1);
+		});
+		P.link(recv('Mod Amt'), 0, ma, 1);
+		const vca = P.obj('*~', 20, 420), o = P.obj('out~ 1', 20, 460);
+		P.link(osc, 0, vca, 0); P.link(amp, 0, vca, 1); P.link(vca, 0, o, 0);
+		['Shape', 'Slope', 'Smooth'].forEach(n => P.link(recv(n, 'prepend ' + snd(n)), 0, osc, 0));
+		P.link(recv('Attack'), 0, amp, 1); P.link(recv('Decay'), 0, amp, 2);
+		P.link(recv('Sustain'), 0, amp, 3); P.link(recv('Release'), 0, amp, 4);
+		P.link(recv('Mod Attack'), 0, mod, 1);
+		const md = recv('Mod Decay'); P.link(md, 0, mod, 2); P.link(md, 0, mod, 4);
+	},
+	extras(P, dial, place) {
+		// wave presets: a hidden (not stored) tab that sets Shape, Slope and Smooth
+		const wt = P.tab('Wave', 'Wave', this.PRESETS.map(p => p[0]), undefined, 20, 420, 166, 16, 2, 1);
+		place(wt, 'Wave');
+		const ws = P.obj('sel 0 1 2 3', 20, 460), up = P.obj('unpack 0. 0. 0.', 20, 520);
+		P.link(wt, 0, ws, 0);
+		this.PRESETS.forEach((p, i) => { const m = P.msg(p[1].join(' '), 20 + i * 90, 490); P.link(ws, i, m, 0); P.link(m, 0, up, 0); });
+		P.link(up, 0, dial.Shape, 0); P.link(up, 1, dial.Slope, 0); P.link(up, 2, dial.Smooth, 0);
+		// wave and envelope displays
+		const wv = P.v8ui('to_wave.js', 0, 820, 400, 166, 50); place(P.namebox(wv, 'wave'), 'wave');
+		['Shape', 'Slope', 'Smooth'].forEach((n, i) => { const p = P.obj('prepend ' + snd(n), 1000, 400 + i * 26); P.link(dial[n], 0, p, 0); P.link(p, 0, wv, 0); });
+		const ad = P.v8ui('to_adsr.js', 0, 820, 470, 116, 40); place(P.namebox(ad, 'adsr'), 'adsr');
+		[['Attack', 'atk'], ['Decay', 'dec'], ['Sustain', 'sus'], ['Release', 'rel']].forEach(([n, m], i) => {
+			const p = P.obj('prepend ' + m, 1000, 480 + i * 26); P.link(dial[n], 0, p, 0); P.link(p, 0, ad, 0);
+		});
+		// XY pad Shape x Slope and the Smooth fader (layout B)
+		const xy = P.v8ui('to_xy.js', 1, 820, 600, 140, 140); place(P.namebox(xy, 'xy'), 'xy');
+		const xr = P.obj('route x y', 820, 760);
+		P.link(xy, 0, xr, 0); P.link(xr, 0, dial.Shape, 0); P.link(xr, 1, dial.Slope, 0);
+		const sx = P.obj('prepend setx', 1000, 600), sy = P.obj('prepend sety', 1000, 630);
+		P.link(dial.Shape, 0, sx, 0); P.link(dial.Slope, 0, sy, 0); P.link(sx, 0, xy, 0); P.link(sy, 0, xy, 0);
+		const mx = P.v8ui('to_mix.js', 1, 1120, 600, 34, 140); place(P.namebox(mx, 'mix'), 'mix');
+		const mr = P.obj('route Smooth', 1120, 760); P.link(mx, 0, mr, 0); P.link(mr, 0, dial.Smooth, 0);
+		const ms = P.obj('prepend show 0', 1200, 600); P.link(dial.Smooth, 0, ms, 0); P.link(ms, 0, mx, 0);
+		return { Wave: wt };
+	}
+};
+
+// =====================================================================================
+// cex_Wavetable
+// =====================================================================================
+const WT = {
+	name: 'cex_Wavetable', p: 'wt', dir: 'cex_Wavetable',
+	BANKS_NAMES: ['Harmonic', 'PWM', 'Wave map'],
+	DIALS: [
+		['X', 'X', 0, 1, 0.35, { color: TEAL }, 'voice'],
+		['Y', 'Y', 0, 1, 0.6, { color: TEAL }, 'voice'],
+		['Smooth', 'Smooth', -1, 1, 0, { color: TEAL }, 'voice'],
+		['Wave', 'Wave', 0, 1, 1, { color: TEAL }, 'voice'],
+		['Square', 'Square', 0, 1, 0, { color: TEAL }, 'voice'],
+		['Bit', '1-bit', 0, 1, 0, { color: TEAL }, 'voice'],
+		['Env Attack', 'Env A', 0, 5000, 2, { unit: 2, exp: 3, color: PURPLE }, 'voice'],
+		['Env Decay', 'Env D', 1, 5000, 300, { unit: 2, exp: 3, color: PURPLE }, 'voice'],
+		['LFO Rate', 'LFO Rate', 0.01, 20, 0.3, { unit: 3, exp: 3, color: PURPLE }, 'voice'],
+		['Env X', 'Env>X', -1, 1, 0, { color: PURPLE }, 'voice'],
+		['Env Y', 'Env>Y', -1, 1, 0, { color: PURPLE }, 'voice'],
+		['Orbit', 'Orbit', 0, 1, 0, { color: PURPLE }, 'voice'],
+		...AMP, ...PLAY
+	],
+	BANKS: [
+		['Wave · Mix', ['X', 'Y', 'Smooth', 'Bank', 'Wave', 'Square', 'Bit', 'Orbit']],
+		['Mod · Amp', ['Env Attack', 'Env Decay', 'Env X', 'Env Y', 'LFO Rate', 'Attack', 'Release', 'Level']]
+	],
+	R: {
+		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+		panA1: [[2, 2, 218, 165], null], panA2: [[224, 2, 56, 165], null], panA3: [[284, 2, 150, 165], null],
+		panA4: [[438, 2, 96, 165], null], panA5: [[538, 2, 124, 165], null],
+		panB1: [null, [2, 2, 96, 165]], panB2: [null, [102, 2, 200, 165]], panB3: [null, [306, 2, 120, 165]],
+		panB4: [null, [430, 2, 232, 165]],
+		lbl_wave: [[8, 4, 60, 16], null], lbl_bank: [null, [8, 4, 60, 16]], lbl_mix: [[230, 4, 40, 16], [312, 4, 40, 14]],
+		lbl_mod: [[290, 4, 40, 16], null], lbl_amp: [[444, 4, 40, 16], null], lbl_play: [[544, 4, 80, 16], null],
+		lbl_xy: [null, [108, 4, 80, 14]], lbl_mout: [null, [436, 4, 140, 14]],
+		Bank: [[8, 22, 70, 60], [8, 22, 84, 138]],
+		xy: [[84, 22, 130, 60], [108, 20, 188, 140]],
+		X: [d(8, 90), null], Y: [d(60, 90), null], Smooth: [d(112, 90), d(436, 22)], Fine: [d(164, 90), null],
+		Wave: [d(230, 18), null], Square: [d(230, 66), null], Bit: [d(230, 114), null],
+		mix: [null, [312, 20, 108, 140]],
+		'Env Attack': [d(290, 22), null], 'Env Decay': [d(338, 22), null], 'LFO Rate': [d(386, 22), d(526, 22)],
+		'Env X': [d(290, 94), d(571, 22)], 'Env Y': [d(338, 94), d(616, 22)], Orbit: [d(386, 94), d(481, 22)],
+		Attack: [d(442, 22), d(436, 92)], Decay: [d(488, 22), null], Sustain: [d(442, 94), null],
+		Release: [d(488, 94), d(481, 92)],
+		Transp: [d(544, 20), d(526, 92)], Glide: [d(590, 20), null], Bend: [d(544, 68), null],
+		Velo: [d(590, 68), d(571, 92)], Voices: [d(544, 116), null], Level: [d(590, 116), d(616, 92)],
+		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
+		Launchpad: [[444, 146, 86, 16], [436, 146, 220, 16]]
+	},
+	LABELS: [['lbl_wave', 'Wave', TEAL], ['lbl_bank', 'Bank', AMBER], ['lbl_mix', 'Mix', TEAL], ['lbl_mod', 'Mod', PURPLE],
+		['lbl_amp', 'Amp', GREY_TXT], ['lbl_play', 'Play · Out', GREY_TXT], ['lbl_xy', 'X × Y', TEAL],
+		['lbl_mout', 'Mod · Amp · Out', GREY_TXT]],
+	lp: { top: { key: 'Bank', n: 3, stored: true }, faders: [['X', 0, 1], ['Y', 0, 1], ['Smooth', -1, 1]],
+		cur: { Bank: 0, X: 0.35, Y: 0.6, Smooth: 0 } },
+	tabs: ['Bank'],
+	scripts: {
+		xy: { x: 0.35, y: 0.6, lx: 'X', ly: 'Y', color: TEAL_UI, grid: true },
+		mix: { names: ['Wave', 'Square', 'Bit'], labels: ['Wave', 'Square', '1-bit'], init: [1, 0, 0], color: TEAL_UI }
+	},
+	voice(P, js, recv) {
+		const sh = P.obj('vb.mi.sheep~', 20, 420);
+		P.get(sh).patching_rect[2] = 420;
+		const lb = P.obj('loadbang', 460, 330), f0 = P.msg('freq 0', 460, 360);
+		P.link(lb, 0, f0, 0); P.link(f0, 0, sh, 0);
+		const ln = P.obj('line~', 20, 130);
+		P.link(js, 0, ln, 0); P.link(ln, 0, sh, 0);                  // pitch: MIDI note as a signal
+		const amp = P.obj('adsr~ 2 300 0.7 400', 200, 130), mod = P.obj('adsr~ 2 300 0 300', 360, 130);
+		P.link(js, 1, amp, 0); P.link(js, 2, mod, 0);
+		P.link(recv('Bank', 'prepend wt_banks'), 0, sh, 0);
+		// X and Y: dial 0..1 -> -1..1 (the engine reads X from "slope" and Y from "shape")
+		[['X', 'slope'], ['Y', 'shape']].forEach(([n, m]) => {
+			const r = recv(n), a = P.obj('* 2.', P.get(r).patching_rect[0], 250), b = P.obj('- 1.', P.get(r).patching_rect[0], 275),
+				p = P.obj('prepend ' + m, P.get(r).patching_rect[0], 300);
+			P.link(r, 0, a, 0); P.link(a, 0, b, 0); P.link(b, 0, p, 0); P.link(p, 0, sh, 0);
+		});
+		P.link(recv('Smooth', 'prepend smooth'), 0, sh, 0);
+		// modulation: envelope x Env X / Env Y, LFO orbit (sine on X, cosine on Y); x 2 = dial units
+		const c1 = P.obj('cycle~ 0.3', 600, 130), c2 = P.obj('cycle~ 0.3', 680, 130);
+		const lb2 = P.obj('loadbang', 760, 80), ph = P.msg('0.25', 760, 105);
+		P.link(lb2, 0, ph, 0); P.link(ph, 0, c2, 1);
+		const rate = recv('LFO Rate'); P.link(rate, 0, c1, 0); P.link(rate, 0, c2, 0);
+		const orb = recv('Orbit', '* 0.5');
+		const o1 = P.obj('*~ 0.', 600, 190), o2 = P.obj('*~ 0.', 680, 190);
+		P.link(c1, 0, o1, 0); P.link(c2, 0, o2, 0); P.link(orb, 0, o1, 1); P.link(orb, 0, o2, 1);
+		const ex = P.obj('*~ 0.', 360, 190), ey = P.obj('*~ 0.', 440, 190);
+		P.link(mod, 0, ex, 0); P.link(mod, 0, ey, 0); P.link(recv('Env X'), 0, ex, 1); P.link(recv('Env Y'), 0, ey, 1);
+		const sx = P.obj('*~ 2.', 360, 230), sy = P.obj('*~ 2.', 440, 230);
+		P.link(ex, 0, sx, 0); P.link(o1, 0, sx, 0); P.link(ey, 0, sy, 0); P.link(o2, 0, sy, 0);
+		P.link(sx, 0, sh, 2); P.link(sy, 0, sh, 1);
+		// mix: wave, square (end of release flag) and 1-bit (sign) outputs; flags 0/1 -> -1..1
+		const vca = P.obj('*~', 20, 560), o = P.obj('out~ 1', 20, 600);
+		const gw = P.obj('*~ 1.', 20, 500); P.link(sh, 0, gw, 0); P.link(recv('Wave'), 0, gw, 1); P.link(gw, 0, vca, 0);
+		[['Square', 3], ['Bit', 2]].forEach(([n, out], i) => {
+			const x = 120 + i * 120;
+			const a = P.obj('*~ 2.', x, 460), b = P.obj('-~ 1.', x, 480), g = P.obj('*~ 0.', x, 500);
+			P.link(sh, out, a, 0); P.link(a, 0, b, 0); P.link(b, 0, g, 0); P.link(g, 0, vca, 0);
+			P.link(recv(n, '* 0.5'), 0, g, 1);                       // the pulse outputs are louder: half level
+		});
+		P.link(amp, 0, vca, 1); P.link(vca, 0, o, 0);
+		P.link(recv('Attack'), 0, amp, 1); P.link(recv('Decay'), 0, amp, 2);
+		P.link(recv('Sustain'), 0, amp, 3); P.link(recv('Release'), 0, amp, 4);
+		P.link(recv('Env Attack'), 0, mod, 1);
+		const md = recv('Env Decay'); P.link(md, 0, mod, 2); P.link(md, 0, mod, 4);
+	},
+	extras(P, dial, place) {
+		const bk = P.tab('Bank', 'Bank', this.BANKS_NAMES, 0, 20, 420, 70, 60, 0, 3);
+		place(bk, 'Bank');
+		const sb = P.obj('s ---bank', 20, 490); P.link(bk, 0, sb, 0);
+		// XY pad on the 8x8 wave map, with the LFO orbit
+		const xy = P.v8ui('wt_xy.js', 1, 820, 400, 130, 60); place(P.namebox(xy, 'xy'), 'xy');
+		const xr = P.obj('route x y', 820, 560);
+		P.link(xy, 0, xr, 0); P.link(xr, 0, dial.X, 0); P.link(xr, 1, dial.Y, 0);
+		const sx = P.obj('prepend setx', 1000, 400), sy = P.obj('prepend sety', 1000, 430), so = P.obj('prepend orbit', 1000, 460);
+		P.link(dial.X, 0, sx, 0); P.link(dial.Y, 0, sy, 0); P.link(dial.Orbit, 0, so, 0);
+		[sx, sy, so].forEach(s => P.link(s, 0, xy, 0));
+		// mix faders (layout B)
+		const mx = P.v8ui('wt_mix.js', 1, 1120, 400, 108, 140); place(P.namebox(mx, 'mix'), 'mix');
+		const mr = P.obj('route Wave Square Bit', 1120, 560);
+		P.link(mx, 0, mr, 0);
+		['Wave', 'Square', 'Bit'].forEach((n, i) => {
+			P.link(mr, i, dial[n], 0);
+			const p = P.obj('prepend show ' + i, 1260, 400 + i * 30); P.link(dial[n], 0, p, 0); P.link(p, 0, mx, 0);
+		});
+		return { Bank: bk };
+	}
+};
+
+// =====================================================================================
+// common build
+// =====================================================================================
+Patcher.prototype.namebox = function (id, v) { this.get(id).varname = v; return id; };
+
+function voicePatch(C) {
+	const P = new Patcher([100, 100, 1300, 700]);
+	const inl = P.obj('in 1', 20, 20);   // inside poly~ messages arrive only through [in], not [inlet]
+	const js = P.obj('v8 ' + C.p + '_voice.js', 20, 70);
+	P.link(inl, 0, js, 0);
+	let x = 600;
+	const made = {};
+	// [r ---<name>] (+ optional object after it); one receiver per name and suffix
+	const recv = (name, post) => {
+		const k = name + '|' + (post || '');
+		if (made[k]) return made[k];
+		const r = P.obj('r ---' + snd(name), x, 300);
+		let out = r;
+		if (post) { out = P.obj(post, x, 325); P.link(r, 0, out, 0); }
+		x += 110;
+		return (made[k] = out);
+	};
+	C.voice(P, js, recv);
+	['Fine', 'Transp', 'Glide', 'Velo'].forEach(n => P.link(recv(n, 'prepend ' + snd(n)), 0, js, 0));
+	P.link(recv('bend', 'prepend bend'), 0, js, 0);
+	const f = C.p + '_voice.maxpat';
+	fs.writeFileSync(path.join(ROOT, C.dir, f), JSON.stringify(P.toJSON(), null, '\t') + '\n', 'utf8');
+	console.log(C.name + ': written ' + f);
+}
+
+function device(C) {
+	const P = new Patcher([60, 80, 1500, 900], { openinpresentation: 1, devicewidth: DEVICE_W });
+	C.LAYOUT = {};
+	const place = (id, k) => {
+		const [a, b] = C.R[k];
+		const box = P.get(id);
+		box.varname = box.varname || k;
+		box.presentation = 1;
+		box.presentation_rect = a || b;
+		if (!a) box.hidden = 1;
+		C.LAYOUT[box.varname] = [a, b, -1];
+		return id;
+	};
+	// panels (same order as cex_ModalVoice: panBG last)
+	Object.keys(C.R).filter(k => k.startsWith('pan')).sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => {
+		const p = P.panel(20 + i * 70, 820);
+		if (k === 'panBG') Object.assign(P.get(p), { bgcolor: THEME.bg, rounded: 0 });
+		place(P.namebox(p, k), k);
+	});
+	// MIDI, allocation, voices, output
+	const mi = P.obj('midiin', 20, 20), mp = P.obj('midiparse', 20, 50), pn = P.obj('prepend note', 20, 80);
+	const al = P.obj('v8 ' + C.p + '_alloc.js', 20, 110), poly = P.obj('poly~ ' + C.p + '_voice 4', 20, 150);
+	P.link(mi, 0, mp, 0); P.link(mp, 0, pn, 0); P.link(pn, 0, al, 0); P.link(al, 0, poly, 0);
+	const xb = P.obj('xbendin', 160, 50), sub = P.obj('- 8192', 160, 80), dv = P.obj('/ 8192.', 160, 110),
+		mul = P.obj('* 2.', 160, 140), sb = P.obj('s ---bend', 160, 170);
+	P.link(mi, 0, xb, 0); P.link(xb, 0, sub, 0); P.link(sub, 0, dv, 0); P.link(dv, 0, mul, 0); P.link(mul, 0, sb, 0);
+	const att = P.obj('*~ 0.5', 20, 200), lv = P.obj('*~ 0.5', 20, 260), po = P.obj('plugout~ 1 2', 20, 300);
+	P.link(poly, 0, att, 0); P.link(att, 0, lv, 0); P.link(lv, 0, po, 0); P.link(lv, 0, po, 1);
+	const db = P.obj('dbtoa', 160, 200), dm = P.msg('$1 20', 160, 230), dl = P.obj('line~', 160, 260);
+	P.link(db, 0, dm, 0); P.link(dm, 0, dl, 0); P.link(dl, 0, lv, 1);
+	// dials
+	const dial = {};
+	C.DIALS.forEach((dd, i) => {
+		const [name, short, min, max, init, opts, dest] = dd;
+		const px = 400 + (i % 8) * 60, py = 20 + Math.floor(i / 8) * 80;
+		const id = P.dial(name, short, min, max, init, px, py, opts);
+		place(id, name);
+		dial[name] = id;
+		if (dest === 'voice') { const s = P.obj('s ---' + snd(name), px, py + 52); P.link(id, 0, s, 0); }
+		if (dest === 'alloc') { const s = P.obj('prepend voices', px, py + 52); P.link(id, 0, s, 0); P.link(s, 0, al, 0); }
+	});
+	P.link(dial.Bend, 0, mul, 1);
+	P.link(dial.Level, 0, db, 0);
+	const ctl = C.extras(P, dial, place);
+	// UI layout
+	const ui = P.tab('UI', 'UI', ['A', 'B'], 0, 660, 300, 42, 15, 1); place(ui, 'UI');
+	const lay = P.obj('v8 ' + C.p + '_layout.js', 660, 360), pl = P.obj('prepend layout', 660, 330);
+	P.link(ui, 0, pl, 0); P.link(pl, 0, lay, 0);
+	// section labels
+	C.LABELS.forEach(([k, t, c], i) => place(P.namebox(P.comment(t, 1200, 700 + i * 24, 120, { textcolor: c }), k), k));
+	// parameter banks (Live / Roto-Control)
+	P.opts.parameters = { parameterbanks: {}, inherited_shortname: 1 };
+	C.BANKS.forEach(([n, list], i) => { P.opts.parameters.parameterbanks[String(i)] = { index: i, name: n, parameters: list }; });
+	// Launchpad Mini MK3 through the Live API
+	const lpOn = P.add({ maxclass: 'live.text', numinlets: 1, numoutlets: 2, outlettype: ['', ''], parameter_enable: 1,
+		mode: 1, text: 'Launchpad', texton: 'Launchpad', patching_rect: [1300, 20, 76, 16], varname: 'Launchpad',
+		saved_attribute_attributes: { valueof: P.valueof('Launchpad', 'LP', 2, 0, 1, 0, 9,
+			{ parameter_enum: ['off', 'on'], parameter_invisible: 1 }) } });
+	place(lpOn, 'Launchpad');
+	const lp = P.obj('v8 ' + C.p + '_launchpad.js', 1300, 160);
+	const td = P.obj('live.thisdevice', 1300, 60), ini = P.msg('init', 1300, 90);
+	P.link(td, 0, ini, 0); P.link(ini, 0, lp, 0);
+	const pen = P.obj('prepend enable', 1400, 60); P.link(lpOn, 0, pen, 0); P.link(pen, 0, lp, 0);
+	const play = P.obj('prepend layout', 1500, 60); P.link(ui, 0, play, 0); P.link(play, 0, lp, 0);
+	// stored parameters: their values go to the script (snapshot capture, LEDs) and come back on recall
+	const KEYS = C.tabs.concat(C.DIALS.map(dd => dd[0]));
+	C.KEYS = KEYS.map(key);
+	const routeKeys = KEYS.concat(C.lp.top.stored ? [] : [C.lp.top.key]);
+	const rr = P.obj('route ' + routeKeys.map(key).join(' '), 1300, 260);
+	P.get(rr).patching_rect[2] = 900;
+	P.link(lp, 0, rr, 0);
+	KEYS.forEach((n, i) => {
+		const id = ctl[n] || dial[n];
+		const pp = P.obj('prepend param ' + key(n), 1700 + (i % 6) * 140, 100 + Math.floor(i / 6) * 30);
+		P.link(id, 0, pp, 0); P.link(pp, 0, lp, 0); P.link(rr, i, id, 0);
+	});
+	if (!C.lp.top.stored) P.link(rr, KEYS.length, ctl[C.lp.top.key], 0);
+	P.link(lp, 2, ui, 0);
+	P.link(lp, 3, al, 0);                   // keyboard notes (layout A)
+	// the 32 snapshots are saved with the Live set (pattr as a hidden "blob" parameter)
+	const pa = P.add({ maxclass: 'newobj', text: 'pattr ' + C.p + '_snaps', numinlets: 1, numoutlets: 3, outlettype: ['', '', ''],
+		parameter_enable: 1, patching_rect: [1300, 320, 100, 22], varname: C.p + '_snaps',
+		saved_attribute_attributes: { valueof: { parameter_longname: 'Snapshots', parameter_shortname: 'Snaps',
+			parameter_type: 3, parameter_invisible: 1, parameter_modmode: 0 } } });
+	const psn = P.obj('prepend snaps', 1300, 350);
+	P.link(lp, 1, pa, 0); P.link(pa, 0, psn, 0); P.link(psn, 0, lp, 0);
+	applyTheme(P);
+	return P;
+}
+
+function writeAmxd(C, P) {
+	const json = Buffer.from(JSON.stringify(P.toJSON(), null, '\t') + '\n\0', 'utf8');
+	const u32 = n => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
+	const buf = Buffer.concat([Buffer.from('ampf'), u32(4), Buffer.from('iiii'), Buffer.from('meta'), u32(4), u32(0),
+		Buffer.from('ptch'), u32(json.length), json]);
+	fs.writeFileSync(path.join(ROOT, C.dir, C.name + '.amxd'), buf);
+	// the same patch as .maxpat, to open and inspect it in Max without Live
+	fs.writeFileSync(path.join(ROOT, C.dir, '_debug_' + C.name + '.maxpat'), JSON.stringify(P.toJSON(), null, '\t') + '\n', 'utf8');
+	console.log(C.name + ': written ' + C.name + '.amxd (' + P.boxes.length + ' boxes, ' + P.lines.length + ' lines)');
+}
+
+// scripts from the templates: __P__ = prefix, __DEV__ = device name, CONFIG and LAYOUT blocks
+function writeScript(C, tpl, out, cfg) {
+	let s = fs.readFileSync(path.join(TPL, tpl), 'utf8').replace(/__P__/g, C.p).replace(/__DEV__/g, C.name);
+	if (cfg) s = s.replace(/\/\/ <CONFIG>[\s\S]*\/\/ <\/CONFIG>/, '// <CONFIG> (written by other/genera_device.js)\nconst CFG = ' + JSON.stringify(cfg) + ';\n// </CONFIG>');
+	if (tpl === 'layout.js') {
+		const body = Object.entries(C.LAYOUT).map(([k, v]) => '\t' + JSON.stringify(k) + ': ' + JSON.stringify(v)).join(',\n');
+		s = s.replace(/\/\/ <LAYOUT>[\s\S]*\/\/ <\/LAYOUT>/, '// <LAYOUT>\nconst LAYOUT = {\n' + body + '\n};\n// </LAYOUT>');
+	}
+	fs.writeFileSync(path.join(ROOT, C.dir, out), s, 'utf8');
+}
+
+function build(C) {
+	fs.mkdirSync(path.join(ROOT, C.dir), { recursive: true });
+	voicePatch(C);
+	writeAmxd(C, device(C));
+	const p = C.p;
+	writeScript(C, 'voice.js', p + '_voice.js');
+	writeScript(C, 'alloc.js', p + '_alloc.js');
+	writeScript(C, 'layout.js', p + '_layout.js');
+	writeScript(C, 'xy.js', p + '_xy.js', C.scripts.xy);
+	writeScript(C, 'mix.js', p + '_mix.js', C.scripts.mix);
+	if (C.scripts.wave) writeScript(C, 'wave.js', p + '_wave.js');
+	if (C.scripts.adsr) writeScript(C, 'adsr.js', p + '_adsr.js');
+	writeScript(C, 'launchpad.js', p + '_launchpad.js', Object.assign({ name: C.name, keys: C.KEYS }, C.lp));
+	console.log(C.name + ': scripts written, layout table ' + Object.keys(C.LAYOUT).length + ' objects');
+}
+
+const which = process.argv[2];
+if (!which || which === 'tide') build(TIDE);
+if (!which || which === 'wt') build(WT);

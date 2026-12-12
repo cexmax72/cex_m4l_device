@@ -1,0 +1,34 @@
+// __P___voice.js - __DEV__ (from cex_ModalVoice/mo_voice.js)
+// Note logic of one voice inside [poly~ __P___voice] (object [v8]).
+// The oscillator has no envelope of its own: the voice drives two [adsr~] (amp and mod) and
+// sends the pitch (MIDI note + Transp + Fine + pitch bend) to a [line~], with glide.
+//
+// Inlet 0: play p v | legato p | off | transp st | fine ct | bend st | glide ms | velo 0..1
+// Outlets: 0 pitch "<target> <ms>" for [line~] | 1 amp trigger (velocity level, 0 = release)
+//          2 mod trigger (1, 0 = release)
+
+autowatch = 1;
+inlets = 1;
+outlets = 3;
+
+let curNote = 60, transpSt = 0, fineCt = 0, bendSt = 0, glideMs = 0, veloAmt = 0.5;
+let gateOn = 0;
+
+function pitch(ms) { outlet(0, curNote + transpSt + fineCt / 100 + bendSt, ms); }
+
+function play(p, v) {
+	const slide = gateOn && glideMs > 0;
+	curNote = p;
+	pitch(slide ? glideMs : 0);
+	outlet(2, 1);
+	outlet(1, 1 - veloAmt + veloAmt * (v / 127));
+	gateOn = 1;
+}
+function legato(p) { curNote = p; pitch(glideMs); }
+function off() { gateOn = 0; outlet(2, 0); outlet(1, 0); }
+function transp(v) { transpSt = v; pitch(0); }
+function fine(v) { fineCt = v; pitch(0); }
+function bend(v) { bendSt = v; pitch(0); }
+function glide(v) { glideMs = Math.max(0, v); }
+function velo(v) { veloAmt = v; }
+function loadbang() { pitch(0); }

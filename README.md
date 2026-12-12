@@ -23,6 +23,8 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_DrumMap`](cex_DrumMap/) | MIDI effect | Grids | v1, provato in Live |
 | [`cex_ShapeOsc`](cex_ShapeOsc/) | Instrument | Braids | v1, provato in Live |
 | [`cex_ModalVoice`](cex_ModalVoice/) | Instrument | Elements | v1, provato in Live |
+| [`cex_TideOsc`](cex_TideOsc/) | Instrument | Tides 2 (oscillatore) | v1, provato in Live |
+| [`cex_Wavetable`](cex_Wavetable/) | Instrument | Tides 1 (firmware wavetable) | v1, provato in Live |
 
 Il piano completo (synth, effetti, sequencer e modulatori) è nel [catalogo](cex_M4L_CATALOGO.md).
 
@@ -218,6 +220,55 @@ Dettagli: [cex_ModalVoice_PROGETTO.md](cex_ModalVoice/cex_ModalVoice_PROGETTO.md
 
 ---
 
+### cex_TideOsc
+
+Synth polifonico costruito sull'oscillatore di Tides 2: una forma d'onda sola, scolpita da tre controlli, con un inviluppo che la muove. Il motore non ha inviluppo né VCA: li aggiunge il device, fino a 4 voci.
+
+**Layout A – Panel**
+
+![cex_TideOsc, layout A](docs/img/cex_TideOsc_A.png)
+
+**Layout B – Performance**
+
+![cex_TideOsc, layout B](docs/img/cex_TideOsc_B.png)
+
+- **Wave:** **Shape** (curvatura dell'onda, da esponenziale a sinusoide a quasi quadra), **Slope** (rapporto salita/discesa: dente di sega, triangolo, rampa), **Smooth** (sotto metà filtra, sopra metà ripiega l'onda), Fine. Il display disegna la forma in modo approssimato.
+- **Preset rapidi:** Saw, Tri, Pulse e Fold impostano insieme Shape, Slope e Smooth.
+- **Mod env:** un inviluppo Attack/Decay che muove Shape, Slope e Smooth (> Shape, > Slope, > Smooth, bipolari); **Mod Amt** li scala tutti insieme.
+- **Amp:** ADSR con display. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
+- Il layout B ha il display grande, il pad XY Shape × Slope con il fader di Smooth, l'ADSR e Mod Amt.
+- **Launchpad:** riga 1 i quattro preset e il numero di voci; righe 2–4 fader Shape, Slope e Smooth; righe 5–8 tastiera (layout A) o 32 snapshot (layout B).
+- **Roto-Control:** pagina *Wave · Mod* (Shape, Slope, Smooth, Mod Amt, Mod Attack, Mod Decay, Shape Mod, Smooth Mod) e pagina *Amp · Out* (Attack, Decay, Sustain, Release, Slope Mod, Transp, Glide, Level).
+
+Dettagli: [cex_TideOsc_PROGETTO.md](cex_TideOsc/cex_TideOsc_PROGETTO.md)
+
+---
+
+### cex_Wavetable
+
+Synth wavetable polifonico costruito sul firmware non ufficiale "sheep" di Tides 1: una mappa di 8×8 onde da percorrere con X e Y, in tre banchi. Inviluppi e VCA li aggiunge il device, fino a 4 voci.
+
+**Layout A – Panel**
+
+![cex_Wavetable, layout A](docs/img/cex_Wavetable_A.png)
+
+**Layout B – Performance**
+
+![cex_Wavetable, layout B](docs/img/cex_Wavetable_B.png)
+
+- **Bank:** Harmonic, PWM e Wave map.
+- **Wave:** **X** e **Y** (posizione nella mappa, con la griglia che la mostra), **Smooth** bipolare (a sinistra filtra, a destra ripiega l'onda), Fine.
+- **Mix:** le tre uscite del motore, mescolabili: **Wave** (l'onda), **Square** (quadra alla stessa altezza) e **1-bit** (l'onda ridotta a un bit).
+- **Mod:** inviluppo Env A/Env D che sposta X e Y (Env>X, Env>Y) e un LFO con **Orbit**, che fa girare il punto in cerchio nella mappa (il cerchio si vede sulla griglia).
+- **Amp:** ADSR. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
+- Il layout B ha i banchi grandi, il pad X × Y con l'orbita, tre fader per il mix e i controlli principali di modulazione e uscita.
+- **Launchpad:** riga 1 i tre banchi e il numero di voci; righe 2–4 fader X, Y e Smooth; righe 5–8 tastiera (layout A) o 32 snapshot (layout B).
+- **Roto-Control:** pagina *Wave · Mix* (X, Y, Smooth, Bank, Wave, Square, Bit, Orbit) e pagina *Mod · Amp* (Env Attack, Env Decay, Env X, Env Y, LFO Rate, Attack, Release, Level).
+
+Dettagli: [cex_Wavetable_PROGETTO.md](cex_Wavetable/cex_Wavetable_PROGETTO.md)
+
+---
+
 ## Requisiti
 
 - Ableton Live 12 Suite (o Live 12 con Max for Live) e Max 9.
@@ -274,14 +325,23 @@ cex_m4l_device/
 │   ├── so_*.js, so_voice.maxpat
 │   ├── cex_ShapeOsc_PROGETTO.md
 │   └── other/genera_device.js
-└── cex_ModalVoice/
-    ├── cex_ModalVoice.amxd
-    ├── mo_*.js, mo_voice.maxpat
-    ├── cex_ModalVoice_PROGETTO.md
-    └── other/genera_device.js
+├── cex_ModalVoice/
+│   ├── cex_ModalVoice.amxd
+│   ├── mo_*.js, mo_voice.maxpat
+│   ├── cex_ModalVoice_PROGETTO.md
+│   └── other/genera_device.js
+├── cex_TideOsc/
+│   ├── cex_TideOsc.amxd
+│   ├── to_*.js, to_voice.maxpat
+│   ├── cex_TideOsc_PROGETTO.md
+│   └── other/                  generatore dei due device Tides e modelli degli script
+└── cex_Wavetable/
+    ├── cex_Wavetable.amxd
+    ├── wt_*.js, wt_voice.maxpat
+    └── cex_Wavetable_PROGETTO.md
 ```
 
-I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`. Le modifiche si fanno nel generatore, non a mano in Max.
+I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per i due device Tides (in `cex_TideOsc/other/`). Le modifiche si fanno nel generatore, non a mano in Max.
 
 ## Crediti e licenze
 

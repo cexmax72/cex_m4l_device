@@ -23,8 +23,8 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_ShapeOsc` | Braids: macro-oscillatore, oltre 40 modelli | vb.mi `brds~` (compilato) | **v1 provata in Live** |
 | `cex_ModalVoice` | Elements: voce modale con exciter (arco, soffio, colpo) | vb.mi `elmnts~` (compilato) | **v1 provata in Live** |
 | `cex_Strings` | Rings come synth: risonatore con eccitazione interna | vb.mi `rngs~` | **v1 provata in Live** |
-| `cex_TideOsc` | Tides come oscillatore | vb.mi `tds.osc~` | da compilare |
-| `cex_Wavetable` | wavetable "easter egg" di Tides | vb.mi `sheep~` | da compilare |
+| `cex_TideOsc` | Tides come oscillatore | vb.mi `tds.osc~` (compilato) | **v1 provata in Live** |
+| `cex_Wavetable` | wavetable "easter egg" di Tides | vb.mi `sheep~` (compilato) | **v1 provata in Live** |
 
 ## Effetti (audio effect)
 
@@ -78,3 +78,5 @@ I port gen~ partono dal codice originale, che va letto prima di scrivere l'algor
 | 12/12/2026 | `cex_ShapeOsc`: compilato `vb.mi.brds~`, studio del motore e mockup A/B. |
 | 12/12/2026 | `cex_ShapeOsc` v1 costruito (instrument polifonico, inviluppo e VCA aggiunti nel device) e provato in Max e in Live: funziona. |
 | 12/12/2026 | `cex_ModalVoice`: compilato `vb.mi.elmnts~`, mockup A/B approvati, v1 costruita (fino a 4 voci con `poly~`) e provata in Max e in Live: funziona. |
+| 12/12/2026 | `cex_TideOsc` e `cex_Wavetable` (Tides): compilati `vb.mi.tds.osc~` e `vb.mi.sheep~`, mockup A/B approvati, v1 costruite con un generatore condiviso e provate in Max. |
+| 12/12/2026 | `cex_TideOsc` e `cex_Wavetable` provati in Live: funzionano. |
