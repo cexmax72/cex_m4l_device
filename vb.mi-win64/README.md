@@ -23,23 +23,23 @@ In alternativa si può copiare a mano il contenuto di `externals\` in quella car
 
 | Oggetto | Device | Note |
 |---|---|---|
-| `vb.mi.plts~` | cex_MacroVoice | correzione per Windows dei motori FM a 6 operatori |
-| `vb.mi.clds~` | cex_Granular | |
-| `vb.mi.rngs~` | cex_Strings, cex_Resonator | |
-| `vb.mi.mrbls~` | cex_RandomSeq | |
-| `vb.mi.grds~` | cex_DrumMap | correzione del clock per Windows (codice GPL 3) |
-| `vb.mi.brds~` | cex_ShapeOsc | |
-| `vb.mi.elmnts~` | cex_ModalVoice | |
-| `vb.mi.tds.osc~` | cex_TideOsc | |
-| `vb.mi.sheep~` | cex_Wavetable | |
-| `vb.mi.rppls~` | cex_Filter | escluso su Windows nel sorgente originale: riattivato (codice GPL 3, Tyler Coy / Alright Devices) |
-| `vb.mi.verb~` | cex_Reverb | |
-| `vb.mi.reson~` | cex_ModalFx | |
-| `vb.mi.wrps~` | cex_CrossMod | |
-| `vb.mi.pvoc~` | cex_Spectral | |
-| `vb.mi.tds~` | cex_TideMod | |
-| `vb.mi.twodrunks~` | cex_RandomMod | |
-| `vb.mi.twobumps~` | cex_HarmOsc | |
+| `vb.mi.plts~` | cex_instr_MacroVoice | correzione per Windows dei motori FM a 6 operatori |
+| `vb.mi.clds~` | cex_audio_Granular | |
+| `vb.mi.rngs~` | cex_instr_Strings, cex_audio_Resonator | |
+| `vb.mi.mrbls~` | cex_midi_RandomSeq | |
+| `vb.mi.grds~` | cex_midi_DrumMap | correzione del clock per Windows (codice GPL 3) |
+| `vb.mi.brds~` | cex_instr_ShapeOsc | |
+| `vb.mi.elmnts~` | cex_instr_ModalVoice | |
+| `vb.mi.tds.osc~` | cex_instr_TideOsc | |
+| `vb.mi.sheep~` | cex_instr_Wavetable | |
+| `vb.mi.rppls~` | cex_audio_Filter | escluso su Windows nel sorgente originale: riattivato (codice GPL 3, Tyler Coy / Alright Devices) |
+| `vb.mi.verb~` | cex_audio_Reverb | |
+| `vb.mi.reson~` | cex_audio_ModalFx | |
+| `vb.mi.wrps~` | cex_audio_CrossMod | |
+| `vb.mi.pvoc~` | cex_audio_Spectral | |
+| `vb.mi.tds~` | cex_mod_TideMod | |
+| `vb.mi.twodrunks~` | cex_mod_RandomMod | |
+| `vb.mi.twobumps~` | cex_instr_HarmOsc | |
 
 Gli oggetti dipendono solo dalle librerie di Max (`MaxAPI.dll`, `MaxAudio.dll`, `jitlib.dll`), non da altri runtime.
 
@@ -50,7 +50,7 @@ Compilati dal commit `cd3a5c9` di vb.mi-dev con Visual Studio 2022 Build Tools (
 - `vb.mi-windows-fixes.patch`: le differenze rispetto a quel commit (Plaits 6-op, clock di Grids, build di Ripples con MSVC). Si applica dalla radice di vb.mi-dev con `git apply`.
 - `msvc_compat.h`: file nuovo, va in `source/projects/vb.mi.rppls_tilde/`.
 
-I dettagli di ogni correzione sono nei documenti di progetto dei device (cex_MacroVoice, cex_DrumMap, cex_Filter).
+I dettagli di ogni correzione sono nei documenti di progetto dei device (cex_instr_MacroVoice, cex_midi_DrumMap, cex_audio_Filter).
 
 ## Licenze
 
