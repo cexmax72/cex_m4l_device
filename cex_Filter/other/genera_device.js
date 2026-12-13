@@ -1,6 +1,6 @@
-// genera_device.js - cex_Filter, cex_Reverb, cex_ModalFx, cex_CrossMod, cex_Spectral, cex_TideMod (shared generator for effects)
+// genera_device.js - cex_Filter, cex_Reverb, cex_ModalFx, cex_CrossMod, cex_Spectral, cex_TideMod, cex_RandomMod, cex_GrainDelay (shared generator for effects)
 // Generates the two Max for Live audio effects, their scripts (from other/templates) and the layout
-// tables. Usage:  node genera_device.js [filter|reverb|modalfx|crossmod|spectral|tidemod]   (no argument = all)
+// tables. Usage:  node genera_device.js [filter|reverb|modalfx|crossmod|spectral|tidemod|randommod|graindelay]   (no argument = all)
 // WARNING: it overwrites the generated files. If you edit a device by hand in Max, do not run it again
 // (or bring the changes here). The patcher builder comes from cex_TideOsc/other/genera_device.js.
 'use strict';
@@ -28,7 +28,7 @@ function io(text) {
 		'vb.mi.reson~': [1, 3, [S, S, '']], 'vb.mi.wrps~': [6, 2, [S, S]], 'vb.mi.pvoc~': [2, 2, [S, S]], 'vb.mi.tds~': [7, 4, [S, S, S, S]], 'vb.mi.twodrunks~': [7, 4, [S, S, S, S]],
 		'<~': [2, 1, [S]], '>~': [2, 1, [S]], 'click~': [1, 1, [S]], 'borax': [3, 9], 'midiin': [1, 1, ['int']], 'midiout': [1, 0],
 		'midiparse': [1, 8], 'unpack': [1, nargs], 'qmetro': [2, 1, ['bang']], 'live.map': [1, 5], 'live.modulate~': [2, 1], '>': [2, 1], 'snapshot~': [2, 1, ['float']],
-		'live.routing': [1, 5], 'iter': [1, 1], 'zl.lookup': [2, 2],
+		'live.routing': [1, 5], 'delay': [2, 1, ['bang']], 'iter': [1, 1], 'zl.lookup': [2, 2],
 		'-': [2, 1], '/': [2, 1], '*': [2, 1], '+': [2, 1], 'dbtoa': [1, 1], 'abs': [1, 1],
 		'scale': [6, 1], 'pack': [nargs, 1], 'pak': [nargs, 1], 'pattr': [1, 3], 'expr': [/\$[if]2/.test(text) ? 2 : 1, 1],
 		'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
@@ -127,6 +127,21 @@ class Patcher {
 		Object.assign(p, this.opts);
 		return { patcher: p };
 	}
+}
+
+// gen~ with the GenExpr code in one codebox (nin signal inlets, nout outlets); messages "<param> <value>" go to inlet 0
+function genBox(P, code, nin, nout, x, y) {
+	const gb = [], gl = [];
+	let n = 0;
+	const add = b => { b.id = 'obj-' + (++n); gb.push({ box: b }); return b.id; };
+	const cb = add({ maxclass: 'codebox', code, fontface: 0, fontname: '<Monospaced>', fontsize: 12.0, numinlets: nin, numoutlets: nout,
+		outlettype: new Array(nout).fill(''), patching_rect: [20, 60, 700, 500] });
+	for (let i = 0; i < nin; i++) { const id = add({ maxclass: 'newobj', text: 'in ' + (i + 1), numinlets: 0, numoutlets: 1, outlettype: [''], patching_rect: [20 + i * 80, 20, 30, 22] }); gl.push({ patchline: { source: [id, 0], destination: [cb, i] } }); }
+	for (let i = 0; i < nout; i++) { const id = add({ maxclass: 'newobj', text: 'out ' + (i + 1), numinlets: 1, numoutlets: 0, patching_rect: [20 + i * 80, 580, 37, 22] }); gl.push({ patchline: { source: [cb, i], destination: [id, 0] } }); }
+	return P.add({ maxclass: 'newobj', text: 'gen~', numinlets: nin, numoutlets: nout, outlettype: new Array(nout).fill('signal'),
+		patching_rect: [x, y, 300, 22],
+		patcher: { fileversion: 1, appversion: { major: 9, minor: 0, revision: 0, architecture: 'x64', modernui: 1 }, classnamespace: 'dsp.gen',
+			rect: [100, 100, 760, 640], default_fontsize: 12.0, default_fontname: 'Arial', gridsize: [15.0, 15.0], boxes: gb, lines: gl } });
 }
 
 // ---------- colours (dark style of Cex_GenPerf_001, independent of the Live theme) ----------
@@ -771,6 +786,104 @@ const SPECTRAL = {
 };
 
 // =====================================================================================
+// cex_GrainDelay: Beads (granular mode) ported to gen~ (cex_GrainDelay/other/graindelay.genexpr)
+// =====================================================================================
+const GD_RATIOS = ['1/4', '1/2', '1', '2', '3', '4', '6', '8', '12', '16'];
+const GRAINDELAY = {
+	name: 'cex_GrainDelay', p: 'gd', dir: 'cex_GrainDelay', kind: 'own',
+	DIALS: [
+		['Time', 'Time', 0, 1, 0.3, { color: AMBER }],
+		['Size', 'Size', 0, 1, 0.55, { color: AMBER }],
+		['Shape', 'Shape', 0, 1, 0.5, { color: AMBER }],
+		['Pitch', 'Pitch', -24, 24, 0, { unit: 7, color: AMBER }],
+		['T Rnd', 'T Rnd', 0, 1, 0, { color: TEAL }],
+		['S Rnd', 'S Rnd', 0, 1, 0, { color: TEAL }],
+		['Sh Rnd', 'Sh Rnd', 0, 1, 0, { color: TEAL }],
+		['P Rnd', 'P Rnd', 0, 1, 0, { color: TEAL }],
+		['Density', 'Density', 0, 1, 0.3, { color: AMBER }],
+		['Ratio', 'Ratio', 0, 0, 3, { enum: GD_RATIOS }],
+		['Feedback', 'Feedback', 0, 1, 0, {}],
+		['Mix', 'Dry/Wet', 0, 1, 0.5, {}],
+		['Reverb', 'Reverb', 0, 1, 0, {}],
+		['Level', 'Level', -24, 6, 0, { unit: 4 }]
+	],
+	TABS: [['Media', ['Dirty tape', 'Clean tape', 'Vintage', 'Digital'], 3, 4]],
+	TOGGLES: [['Freeze', 'Freeze', 'Freeze', 0, RED], ['Latch', 'Latch', 'Latch', 1, AMBER], ['Sync', 'Sync', 'Sync', 0, TEAL],
+		['Seed', 'Seed', 'Seed', 0, AMBER]],
+	EXTRA_KEYS: ['Freeze', 'Seed'],
+	BANKS: [
+		['Grains', ['Time', 'Size', 'Shape', 'Pitch', 'Density', 'Feedback', 'Mix', 'Reverb']],
+		['Random', ['T Rnd', 'S Rnd', 'Sh Rnd', 'P Rnd', 'Media', 'Freeze', 'Seed', 'Level']]
+	],
+	FADERS: [['Density', 0, 1], ['Pitch', -24, 24], ['Feedback', 0, 1], ['Mix', 0, 1], ['Reverb', 0, 1]],
+	R: {
+		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+		panG: [[2, 2, 214, 165], null], panS: [[220, 2, 134, 165], null], panM: [[358, 2, 92, 165], null], panO: [[454, 2, 208, 165], null],
+		panXY: [null, [2, 2, 200, 165]], panP: [null, [206, 2, 456, 165]],
+		lbl_g: [[8, 4, 120, 16], null], lbl_s: [[226, 4, 60, 16], null], lbl_m: [[364, 4, 60, 16], null], lbl_o: [[460, 4, 60, 16], null],
+		lbl_xy: [null, [8, 4, 120, 14]], lbl_p: [null, [212, 4, 120, 14]],
+		Time: [d(8, 24), null], Size: [d(60, 24), null], Shape: [d(112, 24), null], Pitch: [d(164, 24), null],
+		'T Rnd': [d(8, 96), null], 'S Rnd': [d(60, 96), null], 'Sh Rnd': [d(112, 96), null], 'P Rnd': [d(164, 96), null],
+		Density: [d(228, 24), null], Ratio: [d(290, 24), null],
+		SeedBtn: [[226, 82, 60, 34], [420, 22, 110, 34]], Freeze: [[290, 82, 58, 34], [536, 22, 120, 34]],
+		Latch: [[226, 124, 60, 18], null], Sync: [[290, 124, 58, 18], null], Seed: [null, null],
+		Media: [[364, 24, 80, 132], null],
+		Feedback: [d(462, 30), null], Mix: [d(512, 30), null], Reverb: [d(562, 30), null], Level: [d(612, 30), null],
+		xy: [null, [8, 20, 188, 140]], mix: [null, [212, 22, 200, 138]], snapui: [null, [420, 62, 236, 78]],
+		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
+		Launchpad: [[462, 146, 194, 16], [420, 146, 236, 16]]
+	},
+	LABELS: [['lbl_g', 'Grains · Beads', AMBER], ['lbl_s', 'Seed', AMBER], ['lbl_m', 'Media', GREY_TXT], ['lbl_o', 'Output', GREY_TXT],
+		['lbl_xy', 'Time × Size', AMBER], ['lbl_p', 'Performance', GREY_TXT]],
+	lp: {
+		top: [{ type: 'hold', key: 'Seed', mode: '_mom', color: 'orange' }, { type: 'toggle', key: 'Freeze', color: 'red' },
+			{ type: 'toggle', key: 'Latch', color: 'orange' }, { type: 'toggle', key: 'Sync', color: 'teal' },
+			{ type: 'set', key: 'Media', val: 0, color: 'purple' }, { type: 'set', key: 'Media', val: 1, color: 'purple' },
+			{ type: 'set', key: 'Media', val: 2, color: 'blue' }, { type: 'set', key: 'Media', val: 3, color: 'blue' }],
+		fader: { key: 'Density', min: 0, max: 1 },
+		xy: { x: { key: 'Time', min: 0, max: 1 }, y: { key: 'Size', min: 0, max: 1 } },
+		cur: { Seed: 0, _mom: 1, Freeze: 0, Latch: 1, Sync: 0, Media: 3, Density: 0.3, Time: 0.3, Size: 0.55 }
+	},
+	scripts: { xy: { x: 0.3, y: 0.55, lx: 'Time', ly: 'Size', color: AMBER_UI, grid: true },
+		mix: { names: ['Density', 'Pitch', 'Feedback', 'Mix', 'Reverb'], labels: ['Dens', 'Pitch', 'Fdbk', 'Mix', 'Verb'],
+			init: [0.3, 0.5, 0, 0.5, 0], color: AMBER_UI },
+		extra: [] },
+	engine(P, dial, ctl, pin, po) {
+		const code = fs.readFileSync(path.join(ROOT, 'cex_GrainDelay', 'other', 'graindelay.genexpr'), 'utf8');
+		const g = genBox(P, code, 3, 2, 20, 400);
+		P.link(pin, 0, g, 0); P.link(pin, 1, g, 1);
+		const ph = P.obj('phasor~ 4n @lock 1', 400, 340); P.link(ph, 0, g, 2);
+		const send = (src, name, x, y, post) => {
+			let s = src;
+			if (post) { const p = P.obj(post, x, y - 30); P.link(src, 0, p, 0); s = p; }
+			const p = P.obj('prepend ' + name, x, y); P.link(s, 0, p, 0); P.link(p, 0, g, 0);
+		};
+		[['Time', 'time'], ['Size', 'size'], ['Shape', 'shape'], ['Pitch', 'pitch'], ['T Rnd', 'trnd'], ['S Rnd', 'srnd'], ['Sh Rnd', 'shrnd'],
+			['P Rnd', 'prnd'], ['Density', 'density'], ['Ratio', 'ratioi'], ['Feedback', 'feedback'], ['Mix', 'drywet'], ['Reverb', 'reverb']]
+			.forEach(([n, m], i) => send(dial[n], m, 20 + (i % 7) * 110, 250 + Math.floor(i / 7) * 60));
+		send(dial.Level, 'level', 800, 250, 'dbtoa');
+		[['Freeze', 'freeze'], ['Latch', 'latch'], ['Sync', 'sync'], ['Seed', 'seed']].forEach(([n, m], i) => send(ctl[n], m, 920 + i * 100, 250));
+		send(ctl.Media, 'media', 1320, 250);
+		P.link(g, 0, po, 0); P.link(g, 1, po, 1);
+		return [];
+	},
+	extras(P, dial, ctl, place) {
+		// on-screen Seed: a short tap of the (hidden) Seed parameter -> one grain, or a manual tap at the centre of Density
+		const b = P.btn('Seed', 1500, 300, 60, 34); place(P.namebox(b, 'SeedBtn'), 'SeedBtn');
+		P.get(b).oncolor = AMBER;
+		const t = P.obj('t b b', 1500, 350), on = P.msg('1', 1600, 380), dl = P.obj('delay 60', 1500, 380), off = P.msg('0', 1500, 410);
+		P.link(b, 0, t, 0); P.link(t, 1, on, 0); P.link(t, 0, dl, 0); P.link(dl, 0, off, 0);
+		P.link(on, 0, ctl.Seed, 0); P.link(off, 0, ctl.Seed, 0);
+		const xy = P.v8ui('gd_xy.js', 1, 1500, 660, 188, 140); place(P.namebox(xy, 'xy'), 'xy');
+		const xr = P.obj('route x y', 1500, 820);
+		P.link(xy, 0, xr, 0); P.link(xr, 0, dial.Time, 0); P.link(xr, 1, dial.Size, 0);
+		const sx = P.obj('prepend setx', 1800, 690), sy = P.obj('prepend sety', 1800, 720);
+		P.link(dial.Time, 0, sx, 0); P.link(dial.Size, 0, sy, 0); P.link(sx, 0, xy, 0); P.link(sy, 0, xy, 0);
+		faders(P, this, dial, place, 2000, 400);
+	}
+};
+
+// =====================================================================================
 // cex_TideMod (Tides 2 as a modulator): two versions from one config
 //   MIDI effect  (cex_TideMod_MIDI):  notes trigger AD/AR, MIDI passes through
 //   Audio effect (cex_TideMod_Audio): transients of the audio trigger AD/AR, audio passes through
@@ -1080,14 +1193,14 @@ function device(C) {
 		place(id, name);
 		dial[name] = id;
 	});
-	C.TABS.forEach(([n, items, init], i) => { ctl[n] = place(P.tab(n, n, items, init, 1300 + i * 130, 1160, 120, 16), n); });
+	C.TABS.forEach(([n, items, init, lines], i) => { ctl[n] = place(P.tab(n, n, items, init, 1300 + i * 130, 1160, 120, 16, 0, lines || 1), n); });
 	C.TOGGLES.forEach(([n, short, label, init, col], i) => {
 		ctl[n] = place(P.toggle(n, short, label, init, 1300 + i * 80, 1190, 60, 16), n);
 		if (col) P.get(ctl[n]).oncolor = col;
 	});
 	const wet = C.engine(P, dial, ctl, pin, po);
 	if (C.kind === 'thru') { P.link(pin, 0, po, 0); P.link(pin, 1, po, 1); }
-	else if (!midi) outStage(P, dial, pin, wet, po, 900);
+	else if (!midi && C.kind !== 'own') outStage(P, dial, pin, wet, po, 900);   // 'own': the engine mixes and drives plugout~
 	C.extras(P, dial, ctl, place);
 	// UI layout
 	const ui = P.tab('UI', 'UI', ['A', 'B'], 0, 660, 20, 42, 15, 1); place(ui, 'UI');
@@ -1174,3 +1287,4 @@ if (!which || which === 'crossmod') build(CROSSMOD);
 if (!which || which === 'spectral') build(SPECTRAL);
 if (!which || which === 'tidemod') { build(TIDEMOD_MIDI); build(TIDEMOD_AUDIO); }
 if (!which || which === 'randommod') { build(RANDOMMOD_MIDI); build(RANDOMMOD_AUDIO); }
+if (!which || which === 'graindelay') build(GRAINDELAY);

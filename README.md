@@ -33,6 +33,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_Spectral`](cex_Spectral/) | Audio effect | Clouds (phase vocoder) | completo |
 | [`cex_TideMod`](cex_TideMod/) | MIDI effect e audio effect (modulatore) | Tides 2 | completo |
 | [`cex_RandomMod`](cex_RandomMod/) | MIDI effect e audio effect (modulatore casuale) | Tides 1 "parasites" (Two Drunks) | completo |
+| [`cex_GrainDelay`](cex_GrainDelay/) | Audio effect | Beads (gen~) | completo |
 
 Il piano completo (synth, effetti, sequencer e modulatori) è nel [catalogo](cex_M4L_CATALOGO.md).
 
@@ -416,6 +417,27 @@ Il phase vocoder di Clouds come effetto stereo: lo spettro dell'ingresso viene m
 
 Dettagli: [cex_Spectral_PROGETTO.md](cex_Spectral/cex_Spectral_PROGETTO.md)
 
+### cex_GrainDelay
+
+Il delay granulare di Beads: l'ingresso è registrato di continuo in un buffer stereo di 4 secondi, da cui escono fino a 32 grani. È il primo device con il motore in **gen~** (port fatto da noi del codice di Beads), quindi non ha bisogno degli oggetti vb.mi.
+
+**Layout A – Panel**
+
+![cex_GrainDelay, layout A](docs/img/cex_GrainDelay_A.png)
+
+**Layout B – Performance**
+
+![cex_GrainDelay, layout B](docs/img/cex_GrainDelay_B.png)
+
+- **Grains:** **Time** (da quanto indietro parte il grano), **Size** (durata; nel primo terzo i grani vanno al contrario), **Shape** (inviluppo, da clic secco a dissolvenza), **Pitch** (±24 semitoni). **T/S/Sh/P Rnd:** quanto ogni parametro cambia a caso da un grano all'altro; il caso allarga anche i grani nello stereo.
+- **Seed:** **Density** (da 0 al centro grani regolari sempre più radi, dal centro verso destra grani casuali sempre più fitti, al centro solo a mano), **Ratio** (grani per battito con Sync), **Seed** (un grano), **Freeze** (blocca il buffer), **Latch** (i grani partono da soli), **Sync** (grani a tempo con Live, a trasporto in Play).
+- **Media:** Dirty tape (mu-law 8 bit, scuro, con wow e flutter), Clean tape, Vintage (12 bit), Digital. **Output:** Feedback, Dry/Wet, Reverb (il riverbero di Beads), Level.
+- Il layout B ha il pad XY Time × Size, i fader Density, Pitch, Feedback, Mix e Reverb, Seed, Freeze e 8 snapshot sullo schermo.
+- **Launchpad:** riga 1 Seed (tenuto), Freeze, Latch, Sync e i 4 Media; righe 2–3 Density in 16 passi; righe 4–8 pad XY Time × Size (layout A) o 40 snapshot (layout B).
+- **Roto-Control:** pagina *Grains* (Time, Size, Shape, Pitch, Density, Feedback, Dry/Wet, Reverb) e pagina *Random* (T Rnd, S Rnd, Sh Rnd, P Rnd, Media, Freeze, Seed, Level).
+
+Dettagli: [cex_GrainDelay_PROGETTO.md](cex_GrainDelay/cex_GrainDelay_PROGETTO.md)
+
 ### cex_TideMod
 
 Tides 2 come modulatore: 4 uscite che modulano 4 parametri qualsiasi di Live (tasti **Map**, come il device LFO di Live). Due versioni con gli stessi controlli: `cex_TideMod_MIDI` (MIDI effect, le note fanno partire gli inviluppi) e `cex_TideMod_Audio` (audio effect, li fanno partire i transienti dell'audio). L'interfaccia dice quale delle due è.
@@ -484,7 +506,7 @@ Dettagli: [cex_RandomMod_PROGETTO.md](cex_RandomMod/cex_RandomMod_PROGETTO.md)
 ## Requisiti
 
 - Ableton Live 12 Suite (o Live 12 con Max for Live) e Max 9.
-- Gli oggetti **vb.mi** di Volker Böhm ([v7b1/vb.mi-dev](https://github.com/v7b1/vb.mi-dev)) nelle build Windows di questo repository, in `vb.mi-win64/`: alcune hanno correzioni che il package originale non ha (`plts~`, `grds~`, `rppls~`), quindi servono queste anche se vb.mi è già installato. Senza, i device si caricano ma non suonano (in console: `vb.mi.…~: No such object`). Per ora i device funzionano solo su Windows.
+- Gli oggetti **vb.mi** di Volker Böhm ([v7b1/vb.mi-dev](https://github.com/v7b1/vb.mi-dev)) nelle build Windows di questo repository, in `vb.mi-win64/`: alcune hanno correzioni che il package originale non ha (`plts~`, `grds~`, `rppls~`), quindi servono queste anche se vb.mi è già installato. Senza, i device si caricano ma non suonano (in console: `vb.mi.…~: No such object`). Per ora i device funzionano solo su Windows. Fa eccezione `cex_GrainDelay`, che ha il motore in gen~ e non usa vb.mi.
 
 ## Installazione
 
@@ -559,7 +581,7 @@ cex_m4l_device/
 │   ├── cex_Filter.amxd
 │   ├── fl_*.js
 │   ├── cex_Filter_PROGETTO.md
-│   └── other/                  generatore degli effect (Filter, Reverb, ModalFx, CrossMod, Spectral, TideMod, RandomMod) e modelli degli script
+│   └── other/                  generatore degli effect (Filter, Reverb, ModalFx, CrossMod, Spectral, TideMod, RandomMod, GrainDelay) e modelli degli script
 ├── cex_Reverb/
 │   ├── cex_Reverb.amxd
 │   ├── rv_*.js
@@ -581,17 +603,22 @@ cex_m4l_device/
 │   ├── cex_TideMod_Audio.amxd
 │   ├── tm_*.js, ta_*.js
 │   └── cex_TideMod_PROGETTO.md
-└── cex_RandomMod/
-    ├── cex_RandomMod_MIDI.amxd
-    ├── cex_RandomMod_Audio.amxd
-    ├── rm_*.js, ra_*.js
-    └── cex_RandomMod_PROGETTO.md
+├── cex_RandomMod/
+│   ├── cex_RandomMod_MIDI.amxd
+│   ├── cex_RandomMod_Audio.amxd
+│   ├── rm_*.js, ra_*.js
+│   └── cex_RandomMod_PROGETTO.md
+└── cex_GrainDelay/
+    ├── cex_GrainDelay.amxd
+    ├── gd_*.js
+    ├── other/graindelay.genexpr   motore gen~ (port di Beads)
+    └── cex_GrainDelay_PROGETTO.md
 ```
 
-I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per i tre instrument Tides, `cex_TideOsc`, `cex_Wavetable` e `cex_HarmOsc` (in `cex_TideOsc/other/`) e per gli audio effect `cex_Filter`, `cex_Reverb`, `cex_ModalFx`, `cex_CrossMod`, `cex_Spectral`, `cex_TideMod` e `cex_RandomMod` (in `cex_Filter/other/`). Le modifiche si fanno nel generatore, non a mano in Max.
+I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per i tre instrument Tides, `cex_TideOsc`, `cex_Wavetable` e `cex_HarmOsc` (in `cex_TideOsc/other/`) e per gli audio effect `cex_Filter`, `cex_Reverb`, `cex_ModalFx`, `cex_CrossMod`, `cex_Spectral`, `cex_TideMod`, `cex_RandomMod` e `cex_GrainDelay` (in `cex_Filter/other/`; il motore gen~ di `cex_GrainDelay` è nel suo `other/graindelay.genexpr`). Le modifiche si fanno nel generatore, non a mano in Max.
 
 ## Crediti e licenze
 
-- DSP: codice di Émilie Gillet / Mutable Instruments (licenza MIT per i moduli STM32; GPL 3 per Grids), portato in Max da Volker Böhm (vb.mi).
+- DSP: codice di Émilie Gillet / Mutable Instruments (licenza MIT per i moduli STM32; GPL 3 per Grids), portato in Max da Volker Böhm (vb.mi). Il motore gen~ di `cex_GrainDelay` è un port nostro del codice di Beads (MIT).
 - `vb.mi.rppls~` usa l'emulazione di Ripples per VCV Rack di Tyler Coy / Alright Devices (GPL 3).
 - Device, interfacce, script e integrazione con i controller: cexmax72.
