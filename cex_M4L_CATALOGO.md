@@ -39,7 +39,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_CrossMod` | Warps: meta-modulatore e vocoder, con sidechain | vb.mi `wrps~` (compilato) | v1.1, vocoder corretto, ok in Live |
 | `cex_Filter` | Ripples: filtro BP2/LP2/LP4 | vb.mi `rppls~` (compilato, build Windows corretta) | **completo** |
 | `cex_GrainDelay` | Beads: delay granulare, successore di Clouds | **gen~** | completo |
-| `cex_Dynamics` | Streams: inviluppi, VCA e compressore "dual dynamics gate" | **gen~** | da scrivere |
+| `cex_Dynamics` | Streams: inviluppi, VCA e compressore "dual dynamics gate" | **gen~** | completo |
 
 ## Sequencer e modulatori (MIDI effect / modulator)
 
@@ -104,3 +104,4 @@ I port gen~ partono dal codice originale, che va letto prima di scrivere l'algor
 | 13/12/2026 | `cex_HarmOsc` (Two Bumps): mockup A/B approvati; v1 (instrument fino a 4 voci) costruita con il generatore di cex_TideOsc e cex_Wavetable e provata in Max. |
 | 13/12/2026 | `cex_HarmOsc` provato in Live: Shuffle si sentiva poco, ora il mix parte con Main 0 e Perm 1 e Shape a −0,6. Completo. |
 | 13/12/2026 | `cex_GrainDelay` (Beads, primo device gen~): mockup A/B approvati, v1 solo granulare costruita con il generatore degli effect, provata in Max e in Live (tutto ok): completo. |
+| 13/12/2026 | `cex_Dynamics` (Streams, gen~): mockup A/B approvati, v1 a un canale stereo (6 funzioni, senza sidechain) costruita con il generatore degli effect, provata in Max e in Live (tutto ok): completo. |

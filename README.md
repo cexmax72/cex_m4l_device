@@ -34,6 +34,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_TideMod`](cex_TideMod/) | MIDI effect e audio effect (modulatore) | Tides 2 | completo |
 | [`cex_RandomMod`](cex_RandomMod/) | MIDI effect e audio effect (modulatore casuale) | Tides 1 "parasites" (Two Drunks) | completo |
 | [`cex_GrainDelay`](cex_GrainDelay/) | Audio effect | Beads (gen~) | completo |
+| [`cex_Dynamics`](cex_Dynamics/) | Audio effect | Streams (gen~) | completo |
 
 Il piano completo (synth, effetti, sequencer e modulatori) è nel [catalogo](cex_M4L_CATALOGO.md).
 
@@ -438,6 +439,34 @@ Il delay granulare di Beads: l'ingresso è registrato di continuo in un buffer s
 
 Dettagli: [cex_GrainDelay_PROGETTO.md](cex_GrainDelay/cex_GrainDelay_PROGETTO.md)
 
+### cex_Dynamics
+
+Streams, il "dual dynamics gate": un VCA e un filtro passa-basso comandati insieme da una di sei funzioni. Un canale, applicato in stereo. Come `cex_GrainDelay`, ha il motore in **gen~** (port fatto da noi del codice di Streams) e non usa gli oggetti vb.mi.
+
+**Layout A – Panel**
+
+![cex_Dynamics, layout A](docs/img/cex_Dynamics_A.png)
+
+**Layout B – Performance**
+
+![cex_Dynamics, layout B](docs/img/cex_Dynamics_B.png)
+
+- **Function:**
+  - **Env:** inviluppo AD (con Alt: AR, aperto finché il gate è tenuto);
+  - **Vactrol:** la risposta lenta di un low pass gate a vactrol (con Alt: plucked);
+  - **Follow:** envelope follower, il filtro segue la brillantezza (con Alt: solo filtro);
+  - **Comp:** compressore, Shape è la soglia e Mod il rapporto o il makeup (con Alt: knee morbido);
+  - **Filter:** il comando muove solo il filtro;
+  - **Lorenz:** un attrattore caotico muove VCA e filtro da solo.
+- **Shape** e **Mod:** le due manopole del modulo; il monitor dice cosa fanno con la funzione scelta.
+- **Source:** cosa fa da comando. Input (l'audio stesso, con **Sense**), Trig (solo il tasto) o Sync (a tempo di Live, con **Ratio**). Il tasto **Trig** funziona sempre.
+- **Monitor:** Gain, Freq e riduzione del compressore negli ultimi 4 secondi. **Output:** Dry/Wet e Level.
+- Il layout B ha il pad XY Shape × Mod, i fader Shape, Mod, Sense e Mix, Trig, Alt, le 6 funzioni e 8 snapshot sullo schermo.
+- **Launchpad:** riga 1 le 6 funzioni, Alt e Trig (tenuto); righe 2–3 Shape in 16 passi; righe 4–8 pad XY Shape × Mod (layout A) o 40 snapshot (layout B).
+- **Roto-Control:** pagina *Dynamics* (Shape, Mod, Function, Alt, Sense, Source, Dry/Wet, Level) e pagina *Trig* (Trig, Ratio, Source, Sense).
+
+Dettagli: [cex_Dynamics_PROGETTO.md](cex_Dynamics/cex_Dynamics_PROGETTO.md)
+
 ### cex_TideMod
 
 Tides 2 come modulatore: 4 uscite che modulano 4 parametri qualsiasi di Live (tasti **Map**, come il device LFO di Live). Due versioni con gli stessi controlli: `cex_TideMod_MIDI` (MIDI effect, le note fanno partire gli inviluppi) e `cex_TideMod_Audio` (audio effect, li fanno partire i transienti dell'audio). L'interfaccia dice quale delle due è.
@@ -506,7 +535,7 @@ Dettagli: [cex_RandomMod_PROGETTO.md](cex_RandomMod/cex_RandomMod_PROGETTO.md)
 ## Requisiti
 
 - Ableton Live 12 Suite (o Live 12 con Max for Live) e Max 9.
-- Gli oggetti **vb.mi** di Volker Böhm ([v7b1/vb.mi-dev](https://github.com/v7b1/vb.mi-dev)) nelle build Windows di questo repository, in `vb.mi-win64/`: alcune hanno correzioni che il package originale non ha (`plts~`, `grds~`, `rppls~`), quindi servono queste anche se vb.mi è già installato. Senza, i device si caricano ma non suonano (in console: `vb.mi.…~: No such object`). Per ora i device funzionano solo su Windows. Fa eccezione `cex_GrainDelay`, che ha il motore in gen~ e non usa vb.mi.
+- Gli oggetti **vb.mi** di Volker Böhm ([v7b1/vb.mi-dev](https://github.com/v7b1/vb.mi-dev)) nelle build Windows di questo repository, in `vb.mi-win64/`: alcune hanno correzioni che il package originale non ha (`plts~`, `grds~`, `rppls~`), quindi servono queste anche se vb.mi è già installato. Senza, i device si caricano ma non suonano (in console: `vb.mi.…~: No such object`). Per ora i device funzionano solo su Windows. Fanno eccezione `cex_GrainDelay` e `cex_Dynamics`, che hanno il motore in gen~ e non usano vb.mi.
 
 ## Installazione
 
@@ -608,17 +637,22 @@ cex_m4l_device/
 │   ├── cex_RandomMod_Audio.amxd
 │   ├── rm_*.js, ra_*.js
 │   └── cex_RandomMod_PROGETTO.md
-└── cex_GrainDelay/
-    ├── cex_GrainDelay.amxd
-    ├── gd_*.js
-    ├── other/graindelay.genexpr   motore gen~ (port di Beads)
-    └── cex_GrainDelay_PROGETTO.md
+├── cex_GrainDelay/
+│   ├── cex_GrainDelay.amxd
+│   ├── gd_*.js
+│   ├── other/graindelay.genexpr   motore gen~ (port di Beads)
+│   └── cex_GrainDelay_PROGETTO.md
+└── cex_Dynamics/
+    ├── cex_Dynamics.amxd
+    ├── dy_*.js
+    ├── other/dynamics.genexpr     motore gen~ (port di Streams)
+    └── cex_Dynamics_PROGETTO.md
 ```
 
-I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per i tre instrument Tides, `cex_TideOsc`, `cex_Wavetable` e `cex_HarmOsc` (in `cex_TideOsc/other/`) e per gli audio effect `cex_Filter`, `cex_Reverb`, `cex_ModalFx`, `cex_CrossMod`, `cex_Spectral`, `cex_TideMod`, `cex_RandomMod` e `cex_GrainDelay` (in `cex_Filter/other/`; il motore gen~ di `cex_GrainDelay` è nel suo `other/graindelay.genexpr`). Le modifiche si fanno nel generatore, non a mano in Max.
+I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per i tre instrument Tides, `cex_TideOsc`, `cex_Wavetable` e `cex_HarmOsc` (in `cex_TideOsc/other/`) e per gli audio effect `cex_Filter`, `cex_Reverb`, `cex_ModalFx`, `cex_CrossMod`, `cex_Spectral`, `cex_TideMod`, `cex_RandomMod`, `cex_GrainDelay` e `cex_Dynamics` (in `cex_Filter/other/`; i motori gen~ sono nei loro `other/graindelay.genexpr` e `other/dynamics.genexpr`). Le modifiche si fanno nel generatore, non a mano in Max.
 
 ## Crediti e licenze
 
-- DSP: codice di Émilie Gillet / Mutable Instruments (licenza MIT per i moduli STM32; GPL 3 per Grids), portato in Max da Volker Böhm (vb.mi). Il motore gen~ di `cex_GrainDelay` è un port nostro del codice di Beads (MIT).
+- DSP: codice di Émilie Gillet / Mutable Instruments (licenza MIT per i moduli STM32; GPL 3 per Grids), portato in Max da Volker Böhm (vb.mi). I motori gen~ di `cex_GrainDelay` e `cex_Dynamics` sono port nostri del codice di Beads e di Streams (MIT).
 - `vb.mi.rppls~` usa l'emulazione di Ripples per VCV Rack di Tyler Coy / Alright Devices (GPL 3).
 - Device, interfacce, script e integrazione con i controller: cexmax72.

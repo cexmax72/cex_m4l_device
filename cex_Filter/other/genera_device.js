@@ -1,6 +1,6 @@
 // genera_device.js - cex_Filter, cex_Reverb, cex_ModalFx, cex_CrossMod, cex_Spectral, cex_TideMod, cex_RandomMod, cex_GrainDelay (shared generator for effects)
 // Generates the two Max for Live audio effects, their scripts (from other/templates) and the layout
-// tables. Usage:  node genera_device.js [filter|reverb|modalfx|crossmod|spectral|tidemod|randommod|graindelay]   (no argument = all)
+// tables. Usage:  node genera_device.js [filter|reverb|modalfx|crossmod|spectral|tidemod|randommod|graindelay|dynamics]   (no argument = all)
 // WARNING: it overwrites the generated files. If you edit a device by hand in Max, do not run it again
 // (or bring the changes here). The patcher builder comes from cex_TideOsc/other/genera_device.js.
 'use strict';
@@ -882,6 +882,94 @@ const GRAINDELAY = {
 		faders(P, this, dial, place, 2000, 400);
 	}
 };
+const DYNAMICS = {
+	name: 'cex_Dynamics', p: 'dy', dir: 'cex_Dynamics', kind: 'own',
+	DIALS: [
+		['Shape', 'Shape', 0, 1, 0.3, { color: AMBER }],
+		['Mod', 'Mod', 0, 1, 0.5, { color: AMBER }],
+		['Sense', 'Sense', -24, 24, 0, { unit: 4, color: TEAL }],
+		['Ratio', 'Ratio', 0, 0, 2, { enum: GD_RATIOS }],
+		['Mix', 'Dry/Wet', 0, 1, 1, {}],
+		['Level', 'Level', -24, 6, 0, { unit: 4 }]
+	],
+	TABS: [['Function', ['Env', 'Vactrol', 'Follow', 'Comp', 'Filter', 'Lorenz'], 0, 2], ['Source', ['Input', 'Trig', 'Sync'], 0, 1]],
+	TOGGLES: [['Alt', 'Alt', 'Alt', 0, AMBER], ['Trig', 'Trig', 'Trig', 0, RED]],
+	EXTRA_KEYS: ['Trig'],
+	BANKS: [
+		['Dynamics', ['Shape', 'Mod', 'Function', 'Alt', 'Sense', 'Source', 'Mix', 'Level']],
+		['Trig', ['Trig', 'Ratio', 'Source', 'Sense']]
+	],
+	FADERS: [['Shape', 0, 1], ['Mod', 0, 1], ['Sense', -24, 24], ['Mix', 0, 1]],
+	R: {
+		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+		panF: [[2, 2, 150, 165], null], panD: [[156, 2, 170, 165], null], panM: [[330, 2, 200, 165], null], panO: [[534, 2, 128, 165], null],
+		panXY: [null, [2, 2, 200, 165]], panP: [null, [206, 2, 456, 165]],
+		lbl_f: [[8, 4, 140, 16], null], lbl_src: [[8, 92, 60, 14], null], lbl_d: [[162, 4, 80, 16], null],
+		lbl_m: [[336, 4, 60, 16], null], lbl_o: [[540, 4, 60, 16], null],
+		lbl_xy: [null, [8, 4, 120, 14]], lbl_p: [null, [212, 4, 120, 14]],
+		Function: [[8, 22, 138, 40], [420, 58, 236, 36]],
+		Alt: [[8, 68, 138, 18], [538, 22, 118, 30]],
+		Source: [[8, 108, 138, 18], null],
+		Shape: [d(164, 24), null], Mod: [d(216, 24), null], Sense: [d(268, 24), null],
+		Trig: [[164, 96, 74, 34], [420, 22, 114, 30]], Ratio: [d(268, 96), null],
+		mon: [[336, 22, 188, 140], null],
+		Mix: [d(542, 30), null], Level: [d(600, 30), null],
+		xy: [null, [8, 20, 188, 140]], mix: [null, [212, 22, 200, 138]], snapui: [null, [420, 98, 236, 44]],
+		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
+		Launchpad: [[540, 146, 116, 16], [420, 146, 236, 16]]
+	},
+	LABELS: [['lbl_f', 'Function · Streams', AMBER], ['lbl_src', 'Source', GREY_TXT], ['lbl_d', 'Dynamics', AMBER],
+		['lbl_m', 'Monitor', GREY_TXT], ['lbl_o', 'Output', GREY_TXT],
+		['lbl_xy', 'Shape × Mod', AMBER], ['lbl_p', 'Performance', GREY_TXT]],
+	lp: {
+		top: [{ type: 'set', key: 'Function', val: 0, color: 'orange' }, { type: 'set', key: 'Function', val: 1, color: 'orange' },
+			{ type: 'set', key: 'Function', val: 2, color: 'teal' }, { type: 'set', key: 'Function', val: 3, color: 'teal' },
+			{ type: 'set', key: 'Function', val: 4, color: 'purple' }, { type: 'set', key: 'Function', val: 5, color: 'purple' },
+			{ type: 'toggle', key: 'Alt', color: 'orange' }, { type: 'hold', key: 'Trig', mode: '_mom', color: 'red' }],
+		fader: { key: 'Shape', min: 0, max: 1 },
+		xy: { x: { key: 'Shape', min: 0, max: 1 }, y: { key: 'Mod', min: 0, max: 1 } },
+		cur: { Function: 0, Alt: 0, Trig: 0, _mom: 1, Source: 0, Shape: 0.3, Mod: 0.5 }
+	},
+	scripts: { xy: { x: 0.3, y: 0.5, lx: 'Shape', ly: 'Mod', color: AMBER_UI, grid: true },
+		mix: { names: ['Shape', 'Mod', 'Sense', 'Mix'], labels: ['Shape', 'Mod', 'Sense', 'Mix'],
+			init: [0.3, 0.5, 0.5, 1], color: AMBER_UI },
+		extra: ['dynmon'] },
+	engine(P, dial, ctl, pin, po) {
+		const code = fs.readFileSync(path.join(ROOT, 'cex_Dynamics', 'other', 'dynamics.genexpr'), 'utf8');
+		const g = genBox(P, code, 3, 5, 20, 400);
+		P.link(pin, 0, g, 0); P.link(pin, 1, g, 1);
+		const ph = P.obj('phasor~ 4n @lock 1', 400, 340); P.link(ph, 0, g, 2);
+		const send = (src, name, x, y, post) => {
+			let s = src;
+			if (post) { const p = P.obj(post, x, y - 30); P.link(src, 0, p, 0); s = p; }
+			const p = P.obj('prepend ' + name, x, y); P.link(s, 0, p, 0); P.link(p, 0, g, 0);
+		};
+		[['Shape', 'shape'], ['Mod', 'modp'], ['Sense', 'sense'], ['Ratio', 'ratioi'], ['Mix', 'drywet']]
+			.forEach(([n, m], i) => send(dial[n], m, 20 + i * 110, 250));
+		send(dial.Level, 'level', 600, 250, 'dbtoa');
+		[['Function', 'func'], ['Source', 'source'], ['Alt', 'alt'], ['Trig', 'trig']].forEach(([n, m], i) => send(ctl[n], m, 720 + i * 100, 250));
+		P.link(g, 0, po, 0); P.link(g, 1, po, 1);
+		// monitor: gain, frequency, reduction about 30 times per second
+		const mon = P.v8ui('dy_dynmon.js', 0, 1500, 300, 188, 140);
+		this._mon = mon;
+		const sn = [2, 3, 4].map((o, i) => { const s2 = P.obj('snapshot~ 33', 20 + i * 110, 480); P.link(g, o, s2, 0); return s2; });
+		const pk = P.obj('pak f f f', 20, 520), pv = P.obj('prepend v', 20, 550);
+		sn.forEach((s2, i) => P.link(s2, 0, pk, i)); P.link(pk, 0, pv, 0); P.link(pv, 0, mon, 0);
+		const pf = P.obj('pak 0 0', 400, 520), pff = P.obj('prepend f', 400, 550);
+		P.link(ctl.Function, 0, pf, 0); P.link(ctl.Alt, 0, pf, 1); P.link(pf, 0, pff, 0); P.link(pff, 0, mon, 0);
+		return [];
+	},
+	extras(P, dial, ctl, place) {
+		place(P.namebox(this._mon, 'mon'), 'mon');
+		const xy = P.v8ui('dy_xy.js', 1, 1500, 660, 188, 140); place(P.namebox(xy, 'xy'), 'xy');
+		const xr = P.obj('route x y', 1500, 820);
+		P.link(xy, 0, xr, 0); P.link(xr, 0, dial.Shape, 0); P.link(xr, 1, dial.Mod, 0);
+		const sx = P.obj('prepend setx', 1800, 690), sy = P.obj('prepend sety', 1800, 720);
+		P.link(dial.Shape, 0, sx, 0); P.link(dial.Mod, 0, sy, 0); P.link(sx, 0, xy, 0); P.link(sy, 0, xy, 0);
+		faders(P, this, dial, place, 2000, 400);
+	}
+};
+
 
 // =====================================================================================
 // cex_TideMod (Tides 2 as a modulator): two versions from one config
@@ -1288,3 +1376,4 @@ if (!which || which === 'spectral') build(SPECTRAL);
 if (!which || which === 'tidemod') { build(TIDEMOD_MIDI); build(TIDEMOD_AUDIO); }
 if (!which || which === 'randommod') { build(RANDOMMOD_MIDI); build(RANDOMMOD_AUDIO); }
 if (!which || which === 'graindelay') build(GRAINDELAY);
+if (!which || which === 'dynamics') build(DYNAMICS);
