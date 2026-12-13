@@ -14,7 +14,7 @@ Il nome della versione è scritto nell'interfaccia ("Tides · MIDI" / "Tides · 
 - La console non ha errori.
 - I layout A e B sono come nei mockup.
 
-Device gemelli (stesso generatore): gli audio effect di `cex_Filter/other/`.
+Device gemelli (stesso generatore): `cex_RandomMod`, che condivide gate, uscite, Map e display (funzioni `modGate`, `modOuts`, `modExtras`), e gli audio effect di `cex_Filter/other/`.
 
 ## Motore: vb.mi.tds~
 
@@ -98,3 +98,4 @@ Device gemelli (stesso generatore): gli audio effect di `cex_Filter/other/`.
 | 13/12/2026 | Compilato `vb.mi.tds~`; mockup A/B approvati; scelte due versioni, MIDI e Audio. |
 | 13/12/2026 | v1 costruita con il generatore degli audio effect (esteso per MIDI effect e modulatori) e provata in Max. |
 | 13/12/2026 | Provato in Live: tutto ok. |
+| 13/12/2026 | Le parti comuni con `cex_RandomMod` spostate in funzioni condivise del generatore; il device rigenerato è uguale. |

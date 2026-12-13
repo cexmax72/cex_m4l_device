@@ -31,6 +31,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_CrossMod`](cex_CrossMod/) | Audio effect (sidechain) | Warps | v1.1, vocoder corretto, ok in Live |
 | [`cex_Spectral`](cex_Spectral/) | Audio effect | Clouds (phase vocoder) | completo |
 | [`cex_TideMod`](cex_TideMod/) | MIDI effect e audio effect (modulatore) | Tides 2 | completo |
+| [`cex_RandomMod`](cex_RandomMod/) | MIDI effect e audio effect (modulatore casuale) | Tides 1 "parasites" (Two Drunks) | completo |
 
 Il piano completo (synth, effetti, sequencer e modulatori) è nel [catalogo](cex_M4L_CATALOGO.md).
 
@@ -419,6 +420,36 @@ Tides 2 come modulatore: 4 uscite che modulano 4 parametri qualsiasi di Live (ta
 
 Dettagli: [cex_TideMod_PROGETTO.md](cex_TideMod/cex_TideMod_PROGETTO.md)
 
+### cex_RandomMod
+
+Two Drunks (firmware "parasites" di Tides 1) come modulatore casuale: due random walk e due clock casuali su 4 uscite, che modulano 4 parametri qualsiasi di Live con i tasti **Map**, come `cex_TideMod`. Due versioni con gli stessi controlli: `cex_RandomMod_MIDI` (MIDI effect, le note fanno da Trig) e `cex_RandomMod_Audio` (audio effect, i transienti fanno da Trig).
+
+**Layout A – Panel** (versione MIDI)
+
+![cex_RandomMod, layout A](docs/img/cex_RandomMod_A.png)
+
+**Layout B – Performance** (versione Audio)
+
+![cex_RandomMod, layout B](docs/img/cex_RandomMod_B.png)
+
+- **Uscite:** 1 Walk 1, 2 Walk 2, 3 Clock 1, 4 Clock 2.
+  - Walk 1 fa un passo a ogni impulso di un clock ritardato a caso.
+  - Walk 2 fa un passo a ogni impulso di un clock diviso, che salta battiti a caso.
+- **Drunks:**
+  - **Ramp**: AD (un ciclo dopo il Trig), Loop (sempre), AR (finché il gate è aperto).
+  - **Sync**: segue il tempo di Live; **Ratio** dice quanti cicli per battito.
+  - **Trig** riparte e rilancia la moneta; **Freeze** ferma i clock.
+  - **Rate** (0.02–40 Hz), **Interp** (da gradini a curve), **Random** (quanto sono casuali i clock), **Step** (grandezza dei passi), **Width** (durata dei gate).
+- **Outputs** e **Map:** come in `cex_TideMod` (display, Amount, Thresh nella versione Audio; Map e Depth per ogni uscita, mappature salvate con il set).
+- Il layout B ha il pad XY Interp × Random, i fader Rate, Step, Width e Amount, i tasti Trig e Freeze, Ramp, Sync e 8 snapshot sullo schermo.
+- **Launchpad:**
+  - riga 1: AD, Loop, AR, Sync, Freeze e Trig (tenuti);
+  - righe 2–3: Rate in 16 passi;
+  - righe 4–8: pad XY Interp × Random (layout A) o 40 snapshot (layout B).
+- **Roto-Control:** pagina *Drunks* (Rate, Interp, Random, Step, Width, Ramp, Sync, Freeze) e pagina *Map* (Depth 1–4, Amount, Ratio, Trig, Thresh).
+
+Dettagli: [cex_RandomMod_PROGETTO.md](cex_RandomMod/cex_RandomMod_PROGETTO.md)
+
 ---
 
 ## Requisiti
@@ -495,7 +526,7 @@ cex_m4l_device/
 │   ├── cex_Filter.amxd
 │   ├── fl_*.js
 │   ├── cex_Filter_PROGETTO.md
-│   └── other/                  generatore degli effect (Filter, Reverb, ModalFx, CrossMod, Spectral, TideMod) e modelli degli script
+│   └── other/                  generatore degli effect (Filter, Reverb, ModalFx, CrossMod, Spectral, TideMod, RandomMod) e modelli degli script
 ├── cex_Reverb/
 │   ├── cex_Reverb.amxd
 │   ├── rv_*.js
@@ -512,14 +543,19 @@ cex_m4l_device/
 │   ├── cex_Spectral.amxd
 │   ├── sp_*.js
 │   └── cex_Spectral_PROGETTO.md
-└── cex_TideMod/
-    ├── cex_TideMod_MIDI.amxd
-    ├── cex_TideMod_Audio.amxd
-    ├── tm_*.js, ta_*.js
-    └── cex_TideMod_PROGETTO.md
+├── cex_TideMod/
+│   ├── cex_TideMod_MIDI.amxd
+│   ├── cex_TideMod_Audio.amxd
+│   ├── tm_*.js, ta_*.js
+│   └── cex_TideMod_PROGETTO.md
+└── cex_RandomMod/
+    ├── cex_RandomMod_MIDI.amxd
+    ├── cex_RandomMod_Audio.amxd
+    ├── rm_*.js, ra_*.js
+    └── cex_RandomMod_PROGETTO.md
 ```
 
-I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per i due device Tides (in `cex_TideOsc/other/`) e per gli audio effect `cex_Filter`, `cex_Reverb`, `cex_ModalFx`, `cex_CrossMod`, `cex_Spectral` e `cex_TideMod` (in `cex_Filter/other/`). Le modifiche si fanno nel generatore, non a mano in Max.
+I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per i due device Tides (in `cex_TideOsc/other/`) e per gli audio effect `cex_Filter`, `cex_Reverb`, `cex_ModalFx`, `cex_CrossMod`, `cex_Spectral`, `cex_TideMod` e `cex_RandomMod` (in `cex_Filter/other/`). Le modifiche si fanno nel generatore, non a mano in Max.
 
 ## Crediti e licenze
 

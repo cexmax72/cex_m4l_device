@@ -25,7 +25,7 @@ function io(text) {
 		'sah~': [2, 1, [S]], 'selector~': [Number(w[1]) + 1, 1, [S]], 'sig~': [1, 1, [S]], 'slide~': [3, 1, [S]],
 		'clip~': [3, 1, [S]], 'dspstate~': [1, 4, ['int', 'float', 'int', 'int']],
 		'vb.mi.rppls~': [3, 3, [S, S, S]], 'vb.mi.verb~': [2, 2, [S, S]],
-		'vb.mi.reson~': [1, 3, [S, S, '']], 'vb.mi.wrps~': [6, 2, [S, S]], 'vb.mi.pvoc~': [2, 2, [S, S]], 'vb.mi.tds~': [7, 4, [S, S, S, S]],
+		'vb.mi.reson~': [1, 3, [S, S, '']], 'vb.mi.wrps~': [6, 2, [S, S]], 'vb.mi.pvoc~': [2, 2, [S, S]], 'vb.mi.tds~': [7, 4, [S, S, S, S]], 'vb.mi.twodrunks~': [7, 4, [S, S, S, S]],
 		'<~': [2, 1, [S]], '>~': [2, 1, [S]], 'click~': [1, 1, [S]], 'borax': [3, 9], 'midiin': [1, 1, ['int']], 'midiout': [1, 0],
 		'midiparse': [1, 8], 'unpack': [1, nargs], 'qmetro': [2, 1, ['bang']], 'live.map': [1, 5], 'live.modulate~': [2, 1], '>': [2, 1], 'snapshot~': [2, 1, ['float']],
 		'live.routing': [1, 5], 'iter': [1, 1], 'zl.lookup': [2, 2],
@@ -778,6 +778,80 @@ const SPECTRAL = {
 // =====================================================================================
 const RATIO_LABELS = ['1/16', '1/8', '1/6', '1/4', '1/3', '1/2', '2/3', '3/4', '4/5', '1', '5/4', '4/3', '3/2', '2', '3', '4', '6', '8', '16'];
 const OUT_COLS = [AMBER, [0.36, 0.79, 0.65, 1], PURPLE, BLUE];
+// --- shared by the modulators (cex_TideMod, cex_RandomMod) ---
+// gate signal: held notes (MIDI) or transients (audio), plus the Trig button
+function modGate(P, dial, ctl, pin, audio) {
+	const tg = P.obj('sig~', 300, 200); P.link(ctl.Trig, 0, tg, 0);
+	const sum = P.obj('+~', 300, 330), gt = P.obj('>~ 0.5', 300, 360);
+	P.link(tg, 0, sum, 1); P.link(sum, 0, gt, 0);
+	if (audio) {
+		const aL = P.obj('abs~', 20, 100), aR = P.obj('abs~', 80, 100), sl = P.obj('slide~ 20 2200', 20, 130), cmp = P.obj('>~ 0.03', 20, 160);
+		P.link(pin, 0, aL, 0); P.link(pin, 1, aR, 0); P.link(aL, 0, sl, 0); P.link(aR, 0, sl, 0); P.link(sl, 0, cmp, 0);
+		const th = P.obj('dbtoa', 200, 100); P.link(dial.Thresh, 0, th, 0); P.link(th, 0, cmp, 1);
+		P.link(cmp, 0, sum, 0);
+	} else {
+		// every note-on makes a one-sample dip in the gate, so legato notes retrigger too
+		const mi = P.obj('midiin', 20, 20), mo = P.obj('midiout', 20, 60), mp = P.obj('midiparse', 120, 20), up = P.obj('unpack 0 0', 120, 50),
+			bx = P.obj('borax', 120, 80), gz = P.obj('> 0', 220, 110), hs = P.obj('sig~', 220, 140), ck2 = P.obj('click~', 120, 140),
+			inv = P.obj('!-~ 1.', 120, 170), g2 = P.obj('*~', 220, 170);
+		P.link(mi, 0, mo, 0); P.link(mi, 0, mp, 0); P.link(mp, 0, up, 0); P.link(up, 0, bx, 0); P.link(up, 1, bx, 1);
+		const tb = P.obj('t b', 120, 110);
+		P.link(bx, 2, gz, 0); P.link(gz, 0, hs, 0); P.link(bx, 0, tb, 0); P.link(tb, 0, ck2, 0); P.link(ck2, 0, inv, 0);
+		P.link(hs, 0, g2, 0); P.link(inv, 0, g2, 1); P.link(g2, 0, sum, 0);
+	}
+	return gt;
+}
+// 4 outputs: pre(c, x) gives the signal already in -1..1; then x Amount, x Depth
+function modOuts(C, P, dial, am, pre) {
+	C.OUTS = [0, 1, 2, 3].map(c => {
+		const x = 20 + c * 220;
+		const cl = pre(c, x), a = P.obj('*~', x, 580);
+		P.link(cl, 0, a, 0); P.link(am, 0, a, 1);
+		const dp = sigOf(P, dial['Depth ' + (c + 1)], x + 100, 520, '* 0.01'), o = P.obj('*~', x, 620);
+		P.link(a, 0, o, 0); P.link(dp, 0, o, 1);
+		return { scaled: a, mod: o };
+	});
+}
+// display, the 4 Map slots, XY pad and faders
+function modExtras(C, P, dial, ctl, place, xk, yk) {
+	const sc = P.v8ui(C.p + '_tidescope.js', 0, 1500, 300, 138, 88); place(P.namebox(sc, 'scope'), 'scope');
+	const qm = P.obj('qmetro 33', 1500, 160), lb = P.obj('loadbang', 1500, 130), on = P.msg('1', 1500, 145);
+	P.link(lb, 0, on, 0); P.link(on, 0, qm, 0);
+	const tb = P.obj('t b b b b', 1500, 190), pk = P.obj('pack 0. 0. 0. 0.', 1500, 250), pv = P.obj('prepend v', 1500, 275);
+	P.link(qm, 0, tb, 0);
+	C.OUTS.forEach((o, c) => { const sn = P.obj('snapshot~', 1500 + c * 80, 220); P.link(o.scaled, 0, sn, 0); P.link(tb, 3 - c, sn, 0); P.link(sn, 0, pk, c); });
+	P.link(pk, 0, pv, 0); P.link(pv, 0, sc, 0);
+	const mp = P.obj('v8 ' + C.p + '_tidemap.js', 1700, 500);
+	const td = P.obj('live.thisdevice', 1700, 440), ini = P.msg('init', 1700, 470); P.link(td, 0, ini, 0); P.link(ini, 0, mp, 0);
+	const rMap = P.obj('route 1 2 3 4', 1700, 540), rId = P.obj('route 1 2 3 4', 1900, 540), rNm = P.obj('route 1 2 3 4', 2100, 540),
+		rGet = P.obj('route 1 2 3 4', 2300, 540);
+	P.link(mp, 0, rMap, 0); P.link(mp, 1, rId, 0); P.link(mp, 2, rNm, 0); P.link(mp, 3, rGet, 0);
+	C.OUTS.forEach((o, c) => {
+		const n = c + 1, x = 1700 + c * 260, y = 600, ry = 22 + c * 24;
+		const lm = P.obj('live.map', x, y), lmod = P.add({ maxclass: 'newobj', text: 'live.modulate~', numinlets: 2, numoutlets: 1, outlettype: [''],
+			patching_rect: [x, y + 120, 100, 22], saved_object_attributes: { _persistence: 1 } });
+		P.link(o.mod, 0, lmod, 0); P.link(rMap, c, lm, 0); P.link(rId, c, lmod, 1); P.link(rGet, c, lmod, 0);
+		const pid = P.obj('prepend picked ' + n, x, y + 30), pmp = P.obj('prepend mapping ' + n, x + 120, y + 30), pcur = P.obj('prepend cur ' + n, x, y + 150);
+		P.link(lm, 1, pid, 0); P.link(lm, 3, pmp, 0); P.link(lmod, 0, pcur, 0);
+		[pid, pmp, pcur].forEach(p => P.link(p, 0, mp, 0));
+		const b = P.btn(String(n), x, y + 200, 30, 20); C.R['map' + n] = [[416, ry, 30, 20], null]; place(P.namebox(b, 'map' + n), 'map' + n);
+		P.get(b).fixedcolor = OUT_COLS[c];
+		const pc = P.obj('prepend click ' + n, x, y + 230); P.link(b, 0, pc, 0); P.link(pc, 0, mp, 0);
+		const nm = P.comment('Map', x, y + 260, 128, { textcolor: THEME.value, fontsize: 10 });
+		C.R['name' + n] = [[450, ry + 2, 128, 18], null]; place(P.namebox(nm, 'name' + n), 'name' + n);
+		const ps = P.obj('prepend set', x, y + 290); P.link(rNm, c, ps, 0); P.link(ps, 0, nm, 0);
+		C.R['Depth ' + n] = [[582, ry + 2, 74, 15], null]; place(dial['Depth ' + n], 'Depth ' + n);
+	});
+	const xy = P.v8ui(C.p + '_xy.js', 1, 1500, 900, 278, 140); place(P.namebox(xy, 'xy'), 'xy');
+	const xr = P.obj('route x y', 1500, 1060);
+	P.link(xy, 0, xr, 0); P.link(xr, 0, dial[xk], 0); P.link(xr, 1, dial[yk], 0);
+	const sx = P.obj('prepend setx', 1800, 930), sy = P.obj('prepend sety', 1800, 960);
+	P.link(dial[xk], 0, sx, 0); P.link(dial[yk], 0, sy, 0); P.link(sx, 0, xy, 0); P.link(sy, 0, xy, 0);
+	faders(P, C, dial, place, 2000, 400);
+}
+const MAP_DIALS = [1, 2, 3, 4].map(n => ['Depth ' + n, 'Depth ' + n, -100, 100, 50, { unit: 5, numbox: true }]);
+const mapSlots = C => [1, 2, 3, 4].forEach(n => { C.R['Depth ' + n] = [[582, 22 + (n - 1) * 24 + 2, 74, 15], null]; });
+
 function tideMod(kind) {
 	const audio = kind === 'audio';
 	const tag = audio ? 'Audio' : 'MIDI';
@@ -791,12 +865,7 @@ function tideMod(kind) {
 			['Shift', 'Shift', 0, 1, 0.3, { color: AMBER }],
 			['Ratio', 'Ratio', 0, 0, 9, { enum: RATIO_LABELS, color: PURPLE }]
 		].concat(audio ? [['Thresh', 'Thresh', -60, 0, -30, { unit: 4, color: RED }]] : [], [
-			['Amount', 'Amount', 0, 1, 1, { color: TEAL }],
-			['Depth 1', 'Depth 1', -100, 100, 50, { unit: 5, numbox: true }],
-			['Depth 2', 'Depth 2', -100, 100, 50, { unit: 5, numbox: true }],
-			['Depth 3', 'Depth 3', -100, 100, 50, { unit: 5, numbox: true }],
-			['Depth 4', 'Depth 4', -100, 100, 50, { unit: 5, numbox: true }]
-		]),
+			['Amount', 'Amount', 0, 1, 1, { color: TEAL }]], MAP_DIALS),
 		TABS: [['Ramp', ['AD', 'Loop', 'AR'], 1], ['Output', ['Gates', 'Ampl', 'Phase', 'Freq'], 2]],
 		TOGGLES: [['Sync', 'Sync', 'Sync', 0], ['Trig', 'Trig', 'Trig', 0, RED]],
 		EXTRA_KEYS: ['Trig'],
@@ -852,83 +921,133 @@ function tideMod(kind) {
 			P.link(ctl.Sync, 0, t, 6);
 			const ph = P.obj('phasor~ 4n @lock 1', 140, 200), ck = P.obj('<~ 0.5', 140, 230);
 			P.link(ph, 0, ck, 0); P.link(ck, 0, t, 6);
-			// gate: held notes (MIDI) or transients (audio), plus the Trig button
-			const tg = P.obj('sig~', 300, 200); P.link(ctl.Trig, 0, tg, 0);
-			const sum = P.obj('+~', 300, 330), gt = P.obj('>~ 0.5', 300, 360);
-			P.link(tg, 0, sum, 1); P.link(sum, 0, gt, 0); P.link(gt, 0, t, 5);
-			if (audio) {
-				const aL = P.obj('abs~', 20, 100), aR = P.obj('abs~', 80, 100), sl = P.obj('slide~ 20 2200', 20, 130), cmp = P.obj('>~ 0.03', 20, 160);
-				P.link(pin, 0, aL, 0); P.link(pin, 1, aR, 0); P.link(aL, 0, sl, 0); P.link(aR, 0, sl, 0); P.link(sl, 0, cmp, 0);
-				const th = P.obj('dbtoa', 200, 100); P.link(dial.Thresh, 0, th, 0); P.link(th, 0, cmp, 1);
-				P.link(cmp, 0, sum, 0);
-			} else {
-				// every note-on makes a one-sample dip in the gate, so legato notes retrigger too
-				const mi = P.obj('midiin', 20, 20), mo = P.obj('midiout', 20, 60), mp = P.obj('midiparse', 120, 20), up = P.obj('unpack 0 0', 120, 50),
-					bx = P.obj('borax', 120, 80), gz = P.obj('> 0', 220, 110), hs = P.obj('sig~', 220, 140), ck2 = P.obj('click~', 120, 140),
-					inv = P.obj('!-~ 1.', 120, 170), g2 = P.obj('*~', 220, 170);
-				P.link(mi, 0, mo, 0); P.link(mi, 0, mp, 0); P.link(mp, 0, up, 0); P.link(up, 0, bx, 0); P.link(up, 1, bx, 1);
-				const tb = P.obj('t b', 120, 110);
-				P.link(bx, 2, gz, 0); P.link(gz, 0, hs, 0); P.link(bx, 0, tb, 0); P.link(tb, 0, ck2, 0); P.link(ck2, 0, inv, 0);
-				P.link(hs, 0, g2, 0); P.link(inv, 0, g2, 1); P.link(g2, 0, sum, 0);
-			}
+			P.link(modGate(P, dial, ctl, pin, audio), 0, t, 5);
 			// outputs to -1..1: Loop is bipolar (+-0.5), AD/AR unipolar (0..0.8)
 			const kx = P.obj('expr ($i1==1)*2. + ($i1!=1)*1.25', 900, 400); P.link(ctl.Ramp, 0, kx, 0);
 			const k = sigOf(P, kx, 900, 430), am = sigOf(P, dial.Amount, 1040, 430);
-			C.OUTS = [0, 1, 2, 3].map(c => {
-				const x = 20 + c * 220;
-				const m = P.obj('*~', x, 520), cl = P.obj('clip~ -1. 1.', x, 550), a = P.obj('*~', x, 580);
-				P.link(t, c, m, 0); P.link(k, 0, m, 1); P.link(m, 0, cl, 0); P.link(cl, 0, a, 0); P.link(am, 0, a, 1);
-				const dp = sigOf(P, dial['Depth ' + (c + 1)], x + 100, 520, '* 0.01'), o = P.obj('*~', x, 620);
-				P.link(a, 0, o, 0); P.link(dp, 0, o, 1);
-				return { scaled: a, mod: o };
+			modOuts(C, P, dial, am, (c, x) => {
+				const m = P.obj('*~', x, 520), cl = P.obj('clip~ -1. 1.', x, 550);
+				P.link(t, c, m, 0); P.link(k, 0, m, 1); P.link(m, 0, cl, 0);
+				return cl;
 			});
 			return [];
 		},
-		extras(P, dial, ctl, place) {
-			// display of the 4 outputs
-			const sc = P.v8ui(C.p + '_tidescope.js', 0, 1500, 300, 138, 88); place(P.namebox(sc, 'scope'), 'scope');
-			const qm = P.obj('qmetro 33', 1500, 160), lb = P.obj('loadbang', 1500, 130), on = P.msg('1', 1500, 145);
-			P.link(lb, 0, on, 0); P.link(on, 0, qm, 0);
-			const tb = P.obj('t b b b b', 1500, 190), pk = P.obj('pack 0. 0. 0. 0.', 1500, 250), pv = P.obj('prepend v', 1500, 275);
-			P.link(qm, 0, tb, 0);
-			C.OUTS.forEach((o, c) => { const sn = P.obj('snapshot~', 1500 + c * 80, 220); P.link(o.scaled, 0, sn, 0); P.link(tb, 3 - c, sn, 0); P.link(sn, 0, pk, c); });
-			P.link(pk, 0, pv, 0); P.link(pv, 0, sc, 0);
-			// the 4 Map slots
-			const mp = P.obj('v8 ' + C.p + '_tidemap.js', 1700, 500);
-			const td = P.obj('live.thisdevice', 1700, 440), ini = P.msg('init', 1700, 470); P.link(td, 0, ini, 0); P.link(ini, 0, mp, 0);
-			const rMap = P.obj('route 1 2 3 4', 1700, 540), rId = P.obj('route 1 2 3 4', 1900, 540), rNm = P.obj('route 1 2 3 4', 2100, 540),
-				rGet = P.obj('route 1 2 3 4', 2300, 540);
-			P.link(mp, 0, rMap, 0); P.link(mp, 1, rId, 0); P.link(mp, 2, rNm, 0); P.link(mp, 3, rGet, 0);
-			C.OUTS.forEach((o, c) => {
-				const n = c + 1, x = 1700 + c * 260, y = 600, ry = 22 + c * 24;
-				const lm = P.obj('live.map', x, y), lmod = P.add({ maxclass: 'newobj', text: 'live.modulate~', numinlets: 2, numoutlets: 1, outlettype: [''],
-					patching_rect: [x, y + 120, 100, 22], saved_object_attributes: { _persistence: 1 } });
-				P.link(o.mod, 0, lmod, 0); P.link(rMap, c, lm, 0); P.link(rId, c, lmod, 1); P.link(rGet, c, lmod, 0);
-				const pid = P.obj('prepend picked ' + n, x, y + 30), pmp = P.obj('prepend mapping ' + n, x + 120, y + 30), pcur = P.obj('prepend cur ' + n, x, y + 150);
-				P.link(lm, 1, pid, 0); P.link(lm, 3, pmp, 0); P.link(lmod, 0, pcur, 0);
-				[pid, pmp, pcur].forEach(p => P.link(p, 0, mp, 0));
-				const b = P.btn(String(n), x, y + 200, 30, 20); C.R['map' + n] = [[416, ry, 30, 20], null]; place(P.namebox(b, 'map' + n), 'map' + n);
-				P.get(b).fixedcolor = OUT_COLS[c];
-				const pc = P.obj('prepend click ' + n, x, y + 230); P.link(b, 0, pc, 0); P.link(pc, 0, mp, 0);
-				const nm = P.comment('Map', x, y + 260, 128, { textcolor: THEME.value, fontsize: 10 });
-				C.R['name' + n] = [[450, ry + 2, 128, 18], null]; place(P.namebox(nm, 'name' + n), 'name' + n);
-				const ps = P.obj('prepend set', x, y + 290); P.link(rNm, c, ps, 0); P.link(ps, 0, nm, 0);
-				C.R['Depth ' + n] = [[582, ry + 2, 74, 15], null]; place(dial['Depth ' + n], 'Depth ' + n);
-			});
-			const xy = P.v8ui(C.p + '_xy.js', 1, 1500, 900, 278, 140); place(P.namebox(xy, 'xy'), 'xy');
-			const xr = P.obj('route x y', 1500, 1060);
-			P.link(xy, 0, xr, 0); P.link(xr, 0, dial.Shape, 0); P.link(xr, 1, dial.Slope, 0);
-			const sx = P.obj('prepend setx', 1800, 930), sy = P.obj('prepend sety', 1800, 960);
-			P.link(dial.Shape, 0, sx, 0); P.link(dial.Slope, 0, sy, 0); P.link(sx, 0, xy, 0); P.link(sy, 0, xy, 0);
-			faders(P, this, dial, place, 2000, 400);
-		}
+		extras(P, dial, ctl, place) { modExtras(C, P, dial, ctl, place, 'Shape', 'Slope'); }
 	};
 	if (audio) C.R.Thresh = [d(310, 114), null];
-	// depth numboxes are placed by extras(); give them a hidden slot until then
-	[1, 2, 3, 4].forEach(n => { C.R['Depth ' + n] = [[582, 22 + (n - 1) * 24 + 2, 74, 15], null]; });
+	mapSlots(C);
 	return C;
 }
 const TIDEMOD_MIDI = tideMod('midi'), TIDEMOD_AUDIO = tideMod('audio');
+
+// =====================================================================================
+// cex_RandomMod: Two Drunks (Tides 1 "parasites" firmware) as a random modulator
+//   two random walks, each stepping on its own clock derived from the main one:
+//   walk 1 on a randomly delayed clock, walk 2 on a divided clock that skips beats at random.
+//   Outputs: 1 Walk 1, 2 Walk 2, 3 Clock 1, 4 Clock 2. Same two versions as cex_TideMod.
+// =====================================================================================
+// with Sync, Ratio = cycles of the main clock per beat (frequency_ratios_ of the generator, both ways)
+const DRUNK_RATIOS = ['1/16', '1/12', '1/8', '1/6', '1/4', '1/3', '1/2', '3/5', '2/3', '3/4', '4/5', '1',
+	'5/4', '4/3', '3/2', '5/3', '2', '3', '4', '6', '8', '12', '16'];
+function randomMod(kind) {
+	const audio = kind === 'audio';
+	const tag = audio ? 'Audio' : 'MIDI';
+	const C = {
+		name: 'cex_RandomMod_' + tag, p: audio ? 'ra' : 'rm', dir: 'cex_RandomMod', kind: audio ? 'thru' : 'midi', type: audio ? 'aaaa' : 'mmmm',
+		DIALS: [
+			['Rate', 'Rate', 0.02, 40, 1, { unit: 3, exp: 3, color: AMBER }],
+			['Interp', 'Interp', 0, 1, 0.5, { color: AMBER }],
+			['Random', 'Random', 0, 1, 0.5, { color: AMBER }],
+			['Step', 'Step', 0, 1, 0.5, { color: AMBER }],
+			['Width', 'Width', 0, 1, 0.5, { color: AMBER }],
+			['Ratio', 'Ratio', 0, 0, 11, { enum: DRUNK_RATIOS, color: PURPLE }]
+		].concat(audio ? [['Thresh', 'Thresh', -60, 0, -30, { unit: 4, color: RED }]] : [], [
+			['Amount', 'Amount', 0, 1, 1, { color: TEAL }]], MAP_DIALS),
+		TABS: [['Ramp', ['AD', 'Loop', 'AR'], 1]],
+		TOGGLES: [['Sync', 'Sync', 'Sync', 0], ['Trig', 'Trig', 'Trig', 0, RED], ['Freeze', 'Freeze', 'Freeze', 0, BLUE]],
+		EXTRA_KEYS: ['Trig', 'Freeze'],
+		BANKS: [
+			['Drunks', ['Rate', 'Interp', 'Random', 'Step', 'Width', 'Ramp', 'Sync', 'Freeze']],
+			['Map', ['Depth 1', 'Depth 2', 'Depth 3', 'Depth 4', 'Amount', 'Ratio', 'Trig'].concat(audio ? ['Thresh'] : [])]
+		],
+		FADERS: [['Rate', 0.02, 40, true], ['Step', 0, 1], ['Width', 0, 1], ['Amount', 0, 1]],
+		R: {
+			panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+			panT: [[2, 2, 250, 165], null], panS: [[256, 2, 150, 165], null], panM: [[410, 2, 252, 165], null],
+			panXY: [null, [2, 2, 290, 165]], panP: [null, [296, 2, 366, 165]],
+			lbl_t: [[8, 4, 120, 16], null], lbl_s: [[262, 4, 60, 16], null], lbl_m: [[416, 4, 60, 16], null],
+			lbl_o1: [[8, 112, 238, 16], null], lbl_o2: [[8, 128, 238, 16], null],
+			lbl_xy: [null, [8, 4, 140, 14]], lbl_p: [null, [302, 4, 160, 14]],
+			Ramp: [[8, 22, 108, 16], [458, 88, 86, 16]], Sync: [[120, 22, 40, 16], [458, 110, 86, 16]],
+			Trig: [[164, 22, 40, 16], [458, 22, 86, 40]], Freeze: [[208, 22, 40, 16], [458, 66, 86, 16]],
+			Rate: [d(8, 50), null], Interp: [d(56, 50), null], Random: [d(104, 50), null], Step: [d(152, 50), null], Width: [d(200, 50), null],
+			scope: [[262, 22, 138, 88], null],
+			Ratio: [d(262, 114), null], Amount: [d(358, 114), null],
+			xy: [null, [8, 20, 278, 140]], mix: [null, [302, 22, 150, 138]], snapui: [null, [550, 42, 106, 100]],
+			UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
+			Launchpad: [[416, 146, 240, 16], [458, 146, 198, 16]]
+		},
+		LABELS: [['lbl_t', 'Drunks · ' + tag, AMBER], ['lbl_s', 'Outputs', GREY_TXT], ['lbl_m', 'Map', GREY_TXT],
+			['lbl_o1', '1 Walk 1 · 2 Walk 2', GREY_TXT], ['lbl_o2', '3 Clock 1 · 4 Clock 2', GREY_TXT],
+			['lbl_xy', 'Interp × Random', AMBER], ['lbl_p', 'Performance · ' + tag, GREY_TXT]],
+		lp: {
+			top: [{ type: 'set', key: 'Ramp', val: 0, color: 'purple' }, { type: 'set', key: 'Ramp', val: 1, color: 'purple' },
+				{ type: 'set', key: 'Ramp', val: 2, color: 'purple' }, null,
+				{ type: 'toggle', key: 'Sync', color: 'blue' }, null,
+				{ type: 'hold', key: 'Freeze', mode: '_mom', color: 'blue' },
+				{ type: 'hold', key: 'Trig', mode: '_mom', color: 'red' }],
+			fader: { key: 'Rate', min: 0.02, max: 40, exp: true },
+			xy: { x: { key: 'Interp', min: 0, max: 1 }, y: { key: 'Random', min: 0, max: 1 } },
+			cur: { Ramp: 1, Sync: 0, Trig: 0, Freeze: 0, _mom: 1, Rate: 1, Interp: 0.5, Random: 0.5 }
+		},
+		scripts: { xy: { x: 0.5, y: 0.5, lx: 'Interp', ly: 'Random', color: AMBER_UI, grid: true },
+			mix: { names: ['Rate', 'Step', 'Width', 'Amount'], labels: ['Rate', 'Step', 'Width', 'Amt'],
+				init: [Math.log(1 / 0.02) / Math.log(2000), 0.5, 0.5, 1], color: AMBER_UI },
+			extra: ['tidescope', 'tidemap'] },
+		engine(P, dial, ctl, pin) {
+			const t = P.obj('vb.mi.twodrunks~', 20, 400);
+			P.get(t).patching_rect[2] = 260;
+			// knobs: 0..1 on screen, -1..1 in the object
+			[['Interp', 'shape'], ['Random', 'slope'], ['Step', 'smooth']].forEach(([n, m], i) => {
+				const s = P.obj('scale 0. 1. -1. 1.', 300 + i * 120, 270), p = P.obj('prepend ' + m, 300 + i * 120, 300);
+				P.link(dial[n], 0, s, 0); P.link(s, 0, p, 0); P.link(p, 0, t, 0);
+			});
+			const pw = P.obj('prepend pw', 660, 300); P.link(dial.Width, 0, pw, 0); P.link(pw, 0, t, 0);
+			const rm = P.obj('prepend ramp_mode', 780, 300); P.link(ctl.Ramp, 0, rm, 0); P.link(rm, 0, t, 0);
+			// pitch in semitones (note 0 = 8.1758 Hz): from Rate, or with Sync the Ratio index
+			// (generator: ratio index = (pitch - 48) / 4, negative = inverted ratio)
+			const st = P.obj('t i i', 900, 200), pk = P.obj('pak 0 0. 0', 900, 240),
+				ex = P.obj('expr $i1*(48.+4.*($i3-11)+2.*(($i3>11)-($i3<11))) + (1-$i1)*12.*log(max($f2\\,0.01)/8.1758)/log(2.)', 900, 270),
+				pf = P.obj('prepend freq', 900, 300);
+			P.get(ex).patching_rect[2] = 420;
+			P.link(ctl.Sync, 0, st, 0); P.link(st, 1, t, 6); P.link(st, 0, pk, 0);
+			P.link(dial.Rate, 0, pk, 1); P.link(dial.Ratio, 0, pk, 2); P.link(pk, 0, ex, 0); P.link(ex, 0, pf, 0); P.link(pf, 0, t, 0);
+			// trigger input enabled; clock (Live's transport, one pulse per beat) only with Sync:
+			// without sync a clock edge would pick a random range
+			const lb = P.obj('loadbang', 20, 200), one = P.msg('1', 20, 230);
+			P.link(lb, 0, one, 0); P.link(one, 0, t, 5);
+			const ph = P.obj('phasor~ 4n @lock 1', 140, 200), ck = P.obj('<~ 0.5', 140, 230), sy = P.obj('sig~', 220, 200), cg = P.obj('*~', 140, 260);
+			P.link(ph, 0, ck, 0); P.link(ctl.Sync, 0, sy, 0); P.link(ck, 0, cg, 0); P.link(sy, 0, cg, 1); P.link(cg, 0, t, 6);
+			const fz = P.obj('sig~', 600, 200); P.link(ctl.Freeze, 0, fz, 0); P.link(fz, 0, t, 4);
+			P.link(modGate(P, dial, ctl, pin, audio), 0, t, 5);
+			// outlets: 0 walk 1 (0..1), 1 clock 1, 2 walk 2 (-1..1), 3 clock 2  ->  slots 1 walk 1, 2 walk 2, 3 clock 1, 4 clock 2
+			const am = sigOf(P, dial.Amount, 1040, 430);
+			const SRC = [0, 2, 1, 3];
+			modOuts(C, P, dial, am, (c, x) => {
+				const cl = P.obj('clip~ -1. 1.', x, 550);
+				if (c === 0) { const m = P.obj('-~ 0.5', x, 490), m2 = P.obj('*~ 2.', x, 520); P.link(t, 0, m, 0); P.link(m, 0, m2, 0); P.link(m2, 0, cl, 0); }
+				else P.link(t, SRC[c], cl, 0);
+				return cl;
+			});
+			return [];
+		},
+		extras(P, dial, ctl, place) { modExtras(C, P, dial, ctl, place, 'Interp', 'Random'); }
+	};
+	if (audio) C.R.Thresh = [d(310, 114), null];
+	mapSlots(C);
+	return C;
+}
+const RANDOMMOD_MIDI = randomMod('midi'), RANDOMMOD_AUDIO = randomMod('audio');
 
 // =====================================================================================
 // common build
@@ -1054,3 +1173,4 @@ if (!which || which === 'modalfx') build(MODALFX);
 if (!which || which === 'crossmod') build(CROSSMOD);
 if (!which || which === 'spectral') build(SPECTRAL);
 if (!which || which === 'tidemod') { build(TIDEMOD_MIDI); build(TIDEMOD_AUDIO); }
+if (!which || which === 'randommod') { build(RANDOMMOD_MIDI); build(RANDOMMOD_AUDIO); }

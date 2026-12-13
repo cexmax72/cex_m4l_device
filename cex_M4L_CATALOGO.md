@@ -25,6 +25,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_Strings` | Rings come synth: risonatore con eccitazione interna | vb.mi `rngs~` | **completo** |
 | `cex_TideOsc` | Tides come oscillatore | vb.mi `tds.osc~` (compilato) | **completo** |
 | `cex_Wavetable` | wavetable "easter egg" di Tides | vb.mi `sheep~` (compilato) | **completo** |
+| `cex_HarmOsc` | Two Bumps (Tides 1 "parasites"): oscillatore ad armoniche, con uscita lo-fi e sub | vb.mi `twobumps~` (compilato) | da costruire |
 
 ## Effetti (audio effect)
 
@@ -47,7 +48,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_DrumMap` | Grids: sequencer di batteria topografico (codice GPL 3) | vb.mi `grds~` (compilato) | **completo** |
 | `cex_RandomSeq` | Marbles: ritmi (t) e note quantizzate (x) casuali | vb.mi `mrbls~` | **completo** |
 | `cex_TideMod` | Tides: LFO, inviluppi, forme d'onda (versioni MIDI e Audio) | vb.mi `tds~` (compilato) | completo |
-| `cex_RandomMod` | Two Bumps / Two Drunks: modulatori casuali | vb.mi `twobumps~` / `twodrunks~` | da compilare |
+| `cex_RandomMod` | Two Drunks (Tides 1 "parasites"): random walk e clock casuali (versioni MIDI e Audio) | vb.mi `twodrunks~` (compilato) | completo |
 | `cex_Segments` | Stages: generatore di segmenti (rampe, step, hold, loop) | **gen~** | da scrivere |
 | `cex_Keyframer` | Frames: interpolazione di keyframe su 4 canali | **gen~** | da scrivere |
 
@@ -57,6 +58,14 @@ I port gen~ partono dal codice originale, che va letto prima di scrivere l'algor
 
 - Stages: `X:\Strumenti\vb.mi-dev\source\mutableSources32\stages\`, già presente in locale.
 - Beads, Frames e Streams: vanno presi dal repository `pichenettes/eurorack`, cartelle `beads/`, `frames/` e `streams/`.
+
+## Da fare alla fine del progetto
+
+- **Rinominare cartelle e device con il tipo dopo `cex_`:** `cex_instr_…`, `cex_audio_…`, `cex_midi_…` (es. `cex_instr_MacroVoice`, `cex_audio_Filter`, `cex_midi_RandomSeq`).
+  - I modulatori a due versioni diventano `cex_midi_TideMod` / `cex_audio_TideMod` (e così `cex_RandomMod`), senza più il suffisso _MIDI/_Audio. Da decidere il nome delle loro cartelle.
+  - Il rinomino si fa nei generatori (poi si rigenera), con `git mv`. Vanno aggiornati anche README, catalogo, `_PROGETTO.md`, screenshot e la tabella di `vb.mi-win64`.
+  - Prima di consegnare, verificare cosa succede ai set di Live già salvati con i vecchi nomi. Probabilmente i device vanno ricaricati.
+  - Stima: circa 1–1,5 ore, più una prova in Live di tutti i device.
 
 ## Stato
 
@@ -90,3 +99,5 @@ I port gen~ partono dal codice originale, che va letto prima di scrivere l'algor
 | 13/12/2026 | `cex_Spectral` provato in Live (Launchpad e Roto-Control compresi): funziona. |
 | 13/12/2026 | `cex_TideMod` (Tides 2 come modulatore): compilato `vb.mi.tds~`, mockup A/B approvati, due versioni (MIDI effect e audio effect) costruite con il generatore degli effect e provate in Max. |
 | 13/12/2026 | `cex_TideMod` provato in Live (MIDI e Audio): completo. |
+| 13/12/2026 | `cex_RandomMod`: compilati `vb.mi.twodrunks~` e `vb.mi.twobumps~`. Two Bumps è un oscillatore, spostato nel nuovo instrument `cex_HarmOsc`. Mockup A/B approvati; v1 (MIDI e Audio) costruita con il generatore di `cex_TideMod` e provata in Max. |
+| 13/12/2026 | `cex_RandomMod` provato in Live (MIDI e Audio): completo. |

@@ -1,0 +1,102 @@
+# cex_RandomMod — progetto
+
+Modulatore casuale Max for Live basato su Two Drunks (modo del firmware alternativo "parasites" di Matthias Puech per Tides 1): due random walk e due clock casuali, su 4 uscite che modulano 4 parametri qualsiasi di Live. Stessa struttura di `cex_TideMod`, con due versioni:
+
+| Device | Tipo | Cosa fa da Trig | Cosa passa |
+|---|---|---|---|
+| `cex_RandomMod_MIDI.amxd` | MIDI effect | le note della traccia (ogni nota riparte, anche legata) | il MIDI, verso lo strumento |
+| `cex_RandomMod_Audio.amxd` | Audio effect | i transienti dell'audio sopra la soglia Thresh | l'audio, invariato |
+
+Il nome della versione è scritto nell'interfaccia ("Drunks · MIDI" / "Drunks · Audio", "Performance · MIDI" / "Performance · Audio").
+
+**Stato (13/12/2026): v1 completa, provata in Live con tutte e due le versioni.**
+- In Max le 4 uscite girano e il display le mostra; con Rate a 2 Hz escono circa 2 impulsi al secondo.
+- La console non ha errori; i layout A e B sono come nei mockup.
+
+Device gemelli (stesso generatore): `cex_TideMod` e gli audio effect di `cex_Filter/other/`.
+
+Two Bumps, l'altro modo "parasites" compilato insieme (`vb.mi.twobumps~`), è un oscillatore audio ad armoniche, non un modulatore: è nel catalogo come instrument a parte (`cex_HarmOsc`).
+
+## Motore: vb.mi.twodrunks~
+
+- 7 ingressi signal:
+  - 1: frequenza del clock principale (pitch in semitoni, nota 0 = 8.18 Hz);
+  - 2–4: Shape, Slope, Smoothness (−1…1);
+  - 5: freeze;
+  - 6: trigger;
+  - 7: clock.
+- 4 uscite signal: walk 1 (0…1), clock 1 (gate), walk 2 (−1…1), clock 2 (gate).
+- Messaggi `freq` (semitoni), `shape`, `slope`, `smooth`, `pw` (0…1).
+- Attributi `ramp_mode` (0 AD, 1 Loop, 2 AR), `range` (il device usa HIGH, quello di default), `quant` (spento).
+- Un intero nell'ingresso 7 accende la sincronizzazione al clock. **Senza sync, un fronte sul clock sceglie un range a caso**: per questo il device manda il clock solo con Sync acceso.
+- Con sync il pitch sceglie il rapporto: indice = (pitch − 48) / 4, da 1/16 a 16 cicli per impulso di clock.
+- Compilato senza modifiche dal sorgente di vb.mi (`source/parasites/tides`).
+
+### Cosa fa Two Drunks
+
+- Un clock principale (Rate) genera due clock derivati:
+  - **clock 1** è ritardato di una quantità casuale a ogni ciclo;
+  - **clock 2** è diviso: a ogni ciclo "lancia una moneta" e salta battiti a caso.
+- A ogni impulso del proprio clock, ciascuna walk fa un passo casuale (avanti e indietro a turno, ripiegato dentro i limiti).
+- **Shape** (Interp): da gradini netti a curve morbide tra un valore e il successivo; sulle due walk agisce al contrario.
+- **Slope** (Random): quanto è casuale il ritardo del clock 1 e quanto spesso il clock 2 salta.
+- **Smoothness** (Step): grandezza massima dei passi; le due walk vanno in senso opposto (una fa passi piccoli quando l'altra li fa grandi).
+- **pw** (Width): durata dei gate di clock.
+- Trigger: rilancia la moneta e fa ripartire i clock; in AD e AR i clock si fermano dopo un ciclo (AR: quando il gate si chiude).
+- Freeze: ferma i clock.
+
+## Controlli
+
+| Sezione | Controlli |
+|---|---|
+| Drunks | Ramp (AD, Loop, AR), Sync, Trig, Freeze, Rate (0.02–40 Hz), Interp, Random, Step, Width |
+| Outputs | display delle 4 uscite, Ratio (1/16…16 cicli per battito, con Sync), Amount (0–1, su tutte e 4), Thresh (−60…0 dB, solo Audio) |
+| Map | 4 tasti Map con il nome del parametro, Depth −100…+100 % per ciascuno |
+
+Uscite: **1** Walk 1, **2** Walk 2, **3** Clock 1, **4** Clock 2 (scritto anche nel pannello).
+
+## Come funziona
+
+- **Pitch:** `pak` di Sync, Rate e Ratio, poi un `expr`:
+  - senza Sync: 12 · log2(Rate / 8.1758);
+  - con Sync: 48 + 4 · k + 2 · segno(k), dove k = Ratio − 11 (così cade al centro della fascia del rapporto).
+  
+  Sync passa prima all'oggetto (ingresso 7) e poi al `pak`, così il pitch arriva già nel modo giusto.
+- **Sync:** il clock è `phasor~ 4n @lock 1` (un impulso per battito, segue il trasporto di Live), moltiplicato per Sync.
+- **Gate (Trig):** come in `cex_TideMod` (note con un buco di un campione a ogni nota nuova, oppure transienti sopra Thresh), più il tasto Trig.
+- **Uscite:** walk 1 portata a −1…1 (× 2 − 1), walk 2 così com'è, clock 0/1; `clip~ −1 1`, × Amount, × Depth della slot, poi `live.modulate~` con mappatura persistente.
+- **Map e display:** gli stessi script di `cex_TideMod` (`*_tidemap.js`, `*_tidescope.js`).
+
+## Interfaccia
+
+- **A Panel:** Drunks · Outputs (display, Ratio, Amount, Thresh) · Map.
+- **B Performance:** pad XY Interp × Random, fader Rate (esponenziale), Step, Width, Amount, tasti Trig e Freeze, Ramp, Sync, 8 snapshot sullo schermo con Clear e Save.
+
+## Launchpad Mini MK3
+
+- Riga 1: AD, Loop, AR, —, Sync, —, Freeze (tenuto), Trig (tenuto, rosso).
+- Righe 2–3: Rate in 16 passi (scala esponenziale).
+- Righe 4–8: pad XY 8×5 Interp × Random (layout A) oppure 40 snapshot (layout B; Save + tocco = salva, Clear + tocco = cancella).
+- Colonna destra: 1 = A/B, 7 = Clear, 8 = Save.
+- Trig e Freeze non vengono salvati negli snapshot; le mappature nemmeno.
+
+## Roto-Control (Learn)
+
+- Pagina **Drunks:** Rate, Interp, Random, Step, Width, Ramp, Sync, Freeze.
+- Pagina **Map:** Depth 1–4, Amount, Ratio, Trig (e Thresh nella versione Audio).
+
+## File
+
+| File | Cosa |
+|---|---|
+| `cex_RandomMod_MIDI.amxd` | MIDI effect |
+| `cex_RandomMod_Audio.amxd` | audio effect |
+| `rm_*.js`, `ra_*.js` | script generati dai modelli in `cex_Filter/other/templates` |
+
+## Storia
+
+| Data | Cosa |
+|---|---|
+| 13/12/2026 | Compilati `vb.mi.twodrunks~` e `vb.mi.twobumps~`; Two Bumps è un oscillatore e va in un instrument a parte. Mockup A/B approvati. |
+| 13/12/2026 | v1 costruita con il generatore di `cex_TideMod` (parti comuni dei modulatori spostate in funzioni condivise) e provata in Max. |
+| 13/12/2026 | Provato in Live: tutto ok. |
