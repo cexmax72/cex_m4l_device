@@ -1,6 +1,6 @@
-// genera_device.js - cex_Filter, cex_Reverb, cex_ModalFx, cex_CrossMod (shared generator for audio effects)
+// genera_device.js - cex_Filter, cex_Reverb, cex_ModalFx, cex_CrossMod, cex_Spectral (shared generator for audio effects)
 // Generates the two Max for Live audio effects, their scripts (from other/templates) and the layout
-// tables. Usage:  node genera_device.js [filter|reverb|modalfx|crossmod]   (no argument = all)
+// tables. Usage:  node genera_device.js [filter|reverb|modalfx|crossmod|spectral]   (no argument = all)
 // WARNING: it overwrites the generated files. If you edit a device by hand in Max, do not run it again
 // (or bring the changes here). The patcher builder comes from cex_TideOsc/other/genera_device.js.
 'use strict';
@@ -25,7 +25,7 @@ function io(text) {
 		'sah~': [2, 1, [S]], 'selector~': [Number(w[1]) + 1, 1, [S]], 'sig~': [1, 1, [S]], 'slide~': [3, 1, [S]],
 		'clip~': [3, 1, [S]], 'dspstate~': [1, 4, ['int', 'float', 'int', 'int']],
 		'vb.mi.rppls~': [3, 3, [S, S, S]], 'vb.mi.verb~': [2, 2, [S, S]],
-		'vb.mi.reson~': [1, 3, [S, S, '']], 'vb.mi.wrps~': [6, 2, [S, S]], 'snapshot~': [2, 1, ['float']],
+		'vb.mi.reson~': [1, 3, [S, S, '']], 'vb.mi.wrps~': [6, 2, [S, S]], 'vb.mi.pvoc~': [2, 2, [S, S]], 'snapshot~': [2, 1, ['float']],
 		'live.routing': [1, 5], 'iter': [1, 1], 'zl.lookup': [2, 2],
 		'-': [2, 1], '/': [2, 1], '*': [2, 1], '+': [2, 1], 'dbtoa': [1, 1], 'abs': [1, 1],
 		'scale': [6, 1], 'pack': [nargs, 1], 'pak': [nargs, 1], 'pattr': [1, 3], 'expr': [/\$[if]2/.test(text) ? 2 : 1, 1],
@@ -676,6 +676,91 @@ const CROSSMOD = {
 };
 
 // =====================================================================================
+// cex_Spectral (phase vocoder of Clouds)
+// =====================================================================================
+const SPECTRAL = {
+	name: 'cex_Spectral', p: 'sp', dir: 'cex_Spectral',
+	DIALS: [
+		['Position', 'Position', 0, 1, 0, { color: PURPLE }],
+		['Warp', 'Warp', 0, 1, 0.5, { color: PURPLE }],
+		['Pitch', 'Pitch', -24, 24, 0, { unit: 7, color: PURPLE }],
+		['Refresh', 'Refresh', 0, 1, 0.5, { color: PURPLE }],
+		['Quant', 'Quant', 0, 1, 0.5, { color: PURPLE }],
+		['Input', 'Input', -18, 18, 0, { unit: 4, color: PURPLE }],
+		['Mix', 'Dry/Wet', 0, 1, 1, {}],
+		['Level', 'Level', -24, 6, 0, { unit: 4 }]
+	],
+	TABS: [['Freeze Mode', ['Latch', 'Mom'], 0], ['Glitch Mode', ['Latch', 'Mom'], 1]],
+	TOGGLES: [['Freeze', 'Freeze', 'Freeze', 0, RED], ['Glitch', 'Glitch', 'Glitch', 0, AMBER]],
+	EXTRA_KEYS: ['Freeze', 'Glitch'],          // routed and shown, but not stored in the snapshots
+	BANKS: [
+		['Spectral', ['Position', 'Warp', 'Pitch', 'Refresh', 'Quant', 'Input', 'Mix', 'Level']],
+		['Freeze', ['Freeze', 'Glitch', 'Freeze Mode', 'Glitch Mode']]
+	],
+	FADERS: [['Mix', 0, 1], ['Pitch', -24, 24], ['Position', 0, 1], ['Refresh', 0, 1]],
+	R: {
+		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+		panS: [[2, 2, 300, 165], null], panF: [[306, 2, 170, 165], null], panO: [[480, 2, 182, 165], null],
+		panXY: [null, [2, 2, 290, 165]], panP: [null, [296, 2, 366, 165]],
+		lbl_s: [[8, 4, 70, 16], null], lbl_f: [[312, 4, 110, 16], null], lbl_o: [[486, 4, 50, 16], null],
+		lbl_xy: [null, [8, 4, 120, 14]], lbl_p: [null, [302, 4, 120, 14]],
+		Position: [d(8, 22), null], Warp: [d(56, 22), null], Pitch: [d(104, 22), null], Refresh: [d(152, 22), null],
+		Quant: [d(200, 22), null], Input: [d(248, 22), null],
+		spectrum: [[10, 76, 286, 84], null],
+		Freeze: [[312, 24, 78, 70], [458, 22, 86, 58]], Glitch: [[394, 24, 76, 70], [458, 84, 86, 58]],
+		'Freeze Mode': [[312, 100, 78, 16], null], 'Glitch Mode': [[394, 100, 76, 16], null],
+		Mix: [d(492, 40), null], Level: [d(540, 40), null],
+		xy: [null, [8, 20, 278, 140]], mix: [null, [302, 22, 150, 138]], snapui: [null, [550, 42, 106, 100]],
+		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
+		Launchpad: [[486, 146, 170, 16], [458, 146, 198, 16]]
+	},
+	LABELS: [['lbl_s', 'Spectral', PURPLE], ['lbl_f', 'Freeze · Glitch', RED], ['lbl_o', 'Output', GREY_TXT],
+		['lbl_xy', 'Warp × Quant', PURPLE], ['lbl_p', 'Performance', GREY_TXT]],
+	lp: {
+		top: [{ type: 'hold', key: 'Freeze', mode: 'Freeze_Mode', color: 'red' }, { type: 'toggle', key: 'Freeze_Mode', color: 'purple' },
+			{ type: 'hold', key: 'Glitch', mode: 'Glitch_Mode', color: 'orange' },
+			{ type: 'set', key: 'Pitch', val: -12, color: 'blue' }, { type: 'set', key: 'Pitch', val: -5, color: 'blue' },
+			{ type: 'set', key: 'Pitch', val: 0, color: 'teal' }, { type: 'set', key: 'Pitch', val: 7, color: 'blue' },
+			{ type: 'set', key: 'Pitch', val: 12, color: 'blue' }],
+		fader: { key: 'Mix', min: 0, max: 1 },
+		xy: { x: { key: 'Warp', min: 0, max: 1 }, y: { key: 'Quant', min: 0, max: 1 } },
+		cur: { Freeze: 0, Freeze_Mode: 0, Glitch: 0, Glitch_Mode: 1, Pitch: 0, Mix: 1, Warp: 0.5, Quant: 0.5 }
+	},
+	scripts: { xy: { x: 0.5, y: 0.5, lx: 'Warp', ly: 'Quant', color: [0.69, 0.66, 0.93], grid: true },
+		mix: { names: ['Mix', 'Pitch', 'Position', 'Refresh'], labels: ['Mix', 'Pitch', 'Pos', 'Refr'], init: [1, 0.5, 0, 0.5], color: [0.69, 0.66, 0.93] },
+		extra: [] },
+	engine(P, dial, ctl, pin, po) {
+		// vb.mi.pvoc~: the phase vocoder of Clouds (FFT 4096) at the host sample rate; its own dry/wet stays at 1
+		const v = P.obj('vb.mi.pvoc~', 20, 300);
+		P.get(v).patching_rect[2] = 200;
+		P.link(pin, 0, v, 0); P.link(pin, 1, v, 1);
+		const lb = P.obj('loadbang', 260, 100), dw = P.msg('drywet 1.', 260, 125);
+		P.link(lb, 0, dw, 0); P.link(dw, 0, v, 0);
+		[['Position', 'position'], ['Warp', 'warp'], ['Pitch', 'pitch'], ['Refresh', 'refresh'], ['Quant', 'quant'], ['Input', 'in_gain']]
+			.forEach(([n, m], i) => { const p = P.obj('prepend ' + m, 380 + i * 110, 200); P.link(dial[n], 0, p, 0); P.link(p, 0, v, 0); });
+		[['Freeze', 'freeze'], ['Glitch', 'glitch']].forEach(([n, m], i) => {
+			const p = P.obj('prepend ' + m, 1060 + i * 110, 200); P.link(ctl[n], 0, p, 0); P.link(p, 0, v, 0);
+		});
+		return [v, v].map((o, c) => { const b = P.obj('*~ 1.', 20 + c * 100, 360); P.link(o, c, b, 0); return b; });
+	},
+	extras(P, dial, ctl, place) {
+		// spectrum of the wet signal (layout A)
+		const sp = P.add({ maxclass: 'spectroscope~', numinlets: 2, numoutlets: 1, outlettype: [''], patching_rect: [1500, 400, 286, 84],
+			logfreq: 1, interval: 50, border: 0, rounded: 0, sono: 0, bgcolor: [0.1, 0.1, 0.105, 1], fgcolor: PURPLE,
+			curvecolor: PURPLE, bordercolor: [0.19, 0.19, 0.2, 1], markercolor: [0.3, 0.3, 0.32, 1], monochrome: 1 });
+		place(P.namebox(sp, 'spectrum'), 'spectrum');
+		const vb = P.boxes.find(b => b.box.text === 'vb.mi.pvoc~').box.id;
+		P.link(vb, 0, sp, 0);
+		const xy = P.v8ui('sp_xy.js', 1, 1500, 660, 278, 140); place(P.namebox(xy, 'xy'), 'xy');
+		const xr = P.obj('route x y', 1500, 820);
+		P.link(xy, 0, xr, 0); P.link(xr, 0, dial.Warp, 0); P.link(xr, 1, dial.Quant, 0);
+		const sx = P.obj('prepend setx', 1800, 690), sy = P.obj('prepend sety', 1800, 720);
+		P.link(dial.Warp, 0, sx, 0); P.link(dial.Quant, 0, sy, 0); P.link(sx, 0, xy, 0); P.link(sy, 0, xy, 0);
+		faders(P, this, dial, place, 2000, 400);
+	}
+};
+
+// =====================================================================================
 // common build
 // =====================================================================================
 function device(C) {
@@ -795,3 +880,4 @@ if (!which || which === 'filter') build(FILTER);
 if (!which || which === 'reverb') build(REVERB);
 if (!which || which === 'modalfx') build(MODALFX);
 if (!which || which === 'crossmod') build(CROSSMOD);
+if (!which || which === 'spectral') build(SPECTRAL);

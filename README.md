@@ -29,6 +29,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_Reverb`](cex_Reverb/) | Audio effect | Clouds (riverbero) | completo |
 | [`cex_ModalFx`](cex_ModalFx/) | Audio effect | Elements (risonatore) | completo |
 | [`cex_CrossMod`](cex_CrossMod/) | Audio effect (sidechain) | Warps | v1.1, vocoder corretto, ok in Live |
+| [`cex_Spectral`](cex_Spectral/) | Audio effect | Clouds (phase vocoder) | completo |
 
 Il piano completo (synth, effetti, sequencer e modulatori) è nel [catalogo](cex_M4L_CATALOGO.md).
 
@@ -364,6 +365,26 @@ Warps come effetto: cross-modulazione e vocoder tra la traccia e una portante ch
 
 Dettagli: [cex_CrossMod_PROGETTO.md](cex_CrossMod/cex_CrossMod_PROGETTO.md)
 
+### cex_Spectral
+
+Il phase vocoder di Clouds come effetto stereo: lo spettro dell'ingresso viene memorizzato, deformato, trasposto, quantizzato e risintetizzato, con Freeze e i glitch spettrali del modulo.
+
+**Layout A – Panel**
+
+![cex_Spectral, layout A](docs/img/cex_Spectral_A.png)
+
+**Layout B – Performance**
+
+![cex_Spectral, layout B](docs/img/cex_Spectral_B.png)
+
+- **Spectral:** **Position** (quale memoria spettrale si scrive e si rilegge), **Warp** (deforma l'asse delle frequenze, 0.5 = neutro), **Pitch** (±24 semitoni), **Refresh** (sotto metà aggiorna a caso solo alcune bande, sopra metà sbava lo spettro), **Quant** (sotto metà quantizza le ampiezze, sopra metà le satura, 0.5 = neutro), **Input** (±18 dB). Sotto i dial c'è lo spettro dell'uscita.
+- **Freeze · Glitch:** **Freeze** congela lo spettro; **Glitch** sceglie a caso uno dei quattro glitch del modulo (scie, spostamento con aliasing, scambio delle armoniche, passa-alto aspro). **Latch/Mom** decide come si comportano i tasti del Launchpad. **Output:** Dry/Wet e Level.
+- Il layout B ha il pad XY Warp × Quant, i fader Mix, Pitch, Position e Refresh, Freeze, Glitch e 8 snapshot sullo schermo.
+- **Launchpad:** riga 1 Freeze, modo del Freeze, Glitch e Pitch −12, −5, 0, +7, +12; righe 2–3 Dry/Wet in 16 passi; righe 4–8 pad XY Warp × Quant (layout A) o 40 snapshot (layout B).
+- **Roto-Control:** pagina *Spectral* (Position, Warp, Pitch, Refresh, Quant, Input, Dry/Wet, Level) e pagina *Freeze* (Freeze, Glitch, Freeze Mode, Glitch Mode).
+
+Dettagli: [cex_Spectral_PROGETTO.md](cex_Spectral/cex_Spectral_PROGETTO.md)
+
 ---
 
 ## Requisiti
@@ -440,7 +461,7 @@ cex_m4l_device/
 │   ├── cex_Filter.amxd
 │   ├── fl_*.js
 │   ├── cex_Filter_PROGETTO.md
-│   └── other/                  generatore degli audio effect (Filter, Reverb, ModalFx, CrossMod) e modelli degli script
+│   └── other/                  generatore degli audio effect (Filter, Reverb, ModalFx, CrossMod, Spectral) e modelli degli script
 ├── cex_Reverb/
 │   ├── cex_Reverb.amxd
 │   ├── rv_*.js
@@ -449,13 +470,17 @@ cex_m4l_device/
 │   ├── cex_ModalFx.amxd
 │   ├── mf_*.js
 │   └── cex_ModalFx_PROGETTO.md
-└── cex_CrossMod/
-    ├── cex_CrossMod.amxd
-    ├── cm_*.js
-    └── cex_CrossMod_PROGETTO.md
+├── cex_CrossMod/
+│   ├── cex_CrossMod.amxd
+│   ├── cm_*.js
+│   └── cex_CrossMod_PROGETTO.md
+└── cex_Spectral/
+    ├── cex_Spectral.amxd
+    ├── sp_*.js
+    └── cex_Spectral_PROGETTO.md
 ```
 
-I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per i due device Tides (in `cex_TideOsc/other/`) e per gli audio effect `cex_Filter`, `cex_Reverb`, `cex_ModalFx` e `cex_CrossMod` (in `cex_Filter/other/`). Le modifiche si fanno nel generatore, non a mano in Max.
+I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per i due device Tides (in `cex_TideOsc/other/`) e per gli audio effect `cex_Filter`, `cex_Reverb`, `cex_ModalFx`, `cex_CrossMod` e `cex_Spectral` (in `cex_Filter/other/`). Le modifiche si fanno nel generatore, non a mano in Max.
 
 ## Crediti e licenze
 

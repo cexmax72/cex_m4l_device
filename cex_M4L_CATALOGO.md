@@ -31,7 +31,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | Device | Modulo di riferimento | Motore | Stato oggetto |
 |---|---|---|---|
 | `cex_Granular` | Clouds: granulare, stretch, looping, spettrale | vb.mi `clds~` | **completo** (Live, Launchpad, Roto-Control) |
-| `cex_Spectral` | Clouds, phase vocoder | vb.mi `pvoc~` | da compilare |
+| `cex_Spectral` | Clouds, phase vocoder | vb.mi `pvoc~` (compilato) | **completo** |
 | `cex_Reverb` | riverbero di Clouds | vb.mi `verb~` (compilato) | **completo** |
 | `cex_Resonator` | Rings come effetto | vb.mi `rngs~` | **completo** |
 | `cex_ModalFx` | risonatore di Elements | vb.mi `reson~` (compilato) | **completo** |
@@ -86,3 +86,5 @@ I port gen~ partono dal codice originale, che va letto prima di scrivere l'algor
 | 12/12/2026 | `cex_ModalFx` (Elements) e `cex_CrossMod` (Warps): compilati `vb.mi.reson~` e `vb.mi.wrps~`, mockup A/B approvati, v1 costruite col generatore degli audio effect e provate in Max (CrossMod: sidechain con `live.routing`, vocoder sbloccato con `pre_gain`). |
 | 12/12/2026 | Provati in Live: `cex_ModalFx` funziona; in `cex_CrossMod` il vocoder non funziona bene, da sistemare. |
 | 12/12/2026 | `cex_CrossMod` v1.1: il vocoder dipendeva dalla curva di drive dei livelli di Warps (muto o distorto); Carrier e Modulator ora sono guadagni in dB. |
+| 13/12/2026 | `cex_Spectral` (Clouds, phase vocoder): compilato `vb.mi.pvoc~`, mockup A/B approvati, v1 costruita con il generatore degli audio effect e provata in Max. |
+| 13/12/2026 | `cex_Spectral` provato in Live (Launchpad e Roto-Control compresi): funziona. |
