@@ -36,7 +36,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_Reverb` | riverbero di Clouds | vb.mi `verb~` (compilato) | **completo** |
 | `cex_Resonator` | Rings come effetto | vb.mi `rngs~` | **completo** |
 | `cex_ModalFx` | risonatore di Elements | vb.mi `reson~` (compilato) | **completo** |
-| `cex_CrossMod` | Warps: meta-modulatore e vocoder, con sidechain | vb.mi `wrps~` (compilato) | v1.1, vocoder corretto, ok in Live |
+| `cex_CrossMod` | Warps: meta-modulatore e vocoder, con sidechain | vb.mi `wrps~` (compilato) | completo |
 | `cex_Filter` | Ripples: filtro BP2/LP2/LP4 | vb.mi `rppls~` (compilato, build Windows corretta) | **completo** |
 | `cex_GrainDelay` | Beads: delay granulare, successore di Clouds | **gen~** | completo |
 | `cex_Dynamics` | Streams: inviluppi, VCA e compressore "dual dynamics gate" | **gen~** | completo |
@@ -107,3 +107,4 @@ I port gen~ partono dal codice originale, che va letto prima di scrivere l'algor
 | 13/12/2026 | `cex_Dynamics` (Streams, gen~): mockup A/B approvati, v1 a un canale stereo (6 funzioni, senza sidechain) costruita con il generatore degli effect, provata in Max e in Live (tutto ok): completo. |
 | 13/12/2026 | `cex_Segments` (Stages) e `cex_Keyframer` (Frames), gen~: mockup A/B approvati, v1 (modulatori MIDI e Audio) costruite con il generatore degli effect e provate in Max. Da provare in Live. |
 | 13/12/2026 | `cex_Segments` e `cex_Keyframer` provati in Live (MIDI e Audio, sequencer, salvataggio dei fotogrammi, Map, Launchpad, Roto-Control): completi. Tutti i device del catalogo sono costruiti. |
+| 13/12/2026 | `cex_CrossMod` segnato completo. |

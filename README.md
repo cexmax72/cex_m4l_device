@@ -29,7 +29,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_Filter`](cex_Filter/) | Audio effect | Ripples | completo |
 | [`cex_Reverb`](cex_Reverb/) | Audio effect | Clouds (riverbero) | completo |
 | [`cex_ModalFx`](cex_ModalFx/) | Audio effect | Elements (risonatore) | completo |
-| [`cex_CrossMod`](cex_CrossMod/) | Audio effect (sidechain) | Warps | v1.1, vocoder corretto, ok in Live |
+| [`cex_CrossMod`](cex_CrossMod/) | Audio effect (sidechain) | Warps | completo |
 | [`cex_Spectral`](cex_Spectral/) | Audio effect | Clouds (phase vocoder) | completo |
 | [`cex_TideMod`](cex_TideMod/) | MIDI effect e audio effect (modulatore) | Tides 2 | completo |
 | [`cex_RandomMod`](cex_RandomMod/) | MIDI effect e audio effect (modulatore casuale) | Tides 1 "parasites" (Two Drunks) | completo |

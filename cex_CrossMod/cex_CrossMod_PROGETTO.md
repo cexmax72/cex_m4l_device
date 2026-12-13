@@ -2,7 +2,7 @@
 
 Audio effect Max for Live basato su Warps: cross-modulazione e vocoder tra la traccia e una portante, che arriva da un'altra traccia (sidechain) o dall'oscillatore interno. In più la modalità nascosta del modulo, un frequency shifter.
 
-**Stato (13/12/2026): v1.1, vocoder corretto, ok in Live** (sidechain, oscillatore interno e Shift provati). Nella prima prova in Live il vocoder era muto, troppo basso o distorto a seconda dei livelli: vedi "Livelli" qui sotto. Provata in Max con una voce di prova (sintesi vocale di Windows) e un dente di sega nel sidechain: l'uscita segue le parole (correlazione dell'inviluppo 0.95), circa −18 dB RMS. Provata in Max con segnali di prova (oscillatore interno, sidechain simulato, Swap, frequency shifter): suona su tutti e due i canali, nessun errore in console. Il sidechain vero da un'altra traccia si può provare solo in Live.
+**Stato (13/12/2026): completo (v1.1, vocoder corretto), ok in Live** (sidechain, oscillatore interno e Shift provati). Nella prima prova in Live il vocoder era muto, troppo basso o distorto a seconda dei livelli: vedi "Livelli" qui sotto. Provata in Max con una voce di prova (sintesi vocale di Windows) e un dente di sega nel sidechain: l'uscita segue le parole (correlazione dell'inviluppo 0.95), circa −18 dB RMS. Provata in Max con segnali di prova (oscillatore interno, sidechain simulato, Swap, frequency shifter): suona su tutti e due i canali, nessun errore in console. Il sidechain vero da un'altra traccia si può provare solo in Live.
 
 Device gemelli (stesso generatore): [cex_Filter](../cex_Filter/cex_Filter_PROGETTO.md), [cex_Reverb](../cex_Reverb/cex_Reverb_PROGETTO.md), [cex_ModalFx](../cex_ModalFx/cex_ModalFx_PROGETTO.md).
 
