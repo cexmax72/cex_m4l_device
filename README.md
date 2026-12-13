@@ -28,7 +28,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_Filter`](cex_Filter/) | Audio effect | Ripples | completo |
 | [`cex_Reverb`](cex_Reverb/) | Audio effect | Clouds (riverbero) | completo |
 | [`cex_ModalFx`](cex_ModalFx/) | Audio effect | Elements (risonatore) | completo |
-| [`cex_CrossMod`](cex_CrossMod/) | Audio effect (sidechain) | Warps | v1, vocoder da sistemare |
+| [`cex_CrossMod`](cex_CrossMod/) | Audio effect (sidechain) | Warps | v1.1, vocoder corretto, ok in Live |
 
 Il piano completo (synth, effetti, sequencer e modulatori) è nel [catalogo](cex_M4L_CATALOGO.md).
 
@@ -357,9 +357,9 @@ Warps come effetto: cross-modulazione e vocoder tra la traccia e una portante ch
 
 - **Algorithm:** **Algo** sfuma tra crossfade, fold, ring a diodo, ring digitale, XOR, comparatore e vocoder (in fondo il vocoder congela le bande); il nome della zona è accanto al dial. **Timbre** cambia il carattere di ciascuno. **Mode**: X-Mod oppure **Shift** (frequency shifter).
 - **Carrier:** **Source** Side (la traccia scelta nei due menu, come il sidechain dei device di Live) oppure Sine, Tri, Saw (oscillatore interno, accordato con **Freq** e **Fine**). **Swap** scambia i ruoli di traccia e sidechain.
-- **Levels:** **Carrier** e **Modulator** sono il drive dei due ingressi, come sul modulo: con valori bassi alcuni algoritmi (il ring a diodo) tacciono. **Output:** Dry/Wet e Level.
+- **Levels:** **Carrier** e **Modulator** sono il guadagno in dB dei due ingressi (−24…+12); con segnali deboli alcuni algoritmi (il ring a diodo) tacciono, e basta alzarli. In Shift diventano feedback e dry/wet del frequency shifter. Il vocoder si capisce meglio con Algo tra 0.73 e 0.8. **Output:** Dry/Wet e Level.
 - Il layout B ha il pad XY Algo × Timbre, i fader Carrier, Modulator, Mix e Level, Source, Freq, Fine, Mode e 8 snapshot sullo schermo.
-- **Launchpad:** riga 1 le quattro sorgenti, X-Mod/Shift, Swap e due valori di Algo (0.3 e 0.85, vocoder); righe 2–3 Dry/Wet in 16 passi; righe 4–8 pad XY Algo × Timbre (layout A) o 40 snapshot (layout B).
+- **Launchpad:** riga 1 le quattro sorgenti, X-Mod/Shift, Swap e due valori di Algo (0.3 e 0.76, vocoder); righe 2–3 Dry/Wet in 16 passi; righe 4–8 pad XY Algo × Timbre (layout A) o 40 snapshot (layout B).
 - **Roto-Control:** pagina *CrossMod* (Algo, Timbre, Mode, Source, Freq, Fine, Carrier, Modulator) e pagina *Out* (Swap, Dry/Wet, Level).
 
 Dettagli: [cex_CrossMod_PROGETTO.md](cex_CrossMod/cex_CrossMod_PROGETTO.md)

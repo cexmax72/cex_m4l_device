@@ -28,7 +28,7 @@ function io(text) {
 		'vb.mi.reson~': [1, 3, [S, S, '']], 'vb.mi.wrps~': [6, 2, [S, S]], 'snapshot~': [2, 1, ['float']],
 		'live.routing': [1, 5], 'iter': [1, 1], 'zl.lookup': [2, 2],
 		'-': [2, 1], '/': [2, 1], '*': [2, 1], '+': [2, 1], 'dbtoa': [1, 1], 'abs': [1, 1],
-		'scale': [6, 1], 'pack': [nargs, 1], 'pattr': [1, 3], 'expr': [/\$[if]2/.test(text) ? 2 : 1, 1],
+		'scale': [6, 1], 'pack': [nargs, 1], 'pak': [nargs, 1], 'pattr': [1, 3], 'expr': [/\$[if]2/.test(text) ? 2 : 1, 1],
 		'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
 	};
 	if (c === 'v8') {
@@ -560,8 +560,8 @@ const CROSSMOD = {
 		['Timbre', 'Timbre', 0, 1, 0.5, { color: AMBER }],
 		['Freq', 'Freq', 24, 96, 45, { unit: 8, int: true, color: PURPLE }],
 		['Fine', 'Fine', -50, 50, 0, { unit: 0, int: true, color: PURPLE }],
-		['Carrier', 'Carrier', 0, 1, 0.85, { color: TEAL }],
-		['Modulator', 'Modulator', 0, 1, 0.85, { color: TEAL }],
+		['Carrier', 'Carrier', -24, 12, 0, { unit: 4, color: TEAL }],
+		['Modulator', 'Modulator', -24, 12, 0, { unit: 4, color: TEAL }],
 		['Mix', 'Dry/Wet', 0, 1, 1, {}],
 		['Level', 'Level', -24, 6, 0, { unit: 4 }]
 	],
@@ -572,7 +572,7 @@ const CROSSMOD = {
 		['CrossMod', ['Algo', 'Timbre', 'Mode', 'Source', 'Freq', 'Fine', 'Carrier', 'Modulator']],
 		['Out', ['Swap', 'Mix', 'Level']]
 	],
-	FADERS: [['Carrier', 0, 1], ['Modulator', 0, 1], ['Mix', 0, 1], ['Level', -24, 6]],
+	FADERS: [['Carrier', -24, 12], ['Modulator', -24, 12], ['Mix', 0, 1], ['Level', -24, 6]],
 	R: {
 		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
 		panA: [[2, 2, 190, 165], null], panC: [[196, 2, 214, 165], null], panL: [[414, 2, 104, 165], null], panO: [[522, 2, 140, 165], null],
@@ -596,13 +596,13 @@ const CROSSMOD = {
 		top: [{ type: 'set', key: 'Source', val: 0, color: 'purple' }, { type: 'set', key: 'Source', val: 1, color: 'purple' },
 			{ type: 'set', key: 'Source', val: 2, color: 'purple' }, { type: 'set', key: 'Source', val: 3, color: 'purple' },
 			{ type: 'toggle', key: 'Mode', color: 'red' }, { type: 'toggle', key: 'Swap', color: 'teal' },
-			{ type: 'set', key: 'Algo', val: 0.3, color: 'blue' }, { type: 'set', key: 'Algo', val: 0.85, color: 'blue' }],
+			{ type: 'set', key: 'Algo', val: 0.3, color: 'blue' }, { type: 'set', key: 'Algo', val: 0.76, color: 'blue' }],
 		fader: { key: 'Mix', min: 0, max: 1 },
 		xy: { x: { key: 'Algo', min: 0, max: 1 }, y: { key: 'Timbre', min: 0, max: 1 } },
 		cur: { Source: 0, Mode: 0, Swap: 0, Mix: 1, Algo: 0.25, Timbre: 0.5 }
 	},
 	scripts: { xy: { x: 0.25, y: 0.5, lx: 'Algo', ly: 'Timbre', color: AMBER_UI, grid: true },
-		mix: { names: ['Carrier', 'Modulator', 'Mix', 'Level'], labels: ['Car', 'Mod', 'Mix', 'Lvl'], init: [0.85, 0.85, 1, 0.8], color: AMBER_UI },
+		mix: { names: ['Carrier', 'Modulator', 'Mix', 'Level'], labels: ['Car', 'Mod', 'Mix', 'Lvl'], init: [0.667, 0.667, 1, 0.8], color: AMBER_UI },
 		extra: [] },
 	engine(P, dial, ctl, pin, po) {
 		// sidechain (inputs 3-4) as mono; Swap exchanges the roles of track and sidechain
@@ -611,10 +611,10 @@ const CROSSMOD = {
 		const sw = sigOf(P, ctl.Swap, 140, 100), si = P.obj('!-~ 1.', 140, 175);
 		P.link(sw, 0, si, 0);
 		// the wrapper ignores @attributes in the box and leaves the vocoder limiter gain at 0 (silent vocoder)
-		const lb = P.obj('loadbang', 1240, 80), pg = P.msg('pre_gain 1', 1240, 110);
+		const lb = P.obj('loadbang', 1240, 80), pg = P.msg('pre_gain 1, level1 0.85, level2 0.85', 1240, 110);
 		P.link(lb, 0, pg, 0);
 		const msgs = [pg];
-		[['Algo', 'algo', '* 8.'], ['Timbre', 'timbre'], ['Carrier', 'level1'], ['Modulator', 'level2']].forEach(([n, m, post], i) => {
+		[['Algo', 'algo', '* 8.'], ['Timbre', 'timbre']].forEach(([n, m, post], i) => {
 			let s = dial[n];
 			if (post) { const p = P.obj(post, 300 + i * 110, 80); P.link(s, 0, p, 0); s = p; }
 			const p = P.obj('prepend ' + m, 300 + i * 110, 110); P.link(s, 0, p, 0); msgs.push(p);
@@ -622,6 +622,17 @@ const CROSSMOD = {
 		const fq = freqOf(P, dial, 760, 110), pf = P.obj('prepend freq', 760, 140); P.link(fq, 0, pf, 0); msgs.push(pf);
 		const po2 = P.obj('prepend osc_shape', 960, 110); P.link(ctl.Source, 0, po2, 0); msgs.push(po2);
 		const pe = P.obj('prepend easteregg', 1100, 110); P.link(ctl.Mode, 0, pe, 0); msgs.push(pe);
+		// Warps' level pots are a steep drive curve that multiplies both inputs (vocoder: 0.7 -> -54 dB,
+		// 0.9 -> limiter). X-Mod: pots fixed at 0.85, Carrier/Modulator are linear dB gains before the object.
+		// Shift (easter egg): the pots are feedback and dry/wet, so there the dials drive them (gains at 0 dB).
+		const gs = [['Carrier', 'level1'], ['Modulator', 'level2']].map(([n, m], i) => {
+			const x = 1300 + i * 200, pk = P.obj('pak 0. 0', x, 140);
+			P.link(dial[n], 0, pk, 0); P.link(ctl.Mode, 0, pk, 1);
+			const lv = P.obj('expr $f2*($f1+24.)/36. + (1-$f2)*0.85', x, 170), pl = P.obj('prepend ' + m, x, 200);
+			P.link(pk, 0, lv, 0); P.link(lv, 0, pl, 0); msgs.push(pl);
+			return sigOf(P, pk, x + 100, 230, 'expr (1-$f2)*pow(10.\,$f1/20.) + $f2');
+		});
+		const gc = gs[0], gm = gs[1];
 		return [0, 1].map(c => {
 			const x = 20 + c * 400;
 			const w = P.obj('vb.mi.wrps~', x, 330);
@@ -629,7 +640,9 @@ const CROSSMOD = {
 			const ct = P.obj('*~', x, 250), cs = P.obj('*~', x + 50, 250), mt = P.obj('*~', x + 100, 250), ms = P.obj('*~', x + 150, 250);
 			P.link(pin, c, ct, 0); P.link(sw, 0, ct, 1); P.link(sh, 0, cs, 0); P.link(si, 0, cs, 1);
 			P.link(pin, c, mt, 0); P.link(si, 0, mt, 1); P.link(sh, 0, ms, 0); P.link(sw, 0, ms, 1);
-			P.link(ct, 0, w, 0); P.link(cs, 0, w, 0); P.link(mt, 0, w, 1); P.link(ms, 0, w, 1);
+			const cg = P.obj('*~', x, 290), mg = P.obj('*~', x + 100, 290);
+			P.link(ct, 0, cg, 0); P.link(cs, 0, cg, 0); P.link(gc, 0, cg, 1); P.link(mt, 0, mg, 0); P.link(ms, 0, mg, 0); P.link(gm, 0, mg, 1);
+			P.link(cg, 0, w, 0); P.link(mg, 0, w, 1);
 			msgs.forEach(m => P.link(m, 0, w, 0));
 			return w;
 		});

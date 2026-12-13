@@ -19,7 +19,7 @@ inlets = 1;
 outlets = 4;
 
 // <CONFIG> (written by other/genera_device.js)
-const CFG = {"name":"cex_CrossMod","keys":["Mode","Source","Swap","Algo","Timbre","Freq","Fine","Carrier","Modulator","Mix","Level"],"top":[{"type":"set","key":"Source","val":0,"color":"purple"},{"type":"set","key":"Source","val":1,"color":"purple"},{"type":"set","key":"Source","val":2,"color":"purple"},{"type":"set","key":"Source","val":3,"color":"purple"},{"type":"toggle","key":"Mode","color":"red"},{"type":"toggle","key":"Swap","color":"teal"},{"type":"set","key":"Algo","val":0.3,"color":"blue"},{"type":"set","key":"Algo","val":0.85,"color":"blue"}],"fader":{"key":"Mix","min":0,"max":1},"xy":{"x":{"key":"Algo","min":0,"max":1},"y":{"key":"Timbre","min":0,"max":1}},"cur":{"Source":0,"Mode":0,"Swap":0,"Mix":1,"Algo":0.25,"Timbre":0.5}};
+const CFG = {"name":"cex_CrossMod","keys":["Mode","Source","Swap","Algo","Timbre","Freq","Fine","Carrier","Modulator","Mix","Level"],"top":[{"type":"set","key":"Source","val":0,"color":"purple"},{"type":"set","key":"Source","val":1,"color":"purple"},{"type":"set","key":"Source","val":2,"color":"purple"},{"type":"set","key":"Source","val":3,"color":"purple"},{"type":"toggle","key":"Mode","color":"red"},{"type":"toggle","key":"Swap","color":"teal"},{"type":"set","key":"Algo","val":0.3,"color":"blue"},{"type":"set","key":"Algo","val":0.76,"color":"blue"}],"fader":{"key":"Mix","min":0,"max":1},"xy":{"x":{"key":"Algo","min":0,"max":1},"y":{"key":"Timbre","min":0,"max":1}},"cur":{"Source":0,"Mode":0,"Swap":0,"Mix":1,"Algo":0.25,"Timbre":0.5}};
 // </CONFIG>
 const KEYS = CFG.keys;
 const NSLOT = 40, EMPTY = -99999;
