@@ -13,7 +13,6 @@ Il nome della versione è scritto nell'interfaccia ("Tides · MIDI" / "Tides · 
 - In Max le 4 uscite girano in modo Loop/Phase e il display le mostra.
 - La console non ha errori.
 - I layout A e B sono come nei mockup.
-- Mappature, note, transienti e Sync funzionano solo dentro Live: vanno provati lì.
 
 Device gemelli (stesso generatore): gli audio effect di `cex_Filter/other/`.
 
