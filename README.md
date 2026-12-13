@@ -35,6 +35,8 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_RandomMod`](cex_RandomMod/) | MIDI effect e audio effect (modulatore casuale) | Tides 1 "parasites" (Two Drunks) | completo |
 | [`cex_GrainDelay`](cex_GrainDelay/) | Audio effect | Beads (gen~) | completo |
 | [`cex_Dynamics`](cex_Dynamics/) | Audio effect | Streams (gen~) | completo |
+| [`cex_Segments`](cex_Segments/) | MIDI effect e audio effect (modulatore) | Stages (gen~) | completo |
+| [`cex_Keyframer`](cex_Keyframer/) | MIDI effect e audio effect (modulatore) | Frames (gen~) | completo |
 
 Il piano completo (synth, effetti, sequencer e modulatori) è nel [catalogo](cex_M4L_CATALOGO.md).
 
@@ -530,6 +532,55 @@ Two Drunks (firmware "parasites" di Tides 1) come modulatore casuale: due random
 
 Dettagli: [cex_RandomMod_PROGETTO.md](cex_RandomMod/cex_RandomMod_PROGETTO.md)
 
+### cex_Segments
+
+Il generatore di segmenti di Stages come modulatore: fino a 6 segmenti (Ramp, Step, Hold, con Loop) incatenati in un inviluppo o in un sequencer, su 4 uscite che modulano 4 parametri qualsiasi di Live con i tasti **Map**. Motore in **gen~** (port fatto da noi del codice di Stages). Due versioni con gli stessi controlli: `cex_Segments_MIDI` (le note fanno da gate) e `cex_Segments_Audio` (i transienti fanno da gate).
+
+**Layout A – Panel** (versione MIDI)
+
+![cex_Segments, layout A](docs/img/cex_Segments_A.png)
+
+**Layout B – Performance** (versione MIDI)
+
+![cex_Segments, layout B](docs/img/cex_Segments_B.png)
+
+- **Segmenti 1–6:** **Type** (Ramp, Step, Hold), **Loop**, **Main** (tempo per Ramp, livello per Step e Hold) e **Aux** (curva per Ramp, portamento per Step, durata per Hold).
+  - I segmenti con Loop fanno da sustain (uno solo) o da ciclo (più di uno); il gate che si chiude porta al segmento dopo il loop.
+  - Di partenza: Ramp, Ramp, Hold con Loop, Ramp, cioè un ADSR.
+  - **Sequencer:** se il primo segmento è un Ramp o un Hold senza Loop e gli altri sono tutti Step, ogni gate avanza di un passo. **Aux 1** sceglie la direzione (Up, Down, Up/Down, Alternating, Random, Random senza ripetizioni, Address); **Main 1** è il reset (va tenuto basso) o, in Address, sceglie il passo.
+- **Chain:** **Length** (quanti segmenti usare), **Amount**, **Sync** e **Ratio** (gate a tempo di Live), **Trig** (gate a mano), Thresh nella versione Audio.
+- **Uscite:** 1 inviluppo, 2 inviluppo rovesciato, 3 fase del segmento attivo, 4 segmento attivo a gradini. **Map** e **Depth** come in `cex_TideMod`.
+- Il layout B ha il disegno dell'inviluppo con il segmento attivo, i 6 fader Main, Trig, Sync, il display delle uscite e 8 snapshot.
+- **Launchpad:** riga 1 Length 1–6, Sync e Trig (tenuto); righe 2–3 Amount in 16 passi; righe 4–8 pad XY Main 1 × Main 2 (layout A) o 40 snapshot (layout B).
+- **Roto-Control:** pagine *Main* (Main 1–6, Length, Amount), *Aux* (Aux 1–6, Ratio, Trig) e *Map* (Depth 1–4, Sync, Thresh).
+
+Dettagli: [cex_Segments_PROGETTO.md](cex_Segments/cex_Segments_PROGETTO.md)
+
+### cex_Keyframer
+
+Il keyframer di Frames come modulatore: salvi dei fotogrammi di 4 valori in punti diversi di **Frame** e il device li interpola, a mano, in un ciclo o un passo alla volta. Le 4 uscite (i 4 canali) modulano 4 parametri qualsiasi di Live con i tasti **Map**. Motore in **gen~** (port fatto da noi del codice di Frames). Due versioni: `cex_Keyframer_MIDI` e `cex_Keyframer_Audio`.
+
+**Layout A – Panel** (versione MIDI)
+
+![cex_Keyframer, layout A](docs/img/cex_Keyframer_A.png)
+
+**Layout B – Performance** (versione MIDI)
+
+![cex_Keyframer, layout B](docs/img/cex_Keyframer_B.png)
+
+- **Fotogrammi:**
+  - **Add** salva Ch 1–4 nel punto di Frame (o aggiorna il fotogramma che c'è già); **Delete** cancella il più vicino; **Clear** tutti;
+  - se Frame è su un fotogramma, i dial Ch 1–4 lo mostrano e lo modificano, come sul modulo;
+  - fino a 64 fotogrammi, salvati con il set di Live.
+- **Ease 1–4:** la curva tra un fotogramma e l'altro per ogni canale: Step, Linear, In 4, Out 4, Sine, Bounce.
+- **Drive:** **Manual** (solo il dial Frame), **Loop** (Frame scorre con **Rate**, o a tempo di Live con **Sync** e **Ratio**), **Step** (ogni gate, nota, transiente o **Trig**, salta al fotogramma successivo).
+- **Display:** fotogrammi, le 4 curve, Frame (tratteggiato) e posizione; nel layout B è grande e un clic sposta Frame.
+- **Map** e **Depth** come in `cex_TideMod`; **Amount** per tutte le uscite, Thresh nella versione Audio.
+- **Launchpad:** riga 1 Manual, Loop, Step, Sync, Add, Delete e Trig; righe 2–3 Frame in 16 passi; righe 4–8 pad XY Ch 1 × Ch 2 (layout A) o 40 snapshot (layout B).
+- **Roto-Control:** pagina *Frames* (Frame, Ch 1–4, Rate, Drive, Amount) e pagina *Map* (Depth 1–4, Ratio, Sync, Trig, Add o Thresh).
+
+Dettagli: [cex_Keyframer_PROGETTO.md](cex_Keyframer/cex_Keyframer_PROGETTO.md)
+
 ---
 
 ## Requisiti
@@ -610,7 +661,7 @@ cex_m4l_device/
 │   ├── cex_Filter.amxd
 │   ├── fl_*.js
 │   ├── cex_Filter_PROGETTO.md
-│   └── other/                  generatore degli effect (Filter, Reverb, ModalFx, CrossMod, Spectral, TideMod, RandomMod, GrainDelay) e modelli degli script
+│   └── other/                  generatore degli effect (Filter, Reverb, ModalFx, CrossMod, Spectral, TideMod, RandomMod, GrainDelay, Dynamics, Segments, Keyframer) e modelli degli script
 ├── cex_Reverb/
 │   ├── cex_Reverb.amxd
 │   ├── rv_*.js
@@ -642,17 +693,29 @@ cex_m4l_device/
 │   ├── gd_*.js
 │   ├── other/graindelay.genexpr   motore gen~ (port di Beads)
 │   └── cex_GrainDelay_PROGETTO.md
-└── cex_Dynamics/
-    ├── cex_Dynamics.amxd
-    ├── dy_*.js
-    ├── other/dynamics.genexpr     motore gen~ (port di Streams)
-    └── cex_Dynamics_PROGETTO.md
+├── cex_Dynamics/
+│   ├── cex_Dynamics.amxd
+│   ├── dy_*.js
+│   ├── other/dynamics.genexpr     motore gen~ (port di Streams)
+│   └── cex_Dynamics_PROGETTO.md
+├── cex_Segments/
+│   ├── cex_Segments_MIDI.amxd
+│   ├── cex_Segments_Audio.amxd
+│   ├── sm_*.js, sa_*.js
+│   ├── other/segments.genexpr     motore gen~ (port di Stages)
+│   └── cex_Segments_PROGETTO.md
+└── cex_Keyframer/
+    ├── cex_Keyframer_MIDI.amxd
+    ├── cex_Keyframer_Audio.amxd
+    ├── km_*.js, ka_*.js
+    ├── other/keyframer.genexpr    motore gen~ (port di Frames)
+    └── cex_Keyframer_PROGETTO.md
 ```
 
-I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per i tre instrument Tides, `cex_TideOsc`, `cex_Wavetable` e `cex_HarmOsc` (in `cex_TideOsc/other/`) e per gli audio effect `cex_Filter`, `cex_Reverb`, `cex_ModalFx`, `cex_CrossMod`, `cex_Spectral`, `cex_TideMod`, `cex_RandomMod`, `cex_GrainDelay` e `cex_Dynamics` (in `cex_Filter/other/`; i motori gen~ sono nei loro `other/graindelay.genexpr` e `other/dynamics.genexpr`). Le modifiche si fanno nel generatore, non a mano in Max.
+I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per i tre instrument Tides, `cex_TideOsc`, `cex_Wavetable` e `cex_HarmOsc` (in `cex_TideOsc/other/`) e per gli audio effect `cex_Filter`, `cex_Reverb`, `cex_ModalFx`, `cex_CrossMod`, `cex_Spectral`, `cex_TideMod`, `cex_RandomMod`, `cex_GrainDelay`, `cex_Dynamics`, `cex_Segments` e `cex_Keyframer` (in `cex_Filter/other/`; i motori gen~ sono nei loro `other/*.genexpr`). Le modifiche si fanno nel generatore, non a mano in Max.
 
 ## Crediti e licenze
 
-- DSP: codice di Émilie Gillet / Mutable Instruments (licenza MIT per i moduli STM32; GPL 3 per Grids), portato in Max da Volker Böhm (vb.mi). I motori gen~ di `cex_GrainDelay` e `cex_Dynamics` sono port nostri del codice di Beads e di Streams (MIT).
+- DSP: codice di Émilie Gillet / Mutable Instruments (licenza MIT per i moduli STM32; GPL 3 per Grids), portato in Max da Volker Böhm (vb.mi). I motori gen~ di `cex_GrainDelay`, `cex_Dynamics`, `cex_Segments` e `cex_Keyframer` sono port nostri del codice di Beads, Streams, Stages e Frames (MIT).
 - `vb.mi.rppls~` usa l'emulazione di Ripples per VCV Rack di Tyler Coy / Alright Devices (GPL 3).
 - Device, interfacce, script e integrazione con i controller: cexmax72.

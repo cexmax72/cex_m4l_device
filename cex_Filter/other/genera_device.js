@@ -1,6 +1,6 @@
 // genera_device.js - cex_Filter, cex_Reverb, cex_ModalFx, cex_CrossMod, cex_Spectral, cex_TideMod, cex_RandomMod, cex_GrainDelay (shared generator for effects)
 // Generates the two Max for Live audio effects, their scripts (from other/templates) and the layout
-// tables. Usage:  node genera_device.js [filter|reverb|modalfx|crossmod|spectral|tidemod|randommod|graindelay|dynamics]   (no argument = all)
+// tables. Usage:  node genera_device.js [filter|reverb|modalfx|crossmod|spectral|tidemod|randommod|graindelay|dynamics|segments|keyframer]   (no argument = all)
 // WARNING: it overwrites the generated files. If you edit a device by hand in Max, do not run it again
 // (or bring the changes here). The patcher builder comes from cex_TideOsc/other/genera_device.js.
 'use strict';
@@ -1015,13 +1015,15 @@ function modOuts(C, P, dial, am, pre) {
 }
 // display, the 4 Map slots, XY pad and faders
 function modExtras(C, P, dial, ctl, place, xk, yk) {
-	const sc = P.v8ui(C.p + '_tidescope.js', 0, 1500, 300, 138, 88); place(P.namebox(sc, 'scope'), 'scope');
-	const qm = P.obj('qmetro 33', 1500, 160), lb = P.obj('loadbang', 1500, 130), on = P.msg('1', 1500, 145);
-	P.link(lb, 0, on, 0); P.link(on, 0, qm, 0);
-	const tb = P.obj('t b b b b', 1500, 190), pk = P.obj('pack 0. 0. 0. 0.', 1500, 250), pv = P.obj('prepend v', 1500, 275);
-	P.link(qm, 0, tb, 0);
-	C.OUTS.forEach((o, c) => { const sn = P.obj('snapshot~', 1500 + c * 80, 220); P.link(o.scaled, 0, sn, 0); P.link(tb, 3 - c, sn, 0); P.link(sn, 0, pk, c); });
-	P.link(pk, 0, pv, 0); P.link(pv, 0, sc, 0);
+	if (C.R.scope) {   // 4-lane display of the outputs (cex_Keyframer draws its own)
+		const sc = P.v8ui(C.p + '_tidescope.js', 0, 1500, 300, 138, 88); place(P.namebox(sc, 'scope'), 'scope');
+		const qm = P.obj('qmetro 33', 1500, 160), lb = P.obj('loadbang', 1500, 130), on = P.msg('1', 1500, 145);
+		P.link(lb, 0, on, 0); P.link(on, 0, qm, 0);
+		const tb = P.obj('t b b b b', 1500, 190), pk = P.obj('pack 0. 0. 0. 0.', 1500, 250), pv = P.obj('prepend v', 1500, 275);
+		P.link(qm, 0, tb, 0);
+		C.OUTS.forEach((o, c) => { const sn = P.obj('snapshot~', 1500 + c * 80, 220); P.link(o.scaled, 0, sn, 0); P.link(tb, 3 - c, sn, 0); P.link(sn, 0, pk, c); });
+		P.link(pk, 0, pv, 0); P.link(pv, 0, sc, 0);
+	}
 	const mp = P.obj('v8 ' + C.p + '_tidemap.js', 1700, 500);
 	const td = P.obj('live.thisdevice', 1700, 440), ini = P.msg('init', 1700, 470); P.link(td, 0, ini, 0); P.link(ini, 0, mp, 0);
 	const rMap = P.obj('route 1 2 3 4', 1700, 540), rId = P.obj('route 1 2 3 4', 1900, 540), rNm = P.obj('route 1 2 3 4', 2100, 540),
@@ -1043,11 +1045,13 @@ function modExtras(C, P, dial, ctl, place, xk, yk) {
 		const ps = P.obj('prepend set', x, y + 290); P.link(rNm, c, ps, 0); P.link(ps, 0, nm, 0);
 		C.R['Depth ' + n] = [[582, ry + 2, 74, 15], null]; place(dial['Depth ' + n], 'Depth ' + n);
 	});
-	const xy = P.v8ui(C.p + '_xy.js', 1, 1500, 900, 278, 140); place(P.namebox(xy, 'xy'), 'xy');
-	const xr = P.obj('route x y', 1500, 1060);
-	P.link(xy, 0, xr, 0); P.link(xr, 0, dial[xk], 0); P.link(xr, 1, dial[yk], 0);
-	const sx = P.obj('prepend setx', 1800, 930), sy = P.obj('prepend sety', 1800, 960);
-	P.link(dial[xk], 0, sx, 0); P.link(dial[yk], 0, sy, 0); P.link(sx, 0, xy, 0); P.link(sy, 0, xy, 0);
+	if (xk) {   // on-screen XY pad (cex_Segments has none)
+		const xy = P.v8ui(C.p + '_xy.js', 1, 1500, 900, 278, 140); place(P.namebox(xy, 'xy'), 'xy');
+		const xr = P.obj('route x y', 1500, 1060);
+		P.link(xy, 0, xr, 0); P.link(xr, 0, dial[xk], 0); P.link(xr, 1, dial[yk], 0);
+		const sx = P.obj('prepend setx', 1800, 930), sy = P.obj('prepend sety', 1800, 960);
+		P.link(dial[xk], 0, sx, 0); P.link(dial[yk], 0, sy, 0); P.link(sx, 0, xy, 0); P.link(sy, 0, xy, 0);
+	}
 	faders(P, C, dial, place, 2000, 400);
 }
 const MAP_DIALS = [1, 2, 3, 4].map(n => ['Depth ' + n, 'Depth ' + n, -100, 100, 50, { unit: 5, numbox: true }]);
@@ -1251,6 +1255,232 @@ function randomMod(kind) {
 const RANDOMMOD_MIDI = randomMod('midi'), RANDOMMOD_AUDIO = randomMod('audio');
 
 // =====================================================================================
+// cex_Segments: the segment generator of Stages ported to gen~ (cex_Segments/other/segments.genexpr)
+//   up to 6 chained segments (Ramp, Step, Hold, Loop) as one envelope or a sequencer.
+//   Outputs: 1 envelope, 2 inverted envelope, 3 phase of the active segment, 4 step.
+//   Same two versions as cex_TideMod (MIDI: notes are the gate; Audio: transients).
+// =====================================================================================
+const SEG_TYPES = ['Ramp', 'Step', 'Hold'];
+const SEG_T = [0, 0, 2, 0, 1, 1], SEG_L = [0, 0, 1, 0, 0, 0], SEG_M = [0.25, 0.4, 0.6, 0.5, 0.3, 0.7], SEG_A = [0.5, 0.5, 0.3, 0.5, 0.2, 0.2];
+function segmentsMod(kind) {
+	const audio = kind === 'audio';
+	const tag = audio ? 'Audio' : 'MIDI';
+	const N6 = [1, 2, 3, 4, 5, 6];
+	const C = {
+		name: 'cex_Segments_' + tag, p: audio ? 'sa' : 'sm', dir: 'cex_Segments', kind: audio ? 'thru' : 'midi', type: audio ? 'aaaa' : 'mmmm',
+		DIALS: [].concat(
+			N6.map(i => ['Type ' + i, 'Type ' + i, 0, 0, SEG_T[i - 1], { enum: SEG_TYPES, numbox: true }]),
+			N6.map(i => ['Main ' + i, 'Main ' + i, 0, 1, SEG_M[i - 1], { color: AMBER }]),
+			N6.map(i => ['Aux ' + i, 'Aux ' + i, 0, 1, SEG_A[i - 1], { color: TEAL }]),
+			[['Length', 'Length', 1, 6, 4, { int: true, unit: 0, color: AMBER }],
+			['Ratio', 'Ratio', 0, 0, 2, { enum: GD_RATIOS, color: PURPLE }]],
+			audio ? [['Thresh', 'Thresh', -60, 0, -30, { unit: 4, color: RED }]] : [],
+			[['Amount', 'Amount', 0, 1, 1, { color: TEAL }]], MAP_DIALS),
+		TABS: [],
+		TOGGLES: N6.map(i => ['Loop ' + i, 'Loop ' + i, 'Loop', SEG_L[i - 1], TEAL]).concat([['Sync', 'Sync', 'Sync', 0], ['Trig', 'Trig', 'Trig', 0, RED]]),
+		EXTRA_KEYS: ['Trig'],
+		BANKS: [
+			['Main', N6.map(i => 'Main ' + i).concat(['Length', 'Amount'])],
+			['Aux', N6.map(i => 'Aux ' + i).concat(['Ratio', 'Trig'])],
+			['Map', ['Depth 1', 'Depth 2', 'Depth 3', 'Depth 4', 'Sync'].concat(audio ? ['Thresh'] : [])]
+		],
+		FADERS: N6.map(i => ['Main ' + i, 0, 1]),
+		R: {
+			panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+			panT: [[2, 2, 296, 165], null], panC: [[302, 2, 104, 165], null], panM: [[410, 2, 252, 165], null],
+			panV: [null, [2, 2, 290, 165]], panP: [null, [296, 2, 366, 165]],
+			lbl_t: [[8, 4, 160, 16], null], lbl_c: [[308, 4, 60, 16], null], lbl_m: [[416, 4, 60, 16], null],
+			lbl_p: [null, [302, 4, 160, 14]],
+			Length: [d(308, 22), null], Amount: [d(356, 22), null], Ratio: [d(308, 72), null],
+			Sync: [[308, 126, 44, 16], [458, 66, 86, 16]], Trig: [[356, 126, 44, 16], [458, 22, 86, 40]],
+			view: [null, [8, 8, 278, 152]],
+			scope: [null, [458, 86, 86, 56]],
+			mix: [null, [302, 22, 150, 138]], snapui: [null, [550, 22, 106, 120]],
+			UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
+			Launchpad: [[416, 146, 240, 16], [458, 146, 198, 16]]
+		},
+		LABELS: [['lbl_t', 'Segments · ' + tag, AMBER], ['lbl_c', 'Chain', GREY_TXT], ['lbl_m', 'Map', GREY_TXT],
+			['lbl_p', 'Performance · ' + tag, GREY_TXT]],
+		lp: {
+			top: N6.map(i => ({ type: 'set', key: 'Length', val: i, color: i <= 3 ? 'orange' : 'teal' })).concat([
+				{ type: 'toggle', key: 'Sync', color: 'blue' }, { type: 'hold', key: 'Trig', mode: '_mom', color: 'red' }]),
+			fader: { key: 'Amount', min: 0, max: 1 },
+			xy: { x: { key: 'Main_1', min: 0, max: 1 }, y: { key: 'Main_2', min: 0, max: 1 } },
+			cur: { Length: 4, Sync: 0, Trig: 0, _mom: 1, Amount: 1, Main_1: 0.25, Main_2: 0.4 }
+		},
+		scripts: { xy: { x: 0.25, y: 0.4, lx: 'Main 1', ly: 'Main 2', color: AMBER_UI, grid: true },
+			mix: { names: N6.map(i => 'Main ' + i), labels: N6.map(String), init: SEG_M, color: AMBER_UI },
+			extra: ['tidescope', 'tidemap', 'segview'] },
+		engine(P, dial, ctl, pin) {
+			const code = fs.readFileSync(path.join(ROOT, 'cex_Segments', 'other', 'segments.genexpr'), 'utf8');
+			const g = genBox(P, code, 2, 4, 20, 400);
+			this._g = g;
+			P.link(modGate(P, dial, ctl, pin, audio), 0, g, 0);
+			const ph = P.obj('phasor~ 4n @lock 1', 400, 340); P.link(ph, 0, g, 1);
+			const send = (src, name, x, y) => { const p = P.obj('prepend ' + name, x, y); P.link(src, 0, p, 0); P.link(p, 0, g, 0); };
+			N6.forEach(i => {
+				const x = 20 + (i - 1) * 120;
+				send(dial['Type ' + i], 't' + i, x, 250); send(ctl['Loop ' + i], 'l' + i, x, 275);
+				send(dial['Main ' + i], 'm' + i, x, 300); send(dial['Aux ' + i], 'a' + i, x, 325);
+			});
+			send(dial.Length, 'len', 760, 250); send(ctl.Sync, 'sync', 760, 275); send(dial.Ratio, 'ratioi', 760, 300);
+			const am = sigOf(P, dial.Amount, 1040, 430);
+			modOuts(C, P, dial, am, (c, x) => {
+				const cl = P.obj('clip~ -1. 1.', x, 550);
+				if (c === 0) P.link(g, 0, cl, 0);
+				else if (c === 1) { const iv = P.obj('*~ -1.', x, 520); P.link(g, 0, iv, 0); P.link(iv, 0, cl, 0); }
+				else P.link(g, c - 1, cl, 0);
+				return cl;
+			});
+			return [];
+		},
+		extras(P, dial, ctl, place) {
+			modExtras(C, P, dial, ctl, place, null, null);
+			const vw = P.v8ui(C.p + '_segview.js', 0, 2400, 300, 278, 152); place(P.namebox(vw, 'view'), 'view');
+			const to = (src, pre, x, y) => { const p = P.obj('prepend ' + pre, x, y); P.link(src, 0, p, 0); P.link(p, 0, vw, 0); };
+			N6.forEach(i => {
+				const x = 2400 + (i - 1) * 90;
+				to(dial['Type ' + i], 't ' + (i - 1), x, 480); to(ctl['Loop ' + i], 'l ' + (i - 1), x, 505);
+				to(dial['Main ' + i], 'm ' + (i - 1), x, 530); to(dial['Aux ' + i], 'a ' + (i - 1), x, 555);
+			});
+			to(dial.Length, 'n', 2940, 480);
+			const sn = [3, 1, 0].map((o, k) => { const s2 = P.obj('snapshot~ 33', 2400 + k * 90, 600); P.link(this._g, o, s2, 0); return s2; });
+			const pk = P.obj('pak 0 0. 0.', 2400, 630), pv = P.obj('prepend v', 2400, 660);
+			sn.forEach((s2, k) => P.link(s2, 0, pk, k)); P.link(pk, 0, pv, 0); P.link(pv, 0, vw, 0);
+		}
+	};
+	if (audio) C.R.Thresh = [d(356, 72), null];
+	N6.forEach(i => {
+		const x = 8 + (i - 1) * 48;
+		C.R['Type ' + i] = [[x, 22, 44, 15], null];
+		C.R['Loop ' + i] = [[x, 40, 44, 14], null];
+		C.R['Main ' + i] = [d(x, 58), null];
+		C.R['Aux ' + i] = [d(x, 108), null];
+	});
+	mapSlots(C);
+	return C;
+}
+const SEGMENTS_MIDI = segmentsMod('midi'), SEGMENTS_AUDIO = segmentsMod('audio');
+
+// =====================================================================================
+// cex_Keyframer: the keyframer of Frames ported to gen~ (cex_Keyframer/other/keyframer.genexpr)
+//   up to 64 keyframes of 4 values (kept by <p>_kfview.js, written into buffer~ ---kf, saved with
+//   the set through a blob pattr), easing per channel, Frame moved by hand, in a loop or step by step.
+//   Outputs: Ch 1-4. Same two versions as cex_TideMod.
+// =====================================================================================
+const KF_EASE = ['Step', 'Linear', 'In 4', 'Out 4', 'Sine', 'Bounce'];
+const KF_RATIO_VALUES = DRUNK_RATIOS.map(r => { const [a, b] = r.split('/'); return b ? +a / +b : +a; });
+function keyframerMod(kind) {
+	const audio = kind === 'audio';
+	const tag = audio ? 'Audio' : 'MIDI';
+	const N4 = [1, 2, 3, 4];
+	const C = {
+		name: 'cex_Keyframer_' + tag, p: audio ? 'ka' : 'km', dir: 'cex_Keyframer', kind: audio ? 'thru' : 'midi', type: audio ? 'aaaa' : 'mmmm',
+		DIALS: [
+			['Frame', 'Frame', 0, 1, 0, { color: AMBER }]].concat(
+			N4.map(i => ['Ch ' + i, 'Ch ' + i, 0, 1, 0.5, { color: OUT_COLS[i - 1] }]),
+			N4.map(i => ['Ease ' + i, 'Ease ' + i, 0, 0, 1, { enum: KF_EASE, numbox: true }]),
+			[['Rate', 'Rate', 0.01, 10, 0.25, { unit: 3, exp: 3, color: AMBER }],
+			['Ratio', 'Ratio', 0, 0, 4, { enum: DRUNK_RATIOS, color: PURPLE }]],
+			audio ? [['Thresh', 'Thresh', -60, 0, -30, { unit: 4, color: RED }]] : [],
+			[['Amount', 'Amount', 0, 1, 1, { color: TEAL }]], MAP_DIALS),
+		TABS: [['Drive', ['Manual', 'Loop', 'Step'], 0]],
+		TOGGLES: [['Sync', 'Sync', 'Sync', 0], ['Trig', 'Trig', 'Trig', 0, RED],
+			['Add', 'Add', 'Add', 0], ['Delete', 'Delete', 'Delete', 0, RED], ['Clear', 'Clear', 'Clear', 0, RED]],
+		EXTRA_KEYS: ['Trig', 'Add', 'Delete', 'Clear'],
+		BANKS: [
+			['Frames', ['Frame', 'Ch 1', 'Ch 2', 'Ch 3', 'Ch 4', 'Rate', 'Drive', 'Amount']],
+			['Map', ['Depth 1', 'Depth 2', 'Depth 3', 'Depth 4', 'Ratio', 'Sync', 'Trig'].concat(audio ? ['Thresh'] : ['Add'])]
+		],
+		FADERS: [['Frame', 0, 1], ['Rate', 0.01, 10, true], ['Amount', 0, 1]],
+		R: {
+			panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+			panT: [[2, 2, 250, 165], null], panK: [[256, 2, 150, 165], null], panM: [[410, 2, 252, 165], null],
+			panV: [null, [2, 2, 290, 165]], panP: [null, [296, 2, 366, 165]],
+			lbl_t: [[8, 4, 120, 16], null], lbl_k: [[262, 4, 80, 16], null], lbl_m: [[416, 4, 60, 16], null],
+			lbl_v: [null, [8, 4, 200, 14]], lbl_p: [null, [302, 4, 160, 14]],
+			Frame: [d(8, 20), null],
+			Add: [[8, 72, 44, 16], [458, 22, 86, 30]], Drive: [[8, 94, 130, 16], [458, 82, 86, 16]],
+			Sync: [[142, 94, 50, 16], [458, 102, 86, 16]], Trig: [[196, 94, 50, 16], [458, 56, 86, 22]],
+			Rate: [d(8, 114), null], Delete: [[60, 132, 56, 16], null], Clear: [[120, 132, 56, 16], null],
+			view: [[262, 22, 138, 88], [8, 20, 278, 140]],
+			Ratio: [d(262, 114), null], Amount: [d(358, 114), null],
+			mix: [null, [302, 22, 150, 138]], snapui: [null, [550, 22, 106, 120]],
+			UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
+			Launchpad: [[416, 146, 240, 16], [458, 146, 198, 16]]
+		},
+		LABELS: [['lbl_t', 'Frames · ' + tag, AMBER], ['lbl_k', 'Keyframes', GREY_TXT], ['lbl_m', 'Map', GREY_TXT],
+			['lbl_v', 'Keyframes · click to set Frame', AMBER], ['lbl_p', 'Performance · ' + tag, GREY_TXT]],
+		lp: {
+			top: [{ type: 'set', key: 'Drive', val: 0, color: 'purple' }, { type: 'set', key: 'Drive', val: 1, color: 'purple' },
+				{ type: 'set', key: 'Drive', val: 2, color: 'purple' }, { type: 'toggle', key: 'Sync', color: 'blue' }, null,
+				{ type: 'hold', key: 'Add', mode: '_mom', color: 'teal' }, { type: 'hold', key: 'Delete', mode: '_mom', color: 'red' },
+				{ type: 'hold', key: 'Trig', mode: '_mom', color: 'red' }],
+			fader: { key: 'Frame', min: 0, max: 1 },
+			xy: { x: { key: 'Ch_1', min: 0, max: 1 }, y: { key: 'Ch_2', min: 0, max: 1 } },
+			cur: { Drive: 0, Sync: 0, Add: 0, Delete: 0, Trig: 0, _mom: 1, Frame: 0, Ch_1: 0.5, Ch_2: 0.5 }
+		},
+		scripts: { xy: { x: 0.5, y: 0.5, lx: 'Ch 1', ly: 'Ch 2', color: AMBER_UI, grid: true },
+			mix: { names: ['Frame', 'Rate', 'Amount'], labels: ['Frame', 'Rate', 'Amt'],
+				init: [0, Math.log(0.25 / 0.01) / Math.log(1000), 1], color: AMBER_UI },
+			extra: ['tidemap', 'kfview'] },
+		engine(P, dial, ctl, pin) {
+			const code = fs.readFileSync(path.join(ROOT, 'cex_Keyframer', 'other', 'keyframer.genexpr'), 'utf8');
+			const g = genBox(P, code, 2, 6, 20, 400);
+			this._g = g;
+			P.add({ maxclass: 'newobj', text: 'buffer~ ---kf 10 5', numinlets: 1, numoutlets: 2, outlettype: ['float', 'bang'], patching_rect: [20, 160, 140, 22] });
+			const lb = P.obj('loadbang', 20, 100), bk = P.msg('kf ---kf', 20, 130); P.link(lb, 0, bk, 0); P.link(bk, 0, g, 0);
+			P.link(modGate(P, dial, ctl, pin, audio), 0, g, 0);
+			const ph = P.obj('phasor~ 4n @lock 1', 400, 340); P.link(ph, 0, g, 1);
+			const send = (src, name, x, y) => { const p = P.obj('prepend ' + name, x, y); P.link(src, 0, p, 0); P.link(p, 0, g, 0); return p; };
+			send(dial.Frame, 'frame', 20, 250); send(ctl.Drive, 'drive', 120, 250); send(dial.Rate, 'lrate', 220, 250); send(ctl.Sync, 'sync', 320, 250);
+			const zl = P.obj('zl.lookup ' + KF_RATIO_VALUES.map(v => +v.toFixed(5)).join(' '), 420, 220); P.get(zl).patching_rect[2] = 300;
+			P.link(dial.Ratio, 0, zl, 0); send(zl, 'ratio', 420, 250);
+			N4.forEach(i => { send(dial['Ch ' + i], 'c' + i, 20 + (i - 1) * 100, 280); send(dial['Ease ' + i], 'e' + i, 20 + (i - 1) * 100, 310); });
+			const am = sigOf(P, dial.Amount, 1040, 430);
+			modOuts(C, P, dial, am, (c, x) => {
+				const m = P.obj('*~ 2.', x, 490), m2 = P.obj('-~ 1.', x, 520), cl = P.obj('clip~ -1. 1.', x, 550);
+				P.link(g, c, m, 0); P.link(m, 0, m2, 0); P.link(m2, 0, cl, 0);
+				return cl;
+			});
+			return [];
+		},
+		extras(P, dial, ctl, place) {
+			modExtras(C, P, dial, ctl, place, null, null);
+			const vw = P.v8ui(C.p + '_kfview.js', 1, 2400, 300, 278, 140); place(P.namebox(vw, 'view'), 'view');
+			const to = (src, pre, x, y) => { const p = P.obj('prepend ' + pre, x, y); P.link(src, 0, p, 0); P.link(p, 0, vw, 0); };
+			const td = P.obj('live.thisdevice', 2400, 200), bm = P.msg('buf ---kf', 2400, 230); P.link(td, 0, bm, 0); P.link(bm, 0, vw, 0);
+			to(dial.Frame, 'f', 2400, 480);
+			N4.forEach(i => { to(dial['Ch ' + i], 'c ' + i, 2480 + i * 80, 480); to(dial['Ease ' + i], 'e ' + i, 2480 + i * 80, 510); });
+			// Add / Delete / Clear: act on the press, then the button goes back off
+			[['Add', 'add'], ['Delete', 'del'], ['Clear', 'clear']].forEach(([k, m], j) => {
+				const x = 2400 + j * 120, sl = P.obj('sel 1', x, 560), tb = P.obj('t b b', x, 590), mm = P.msg(m, x, 620),
+					dl = P.obj('delay 150', x + 50, 620), z = P.msg('0', x + 50, 650);
+				P.link(ctl[k], 0, sl, 0); P.link(sl, 0, tb, 0); P.link(tb, 1, mm, 0); P.link(mm, 0, vw, 0); P.link(tb, 0, dl, 0); P.link(dl, 0, z, 0); P.link(z, 0, ctl[k], 0);
+			});
+			// script out: nk to gen~, frame from a click, dials following the keyframe under Frame
+			const rt = P.obj('route nk frame set', 2400, 700), rs = P.obj('route 1 2 3 4', 2500, 730), pn = P.obj('prepend nk', 2400, 730);
+			P.link(vw, 0, rt, 0); P.link(rt, 0, pn, 0); P.link(pn, 0, this._g, 0); P.link(rt, 1, dial.Frame, 0); P.link(rt, 2, rs, 0);
+			N4.forEach(i => { const ps = P.obj('prepend set', 2500 + (i - 1) * 80, 760); P.link(rs, i - 1, ps, 0); P.link(ps, 0, dial['Ch ' + i], 0); });
+			// position from the engine
+			const sn = P.obj('snapshot~ 33', 2700, 600), pp = P.obj('prepend p', 2700, 630); P.link(this._g, 4, sn, 0); P.link(sn, 0, pp, 0); P.link(pp, 0, vw, 0);
+			// keyframes saved with the set
+			P.add({ maxclass: 'newobj', text: 'pattr kfstore @bindto view', numinlets: 1, numoutlets: 3, outlettype: ['', '', ''],
+				patching_rect: [2700, 700, 180, 22], varname: 'kfstore', parameter_enable: 1,
+				saved_attribute_attributes: { valueof: { parameter_longname: 'kfstore', parameter_shortname: 'kfstore', parameter_type: 3, parameter_invisible: 1 } } });
+		}
+	};
+	if (audio) C.R.Thresh = [d(310, 114), null];
+	N4.forEach(i => {
+		C.R['Ch ' + i] = [d(56 + (i - 1) * 48, 20), null];
+		C.R['Ease ' + i] = [[56 + (i - 1) * 48, 72, 44, 15], null];
+	});
+	mapSlots(C);
+	return C;
+}
+const KEYFRAMER_MIDI = keyframerMod('midi'), KEYFRAMER_AUDIO = keyframerMod('audio');
+
+// =====================================================================================
 // common build
 // =====================================================================================
 function device(C) {
@@ -1377,3 +1607,5 @@ if (!which || which === 'tidemod') { build(TIDEMOD_MIDI); build(TIDEMOD_AUDIO); 
 if (!which || which === 'randommod') { build(RANDOMMOD_MIDI); build(RANDOMMOD_AUDIO); }
 if (!which || which === 'graindelay') build(GRAINDELAY);
 if (!which || which === 'dynamics') build(DYNAMICS);
+if (!which || which === 'segments') { build(SEGMENTS_MIDI); build(SEGMENTS_AUDIO); }
+if (!which || which === 'keyframer') { build(KEYFRAMER_MIDI); build(KEYFRAMER_AUDIO); }

@@ -49,8 +49,8 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_RandomSeq` | Marbles: ritmi (t) e note quantizzate (x) casuali | vb.mi `mrbls~` | **completo** |
 | `cex_TideMod` | Tides: LFO, inviluppi, forme d'onda (versioni MIDI e Audio) | vb.mi `tds~` (compilato) | completo |
 | `cex_RandomMod` | Two Drunks (Tides 1 "parasites"): random walk e clock casuali (versioni MIDI e Audio) | vb.mi `twodrunks~` (compilato) | completo |
-| `cex_Segments` | Stages: generatore di segmenti (rampe, step, hold, loop) | **gen~** | da scrivere |
-| `cex_Keyframer` | Frames: interpolazione di keyframe su 4 canali | **gen~** | da scrivere |
+| `cex_Segments` | Stages: generatore di segmenti (rampe, step, hold, loop), versioni MIDI e Audio | **gen~** | completo |
+| `cex_Keyframer` | Frames: interpolazione di keyframe su 4 canali, versioni MIDI e Audio | **gen~** | completo |
 
 ## Sorgenti per i port gen~
 
@@ -105,3 +105,5 @@ I port gen~ partono dal codice originale, che va letto prima di scrivere l'algor
 | 13/12/2026 | `cex_HarmOsc` provato in Live: Shuffle si sentiva poco, ora il mix parte con Main 0 e Perm 1 e Shape a −0,6. Completo. |
 | 13/12/2026 | `cex_GrainDelay` (Beads, primo device gen~): mockup A/B approvati, v1 solo granulare costruita con il generatore degli effect, provata in Max e in Live (tutto ok): completo. |
 | 13/12/2026 | `cex_Dynamics` (Streams, gen~): mockup A/B approvati, v1 a un canale stereo (6 funzioni, senza sidechain) costruita con il generatore degli effect, provata in Max e in Live (tutto ok): completo. |
+| 13/12/2026 | `cex_Segments` (Stages) e `cex_Keyframer` (Frames), gen~: mockup A/B approvati, v1 (modulatori MIDI e Audio) costruite con il generatore degli effect e provate in Max. Da provare in Live. |
+| 13/12/2026 | `cex_Segments` e `cex_Keyframer` provati in Live (MIDI e Audio, sequencer, salvataggio dei fotogrammi, Map, Launchpad, Roto-Control): completi. Tutti i device del catalogo sono costruiti. |
