@@ -37,6 +37,7 @@ In alternativa si può copiare a mano il contenuto di `externals\` in quella car
 | `vb.mi.reson~` | cex_ModalFx | |
 | `vb.mi.wrps~` | cex_CrossMod | |
 | `vb.mi.pvoc~` | cex_Spectral | |
+| `vb.mi.tds~` | cex_TideMod | |
 
 Gli oggetti dipendono solo dalle librerie di Max (`MaxAPI.dll`, `MaxAudio.dll`, `jitlib.dll`), non da altri runtime.
 

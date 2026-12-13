@@ -1,6 +1,6 @@
-// genera_device.js - cex_Filter, cex_Reverb, cex_ModalFx, cex_CrossMod, cex_Spectral (shared generator for audio effects)
+// genera_device.js - cex_Filter, cex_Reverb, cex_ModalFx, cex_CrossMod, cex_Spectral, cex_TideMod (shared generator for effects)
 // Generates the two Max for Live audio effects, their scripts (from other/templates) and the layout
-// tables. Usage:  node genera_device.js [filter|reverb|modalfx|crossmod|spectral]   (no argument = all)
+// tables. Usage:  node genera_device.js [filter|reverb|modalfx|crossmod|spectral|tidemod]   (no argument = all)
 // WARNING: it overwrites the generated files. If you edit a device by hand in Max, do not run it again
 // (or bring the changes here). The patcher builder comes from cex_TideOsc/other/genera_device.js.
 'use strict';
@@ -25,14 +25,16 @@ function io(text) {
 		'sah~': [2, 1, [S]], 'selector~': [Number(w[1]) + 1, 1, [S]], 'sig~': [1, 1, [S]], 'slide~': [3, 1, [S]],
 		'clip~': [3, 1, [S]], 'dspstate~': [1, 4, ['int', 'float', 'int', 'int']],
 		'vb.mi.rppls~': [3, 3, [S, S, S]], 'vb.mi.verb~': [2, 2, [S, S]],
-		'vb.mi.reson~': [1, 3, [S, S, '']], 'vb.mi.wrps~': [6, 2, [S, S]], 'vb.mi.pvoc~': [2, 2, [S, S]], 'snapshot~': [2, 1, ['float']],
+		'vb.mi.reson~': [1, 3, [S, S, '']], 'vb.mi.wrps~': [6, 2, [S, S]], 'vb.mi.pvoc~': [2, 2, [S, S]], 'vb.mi.tds~': [7, 4, [S, S, S, S]],
+		'<~': [2, 1, [S]], '>~': [2, 1, [S]], 'click~': [1, 1, [S]], 'borax': [3, 9], 'midiin': [1, 1, ['int']], 'midiout': [1, 0],
+		'midiparse': [1, 8], 'unpack': [1, nargs], 'qmetro': [2, 1, ['bang']], 'live.map': [1, 5], 'live.modulate~': [2, 1], '>': [2, 1], 'snapshot~': [2, 1, ['float']],
 		'live.routing': [1, 5], 'iter': [1, 1], 'zl.lookup': [2, 2],
 		'-': [2, 1], '/': [2, 1], '*': [2, 1], '+': [2, 1], 'dbtoa': [1, 1], 'abs': [1, 1],
 		'scale': [6, 1], 'pack': [nargs, 1], 'pak': [nargs, 1], 'pattr': [1, 3], 'expr': [/\$[if]2/.test(text) ? 2 : 1, 1],
 		'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
 	};
 	if (c === 'v8') {
-		const n = { _lfo: [1, 1], _layout: [1, 0], _launchpad: [1, 4] };
+		const n = { _lfo: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _tidemap: [1, 4] };
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -89,6 +91,7 @@ class Patcher {
 			parameter_enable: 1, patching_rect: [x, y, 44, 48], varname: name,
 			saved_attribute_attributes: { valueof: this.valueof(name, short, type, min, max, init, unit, extra) } };
 		if (opts.color) { b.activedialcolor = opts.color; b.activeneedlecolor = opts.color; }
+		if (opts.numbox) { b.maxclass = 'live.numbox'; b.patching_rect = [x, y, 44, 15]; }
 		return this.add(b);
 	}
 	tab(name, short, items, init, x, y, w, h, vis = 0, lines = 1) {
@@ -103,6 +106,10 @@ class Patcher {
 			mode: 1, text: label, texton: label, patching_rect: [x, y, w, h], varname: name,
 			saved_attribute_attributes: { valueof: this.valueof(name, short, 2, 0, 1, init, 9,
 				{ parameter_enum: ['off', 'on'], parameter_invisible: vis }) } });
+	}
+	btn(label, x, y, w, h) {
+		return this.add({ maxclass: 'live.text', numinlets: 1, numoutlets: 2, outlettype: ['', ''], parameter_enable: 0,
+			mode: 0, text: label, texton: label, patching_rect: [x, y, w, h] });
 	}
 	menu(x, y, w = 160) {
 		return this.add({ maxclass: 'umenu', numinlets: 1, numoutlets: 3, outlettype: ['int', '', ''], parameter_enable: 0,
@@ -134,10 +141,12 @@ function applyTheme(P) {
 		if (b.maxclass === 'live.dial') {
 			b.textcolor = T.text; b.dialcolor = T.track; b.needlecolor = T.value; b.panelcolor = T.panel;
 			if (!b.activedialcolor) { b.activedialcolor = [0.6, 0.6, 0.62, 1]; b.activeneedlecolor = [0.6, 0.6, 0.62, 1]; }
+		} else if (b.maxclass === 'live.numbox') {
+			b.textcolor = T.value; b.activebgcolor = T.ctrl; b.bordercolor = T.ctrl; b.focusbordercolor = T.amber; b.tricolor = T.amber;
 		} else if (b.maxclass === 'live.tab' || b.maxclass === 'live.text') {
-			both('bgcolor', T.ctrl); both('bgoncolor', b.oncolor || T.amber); both('textcolor', T.text); both('textoncolor', T.onText);
+			both('bgcolor', b.fixedcolor || T.ctrl); both('bgoncolor', b.oncolor || T.amber); both('textcolor', b.fixedcolor ? T.onText : T.text); both('textoncolor', T.onText);
 			b.bordercolor = T.ctrl; b.focusbordercolor = T.amber;
-			delete b.oncolor;
+			delete b.oncolor; delete b.fixedcolor;
 		}
 	}
 }
@@ -175,8 +184,9 @@ function faders(P, C, dial, place, x, y) {
 	const mx = P.v8ui(C.p + '_mix.js', 1, x, y, 150, 138); place(P.namebox(mx, 'mix'), 'mix');
 	const mr = P.obj('route ' + F.map(f => key(f[0])).join(' '), x, y + 160);
 	P.link(mx, 0, mr, 0);
-	F.forEach(([n, lo, hi], i) => {
-		const a = P.obj(`scale 0. 1. ${lo} ${hi}`, x + i * 130, y + 190), b = P.obj(`scale ${lo} ${hi} 0. 1.`, x + i * 130, y + 220),
+	F.forEach(([n, lo, hi, ex], i) => {
+		const a = P.obj(ex ? `expr ${lo}*pow(${hi / lo}\\,$f1)` : `scale 0. 1. ${lo} ${hi}`, x + i * 130, y + 190),
+			b = P.obj(ex ? `expr log(max($f1\\,${lo})/${lo})/log(${hi / lo})` : `scale ${lo} ${hi} 0. 1.`, x + i * 130, y + 220),
 			s = P.obj('prepend show ' + i, x + i * 130, y + 250);
 		P.link(mr, i, a, 0); P.link(a, 0, dial[n], 0); P.link(dial[n], 0, b, 0); P.link(b, 0, s, 0); P.link(s, 0, mx, 0);
 	});
@@ -761,6 +771,166 @@ const SPECTRAL = {
 };
 
 // =====================================================================================
+// cex_TideMod (Tides 2 as a modulator): two versions from one config
+//   MIDI effect  (cex_TideMod_MIDI):  notes trigger AD/AR, MIDI passes through
+//   Audio effect (cex_TideMod_Audio): transients of the audio trigger AD/AR, audio passes through
+// The 4 outputs drive 4 Live parameters through live.modulate~ (Map buttons, persistent mapping).
+// =====================================================================================
+const RATIO_LABELS = ['1/16', '1/8', '1/6', '1/4', '1/3', '1/2', '2/3', '3/4', '4/5', '1', '5/4', '4/3', '3/2', '2', '3', '4', '6', '8', '16'];
+const OUT_COLS = [AMBER, [0.36, 0.79, 0.65, 1], PURPLE, BLUE];
+function tideMod(kind) {
+	const audio = kind === 'audio';
+	const tag = audio ? 'Audio' : 'MIDI';
+	const C = {
+		name: 'cex_TideMod_' + tag, p: audio ? 'ta' : 'tm', dir: 'cex_TideMod', kind: audio ? 'thru' : 'midi', type: audio ? 'aaaa' : 'mmmm',
+		DIALS: [
+			['Rate', 'Rate', 0.02, 40, 1, { unit: 3, exp: 3, color: AMBER }],
+			['Shape', 'Shape', 0, 1, 0.5, { color: AMBER }],
+			['Slope', 'Slope', 0, 1, 0.5, { color: AMBER }],
+			['Smooth', 'Smooth', 0, 1, 0.5, { color: AMBER }],
+			['Shift', 'Shift', 0, 1, 0.3, { color: AMBER }],
+			['Ratio', 'Ratio', 0, 0, 9, { enum: RATIO_LABELS, color: PURPLE }]
+		].concat(audio ? [['Thresh', 'Thresh', -60, 0, -30, { unit: 4, color: RED }]] : [], [
+			['Amount', 'Amount', 0, 1, 1, { color: TEAL }],
+			['Depth 1', 'Depth 1', -100, 100, 50, { unit: 5, numbox: true }],
+			['Depth 2', 'Depth 2', -100, 100, 50, { unit: 5, numbox: true }],
+			['Depth 3', 'Depth 3', -100, 100, 50, { unit: 5, numbox: true }],
+			['Depth 4', 'Depth 4', -100, 100, 50, { unit: 5, numbox: true }]
+		]),
+		TABS: [['Ramp', ['AD', 'Loop', 'AR'], 1], ['Output', ['Gates', 'Ampl', 'Phase', 'Freq'], 2]],
+		TOGGLES: [['Sync', 'Sync', 'Sync', 0], ['Trig', 'Trig', 'Trig', 0, RED]],
+		EXTRA_KEYS: ['Trig'],
+		BANKS: [
+			['Tides', ['Rate', 'Shape', 'Slope', 'Smooth', 'Shift', 'Ramp', 'Output', 'Sync']],
+			['Map', ['Depth 1', 'Depth 2', 'Depth 3', 'Depth 4', 'Amount', 'Ratio', 'Trig'].concat(audio ? ['Thresh'] : [])]
+		],
+		FADERS: [['Rate', 0.02, 40, true], ['Smooth', 0, 1], ['Shift', 0, 1], ['Amount', 0, 1]],
+		R: {
+			panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+			panT: [[2, 2, 250, 165], null], panS: [[256, 2, 150, 165], null], panM: [[410, 2, 252, 165], null],
+			panXY: [null, [2, 2, 290, 165]], panP: [null, [296, 2, 366, 165]],
+			lbl_t: [[8, 4, 120, 16], null], lbl_s: [[262, 4, 60, 16], null], lbl_m: [[416, 4, 60, 16], null], lbl_out: [[8, 94, 60, 16], null],
+			lbl_xy: [null, [8, 4, 140, 14]], lbl_p: [null, [302, 4, 160, 14]],
+			Ramp: [[8, 22, 124, 16], [458, 84, 86, 16]], Sync: [[138, 22, 50, 16], [458, 106, 86, 16]], Trig: [[192, 22, 54, 16], [458, 22, 86, 56]],
+			Rate: [d(8, 42), null], Shape: [d(56, 42), null], Slope: [d(104, 42), null], Smooth: [d(152, 42), null], Shift: [d(200, 42), null],
+			Output: [[8, 112, 238, 16], null],
+			scope: [[262, 22, 138, 88], null],
+			Ratio: [d(262, 114), null], Amount: [d(358, 114), null],
+			xy: [null, [8, 20, 278, 140]], mix: [null, [302, 22, 150, 138]], snapui: [null, [550, 42, 106, 100]],
+			UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
+			Launchpad: [[416, 146, 240, 16], [458, 146, 198, 16]]
+		},
+		LABELS: [['lbl_t', 'Tides · ' + tag, AMBER], ['lbl_s', 'Outputs', GREY_TXT], ['lbl_m', 'Map', GREY_TXT], ['lbl_out', 'Output', GREY_TXT],
+			['lbl_xy', 'Shape × Slope', AMBER], ['lbl_p', 'Performance · ' + tag, GREY_TXT]],
+		lp: {
+			top: [{ type: 'set', key: 'Ramp', val: 0, color: 'purple' }, { type: 'set', key: 'Ramp', val: 1, color: 'purple' },
+				{ type: 'set', key: 'Ramp', val: 2, color: 'purple' },
+				{ type: 'set', key: 'Output', val: 0, color: 'blue' }, { type: 'set', key: 'Output', val: 1, color: 'blue' },
+				{ type: 'set', key: 'Output', val: 2, color: 'blue' }, { type: 'set', key: 'Output', val: 3, color: 'blue' },
+				{ type: 'hold', key: 'Trig', mode: '_mom', color: 'red' }],
+			fader: { key: 'Rate', min: 0.02, max: 40, exp: true },
+			xy: { x: { key: 'Shape', min: 0, max: 1 }, y: { key: 'Slope', min: 0, max: 1 } },
+			cur: { Ramp: 1, Output: 2, Trig: 0, _mom: 1, Rate: 1, Shape: 0.5, Slope: 0.5 }
+		},
+		scripts: { xy: { x: 0.5, y: 0.5, lx: 'Shape', ly: 'Slope', color: AMBER_UI, grid: true },
+			mix: { names: ['Rate', 'Smooth', 'Shift', 'Amount'], labels: ['Rate', 'Smth', 'Shift', 'Amt'],
+				init: [Math.log(1 / 0.02) / Math.log(2000), 0.5, 0.3, 1], color: AMBER_UI },
+			extra: ['tidescope', 'tidemap'] },
+		engine(P, dial, ctl, pin) {
+			const t = P.obj('vb.mi.tds~', 20, 400);
+			P.get(t).patching_rect[2] = 260;
+			const msgs = [];
+			[['Rate', 'freq'], ['Shape', 'shape'], ['Slope', 'slope'], ['Smooth', 'smooth'], ['Shift', 'shift'], ['Ratio', 'ratio']].forEach(([n, m], i) => {
+				const p = P.obj('prepend ' + m, 300 + i * 100, 300); P.link(dial[n], 0, p, 0); msgs.push(p);
+			});
+			const rm = P.obj('prepend ramp_mode', 900, 300); P.link(ctl.Ramp, 0, rm, 0); msgs.push(rm);
+			const om = P.obj('prepend output_mode', 1040, 300); P.link(ctl.Output, 0, om, 0); msgs.push(om);
+			msgs.forEach(m => P.link(m, 0, t, 0));
+			// trigger input always enabled; clock input (from Live's transport) enabled by Sync
+			const lb = P.obj('loadbang', 20, 200), one = P.msg('1', 20, 230);
+			P.link(lb, 0, one, 0); P.link(one, 0, t, 5);
+			P.link(ctl.Sync, 0, t, 6);
+			const ph = P.obj('phasor~ 4n @lock 1', 140, 200), ck = P.obj('<~ 0.5', 140, 230);
+			P.link(ph, 0, ck, 0); P.link(ck, 0, t, 6);
+			// gate: held notes (MIDI) or transients (audio), plus the Trig button
+			const tg = P.obj('sig~', 300, 200); P.link(ctl.Trig, 0, tg, 0);
+			const sum = P.obj('+~', 300, 330), gt = P.obj('>~ 0.5', 300, 360);
+			P.link(tg, 0, sum, 1); P.link(sum, 0, gt, 0); P.link(gt, 0, t, 5);
+			if (audio) {
+				const aL = P.obj('abs~', 20, 100), aR = P.obj('abs~', 80, 100), sl = P.obj('slide~ 20 2200', 20, 130), cmp = P.obj('>~ 0.03', 20, 160);
+				P.link(pin, 0, aL, 0); P.link(pin, 1, aR, 0); P.link(aL, 0, sl, 0); P.link(aR, 0, sl, 0); P.link(sl, 0, cmp, 0);
+				const th = P.obj('dbtoa', 200, 100); P.link(dial.Thresh, 0, th, 0); P.link(th, 0, cmp, 1);
+				P.link(cmp, 0, sum, 0);
+			} else {
+				// every note-on makes a one-sample dip in the gate, so legato notes retrigger too
+				const mi = P.obj('midiin', 20, 20), mo = P.obj('midiout', 20, 60), mp = P.obj('midiparse', 120, 20), up = P.obj('unpack 0 0', 120, 50),
+					bx = P.obj('borax', 120, 80), gz = P.obj('> 0', 220, 110), hs = P.obj('sig~', 220, 140), ck2 = P.obj('click~', 120, 140),
+					inv = P.obj('!-~ 1.', 120, 170), g2 = P.obj('*~', 220, 170);
+				P.link(mi, 0, mo, 0); P.link(mi, 0, mp, 0); P.link(mp, 0, up, 0); P.link(up, 0, bx, 0); P.link(up, 1, bx, 1);
+				const tb = P.obj('t b', 120, 110);
+				P.link(bx, 2, gz, 0); P.link(gz, 0, hs, 0); P.link(bx, 0, tb, 0); P.link(tb, 0, ck2, 0); P.link(ck2, 0, inv, 0);
+				P.link(hs, 0, g2, 0); P.link(inv, 0, g2, 1); P.link(g2, 0, sum, 0);
+			}
+			// outputs to -1..1: Loop is bipolar (+-0.5), AD/AR unipolar (0..0.8)
+			const kx = P.obj('expr ($i1==1)*2. + ($i1!=1)*1.25', 900, 400); P.link(ctl.Ramp, 0, kx, 0);
+			const k = sigOf(P, kx, 900, 430), am = sigOf(P, dial.Amount, 1040, 430);
+			C.OUTS = [0, 1, 2, 3].map(c => {
+				const x = 20 + c * 220;
+				const m = P.obj('*~', x, 520), cl = P.obj('clip~ -1. 1.', x, 550), a = P.obj('*~', x, 580);
+				P.link(t, c, m, 0); P.link(k, 0, m, 1); P.link(m, 0, cl, 0); P.link(cl, 0, a, 0); P.link(am, 0, a, 1);
+				const dp = sigOf(P, dial['Depth ' + (c + 1)], x + 100, 520, '* 0.01'), o = P.obj('*~', x, 620);
+				P.link(a, 0, o, 0); P.link(dp, 0, o, 1);
+				return { scaled: a, mod: o };
+			});
+			return [];
+		},
+		extras(P, dial, ctl, place) {
+			// display of the 4 outputs
+			const sc = P.v8ui(C.p + '_tidescope.js', 0, 1500, 300, 138, 88); place(P.namebox(sc, 'scope'), 'scope');
+			const qm = P.obj('qmetro 33', 1500, 160), lb = P.obj('loadbang', 1500, 130), on = P.msg('1', 1500, 145);
+			P.link(lb, 0, on, 0); P.link(on, 0, qm, 0);
+			const tb = P.obj('t b b b b', 1500, 190), pk = P.obj('pack 0. 0. 0. 0.', 1500, 250), pv = P.obj('prepend v', 1500, 275);
+			P.link(qm, 0, tb, 0);
+			C.OUTS.forEach((o, c) => { const sn = P.obj('snapshot~', 1500 + c * 80, 220); P.link(o.scaled, 0, sn, 0); P.link(tb, 3 - c, sn, 0); P.link(sn, 0, pk, c); });
+			P.link(pk, 0, pv, 0); P.link(pv, 0, sc, 0);
+			// the 4 Map slots
+			const mp = P.obj('v8 ' + C.p + '_tidemap.js', 1700, 500);
+			const td = P.obj('live.thisdevice', 1700, 440), ini = P.msg('init', 1700, 470); P.link(td, 0, ini, 0); P.link(ini, 0, mp, 0);
+			const rMap = P.obj('route 1 2 3 4', 1700, 540), rId = P.obj('route 1 2 3 4', 1900, 540), rNm = P.obj('route 1 2 3 4', 2100, 540),
+				rGet = P.obj('route 1 2 3 4', 2300, 540);
+			P.link(mp, 0, rMap, 0); P.link(mp, 1, rId, 0); P.link(mp, 2, rNm, 0); P.link(mp, 3, rGet, 0);
+			C.OUTS.forEach((o, c) => {
+				const n = c + 1, x = 1700 + c * 260, y = 600, ry = 22 + c * 24;
+				const lm = P.obj('live.map', x, y), lmod = P.add({ maxclass: 'newobj', text: 'live.modulate~', numinlets: 2, numoutlets: 1, outlettype: [''],
+					patching_rect: [x, y + 120, 100, 22], saved_object_attributes: { _persistence: 1 } });
+				P.link(o.mod, 0, lmod, 0); P.link(rMap, c, lm, 0); P.link(rId, c, lmod, 1); P.link(rGet, c, lmod, 0);
+				const pid = P.obj('prepend picked ' + n, x, y + 30), pmp = P.obj('prepend mapping ' + n, x + 120, y + 30), pcur = P.obj('prepend cur ' + n, x, y + 150);
+				P.link(lm, 1, pid, 0); P.link(lm, 3, pmp, 0); P.link(lmod, 0, pcur, 0);
+				[pid, pmp, pcur].forEach(p => P.link(p, 0, mp, 0));
+				const b = P.btn(String(n), x, y + 200, 30, 20); C.R['map' + n] = [[416, ry, 30, 20], null]; place(P.namebox(b, 'map' + n), 'map' + n);
+				P.get(b).fixedcolor = OUT_COLS[c];
+				const pc = P.obj('prepend click ' + n, x, y + 230); P.link(b, 0, pc, 0); P.link(pc, 0, mp, 0);
+				const nm = P.comment('Map', x, y + 260, 128, { textcolor: THEME.value, fontsize: 10 });
+				C.R['name' + n] = [[450, ry + 2, 128, 18], null]; place(P.namebox(nm, 'name' + n), 'name' + n);
+				const ps = P.obj('prepend set', x, y + 290); P.link(rNm, c, ps, 0); P.link(ps, 0, nm, 0);
+				C.R['Depth ' + n] = [[582, ry + 2, 74, 15], null]; place(dial['Depth ' + n], 'Depth ' + n);
+			});
+			const xy = P.v8ui(C.p + '_xy.js', 1, 1500, 900, 278, 140); place(P.namebox(xy, 'xy'), 'xy');
+			const xr = P.obj('route x y', 1500, 1060);
+			P.link(xy, 0, xr, 0); P.link(xr, 0, dial.Shape, 0); P.link(xr, 1, dial.Slope, 0);
+			const sx = P.obj('prepend setx', 1800, 930), sy = P.obj('prepend sety', 1800, 960);
+			P.link(dial.Shape, 0, sx, 0); P.link(dial.Slope, 0, sy, 0); P.link(sx, 0, xy, 0); P.link(sy, 0, xy, 0);
+			faders(P, this, dial, place, 2000, 400);
+		}
+	};
+	if (audio) C.R.Thresh = [d(310, 114), null];
+	// depth numboxes are placed by extras(); give them a hidden slot until then
+	[1, 2, 3, 4].forEach(n => { C.R['Depth ' + n] = [[582, 22 + (n - 1) * 24 + 2, 74, 15], null]; });
+	return C;
+}
+const TIDEMOD_MIDI = tideMod('midi'), TIDEMOD_AUDIO = tideMod('audio');
+
+// =====================================================================================
 // common build
 // =====================================================================================
 function device(C) {
@@ -781,7 +951,8 @@ function device(C) {
 		if (k === 'panBG') Object.assign(P.get(p), { bgcolor: THEME.bg, rounded: 0 });
 		place(P.namebox(p, k), k);
 	});
-	const pin = P.obj(C.pin || 'plugin~ 1 2', 20, 20), po = P.obj('plugout~ 1 2', 20, 940);
+	const midi = C.kind === 'midi';
+	const pin = midi ? null : P.obj(C.pin || 'plugin~ 1 2', 20, 20), po = midi ? null : P.obj('plugout~ 1 2', 20, 940);
 	// controls
 	const dial = {}, ctl = {};
 	C.DIALS.forEach((dd, i) => {
@@ -796,7 +967,8 @@ function device(C) {
 		if (col) P.get(ctl[n]).oncolor = col;
 	});
 	const wet = C.engine(P, dial, ctl, pin, po);
-	outStage(P, dial, pin, wet, po, 900);
+	if (C.kind === 'thru') { P.link(pin, 0, po, 0); P.link(pin, 1, po, 1); }
+	else if (!midi) outStage(P, dial, pin, wet, po, 900);
 	C.extras(P, dial, ctl, place);
 	// UI layout
 	const ui = P.tab('UI', 'UI', ['A', 'B'], 0, 660, 20, 42, 15, 1); place(ui, 'UI');
@@ -845,7 +1017,7 @@ function writeAmxd(C, P) {
 	const json = Buffer.from(JSON.stringify(P.toJSON(), null, '\t') + '\n\0', 'utf8');
 	const u32 = n => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
 	// 'aaaa' = audio effect
-	const buf = Buffer.concat([Buffer.from('ampf'), u32(4), Buffer.from('aaaa'), Buffer.from('meta'), u32(4), u32(0),
+	const buf = Buffer.concat([Buffer.from('ampf'), u32(4), Buffer.from(C.type || 'aaaa'), Buffer.from('meta'), u32(4), u32(0),
 		Buffer.from('ptch'), u32(json.length), json]);
 	fs.writeFileSync(path.join(ROOT, C.dir, C.name + '.amxd'), buf);
 	fs.writeFileSync(path.join(ROOT, C.dir, '_debug_' + C.name + '.maxpat'), JSON.stringify(P.toJSON(), null, '\t') + '\n', 'utf8');
@@ -881,3 +1053,4 @@ if (!which || which === 'reverb') build(REVERB);
 if (!which || which === 'modalfx') build(MODALFX);
 if (!which || which === 'crossmod') build(CROSSMOD);
 if (!which || which === 'spectral') build(SPECTRAL);
+if (!which || which === 'tidemod') { build(TIDEMOD_MIDI); build(TIDEMOD_AUDIO); }

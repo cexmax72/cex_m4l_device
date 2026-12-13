@@ -46,7 +46,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 |---|---|---|---|
 | `cex_DrumMap` | Grids: sequencer di batteria topografico (codice GPL 3) | vb.mi `grds~` (compilato) | **completo** |
 | `cex_RandomSeq` | Marbles: ritmi (t) e note quantizzate (x) casuali | vb.mi `mrbls~` | **completo** |
-| `cex_TideMod` | Tides: LFO, inviluppi, forme d'onda | vb.mi `tds~` / `tds1~` | da compilare |
+| `cex_TideMod` | Tides: LFO, inviluppi, forme d'onda (versioni MIDI e Audio) | vb.mi `tds~` (compilato) | completo |
 | `cex_RandomMod` | Two Bumps / Two Drunks: modulatori casuali | vb.mi `twobumps~` / `twodrunks~` | da compilare |
 | `cex_Segments` | Stages: generatore di segmenti (rampe, step, hold, loop) | **gen~** | da scrivere |
 | `cex_Keyframer` | Frames: interpolazione di keyframe su 4 canali | **gen~** | da scrivere |
@@ -88,3 +88,5 @@ I port gen~ partono dal codice originale, che va letto prima di scrivere l'algor
 | 12/12/2026 | `cex_CrossMod` v1.1: il vocoder dipendeva dalla curva di drive dei livelli di Warps (muto o distorto); Carrier e Modulator ora sono guadagni in dB. |
 | 13/12/2026 | `cex_Spectral` (Clouds, phase vocoder): compilato `vb.mi.pvoc~`, mockup A/B approvati, v1 costruita con il generatore degli audio effect e provata in Max. |
 | 13/12/2026 | `cex_Spectral` provato in Live (Launchpad e Roto-Control compresi): funziona. |
+| 13/12/2026 | `cex_TideMod` (Tides 2 come modulatore): compilato `vb.mi.tds~`, mockup A/B approvati, due versioni (MIDI effect e audio effect) costruite con il generatore degli effect e provate in Max. |
+| 13/12/2026 | `cex_TideMod` provato in Live (MIDI e Audio): completo. |
