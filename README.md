@@ -25,6 +25,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_ModalVoice`](cex_ModalVoice/) | Instrument | Elements | completo |
 | [`cex_TideOsc`](cex_TideOsc/) | Instrument | Tides 2 (oscillatore) | completo |
 | [`cex_Wavetable`](cex_Wavetable/) | Instrument | Tides 1 (firmware wavetable) | completo |
+| [`cex_HarmOsc`](cex_HarmOsc/) | Instrument | Tides 1 "parasites" (Two Bumps) | completo |
 | [`cex_Filter`](cex_Filter/) | Audio effect | Ripples | completo |
 | [`cex_Reverb`](cex_Reverb/) | Audio effect | Clouds (riverbero) | completo |
 | [`cex_ModalFx`](cex_ModalFx/) | Audio effect | Elements (risonatore) | completo |
@@ -274,6 +275,34 @@ Synth wavetable polifonico costruito sul firmware non ufficiale "sheep" di Tides
 
 Dettagli: [cex_Wavetable_PROGETTO.md](cex_Wavetable/cex_Wavetable_PROGETTO.md)
 
+### cex_HarmOsc
+
+Synth additivo polifonico costruito su Two Bumps (firmware "parasites" di Tides 1): 16 armoniche il cui volume segue due "dossi" sullo spettro, oppure due "buche". Inviluppi e VCA li aggiunge il device, fino a 4 voci.
+
+**Layout A – Panel**
+
+![cex_HarmOsc, layout A](docs/img/cex_HarmOsc_A.png)
+
+**Layout B – Performance**
+
+![cex_HarmOsc, layout B](docs/img/cex_HarmOsc_B.png)
+
+- **Harmonics:**
+  - **Odd** (solo dispari, suono vuoto), **All** (tutte), **Oct** (solo ottave, suono da organo).
+  - **Quality** Hi, Mid, Lo: sinusoide sempre più grezza, suono più lo-fi.
+  - Il display mostra il volume di ogni armonica, calcolato come nel motore.
+  - **Bump 1** e **Bump 2**: dove stanno i due dossi (il secondo a metà volume).
+  - **Shape** bipolare: a sinistra dossi più stretti e marcati, verso il centro più larghi, a destra si invertono in buche.
+  - **Fine** e **Shuffle**, che rimescola le armoniche dell'uscita Perm (per questo il mix parte con Main a 0 e Perm a 1).
+- **Mix:** **Main** (l'onda), **Perm** (le stesse armoniche con i volumi rimescolati), **1-bit** (l'onda ridotta a quadra) e **Sub** (quadra un'ottava sotto).
+- **Mod:** inviluppo Env A/Env D che sposta i due dossi (Env>B1, Env>B2) e un LFO con **Orbit**, che fa girare il punto in cerchio sul pad.
+- **Amp:** ADSR. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
+- Il layout B ha il pad Bump 1 × Bump 2 con l'orbita, quattro fader per il mix e i controlli principali di modulazione e uscita.
+- **Launchpad:** riga 1 Odd, All, Oct, Shuffle e il numero di voci; righe 2–4 fader Bump 1, Bump 2 e Shape; righe 5–8 tastiera (layout A) o 32 snapshot (layout B).
+- **Roto-Control:** pagina *Harm · Mix* (Bump 1, Bump 2, Shape, Harmonics, Main, Perm, 1-bit, Sub) e pagina *Mod · Amp* (Env A, Env D, Env>B1, Env>B2, LFO Rate, Attack, Release, Level).
+
+Dettagli: [cex_HarmOsc_PROGETTO.md](cex_HarmOsc/cex_HarmOsc_PROGETTO.md)
+
 ---
 
 ### cex_Filter
@@ -517,11 +546,15 @@ cex_m4l_device/
 │   ├── cex_TideOsc.amxd
 │   ├── to_*.js, to_voice.maxpat
 │   ├── cex_TideOsc_PROGETTO.md
-│   └── other/                  generatore dei due device Tides e modelli degli script
+│   └── other/                  generatore dei device Tides (TideOsc, Wavetable, HarmOsc) e modelli degli script
 ├── cex_Wavetable/
 │   ├── cex_Wavetable.amxd
 │   ├── wt_*.js, wt_voice.maxpat
 │   └── cex_Wavetable_PROGETTO.md
+├── cex_HarmOsc/
+│   ├── cex_HarmOsc.amxd
+│   ├── ho_*.js, ho_voice.maxpat
+│   └── cex_HarmOsc_PROGETTO.md
 ├── cex_Filter/
 │   ├── cex_Filter.amxd
 │   ├── fl_*.js
@@ -555,7 +588,7 @@ cex_m4l_device/
     └── cex_RandomMod_PROGETTO.md
 ```
 
-I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per i due device Tides (in `cex_TideOsc/other/`) e per gli audio effect `cex_Filter`, `cex_Reverb`, `cex_ModalFx`, `cex_CrossMod`, `cex_Spectral`, `cex_TideMod` e `cex_RandomMod` (in `cex_Filter/other/`). Le modifiche si fanno nel generatore, non a mano in Max.
+I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per i tre instrument Tides, `cex_TideOsc`, `cex_Wavetable` e `cex_HarmOsc` (in `cex_TideOsc/other/`) e per gli audio effect `cex_Filter`, `cex_Reverb`, `cex_ModalFx`, `cex_CrossMod`, `cex_Spectral`, `cex_TideMod` e `cex_RandomMod` (in `cex_Filter/other/`). Le modifiche si fanno nel generatore, non a mano in Max.
 
 ## Crediti e licenze
 

@@ -56,6 +56,6 @@ Instrument Max for Live costruito sul firmware non ufficiale "sheep" di Tides 1 
 
 ## Note di costruzione
 
-- Il generatore è condiviso con cex_TideOsc: `cex_TideOsc/other/genera_device.js` (`node genera_device.js wt` per questo solo). Scrive `cex_Wavetable.amxd`, `wt_voice.maxpat`, gli script `wt_*.js` dai modelli in `cex_TideOsc/other/templates/` e la tabella dei layout.
+- Il generatore è condiviso con cex_TideOsc e cex_HarmOsc: `cex_TideOsc/other/genera_device.js` (`node genera_device.js wt` per questo solo). Scrive `cex_Wavetable.amxd`, `wt_voice.maxpat`, gli script `wt_*.js` dai modelli in `cex_TideOsc/other/templates/` e la tabella dei layout.
 - Il parametro del mix 1-bit si chiama `Bit` (nome breve "1-bit"), per evitare il trattino nei nomi dei messaggi.
 - Provata in Live dall'utente: funziona.

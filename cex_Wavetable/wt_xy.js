@@ -1,6 +1,6 @@
 // wt_xy.js - cex_Wavetable (from cex_ModalVoice/mo_xy.js)
 // XY pad (object [v8ui]). The pad only drives the dials, which are the real parameters.
-// With CFG.grid it draws the 8x8 wave map of the wavetable and the LFO orbit (a circle).
+// With CFG.grid it draws the 8x8 wave map of the wavetable; with CFG.grid or CFG.orbit, the LFO orbit (a circle).
 // Inlet 0: setx v | sety v | orbit r (display only, from the dials)
 // Outlet 0: x v | y v (to the dials)
 
@@ -41,7 +41,7 @@ function paint() {
 	g.set_source_rgba(0.26, 0.26, 0.26, 1);
 	g.move_to(x, 0); g.line_to(x, h); g.stroke();
 	g.move_to(0, y); g.line_to(w, y); g.stroke();
-	if (CFG.grid && orb > 0) {
+	if ((CFG.grid || CFG.orbit) && orb > 0) {
 		g.set_source_rgba(0.69, 0.66, 0.93, 1);
 		const rx = orb * (w - 12), ry = orb * (h - 12);
 		g.save();

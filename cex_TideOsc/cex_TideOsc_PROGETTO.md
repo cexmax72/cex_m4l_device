@@ -54,6 +54,6 @@ Instrument Max for Live costruito sull'oscillatore di Tides 2 (generatore di ram
 
 ## Note di costruzione
 
-- Generatore condiviso con cex_Wavetable: `other/genera_device.js` (`node genera_device.js tide` per questo solo). Scrive `cex_TideOsc.amxd`, `to_voice.maxpat`, gli script `to_*.js` dai modelli in `other/templates/` e la tabella dei layout.
+- Generatore condiviso con cex_Wavetable e cex_HarmOsc: `other/genera_device.js` (`node genera_device.js tide` per questo solo). Scrive `cex_TideOsc.amxd`, `to_voice.maxpat`, gli script `to_*.js` dai modelli in `other/templates/` e la tabella dei layout.
 - Le voci sono sempre 4 in `poly~` (Voices limita solo l'allocazione).
 - Provata in Live dall'utente: funziona.

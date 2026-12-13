@@ -4,7 +4,7 @@
 // them back with release_control when the "Launchpad" switch is off or the device is deleted.
 //
 // Grid (rows from the top):
-//   row 1      pads 1-4 CFG.top (wave presets or banks), pads 5-8 Voices 1-4
+//   row 1      pads 1-4 CFG.top (wave presets or banks; CFG.top.mom = {x, key}: a momentary pad), pads 5-8 Voices 1-4
 //   rows 2-4   horizontal faders (8 steps) for CFG.faders
 //   rows 5-8   layout A: keyboard in the key and scale of the Live set (rows a fourth apart)
 //              layout B: 32 snapshots (tap = recall; hold Save + tap = store; hold Clear + tap = erase)
@@ -35,7 +35,7 @@ let liveSet = null, obsRoot = null, obsScale = null;
 const cur = Object.assign({ Voices: 4 }, CFG.cur);
 let lastTop = -1;
 let snaps = new Array(NSLOT).fill(null), curSnap = -1;
-let holdSave = 0, holdClear = 0;
+let momHeld = false, holdSave = 0, holdClear = 0;
 const held = {};                      // pad "x,y" -> note played on the keyboard (lit while held)
 
 // ---------- messages ----------
@@ -112,7 +112,11 @@ function onPad(args) {
 	const a = [].concat(args);
 	if (a[0] !== "value" || a.length < 4) return;
 	const vel = a[1], x = a[2], y = a[3];
-	if (y === 0) { if (vel > 0) topPad(x); return; }
+	if (y === 0) {
+		const mo = CFG.top.mom;
+		if (mo && x === mo.x) { momHeld = vel > 0; outlet(0, mo.key, momHeld ? 1 : 0); drawTop(); return; }
+		if (vel > 0) topPad(x); return;
+	}
 	if (y < 4) { if (vel > 0) { const f = FADERS[y - 1]; outlet(0, f[0], f[1] + (f[2] - f[1]) * x / 7); } return; }
 	if (layout === 0) keyPad(x, y, vel);
 	else if (vel > 0) snapPad((y - 4) * 8 + x);
@@ -188,6 +192,7 @@ function drawTop() {
 	if (!mat) return;
 	const m = CFG.top.stored ? Math.round(cur[CFG.top.key]) : lastTop, v = Math.round(cur.Voices);
 	for (let x = 0; x < 4; x++) led(x, 0, x >= CFG.top.n ? C.off : x === m ? C.white : C.purpleDim);
+	if (CFG.top.mom) led(CFG.top.mom.x, 0, momHeld ? C.red : C.darkRed);
 	for (let x = 4; x < 8; x++) led(x, 0, x - 3 === v ? C.teal : x - 3 < v ? C.tealDim : C.dim);
 	FADERS.forEach((f, i) => {
 		const u = ((cur[f[0]] || 0) - f[1]) / (f[2] - f[1]), n = Math.round(u * 7);

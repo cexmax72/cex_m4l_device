@@ -25,7 +25,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_Strings` | Rings come synth: risonatore con eccitazione interna | vb.mi `rngs~` | **completo** |
 | `cex_TideOsc` | Tides come oscillatore | vb.mi `tds.osc~` (compilato) | **completo** |
 | `cex_Wavetable` | wavetable "easter egg" di Tides | vb.mi `sheep~` (compilato) | **completo** |
-| `cex_HarmOsc` | Two Bumps (Tides 1 "parasites"): oscillatore ad armoniche, con uscita lo-fi e sub | vb.mi `twobumps~` (compilato) | da costruire |
+| `cex_HarmOsc` | Two Bumps (Tides 1 "parasites"): oscillatore ad armoniche, con uscita lo-fi e sub | vb.mi `twobumps~` (compilato) | completo |
 
 ## Effetti (audio effect)
 
@@ -101,3 +101,5 @@ I port gen~ partono dal codice originale, che va letto prima di scrivere l'algor
 | 13/12/2026 | `cex_TideMod` provato in Live (MIDI e Audio): completo. |
 | 13/12/2026 | `cex_RandomMod`: compilati `vb.mi.twodrunks~` e `vb.mi.twobumps~`. Two Bumps è un oscillatore, spostato nel nuovo instrument `cex_HarmOsc`. Mockup A/B approvati; v1 (MIDI e Audio) costruita con il generatore di `cex_TideMod` e provata in Max. |
 | 13/12/2026 | `cex_RandomMod` provato in Live (MIDI e Audio): completo. |
+| 13/12/2026 | `cex_HarmOsc` (Two Bumps): mockup A/B approvati; v1 (instrument fino a 4 voci) costruita con il generatore di cex_TideOsc e cex_Wavetable e provata in Max. |
+| 13/12/2026 | `cex_HarmOsc` provato in Live: Shuffle si sentiva poco, ora il mix parte con Main 0 e Perm 1 e Shape a −0,6. Completo. |

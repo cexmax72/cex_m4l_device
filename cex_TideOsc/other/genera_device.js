@@ -1,6 +1,6 @@
 // genera_device.js - cex_TideOsc and cex_Wavetable (shared generator)
 // Generates the two Max for Live instruments, their voice patches for poly~, the scripts (from
-// other/templates) and the layout tables. Usage:  node genera_device.js [tide|wt]   (no argument = both)
+// other/templates) and the layout tables. Usage:  node genera_device.js [tide|wt|harm]   (no argument = all)
 // WARNING: it overwrites the generated files. If you edit a device by hand in Max, do not run it again
 // (or bring the changes here). The patcher builder comes from cex_MacroVoice (via cex_ModalVoice).
 'use strict';
@@ -21,7 +21,7 @@ function io(text) {
 		'in': [0, 1], 'out~': [1, 0], 'loadbang': [1, 1], 'prepend': [1, 1], 'route': [2, nargs + 1],
 		't': [1, nargs], 'r': [0, 1], 's': [1, 0], 'line~': [2, 2, [S, 'bang']], 'unpack': [1, nargs],
 		'*~': [2, 1, [S]], '-~': [2, 1, [S]], 'mtof~': [1, 1, [S]], 'cycle~': [2, 1, [S]],
-		'adsr~': [5, 4, [S, S, '', '']], 'vb.mi.tds.osc~': [4, 1, [S]], 'vb.mi.sheep~': [7, 4, [S, S, S, S]],
+		'adsr~': [5, 4, [S, S, '', '']], 'vb.mi.tds.osc~': [4, 1, [S]], 'vb.mi.sheep~': [7, 4, [S, S, S, S]], 'vb.mi.twobumps~': [7, 4, [S, S, S, S]], 'delay': [2, 1, ['bang']], '>': [2, 1], 'sig~': [1, 1, [S]],
 		'poly~': [1, 1, [S]], 'midiin': [1, 1], 'midiparse': [1, 8],
 		'xbendin': [1, 2], '-': [2, 1], '/': [2, 1], '*': [2, 1], 'dbtoa': [1, 1],
 		'plugout~': [2, 2, [S, S]], 'sel': [2, nargs + 1], 'pattr': [1, 3],
@@ -382,6 +382,161 @@ const WT = {
 };
 
 // =====================================================================================
+// cex_HarmOsc: Two Bumps (Tides 1 "parasites" firmware), additive oscillator of 16 harmonics
+// whose levels follow two "bumps" on the spectrum (or two notches, "potholes")
+// =====================================================================================
+const HARM = {
+	name: 'cex_HarmOsc', p: 'ho', dir: 'cex_HarmOsc',
+	DIALS: [
+		['Bump1', 'Bump 1', 0, 1, 0.25, { color: TEAL }, 'voice'],
+		['Bump2', 'Bump 2', 0, 1, 0.6, { color: TEAL }, 'voice'],
+		['Shape', 'Shape', -0.9, 1, -0.6, { color: TEAL }, 'voice'],   // below -0.9 no harmonic is left (silence)
+		['Main', 'Main', 0, 1, 0, { color: TEAL }, 'voice'],
+		['Perm', 'Perm', 0, 1, 1, { color: TEAL }, 'voice'],   // Perm is the main sound, so Shuffle is heard right away
+		['Bit', '1-bit', 0, 1, 0, { color: TEAL }, 'voice'],
+		['Sub', 'Sub', 0, 1, 0, { color: TEAL }, 'voice'],
+		['Env Attack', 'Env A', 0, 5000, 2, { unit: 2, exp: 3, color: PURPLE }, 'voice'],
+		['Env Decay', 'Env D', 1, 5000, 300, { unit: 2, exp: 3, color: PURPLE }, 'voice'],
+		['LFO Rate', 'LFO Rate', 0.01, 20, 0.3, { unit: 3, exp: 3, color: PURPLE }, 'voice'],
+		['Env B1', 'Env>B1', -1, 1, 0, { color: PURPLE }, 'voice'],
+		['Env B2', 'Env>B2', -1, 1, 0, { color: PURPLE }, 'voice'],
+		['Orbit', 'Orbit', 0, 1, 0, { color: PURPLE }, 'voice'],
+		...AMP, ...PLAY
+	],
+	BANKS: [
+		['Harm · Mix', ['Bump1', 'Bump2', 'Shape', 'Harmonics', 'Main', 'Perm', 'Bit', 'Sub']],
+		['Mod · Amp', ['Env Attack', 'Env Decay', 'Env B1', 'Env B2', 'LFO Rate', 'Attack', 'Release', 'Level']]
+	],
+	R: {
+		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+		panA1: [[2, 2, 214, 165], null], panA2: [[220, 2, 92, 165], null], panA3: [[316, 2, 140, 165], null],
+		panA4: [[460, 2, 92, 165], null], panA5: [[556, 2, 106, 165], null],
+		panB1: [null, [2, 2, 196, 165]], panB2: [null, [202, 2, 136, 165]], panB3: [null, [342, 2, 320, 165]],
+		lbl_harm: [[8, 4, 70, 16], [8, 4, 70, 14]], lbl_mix: [[226, 4, 40, 16], [208, 4, 40, 14]],
+		lbl_mod: [[322, 4, 40, 16], null], lbl_amp: [[466, 4, 40, 16], null], lbl_play: [[560, 4, 54, 16], null],
+		lbl_mout: [null, [348, 4, 140, 14]],
+		Harmonics: [[8, 22, 100, 16], [80, 4, 112, 14]],
+		Quality: [[112, 22, 98, 16], [572, 22, 84, 16]],
+		spec: [[8, 42, 202, 46], null],
+		Bump1: [d(8, 92), null], Bump2: [d(60, 92), null], Shape: [d(112, 92), d(348, 22)], Fine: [d(164, 92), null],
+		Shuffle: [[8, 146, 202, 16], [572, 44, 84, 30]],
+		xy: [null, [8, 22, 184, 140]],
+		Main: [d(224, 22), null], Perm: [d(268, 22), null], Bit: [d(224, 94), null], Sub: [d(268, 94), null],
+		mix: [null, [208, 22, 124, 138]],
+		'Env Attack': [d(320, 22), null], 'Env Decay': [d(364, 22), null], 'LFO Rate': [d(408, 22), d(436, 22)],
+		'Env B1': [d(320, 94), d(480, 22)], 'Env B2': [d(364, 94), d(524, 22)], Orbit: [d(408, 94), d(392, 22)],
+		Attack: [d(464, 22), d(348, 92)], Decay: [d(508, 22), null], Sustain: [d(464, 94), null],
+		Release: [d(508, 94), d(392, 92)],
+		Transp: [d(560, 20), d(436, 92)], Glide: [d(604, 20), null], Bend: [d(560, 68), null],
+		Velo: [d(604, 68), d(480, 92)], Voices: [d(560, 116), null], Level: [d(604, 116), d(524, 92)],
+		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
+		Launchpad: [[464, 146, 84, 16], [572, 146, 84, 16]]
+	},
+	LABELS: [['lbl_harm', 'Harmonics', TEAL], ['lbl_mix', 'Mix', TEAL], ['lbl_mod', 'Mod', PURPLE],
+		['lbl_amp', 'Amp', GREY_TXT], ['lbl_play', 'Play · Out', GREY_TXT], ['lbl_mout', 'Mod · Amp · Out', GREY_TXT]],
+	lp: { top: { key: 'Harmonics', n: 3, stored: true, mom: { x: 3, key: 'Shuffle' } },
+		faders: [['Bump1', 0, 1], ['Bump2', 0, 1], ['Shape', -0.9, 1]],
+		cur: { Harmonics: 1, Bump1: 0.25, Bump2: 0.6, Shape: -0.6 } },
+	tabs: ['Harmonics', 'Quality'],
+	scripts: {
+		xy: { x: 0.25, y: 0.6, lx: 'Bump 1', ly: 'Bump 2', color: TEAL_UI, grid: false, orbit: true },
+		mix: { names: ['Main', 'Perm', 'Bit', 'Sub'], labels: ['Main', 'Perm', '1-bit', 'Sub'], init: [0, 1, 0, 0], color: TEAL_UI },
+		harmspec: true
+	},
+	voice(P, js, recv) {
+		const sh = P.obj('vb.mi.twobumps~', 20, 420);
+		P.get(sh).patching_rect[2] = 420;
+		// the object has no "freq" message: a float in inlet 0 is the base pitch (default 60), set to 0
+		const lb = P.obj('loadbang', 460, 330), f0 = P.msg('0.', 460, 360);
+		P.link(lb, 0, f0, 0); P.link(f0, 0, sh, 0);
+		const ln = P.obj('line~', 20, 130);
+		P.link(js, 0, ln, 0); P.link(ln, 0, sh, 0);                  // pitch: MIDI note as a signal
+		const amp = P.obj('adsr~ 2 300 0.7 400', 200, 130), mod = P.obj('adsr~ 2 300 0 300', 360, 130);
+		P.link(js, 1, amp, 0); P.link(js, 2, mod, 0);
+		// every note resets the phase (trigger inlet)
+		const gz = P.obj('> 0.', 200, 330), gs = P.obj('sig~', 200, 360); P.link(js, 1, gz, 0); P.link(gz, 0, gs, 0); P.link(gs, 0, sh, 5);
+		P.link(recv('Harmonics', 'prepend output_mode'), 0, sh, 0);
+		P.link(recv('Quality', 'prepend quality'), 0, sh, 0);
+		// bump centres: dial 0..1 -> -1..1 as floats in inlets 1 and 2; Shape (-1..1) in inlet 3
+		[['Bump1', 1], ['Bump2', 2]].forEach(([n, i]) => {
+			const r = recv(n), a = P.obj('* 2.', P.get(r).patching_rect[0], 250), b = P.obj('- 1.', P.get(r).patching_rect[0], 275);
+			P.link(r, 0, a, 0); P.link(a, 0, b, 0); P.link(b, 0, sh, i);
+		});
+		P.link(recv('Shape'), 0, sh, 3);
+		// Shuffle: a rising edge in the freeze inlet draws a new harmonic permutation (Perm output)
+		const sf = P.obj('sig~', 300, 360); P.link(recv('shuffle'), 0, sf, 0); P.link(sf, 0, sh, 4);
+		// modulation: envelope x Env B1 / Env B2, LFO orbit (sine on bump 1, cosine on bump 2); x 2 = dial units
+		const c1 = P.obj('cycle~ 0.3', 600, 130), c2 = P.obj('cycle~ 0.3', 680, 130);
+		const lb2 = P.obj('loadbang', 760, 80), ph = P.msg('0.25', 760, 105);
+		P.link(lb2, 0, ph, 0); P.link(ph, 0, c2, 1);
+		const rate = recv('LFO Rate'); P.link(rate, 0, c1, 0); P.link(rate, 0, c2, 0);
+		const orb = recv('Orbit', '* 0.5');
+		const o1 = P.obj('*~ 0.', 600, 190), o2 = P.obj('*~ 0.', 680, 190);
+		P.link(c1, 0, o1, 0); P.link(c2, 0, o2, 0); P.link(orb, 0, o1, 1); P.link(orb, 0, o2, 1);
+		const ex = P.obj('*~ 0.', 360, 190), ey = P.obj('*~ 0.', 440, 190);
+		P.link(mod, 0, ex, 0); P.link(mod, 0, ey, 0); P.link(recv('Env B1'), 0, ex, 1); P.link(recv('Env B2'), 0, ey, 1);
+		const sx = P.obj('*~ 2.', 360, 230), sy = P.obj('*~ 2.', 440, 230);
+		P.link(ex, 0, sx, 0); P.link(o1, 0, sx, 0); P.link(ey, 0, sy, 0); P.link(o2, 0, sy, 0);
+		P.link(sx, 0, sh, 1); P.link(sy, 0, sh, 2);
+		// mix: main and permuted outputs; 1-bit and sub (0/1) -> -1..1 at half level
+		const vca = P.obj('*~', 20, 560), o = P.obj('out~ 1', 20, 600);
+		[['Main', 0], ['Perm', 1]].forEach(([n, out], i) => {
+			const g = P.obj('*~ 0.', 20 + i * 100, 500); P.link(sh, out, g, 0); P.link(recv(n), 0, g, 1); P.link(g, 0, vca, 0);
+		});
+		[['Bit', 2], ['Sub', 3]].forEach(([n, out], i) => {
+			const x = 220 + i * 120;
+			const a = P.obj('*~ 2.', x, 460), b = P.obj('-~ 1.', x, 480), g = P.obj('*~ 0.', x, 500);
+			P.link(sh, out, a, 0); P.link(a, 0, b, 0); P.link(b, 0, g, 0); P.link(g, 0, vca, 0);
+			P.link(recv(n, '* 0.5'), 0, g, 1);
+		});
+		P.link(amp, 0, vca, 1); P.link(vca, 0, o, 0);
+		P.link(recv('Attack'), 0, amp, 1); P.link(recv('Decay'), 0, amp, 2);
+		P.link(recv('Sustain'), 0, amp, 3); P.link(recv('Release'), 0, amp, 4);
+		P.link(recv('Env Attack'), 0, mod, 1);
+		const md = recv('Env Decay'); P.link(md, 0, mod, 2); P.link(md, 0, mod, 4);
+	},
+	extras(P, dial, place) {
+		const hm = P.tab('Harmonics', 'Harm', ['Odd', 'All', 'Oct'], 1, 20, 420, 100, 16);
+		place(hm, 'Harmonics');
+		const q = P.tab('Quality', 'Quality', ['Hi', 'Mid', 'Lo'], 0, 20, 450, 98, 16);
+		place(q, 'Quality');
+		const s1 = P.obj('s ---harmonics', 20, 480), s2 = P.obj('s ---quality', 140, 480);
+		P.link(hm, 0, s1, 0); P.link(q, 0, s2, 0);
+		// Shuffle button (and Launchpad pad): a short pulse to every voice
+		const sb = P.add({ maxclass: 'live.text', numinlets: 1, numoutlets: 2, outlettype: ['', ''], parameter_enable: 0,
+			mode: 0, text: 'Shuffle', patching_rect: [260, 420, 84, 16], varname: 'Shuffle' });
+		place(sb, 'Shuffle');
+		const tb = P.obj('t b b', 260, 450), on = P.msg('1', 260, 480), dl = P.obj('delay 30', 320, 480), off = P.msg('0', 320, 510),
+			ss = P.obj('s ---shuffle', 260, 540);
+		P.link(sb, 0, tb, 0); P.link(tb, 1, on, 0); P.link(tb, 0, dl, 0); P.link(dl, 0, off, 0);
+		P.link(on, 0, ss, 0); P.link(off, 0, ss, 0);
+		const lpSel = P.obj('sel 1', 260, 400); P.link(lpSel, 0, tb, 0);      // from the Launchpad pad (1 = pressed)
+		// spectrum display
+		const sp = P.v8ui('ho_harmspec.js', 0, 820, 620, 202, 46); place(P.namebox(sp, 'spec'), 'spec');
+		[['Bump1', 'b1'], ['Bump2', 'b2'], ['Shape', 'sh']].forEach(([n, m], i) => {
+			const p = P.obj('prepend ' + m, 820 + i * 90, 590); P.link(dial[n], 0, p, 0); P.link(p, 0, sp, 0);
+		});
+		const pm = P.obj('prepend mode', 1090, 590); P.link(hm, 0, pm, 0); P.link(pm, 0, sp, 0);
+		// XY pad bump 1 x bump 2, with the LFO orbit
+		const xy = P.v8ui('ho_xy.js', 1, 820, 400, 184, 140); place(P.namebox(xy, 'xy'), 'xy');
+		const xr = P.obj('route x y', 820, 560);
+		P.link(xy, 0, xr, 0); P.link(xr, 0, dial.Bump1, 0); P.link(xr, 1, dial.Bump2, 0);
+		const sx = P.obj('prepend setx', 1000, 400), sy = P.obj('prepend sety', 1000, 430), so = P.obj('prepend orbit', 1000, 460);
+		P.link(dial.Bump1, 0, sx, 0); P.link(dial.Bump2, 0, sy, 0); P.link(dial.Orbit, 0, so, 0);
+		[sx, sy, so].forEach(s => P.link(s, 0, xy, 0));
+		// mix faders (layout B)
+		const mx = P.v8ui('ho_mix.js', 1, 1120, 400, 124, 138); place(P.namebox(mx, 'mix'), 'mix');
+		const mr = P.obj('route Main Perm Bit Sub', 1120, 560);
+		P.link(mx, 0, mr, 0);
+		['Main', 'Perm', 'Bit', 'Sub'].forEach((n, i) => {
+			P.link(mr, i, dial[n], 0);
+			const p = P.obj('prepend show ' + i, 1260, 400 + i * 30); P.link(dial[n], 0, p, 0); P.link(p, 0, mx, 0);
+		});
+		return { Harmonics: hm, Quality: q, Shuffle: lpSel };
+	}
+};
+
+// =====================================================================================
 // common build
 // =====================================================================================
 Patcher.prototype.namebox = function (id, v) { this.get(id).varname = v; return id; };
@@ -478,7 +633,8 @@ function device(C) {
 	// stored parameters: their values go to the script (snapshot capture, LEDs) and come back on recall
 	const KEYS = C.tabs.concat(C.DIALS.map(dd => dd[0]));
 	C.KEYS = KEYS.map(key);
-	const routeKeys = KEYS.concat(C.lp.top.stored ? [] : [C.lp.top.key]);
+	const momKey = C.lp.top.mom ? [C.lp.top.mom.key] : [];
+	const routeKeys = KEYS.concat(C.lp.top.stored ? [] : [C.lp.top.key], momKey);
 	const rr = P.obj('route ' + routeKeys.map(key).join(' '), 1300, 260);
 	P.get(rr).patching_rect[2] = 900;
 	P.link(lp, 0, rr, 0);
@@ -488,6 +644,7 @@ function device(C) {
 		P.link(id, 0, pp, 0); P.link(pp, 0, lp, 0); P.link(rr, i, id, 0);
 	});
 	if (!C.lp.top.stored) P.link(rr, KEYS.length, ctl[C.lp.top.key], 0);
+	if (momKey.length) P.link(rr, routeKeys.length - 1, ctl[momKey[0]], 0);
 	P.link(lp, 2, ui, 0);
 	P.link(lp, 3, al, 0);                   // keyboard notes (layout A)
 	// the 32 snapshots are saved with the Live set (pattr as a hidden "blob" parameter)
@@ -535,6 +692,7 @@ function build(C) {
 	writeScript(C, 'mix.js', p + '_mix.js', C.scripts.mix);
 	if (C.scripts.wave) writeScript(C, 'wave.js', p + '_wave.js');
 	if (C.scripts.adsr) writeScript(C, 'adsr.js', p + '_adsr.js');
+	if (C.scripts.harmspec) writeScript(C, 'harmspec.js', p + '_harmspec.js');
 	writeScript(C, 'launchpad.js', p + '_launchpad.js', Object.assign({ name: C.name, keys: C.KEYS }, C.lp));
 	console.log(C.name + ': scripts written, layout table ' + Object.keys(C.LAYOUT).length + ' objects');
 }
@@ -542,3 +700,4 @@ function build(C) {
 const which = process.argv[2];
 if (!which || which === 'tide') build(TIDE);
 if (!which || which === 'wt') build(WT);
+if (!which || which === 'harm') build(HARM);
