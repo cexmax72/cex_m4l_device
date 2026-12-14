@@ -88,6 +88,17 @@ Spunti dallo studio di *Designing Audio Objects for Max/MSP and Pd* di Eric Lyon
 - **`cex_audio_Spectral`: modo Scrub** (capitolo 8, `scrubber~`): scorrere avanti e indietro uno spettro registrato, con correzione di fase, accanto al Freeze di Clouds.
 - **`cex_audio_Filter`: modello Moog a 4 poli** (capitolo 12, port di `moogvcf` da Csound), da scrivere in gen~; citare l'origine nei crediti.
 - **Distribuzione:** se un giorno i device vanno dati ad altri, usare Freeze Device per includere nel `.amxd` gli external `vb.mi` e gli script (capitolo 14). Controllo del 14/12/2026: tutti i send, receive e buffer~ dei device e delle voci usano già il prefisso `---`, quindi più copie dello stesso device non interferiscono.
+- **Dal libro *Generating Sound & Organizing Time* (Wakefield e Taylor, gen~ Book 1)** (`X:\Documentazione\Cycling.74.Generating.Sound.&.Organizing.Time…\book.pdf`; patch del libro nel package Max "go"), 14/12/2026:
+  - **`cex_audio_GrainDelay`:** grani sub-sample (cap. 10, *Subsample-accurate grains*) per Density alta e Sync più puliti; per la modalità delay v2, cambio di tempo senza clic né glissato con due letture e crossfade di 12 ms (cap. 7, `go.background.change`).
+  - **`cex_audio_Dynamics`:** confrontare il nostro SVF con i filtri trapezoidali e l'LPG del cap. 6 (decadimento in secondi, *half-life*), più stabili con modulazioni veloci.
+  - **`cex_audio_Filter` Moog:** scriverlo con la struttura trapezoidale del cap. 6.
+  - **Tutti i motori gen~:** controllare slew/lag dei parametri (cap. 6), rimozione del DC e limitazione del feedback (cap. 7).
+  - **Oscillatore additivo:** wavetable a banda limitata, interpolazione sinc e mipmapping (cap. 9) contro l'aliasing.
+  - **`cex_instr_Gendy`:** sawtooth a banda limitata con hard sync che corregge solo il campione del salto (cap. 10), da applicare ai segmenti.
+  - **Nuovi instrument possibili:** wave terrain con orbite poligonali guidate dal pad XY (cap. 9); pulsar synthesis (cap. 10).
+  - **Sequencer e modulatori:** ritmi euclidei con l'algoritmo di Bresenham, calcolabili passo per passo in gen~ (cap. 5), come modo Euclid in `cex_midi_DrumMap`/`cex_midi_RandomSeq` o come modulatore di gate; quantizzazione morbida in scala (cap. 5) come opzione Quantize sulle uscite di `cex_mod_TideMod`/`cex_mod_RandomMod`; Bernoulli gate, modello dell'urna e clock "umanizzato" con Lorenz (cap. 4) per `cex_mod_RandomMod`.
+  - **FM nostre:** passa-alto prima dell'indice di modulazione per non stonare con il feedback (cap. 8).
+  - Il libro annuncia un Book 2 su BLIT, BLEP e oversampling.
 - **Altre v2 già annotate nei progetti:** modalità delay di `cex_audio_GrainDelay` (Beads), secondo canale e sidechain di `cex_audio_Dynamics`, funzioni a segmento singolo di Stages in `cex_mod_Segments`, Poly LFO di Frames in `cex_mod_Keyframer`.
 
 ## Stato
@@ -134,3 +145,4 @@ Spunti dallo studio di *Designing Audio Objects for Max/MSP and Pd* di Eric Lyon
 | 13/12/2026 | Rinomino di fine progetto: cartelle e device con il tipo dopo `cex_` (`instr_`, `audio_`, `midi_`; cartelle `cex_mod_` per i modulatori a due versioni). Generatori aggiornati e tutti i device rigenerati: a parte i nomi sono identici a prima. |
 | 13/12/2026 | Correzioni dopo la prova in Live del rinomino: nome corto del modello nel layout B di `cex_instr_Strings` e `cex_audio_Resonator`; selettore **Div** del clock in Sync per `cex_midi_DrumMap`. |
 | 14/12/2026 | Aggiunta la sezione "Idee da riprendere": spunti dai capitoli 5 e 7 del libro di Eric Lyon e le v2 già annotate. |
+| 14/12/2026 | "Idee da riprendere": aggiunti gli spunti dal libro gen~ di Wakefield e Taylor. |
