@@ -81,6 +81,13 @@ Spunti dallo studio di *Designing Audio Objects for Max/MSP and Pd* di Eric Lyon
   - Con un undo: copia della parte che cambia prima di modificarla, e ogni operazione azzera i flag delle altre (l'errore del flag `undo_cut` descritto nel libro).
   - Fattibile in v8 con l'oggetto `Buffer` (`peek`/`poke`), senza external.
 - **Se un giorno scriviamo un external in C** (SDK di Max 9): usare l'API dei buffer del codice 2016 (`buffer_ref_new`, `buffer_locksamples`/`buffer_unlocksamples`, `buffer_setdirty`, metodo `notify`) e `dsp64`/`perform64`, non l'API Max 5 stampata nel libro. Dopo un resize del buffer va ripreso il puntatore ai campioni.
+- **Nuovo instrument `cex_instr_Gendy`: sintesi stocastica dinamica di Xenakis (GENDYN)** (capitolo 13).
+  - Un periodo d'onda diviso in N segmenti con punti casuali uniti da linee; a ogni ciclo altezza dei punti e durata dei segmenti cambiano a caso entro dei limiti ("elastic boundaries").
+  - Calcolo segmento per segmento in gen~, senza tabella; controlli Points, Amp dev, Dur dev, limiti di frequenza intorno alla nota MIDI; DC blocker in uscita.
+  - Non viene da Mutable Instruments: stesso stile e stessi controller degli altri device. Il libro non dà il codice (è un esercizio); letture consigliate: Serra su *Gendy 3*, Luque su *The Stochastic Synthesis of Iannis Xenakis*.
+- **`cex_audio_Spectral`: modo Scrub** (capitolo 8, `scrubber~`): scorrere avanti e indietro uno spettro registrato, con correzione di fase, accanto al Freeze di Clouds.
+- **`cex_audio_Filter`: modello Moog a 4 poli** (capitolo 12, port di `moogvcf` da Csound), da scrivere in gen~; citare l'origine nei crediti.
+- **Distribuzione:** se un giorno i device vanno dati ad altri, usare Freeze Device per includere nel `.amxd` gli external `vb.mi` e gli script (capitolo 14). Controllo del 14/12/2026: tutti i send, receive e buffer~ dei device e delle voci usano già il prefisso `---`, quindi più copie dello stesso device non interferiscono.
 - **Altre v2 già annotate nei progetti:** modalità delay di `cex_audio_GrainDelay` (Beads), secondo canale e sidechain di `cex_audio_Dynamics`, funzioni a segmento singolo di Stages in `cex_mod_Segments`, Poly LFO di Frames in `cex_mod_Keyframer`.
 
 ## Stato
