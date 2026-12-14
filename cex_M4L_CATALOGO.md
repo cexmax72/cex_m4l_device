@@ -65,6 +65,24 @@ I port gen~ partono dal codice originale, che va letto prima di scrivere l'algor
 - I modulatori a due versioni stanno in una cartella `cex_mod_…`, con dentro `cex_midi_…` e `cex_audio_…` (es. `cex_mod_TideMod` contiene `cex_midi_TideMod.amxd` e `cex_audio_TideMod.amxd`).
 - I set di Live salvati prima del rinomino cercano i device con il vecchio nome: lì i device vanno ricaricati.
 
+## Idee da riprendere
+
+Spunti dallo studio di *Designing Audio Objects for Max/MSP and Pd* di Eric Lyon (`X:\Documentazione\Eric.Lyon.Designing.Audio.Objects.for.Max_MSP.and.Pd.PDF`; codice aggiornato in `DAOCD_Update_2016`), 14/12/2026.
+
+- **Nuovo instrument: oscillatore additivo a armoniche disegnabili** (capitolo 5, `oscil~`).
+  - In gen~ o v8, 16–32 armoniche con peso proprio, date come lista (come il metodo `list` di `oscil~`).
+  - Armoniche limitate in base alla nota: numero di armoniche = Nyquist / frequenza, oppure tabelle per fasce di ottava. Il libro usa un numero fisso di armoniche, che sulle note acute fa aliasing.
+  - Lettura della tabella con interpolazione lineare: il libro la tronca, ed è più rumorosa.
+  - Cambio di forma senza clic: tabella di riserva, crossfade a potenza costante (sin/cos), e niente crossfade alla prima costruzione.
+  - Diverso da `cex_instr_HarmOsc`: lì comanda la forma dello spettro (due dossi), qui i pesi delle singole armoniche.
+- **Oscillatori a tabella nostri:** se `cex_instr_TideOsc` o `cex_instr_Wavetable` passano a una tabella propria (gen~ o v8), usare per il cambio di forma lo stesso metodo (tabella di riserva + crossfade + flag di prima costruzione).
+- **`cex_audio_GrainDelay` v2: elaborazioni sul buffer congelato** (capitolo 7, `bed`).
+  - Dopo Freeze, operazioni non in tempo reale sul buffer: normalize, reverse, fade-in/fade-out, rimescolamento casuale di segmenti con brevi fade.
+  - Con un undo: copia della parte che cambia prima di modificarla, e ogni operazione azzera i flag delle altre (l'errore del flag `undo_cut` descritto nel libro).
+  - Fattibile in v8 con l'oggetto `Buffer` (`peek`/`poke`), senza external.
+- **Se un giorno scriviamo un external in C** (SDK di Max 9): usare l'API dei buffer del codice 2016 (`buffer_ref_new`, `buffer_locksamples`/`buffer_unlocksamples`, `buffer_setdirty`, metodo `notify`) e `dsp64`/`perform64`, non l'API Max 5 stampata nel libro. Dopo un resize del buffer va ripreso il puntatore ai campioni.
+- **Altre v2 già annotate nei progetti:** modalità delay di `cex_audio_GrainDelay` (Beads), secondo canale e sidechain di `cex_audio_Dynamics`, funzioni a segmento singolo di Stages in `cex_mod_Segments`, Poly LFO di Frames in `cex_mod_Keyframer`.
+
 ## Stato
 
 | Data | Evento |
@@ -108,3 +126,4 @@ I port gen~ partono dal codice originale, che va letto prima di scrivere l'algor
 | 13/12/2026 | `cex_audio_CrossMod` segnato completo. |
 | 13/12/2026 | Rinomino di fine progetto: cartelle e device con il tipo dopo `cex_` (`instr_`, `audio_`, `midi_`; cartelle `cex_mod_` per i modulatori a due versioni). Generatori aggiornati e tutti i device rigenerati: a parte i nomi sono identici a prima. |
 | 13/12/2026 | Correzioni dopo la prova in Live del rinomino: nome corto del modello nel layout B di `cex_instr_Strings` e `cex_audio_Resonator`; selettore **Div** del clock in Sync per `cex_midi_DrumMap`. |
+| 14/12/2026 | Aggiunta la sezione "Idee da riprendere": spunti dai capitoli 5 e 7 del libro di Eric Lyon e le v2 già annotate. |
