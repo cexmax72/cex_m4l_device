@@ -99,6 +99,13 @@ Spunti dallo studio di *Designing Audio Objects for Max/MSP and Pd* di Eric Lyon
   - **Sequencer e modulatori:** ritmi euclidei con l'algoritmo di Bresenham, calcolabili passo per passo in gen~ (cap. 5), come modo Euclid in `cex_midi_DrumMap`/`cex_midi_RandomSeq` o come modulatore di gate; quantizzazione morbida in scala (cap. 5) come opzione Quantize sulle uscite di `cex_mod_TideMod`/`cex_mod_RandomMod`; Bernoulli gate, modello dell'urna e clock "umanizzato" con Lorenz (cap. 4) per `cex_mod_RandomMod`.
   - **FM nostre:** passa-alto prima dell'indice di modulazione per non stonare con il feedback (cap. 8).
   - Il libro annuncia un Book 2 su BLIT, BLEP e oversampling.
+- **Da altri libri di `X:\Documentazione`** (mappa: "Biblioteca di X Documentazione — guida agli argomenti e correlazioni.pdf"), 14/12/2026:
+  - **`cex_instr_Gendy`, dettagli dall'originale** (Xenakis, *Formalized Music*, cap. XIII–XIV): random walk di secondo ordine (la casualità muove la "velocità" di ogni vertice, poi la posizione), barriere elastiche a specchio (i valori fuori limite rimbalzano dentro), leggi separate per ampiezze e durate, distribuzione a scelta (logistica, Cauchy, Poisson, esponenziale). Valori di Xenakis: 12 segmenti, frequenza minima 3 Hz. Controlli possibili: Distribution, Amp step, Dur step, Mirror size, Segments.
+  - **Modo Sieve per `cex_midi_DrumMap`/`cex_midi_RandomSeq`** (Xenakis, cap. XI–XII, crivelli): pattern costruiti unendo e intersecando griglie periodiche (generalizzano gli euclidei).
+  - **Particelle di Microsound** (Roads, cap. 3–4): controllo Glisson in `cex_audio_GrainDelay` (pitch che scorre dentro il grano); teoria completa per l'instrument pulsar; capitolo 3 per rivedere i range dei controlli granulari.
+  - **Generatori di Hollos per `cex_midi_RandomSeq`** (*Creating Rhythms*, codice C in `X:\Documentazione\Hollos – Creating Rhythms (2014)\Creating Rhythms c program`): necklace (rotazioni distinte), sequenze de Bruijn, composizioni e partizioni, Markov; facili da portare in v8.
+  - **Polimetria** (Hewitt; slide Euclidean Rhythms): lunghezza indipendente per traccia in `cex_midi_DrumMap`, se non c'è già.
+  - **Controllo "Complexity"** (Danieli, U rovesciata tra ordine e caos): un solo controllo che muove insieme più parametri dei modulatori casuali.
 - **Altre v2 già annotate nei progetti:** modalità delay di `cex_audio_GrainDelay` (Beads), secondo canale e sidechain di `cex_audio_Dynamics`, funzioni a segmento singolo di Stages in `cex_mod_Segments`, Poly LFO di Frames in `cex_mod_Keyframer`.
 
 ## Stato
@@ -146,3 +153,4 @@ Spunti dallo studio di *Designing Audio Objects for Max/MSP and Pd* di Eric Lyon
 | 13/12/2026 | Correzioni dopo la prova in Live del rinomino: nome corto del modello nel layout B di `cex_instr_Strings` e `cex_audio_Resonator`; selettore **Div** del clock in Sync per `cex_midi_DrumMap`. |
 | 14/12/2026 | Aggiunta la sezione "Idee da riprendere": spunti dai capitoli 5 e 7 del libro di Eric Lyon e le v2 già annotate. |
 | 14/12/2026 | "Idee da riprendere": aggiunti gli spunti dal libro gen~ di Wakefield e Taylor. |
+| 14/12/2026 | "Idee da riprendere": aggiunti spunti da Xenakis, Roads (Microsound), Hollos, Hewitt e Danieli. |
