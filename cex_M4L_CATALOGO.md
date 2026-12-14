@@ -26,6 +26,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_instr_TideOsc` | Tides come oscillatore | vb.mi `tds.osc~` (compilato) | **completo** |
 | `cex_instr_Wavetable` | wavetable "easter egg" di Tides | vb.mi `sheep~` (compilato) | **completo** |
 | `cex_instr_HarmOsc` | Two Bumps (Tides 1 "parasites"): oscillatore ad armoniche, con uscita lo-fi e sub | vb.mi `twobumps~` (compilato) | completo |
+| `cex_instr_Gendy` | GENDYN di Xenakis (non Mutable Instruments): sintesi stocastica dinamica | gen~ nostro (`gendy.genexpr`) | completo |
 
 ## Effetti (audio effect)
 
@@ -81,7 +82,7 @@ Spunti dallo studio di *Designing Audio Objects for Max/MSP and Pd* di Eric Lyon
   - Con un undo: copia della parte che cambia prima di modificarla, e ogni operazione azzera i flag delle altre (l'errore del flag `undo_cut` descritto nel libro).
   - Fattibile in v8 con l'oggetto `Buffer` (`peek`/`poke`), senza external.
 - **Se un giorno scriviamo un external in C** (SDK di Max 9): usare l'API dei buffer del codice 2016 (`buffer_ref_new`, `buffer_locksamples`/`buffer_unlocksamples`, `buffer_setdirty`, metodo `notify`) e `dsp64`/`perform64`, non l'API Max 5 stampata nel libro. Dopo un resize del buffer va ripreso il puntatore ai campioni.
-- **Nuovo instrument `cex_instr_Gendy`: sintesi stocastica dinamica di Xenakis (GENDYN)** (capitolo 13).
+- **Nuovo instrument `cex_instr_Gendy`: sintesi stocastica dinamica di Xenakis (GENDYN)** (capitolo 13). **Costruito il 14/12/2026** (v1, vedi la tabella degli instrument); restano idee per una v2 la sawtooth a banda limitata e i dettagli qui sotto non ancora usati.
   - Un periodo d'onda diviso in N segmenti con punti casuali uniti da linee; a ogni ciclo altezza dei punti e durata dei segmenti cambiano a caso entro dei limiti ("elastic boundaries").
   - Calcolo segmento per segmento in gen~, senza tabella; controlli Points, Amp dev, Dur dev, limiti di frequenza intorno alla nota MIDI; DC blocker in uscita.
   - Non viene da Mutable Instruments: stesso stile e stessi controller degli altri device. Il libro non dà il codice (è un esercizio); letture consigliate: Serra su *Gendy 3*, Luque su *The Stochastic Synthesis of Iannis Xenakis*.
@@ -154,3 +155,5 @@ Spunti dallo studio di *Designing Audio Objects for Max/MSP and Pd* di Eric Lyon
 | 14/12/2026 | Aggiunta la sezione "Idee da riprendere": spunti dai capitoli 5 e 7 del libro di Eric Lyon e le v2 già annotate. |
 | 14/12/2026 | "Idee da riprendere": aggiunti gli spunti dal libro gen~ di Wakefield e Taylor. |
 | 14/12/2026 | "Idee da riprendere": aggiunti spunti da Xenakis, Roads (Microsound), Hollos, Hewitt e Danieli. |
+| 14/12/2026 | `cex_instr_Gendy` (GENDYN di Xenakis, gen~): mockup A/B approvati, v1 costruita con il generatore degli instrument e provata in Max. |
+| 14/12/2026 | `cex_instr_Gendy` provato in Live dall'utente: tutto ok. Completo. |

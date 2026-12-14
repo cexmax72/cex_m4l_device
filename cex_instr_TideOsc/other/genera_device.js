@@ -536,10 +536,167 @@ const HARM = {
 	}
 };
 
+
+// =====================================================================================
+// cex_instr_Gendy: dynamic stochastic synthesis (GENDYN, Xenakis), engine in gen~
+// (code in cex_instr_Gendy/other/gendy.genexpr)
+// =====================================================================================
+const GENDY = {
+	name: 'cex_instr_Gendy', p: 'gy', dir: 'cex_instr_Gendy',
+	DIALS: [
+		['Points', 'Points', 2, 32, 12, { unit: 0, int: true, color: TEAL }, 'voice'],
+		['Amp Step', 'Amp step', 0, 1, 0.15, { color: TEAL }, 'voice'],
+		['Dur Step', 'Dur step', 0, 1, 0.1, { color: TEAL }, 'voice'],
+		['Spread', 'Spread', 0, 24, 2, { unit: 7, color: TEAL }, 'voice'],
+		['Line', 'Line', 0, 1, 1, { color: TEAL }, 'voice'],
+		['Curve', 'Curve', 0, 1, 0, { color: TEAL }, 'voice'],
+		['Step', 'Step', 0, 1, 0, { color: TEAL }, 'voice'],
+		['Sub', 'Sub', 0, 1, 0, { color: TEAL }, 'voice'],
+		['Env Attack', 'Env A', 0, 5000, 2, { unit: 2, exp: 3, color: PURPLE }, 'voice'],
+		['Env Decay', 'Env D', 1, 5000, 300, { unit: 2, exp: 3, color: PURPLE }, 'voice'],
+		['LFO Rate', 'LFO Rate', 0.01, 20, 0.3, { unit: 3, exp: 3, color: PURPLE }, 'voice'],
+		['Env Amp', 'Env>Amp', -1, 1, 0, { color: PURPLE }, 'voice'],
+		['Env Dur', 'Env>Dur', -1, 1, 0, { color: PURPLE }, 'voice'],
+		['Orbit', 'Orbit', 0, 1, 0, { color: PURPLE }, 'voice'],
+		...AMP, ...PLAY
+	],
+	BANKS: [
+		['Gendyn · Mix', ['Points', 'Amp Step', 'Dur Step', 'Spread', 'Dist', 'Line', 'Curve', 'Step']],
+		['Mod · Amp', ['Env Attack', 'Env Decay', 'Env Amp', 'Env Dur', 'LFO Rate', 'Attack', 'Release', 'Level']]
+	],
+	R: {
+		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+		panA1: [[2, 2, 214, 165], null], panA2: [[220, 2, 92, 165], null], panA3: [[316, 2, 140, 165], null],
+		panA4: [[460, 2, 92, 165], null], panA5: [[556, 2, 106, 165], null],
+		panB1: [null, [2, 2, 196, 165]], panB2: [null, [202, 2, 136, 165]], panB3: [null, [342, 2, 320, 165]],
+		lbl_gen: [[8, 4, 54, 16], [8, 4, 54, 14]], lbl_mix: [[226, 4, 40, 16], [208, 4, 40, 14]],
+		lbl_mod: [[322, 4, 40, 16], null], lbl_amp: [[466, 4, 40, 16], null], lbl_play: [[560, 4, 54, 16], null],
+		lbl_mout: [null, [348, 4, 140, 14]],
+		Dist: [[64, 4, 148, 16], [64, 4, 130, 14]],
+		disp: [[8, 24, 202, 40], null],
+		Points: [d(4, 68), d(348, 92)], 'Amp Step': [d(46, 68), null], 'Dur Step': [d(88, 68), null],
+		Spread: [d(130, 68), d(348, 22)], Fine: [d(172, 68), null],
+		Order: [[8, 124, 202, 16], [572, 22, 84, 16]],
+		Reset: [[8, 146, 202, 16], [572, 44, 84, 30]],
+		xy: [null, [8, 22, 184, 140]],
+		Line: [d(224, 22), null], Curve: [d(268, 22), null], Step: [d(224, 94), null], Sub: [d(268, 94), null],
+		mix: [null, [208, 22, 124, 138]],
+		'Env Attack': [d(320, 22), null], 'Env Decay': [d(364, 22), null], 'LFO Rate': [d(408, 22), d(436, 22)],
+		'Env Amp': [d(320, 94), d(480, 22)], 'Env Dur': [d(364, 94), d(524, 22)], Orbit: [d(408, 94), d(392, 22)],
+		Attack: [d(464, 22), d(392, 92)], Decay: [d(508, 22), null], Sustain: [d(464, 94), null],
+		Release: [d(508, 94), d(436, 92)],
+		Transp: [d(560, 20), d(480, 92)], Glide: [d(604, 20), null], Bend: [d(560, 68), null],
+		Velo: [d(604, 68), d(524, 92)], Voices: [d(560, 116), null], Level: [d(604, 116), d(568, 92)],
+		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
+		Launchpad: [[464, 146, 84, 16], [572, 146, 84, 16]]
+	},
+	LABELS: [['lbl_gen', 'Gendyn', TEAL], ['lbl_mix', 'Mix', TEAL], ['lbl_mod', 'Mod', PURPLE],
+		['lbl_amp', 'Amp', GREY_TXT], ['lbl_play', 'Play · Out', GREY_TXT], ['lbl_mout', 'Mod · Amp · Out', GREY_TXT]],
+	lp: { top: { key: 'Dist', n: 6, width: 6, stored: true, toggle: { x: 6, key: 'Order' }, mom: { x: 7, key: 'Reset' } },
+		faders: [['Amp Step', 0, 1], ['Dur Step', 0, 1], ['Spread', 0, 24]],
+		cur: { Dist: 1, Order: 1, 'Amp Step': 0.15, 'Dur Step': 0.1, Spread: 2 } },
+	tabs: ['Dist', 'Order'],
+	scripts: {
+		xy: { x: 0.15, y: 0.1, lx: 'Amp step', ly: 'Dur step', color: TEAL_UI, grid: false, orbit: true },
+		mix: { names: ['Line', 'Curve', 'Step', 'Sub'], labels: ['Line', 'Curve', 'Step', 'Sub'], init: [1, 0, 0, 0], color: TEAL_UI },
+		gendyview: true
+	},
+	voice(P, js, recv) {
+		const code = fs.readFileSync(path.join(ROOT, 'cex_instr_Gendy', 'other', 'gendy.genexpr'), 'utf8');
+		const g = genBox(P, code, 4, 4, 20, 420);
+		const ln = P.obj('line~', 20, 130), mf = P.obj('mtof~', 20, 160);
+		P.link(js, 0, ln, 0); P.link(ln, 0, mf, 0); P.link(mf, 0, g, 0);          // pitch: MIDI note -> Hz
+		const amp = P.obj('adsr~ 2 300 0.7 400', 200, 130), mod = P.obj('adsr~ 2 300 0 300', 360, 130);
+		P.link(js, 1, amp, 0); P.link(js, 2, mod, 0);
+		// trigger: every note (and Reset) draws a new polygon
+		const gz = P.obj('> 0.', 200, 330), gs = P.obj('sig~', 200, 360); P.link(js, 1, gz, 0); P.link(gz, 0, gs, 0); P.link(gs, 0, g, 1);
+		const rs = P.obj('sig~', 280, 360); P.link(recv('reset'), 0, rs, 0); P.link(rs, 0, g, 1);
+		[['Points', 'points'], ['Amp Step', 'astep'], ['Dur Step', 'dstep'], ['Spread', 'spread'], ['Dist', 'dist'], ['Order', 'order']]
+			.forEach(([n, m]) => P.link(recv(n, 'prepend ' + m), 0, g, 0));
+		// modulation of the steps: envelope x Env>Amp / Env>Dur, LFO orbit (sine on amp step, cosine on dur step)
+		const c1 = P.obj('cycle~ 0.3', 600, 130), c2 = P.obj('cycle~ 0.3', 680, 130);
+		const lb2 = P.obj('loadbang', 760, 80), ph = P.msg('0.25', 760, 105);
+		P.link(lb2, 0, ph, 0); P.link(ph, 0, c2, 1);
+		const rate = recv('LFO Rate'); P.link(rate, 0, c1, 0); P.link(rate, 0, c2, 0);
+		const orb = recv('Orbit', '* 0.5');
+		const o1 = P.obj('*~ 0.', 600, 190), o2 = P.obj('*~ 0.', 680, 190);
+		P.link(c1, 0, o1, 0); P.link(c2, 0, o2, 0); P.link(orb, 0, o1, 1); P.link(orb, 0, o2, 1);
+		const ex = P.obj('*~ 0.', 360, 190), ey = P.obj('*~ 0.', 440, 190);
+		P.link(mod, 0, ex, 0); P.link(mod, 0, ey, 0); P.link(recv('Env Amp'), 0, ex, 1); P.link(recv('Env Dur'), 0, ey, 1);
+		P.link(ex, 0, g, 2); P.link(o1, 0, g, 2); P.link(ey, 0, g, 3); P.link(o2, 0, g, 3);
+		// mix of the four readings of the polygon
+		const vca = P.obj('*~', 20, 560), o = P.obj('out~ 1', 20, 600);
+		['Line', 'Curve', 'Step', 'Sub'].forEach((n, i) => {
+			const gn = P.obj('*~ 0.', 20 + i * 100, 500); P.link(g, i, gn, 0); P.link(recv(n), 0, gn, 1); P.link(gn, 0, vca, 0);
+		});
+		P.link(amp, 0, vca, 1); P.link(vca, 0, o, 0);
+		P.link(recv('Attack'), 0, amp, 1); P.link(recv('Decay'), 0, amp, 2);
+		P.link(recv('Sustain'), 0, amp, 3); P.link(recv('Release'), 0, amp, 4);
+		P.link(recv('Env Attack'), 0, mod, 1);
+		const md = recv('Env Decay'); P.link(md, 0, mod, 2); P.link(md, 0, mod, 4);
+	},
+	extras(P, dial, place) {
+		const dt = P.tab('Dist', 'Dist', ['Uni', 'Cau', 'Log', 'Hyp', 'Asn', 'Exp'], 1, 20, 420, 148, 16);
+		place(dt, 'Dist');
+		const od = P.tab('Order', 'Order', ['1st', '2nd'], 1, 20, 450, 202, 16);
+		place(od, 'Order');
+		const s1 = P.obj('s ---dist', 20, 480), s2 = P.obj('s ---order', 140, 480);
+		P.link(dt, 0, s1, 0); P.link(od, 0, s2, 0);
+		// Reset button (and Launchpad pad): a short pulse to every voice
+		const rb = P.add({ maxclass: 'live.text', numinlets: 1, numoutlets: 2, outlettype: ['', ''], parameter_enable: 0,
+			mode: 0, text: 'Reset', patching_rect: [260, 420, 84, 16], varname: 'Reset' });
+		place(rb, 'Reset');
+		const tb = P.obj('t b b', 260, 450), on = P.msg('1', 260, 480), dl = P.obj('delay 30', 320, 480), off = P.msg('0', 320, 510),
+			ss = P.obj('s ---reset', 260, 540);
+		P.link(rb, 0, tb, 0); P.link(tb, 1, on, 0); P.link(tb, 0, dl, 0); P.link(dl, 0, off, 0);
+		P.link(on, 0, ss, 0); P.link(off, 0, ss, 0);
+		const lpSel = P.obj('sel 1', 260, 400); P.link(lpSel, 0, tb, 0);      // from the Launchpad pad (1 = pressed)
+		// polygon display (simulation with the same parameters)
+		const gv = P.v8ui('gy_gendyview.js', 0, 820, 620, 202, 40); place(P.namebox(gv, 'disp'), 'disp');
+		[['Points', 'points'], ['Amp Step', 'astep'], ['Dur Step', 'dstep'], ['Spread', 'spread']].forEach(([n, m], i) => {
+			const p = P.obj('prepend ' + m, 820 + i * 90, 590); P.link(dial[n], 0, p, 0); P.link(p, 0, gv, 0);
+		});
+		const pd = P.obj('prepend dist', 1180, 590); P.link(dt, 0, pd, 0); P.link(pd, 0, gv, 0);
+		const po = P.obj('prepend order', 1270, 590); P.link(od, 0, po, 0); P.link(po, 0, gv, 0);
+		const pr = P.msg('reset', 1360, 590); P.link(tb, 1, pr, 0); P.link(pr, 0, gv, 0);
+		// XY pad amp step x dur step, with the LFO orbit
+		const xy = P.v8ui('gy_xy.js', 1, 820, 400, 184, 140); place(P.namebox(xy, 'xy'), 'xy');
+		const xr = P.obj('route x y', 820, 560);
+		P.link(xy, 0, xr, 0); P.link(xr, 0, dial['Amp Step'], 0); P.link(xr, 1, dial['Dur Step'], 0);
+		const sx = P.obj('prepend setx', 1000, 400), sy = P.obj('prepend sety', 1000, 430), so = P.obj('prepend orbit', 1000, 460);
+		P.link(dial['Amp Step'], 0, sx, 0); P.link(dial['Dur Step'], 0, sy, 0); P.link(dial.Orbit, 0, so, 0);
+		[sx, sy, so].forEach(s => P.link(s, 0, xy, 0));
+		// mix faders (layout B)
+		const mx = P.v8ui('gy_mix.js', 1, 1120, 400, 124, 138); place(P.namebox(mx, 'mix'), 'mix');
+		const mr = P.obj('route Line Curve Step Sub', 1120, 560);
+		P.link(mx, 0, mr, 0);
+		['Line', 'Curve', 'Step', 'Sub'].forEach((n, i) => {
+			P.link(mr, i, dial[n], 0);
+			const p = P.obj('prepend show ' + i, 1260, 400 + i * 30); P.link(dial[n], 0, p, 0); P.link(p, 0, mx, 0);
+		});
+		return { Dist: dt, Order: od, Reset: lpSel };
+	}
+};
+
 // =====================================================================================
 // common build
 // =====================================================================================
 Patcher.prototype.namebox = function (id, v) { this.get(id).varname = v; return id; };
+
+// [gen~] with one codebox (GenExpr code), as genBox in cex_audio_Filter/other/genera_device.js
+function genBox(P, code, nin, nout, x, y) {
+	const gb = [], gl = [];
+	let n = 0;
+	const add = b => { b.id = 'obj-' + (++n); gb.push({ box: b }); return b.id; };
+	const cb = add({ maxclass: 'codebox', code, fontface: 0, fontname: '<Monospaced>', fontsize: 12.0, numinlets: nin, numoutlets: nout,
+		outlettype: new Array(nout).fill(''), patching_rect: [20, 60, 700, 500] });
+	for (let i = 0; i < nin; i++) { const id = add({ maxclass: 'newobj', text: 'in ' + (i + 1), numinlets: 0, numoutlets: 1, outlettype: [''], patching_rect: [20 + i * 80, 20, 30, 22] }); gl.push({ patchline: { source: [id, 0], destination: [cb, i] } }); }
+	for (let i = 0; i < nout; i++) { const id = add({ maxclass: 'newobj', text: 'out ' + (i + 1), numinlets: 1, numoutlets: 0, patching_rect: [20 + i * 80, 580, 37, 22] }); gl.push({ patchline: { source: [cb, i], destination: [id, 0] } }); }
+	return P.add({ maxclass: 'newobj', text: 'gen~', numinlets: nin, numoutlets: nout, outlettype: new Array(nout).fill('signal'),
+		patching_rect: [x, y, 300, 22],
+		patcher: { fileversion: 1, appversion: { major: 9, minor: 0, revision: 0, architecture: 'x64', modernui: 1 }, classnamespace: 'dsp.gen',
+			rect: [100, 100, 760, 640], default_fontsize: 12.0, default_fontname: 'Arial', gridsize: [15.0, 15.0], boxes: gb, lines: gl } });
+}
 
 function voicePatch(C) {
 	const P = new Patcher([100, 100, 1300, 700]);
@@ -693,6 +850,7 @@ function build(C) {
 	if (C.scripts.wave) writeScript(C, 'wave.js', p + '_wave.js');
 	if (C.scripts.adsr) writeScript(C, 'adsr.js', p + '_adsr.js');
 	if (C.scripts.harmspec) writeScript(C, 'harmspec.js', p + '_harmspec.js');
+	if (C.scripts.gendyview) writeScript(C, 'gendyview.js', p + '_gendyview.js');
 	writeScript(C, 'launchpad.js', p + '_launchpad.js', Object.assign({ name: C.name, keys: C.KEYS }, C.lp));
 	console.log(C.name + ': scripts written, layout table ' + Object.keys(C.LAYOUT).length + ' objects');
 }
@@ -701,3 +859,4 @@ const which = process.argv[2];
 if (!which || which === 'tide') build(TIDE);
 if (!which || which === 'wt') build(WT);
 if (!which || which === 'harm') build(HARM);
+if (!which || which === 'gendy') build(GENDY);

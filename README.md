@@ -26,6 +26,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_TideOsc`](cex_instr_TideOsc/) | Instrument | Tides 2 (oscillatore) | completo |
 | [`cex_instr_Wavetable`](cex_instr_Wavetable/) | Instrument | Tides 1 (firmware wavetable) | completo |
 | [`cex_instr_HarmOsc`](cex_instr_HarmOsc/) | Instrument | Tides 1 "parasites" (Two Bumps) | completo |
+| [`cex_instr_Gendy`](cex_instr_Gendy/) | Instrument | GENDYN di Xenakis (motore gen~ nostro) | completo |
 | [`cex_audio_Filter`](cex_audio_Filter/) | Audio effect | Ripples | completo |
 | [`cex_audio_Reverb`](cex_audio_Reverb/) | Audio effect | Clouds (riverbero) | completo |
 | [`cex_audio_ModalFx`](cex_audio_ModalFx/) | Audio effect | Elements (risonatore) | completo |
@@ -308,6 +309,37 @@ Synth additivo polifonico costruito su Two Bumps (firmware "parasites" di Tides 
 - **Roto-Control:** pagina *Harm · Mix* (Bump 1, Bump 2, Shape, Harmonics, Main, Perm, 1-bit, Sub) e pagina *Mod · Amp* (Env A, Env D, Env>B1, Env>B2, LFO Rate, Attack, Release, Level).
 
 Dettagli: [cex_instr_HarmOsc_PROGETTO.md](cex_instr_HarmOsc/cex_instr_HarmOsc_PROGETTO.md)
+
+---
+
+### cex_instr_Gendy
+
+Synth polifonico con la sintesi stocastica dinamica di Iannis Xenakis (GENDYN). Ogni periodo d'onda è un poligono i cui vertici cambiano altezza e durata a caso a ogni ciclo: da un suono quasi intonato a un rumore che deriva. Motore gen~ nostro, fino a 4 voci.
+
+**Layout A – Panel**
+
+![cex_instr_Gendy, layout A](docs/img/cex_instr_Gendy_A.png)
+
+**Layout B – Performance**
+
+![cex_instr_Gendy, layout B](docs/img/cex_instr_Gendy_B.png)
+
+- **Gendyn:**
+  - **Dist:** da quale distribuzione vengono i passi casuali (uniforme, Cauchy, logistica, iperbolica, arcoseno, esponenziale).
+  - Il display mostra il poligono che si muove (una simulazione con gli stessi parametri).
+  - **Points:** quanti vertici ha il poligono (2–32).
+  - **Amp Step** e **Dur Step:** quanto cambiano a ogni ciclo l'altezza dei vertici e la durata dei segmenti. A zero il suono è fermo; al massimo diventa rumore.
+  - **Spread:** quanto la frequenza può allontanarsi dalla nota (in semitoni). A 0 è sempre intonato.
+  - **Order:** 1st, il caso muove i valori; 2nd (come Xenakis), il caso muove la loro velocità e il suono deriva in modo più organico.
+  - **Reset:** riparte da un poligono nuovo, come fa ogni nota.
+- **Mix:** quattro letture dello stesso poligono: **Line** (l'originale), **Curve** (più morbida e scura), **Step** (a gradini, più aspra), **Sub** (quadra un'ottava sotto).
+- **Mod:** inviluppo Env A/Env D su Amp Step e Dur Step (Env>Amp, Env>Dur) e un LFO con **Orbit**, che fa girare il punto in cerchio sul pad.
+- **Amp:** ADSR. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
+- Il layout B ha il pad Amp Step × Dur Step con l'orbita, quattro fader per il mix e i controlli principali.
+- **Launchpad:** riga 1 le sei distribuzioni, Order e Reset (tenuto); righe 2–4 fader Amp Step, Dur Step e Spread; righe 5–8 tastiera (layout A) o 32 snapshot (layout B).
+- **Roto-Control:** pagina *Gendyn · Mix* (Points, Amp Step, Dur Step, Spread, Dist, Line, Curve, Step) e pagina *Mod · Amp* (Env A, Env D, Env>Amp, Env>Dur, LFO Rate, Attack, Release, Level).
+
+Dettagli: [cex_instr_Gendy_PROGETTO.md](cex_instr_Gendy/cex_instr_Gendy_PROGETTO.md)
 
 ---
 
@@ -650,7 +682,7 @@ cex_m4l_device/
 │   ├── cex_instr_TideOsc.amxd
 │   ├── to_*.js, to_voice.maxpat
 │   ├── cex_instr_TideOsc_PROGETTO.md
-│   └── other/                  generatore dei device Tides (TideOsc, Wavetable, HarmOsc) e modelli degli script
+│   └── other/                  generatore degli instrument TideOsc, Wavetable, HarmOsc e Gendy, e modelli degli script
 ├── cex_instr_Wavetable/
 │   ├── cex_instr_Wavetable.amxd
 │   ├── wt_*.js, wt_voice.maxpat
@@ -659,6 +691,11 @@ cex_m4l_device/
 │   ├── cex_instr_HarmOsc.amxd
 │   ├── ho_*.js, ho_voice.maxpat
 │   └── cex_instr_HarmOsc_PROGETTO.md
+├── cex_instr_Gendy/
+│   ├── cex_instr_Gendy.amxd
+│   ├── gy_*.js, gy_voice.maxpat
+│   ├── other/gendy.genexpr     motore gen~ (GENDYN)
+│   └── cex_instr_Gendy_PROGETTO.md
 ├── cex_audio_Filter/
 │   ├── cex_audio_Filter.amxd
 │   ├── fl_*.js
@@ -714,10 +751,10 @@ cex_m4l_device/
     └── cex_mod_Keyframer_PROGETTO.md
 ```
 
-I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_instr_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per i tre instrument Tides, `cex_instr_TideOsc`, `cex_instr_Wavetable` e `cex_instr_HarmOsc` (in `cex_instr_TideOsc/other/`) e per gli audio effect `cex_audio_Filter`, `cex_audio_Reverb`, `cex_audio_ModalFx`, `cex_audio_CrossMod`, `cex_audio_Spectral`, `cex_mod_TideMod`, `cex_mod_RandomMod`, `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments` e `cex_mod_Keyframer` (in `cex_audio_Filter/other/`; i motori gen~ sono nei loro `other/*.genexpr`). Le modifiche si fanno nel generatore, non a mano in Max.
+I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_instr_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per i tre instrument Tides, `cex_instr_TideOsc`, `cex_instr_Wavetable`, `cex_instr_HarmOsc` e `cex_instr_Gendy` (in `cex_instr_TideOsc/other/`) e per gli audio effect `cex_audio_Filter`, `cex_audio_Reverb`, `cex_audio_ModalFx`, `cex_audio_CrossMod`, `cex_audio_Spectral`, `cex_mod_TideMod`, `cex_mod_RandomMod`, `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments` e `cex_mod_Keyframer` (in `cex_audio_Filter/other/`; i motori gen~ sono nei loro `other/*.genexpr`). Le modifiche si fanno nel generatore, non a mano in Max.
 
 ## Crediti e licenze
 
-- DSP: codice di Émilie Gillet / Mutable Instruments (licenza MIT per i moduli STM32; GPL 3 per Grids), portato in Max da Volker Böhm (vb.mi). I motori gen~ di `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments` e `cex_mod_Keyframer` sono port nostri del codice di Beads, Streams, Stages e Frames (MIT).
+- DSP: codice di Émilie Gillet / Mutable Instruments (licenza MIT per i moduli STM32; GPL 3 per Grids), portato in Max da Volker Böhm (vb.mi). I motori gen~ di `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments` e `cex_mod_Keyframer` sono port nostri del codice di Beads, Streams, Stages e Frames (MIT). Il motore di `cex_instr_Gendy` è scritto da noi a partire dalla GENDYN di Iannis Xenakis (*Formalized Music*) e dal capitolo 13 di Eric Lyon (*Designing Audio Objects for Max/MSP and Pd*).
 - `vb.mi.rppls~` usa l'emulazione di Ripples per VCV Rack di Tyler Coy / Alright Devices (GPL 3).
 - Device, interfacce, script e integrazione con i controller: cexmax72.

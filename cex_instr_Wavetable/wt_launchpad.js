@@ -5,6 +5,8 @@
 //
 // Grid (rows from the top):
 //   row 1      pads 1-4 CFG.top (wave presets or banks; CFG.top.mom = {x, key}: a momentary pad), pads 5-8 Voices 1-4
+//              (CFG.top.width = pads used by CFG.top, default 4; above 4 there are no Voices pads;
+//               CFG.top.toggle = {x, key}: an on/off pad for a stored parameter)
 //   rows 2-4   horizontal faders (8 steps) for CFG.faders
 //   rows 5-8   layout A: keyboard in the key and scale of the Live set (rows a fourth apart)
 //              layout B: 32 snapshots (tap = recall; hold Save + tap = store; hold Clear + tap = erase)
@@ -22,6 +24,7 @@ outlets = 4;
 const CFG = {"name":"cex_instr_Wavetable","keys":["Bank","X","Y","Smooth","Wave","Square","Bit","Env_Attack","Env_Decay","LFO_Rate","Env_X","Env_Y","Orbit","Attack","Decay","Sustain","Release","Fine","Transp","Glide","Bend","Velo","Voices","Level"],"top":{"key":"Bank","n":3,"stored":true},"faders":[["X",0,1],["Y",0,1],["Smooth",-1,1]],"cur":{"Bank":0,"X":0.35,"Y":0.6,"Smooth":0}};
 // </CONFIG>
 const KEYS = CFG.keys;
+const TOPW = CFG.top.width || 4;
 const NSLOT = 32, EMPTY = -99999;
 const C = { off: 0, dim: 1, white: 3, amber: 9, red: 5, darkRed: 7, orange: 9, darkOrange: 11,
 	purple: 49, purpleDim: 51, teal: 33, tealDim: 35, green: 21, greenDim: 23, blue: 45, blueDim: 47,
@@ -45,7 +48,7 @@ function anything() {
 	const a = arrayfromargs(arguments);
 	switch (messagename) {
 		case "layout": layout = a[0] ? 1 : 0; releaseKeys(); drawLower(); drawScenes(); break;
-		case "param": cur[a[0]] = a[1]; if (a[0] === "Voices" || a[0] === CFG.top.key || FADERS.some(f => f[0] === a[0])) drawTop(); break;
+		case "param": cur[a[0]] = a[1]; if (a[0] === "Voices" || a[0] === CFG.top.key || (CFG.top.toggle && a[0] === CFG.top.toggle.key) || FADERS.some(f => f[0] === a[0])) drawTop(); break;
 		case "snaps": loadSnaps(a); break;
 	}
 }
@@ -122,8 +125,10 @@ function onPad(args) {
 	else if (vel > 0) snapPad((y - 4) * 8 + x);
 }
 function topPad(x) {
-	if (x < 4) { if (x < CFG.top.n) { lastTop = x; outlet(0, CFG.top.key, x); drawTop(); } }
-	else outlet(0, "Voices", x - 3);
+	const tg = CFG.top.toggle;
+	if (tg && x === tg.x) { outlet(0, tg.key, cur[tg.key] ? 0 : 1); return; }
+	if (x < TOPW) { if (x < CFG.top.n) { lastTop = x; outlet(0, CFG.top.key, x); drawTop(); } }
+	else if (TOPW <= 4) outlet(0, "Voices", x - 3);
 }
 function onScene(args) {
 	const a = [].concat(args);
@@ -191,9 +196,10 @@ function sceneLed(i, c) { if (scn) scn.call("send_value", i, 0, c); }
 function drawTop() {
 	if (!mat) return;
 	const m = CFG.top.stored ? Math.round(cur[CFG.top.key]) : lastTop, v = Math.round(cur.Voices);
-	for (let x = 0; x < 4; x++) led(x, 0, x >= CFG.top.n ? C.off : x === m ? C.white : C.purpleDim);
+	for (let x = 0; x < TOPW; x++) led(x, 0, x >= CFG.top.n ? C.off : x === m ? C.white : C.purpleDim);
+	if (CFG.top.toggle) led(CFG.top.toggle.x, 0, cur[CFG.top.toggle.key] ? C.amber : C.dim);
 	if (CFG.top.mom) led(CFG.top.mom.x, 0, momHeld ? C.red : C.darkRed);
-	for (let x = 4; x < 8; x++) led(x, 0, x - 3 === v ? C.teal : x - 3 < v ? C.tealDim : C.dim);
+	if (TOPW <= 4) for (let x = 4; x < 8; x++) led(x, 0, x - 3 === v ? C.teal : x - 3 < v ? C.tealDim : C.dim);
 	FADERS.forEach((f, i) => {
 		const u = ((cur[f[0]] || 0) - f[1]) / (f[2] - f[1]), n = Math.round(u * 7);
 		for (let x = 0; x < 8; x++) led(x, i + 1, x <= n ? C.teal : C.tealDim);

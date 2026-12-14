@@ -1,0 +1,77 @@
+# cex_instr_Gendy — progetto
+
+Instrument Max for Live con la **sintesi stocastica dinamica** di Iannis Xenakis (GENDYN, *Formalized Music*, cap. XIII–XIV). Non viene da Mutable Instruments: il motore è scritto da noi in gen~, con lo stesso stile e gli stessi controller degli altri device. Idea dal capitolo 13 di Eric Lyon (*Designing Audio Objects*), dettagli dall'originale di Xenakis.
+
+**Stato (14/12/2026): v1 completa, provata in Live dall'utente: funziona.**
+
+## Motore: gendy.genexpr (gen~)
+
+Il codice è in `other/gendy.genexpr` e il generatore lo incorpora nel `gen~` di ogni voce.
+
+- Un periodo d'onda è un **poligono di N vertici** (Points, 2–32) uniti da segmenti.
+- A ogni segmento che inizia, il vertice alla sua fine cambia altezza e il segmento cambia durata con un **random walk**:
+  - il passo casuale viene dalla distribuzione scelta (**Dist**): uniforme, Cauchy, logistica, iperbolica, arcoseno, esponenziale;
+  - Amp Step e Dur Step regolano quanto è grande il passo;
+  - le **barriere elastiche** (specchi) tengono altezze tra −1 e 1 e durate tra −1 e 1.
+- **2nd order** (come l'originale): il passo casuale muove una "velocità", anch'essa tra due specchi (±Amp Step, ±Dur Step), e la velocità muove il valore. Il suono deriva in modo più organico. **1st order**: il passo muove direttamente il valore.
+- **Frequenza:** la lunghezza di un segmento è (periodo della nota) / N × 2^(durata × Spread / 12). Con Spread a 0 è sempre intonato; più alto, più la frequenza si allontana dalla nota.
+- **Nuovo poligono** a ogni nota e con Reset: altezze casuali, durate e velocità a zero.
+- **Uscite:**
+  1. **Line**: interpolazione lineare tra i vertici (l'originale);
+  2. **Curve**: interpolazione a coseno, più scura;
+  3. **Step**: il vertice tenuto fino al successivo, più aspro;
+  4. **Sub**: una quadra che cambia segno a ogni periodo, cioè un'ottava sotto.
+  Line, Curve e Step passano da un `dcblock` (consiglio di Lyon) e sono scalati a 0,6; Sub a 0,4.
+- Ingressi: frequenza (Hz, segnale), trigger, modulazione di Amp Step, modulazione di Dur Step. Parametri come messaggi: `points`, `dist`, `astep`, `dstep`, `spread`, `order`.
+- Trappole di gen~ incontrate: le funzioni devono stare prima di ogni altra dichiarazione; niente `noise()` dentro un `for` (il poligono nuovo usa un hash dell'indice e un solo valore casuale).
+
+## Controlli
+
+| Sezione | Controlli |
+|---|---|
+| Gendyn | Dist (Uni, Cau, Log, Hyp, Asn, Exp; parte da Cau), display del poligono, Points (12), Amp Step (0,15), Dur Step (0,1), Spread (0–24 st, parte a 2), Fine, Order (1st, 2nd; parte da 2nd), Reset |
+| Mix | Line (1), Curve, Step, Sub (0) |
+| Mod | Env A, Env D, LFO Rate, Env>Amp, Env>Dur, Orbit |
+| Amp | Attack, Decay, Sustain, Release |
+| Play · Out | Transp, Glide, Bend, Velo, Voices (1–4), Level |
+
+## Come funziona
+
+- **Voci:** `poly~ gy_voice 4` con l'allocatore di cex_instr_MacroVoice.
+- **Pitch:** nota MIDI → `line~` (Glide) → `mtof~` → ingresso 1 del gen~.
+- **Trigger:** il gate della nota e l'impulso di Reset (30 ms) entrano nell'ingresso 2.
+- **Mod:** un `adsr~` con sustain 0 (Env A, Env D) moltiplicato per Env>Amp e Env>Dur, più un LFO (seno su Amp Step, coseno su Dur Step) moltiplicato per Orbit/2. Si somma ad Amp Step e Dur Step.
+- **Display** (`gy_gendyview.js`): una simulazione del poligono con gli stessi parametri, aggiornata ogni 50 ms. Non è il segnale vero di una voce.
+- **Pad XY** (layout B): Amp Step × Dur Step, con il cerchio dell'orbita.
+
+## Layout
+
+- **A · Panel:** Gendyn (Dist, display, Points, Amp Step, Dur Step, Spread, Fine, Order, Reset), Mix, Mod, Amp (con il pulsante Launchpad), Play · Out.
+- **B · Performance:** Dist e pad Amp Step × Dur Step con l'orbita, quattro fader di mix, poi Spread, Orbit, LFO Rate, Env>Amp, Env>Dur, Order, Reset, Points, Attack, Release, Transp, Velo, Level.
+- Rispetto al mockup: Order ha le etichette corte "1st" e "2nd" (nel layout B "2nd order" non ci stava).
+
+## Launchpad Mini MK3
+
+- **Riga 1:** pad 1–6 le sei distribuzioni; pad 7 Order (acceso = 2nd); pad 8 Reset (tenuto, rosso). Le voci non sono sul Launchpad.
+- **Righe 2–4:** fader orizzontali per Amp Step, Dur Step e Spread.
+- **Righe 5–8:** layout A tastiera nella scala del Live set; layout B 32 snapshot.
+- Tasti scena: 1 = layout, 3–4 = ottava, 7 = Clear, 8 = Save.
+
+## Roto-Control (Learn)
+
+- **Pagina Gendyn · Mix:** Points, Amp Step, Dur Step, Spread, Dist, Line, Curve, Step.
+- **Pagina Mod · Amp:** Env A, Env D, Env>Amp, Env>Dur, LFO Rate, Attack, Release, Level.
+
+## Note di costruzione
+
+- Generatore condiviso con cex_instr_TideOsc, cex_instr_Wavetable e cex_instr_HarmOsc: `cex_instr_TideOsc/other/genera_device.js` (`node genera_device.js gendy` per questo solo). Scrive `cex_instr_Gendy.amxd`, `gy_voice.maxpat`, gli script `gy_*.js` e la tabella dei layout.
+- Aggiunte al generatore: `genBox` (gen~ con codebox, come nel generatore degli effect) e il modello `gendyview.js`.
+- `launchpad.js` accetta `CFG.top.width` (pad usati dalla riga 1, default 4; sopra 4 niente pad Voices) e `CFG.top.toggle` (un pad acceso/spento). Con i valori di default TideOsc, Wavetable e HarmOsc si comportano come prima; i loro script del Launchpad sono rigenerati.
+
+## Storia
+
+| Data | Cosa |
+|---|---|
+| 14/12/2026 | Mockup A/B approvati. v1 costruita: motore gen~, display, configurazione nel generatore degli instrument. |
+| 14/12/2026 | Prova in Max: gen~ non compilava (funzioni dopo le dichiarazioni, `noise()` nel `for`), corretto. Suona, picchi 0,55–0,8 con passi grandi; display e pad seguono i controlli; layout A e B come nei mockup. Max è andato in crash una volta mentre chiudevo le patch di prova con uno script; dopo il riavvio nessun problema. |
+| 14/12/2026 | Provato in Live dall'utente (suono, distribuzioni, Order, Spread, Reset, Mod, Launchpad, Roto-Control): tutto ok. Completo. |
