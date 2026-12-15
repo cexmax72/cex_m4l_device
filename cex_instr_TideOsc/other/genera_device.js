@@ -25,7 +25,8 @@ function io(text) {
 		'poly~': [1, 1, [S]], 'midiin': [1, 1], 'midiparse': [1, 8],
 		'xbendin': [1, 2], '-': [2, 1], '/': [2, 1], '*': [2, 1], 'dbtoa': [1, 1],
 		'plugout~': [2, 2, [S, S]], 'sel': [2, nargs + 1], 'pattr': [1, 3],
-		'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
+		'live.thisdevice': [1, 3, ['bang', 'int', 'int']],
+		'dspstate~': [1, 4, ['int', 'float', 'int', 'int']], 'if': [2, 1], 'scale': [6, 1]
 	};
 	if (c === 'v8') {
 		const n = { _voice: [1, 3], _alloc: [1, 1], _layout: [1, 0], _launchpad: [1, 4] };
@@ -679,6 +680,139 @@ const GENDY = {
 };
 
 // =====================================================================================
+// cex_instr_Additive (additive oscillator, 32 drawn harmonics, gen~)
+// =====================================================================================
+const ADD = {
+	name: 'cex_instr_Additive', p: 'ad', dir: 'cex_instr_Additive',
+	DIALS: [
+		['Morph', 'Morph', 0, 1, 0, { color: TEAL }, 'voice'],
+		['Tilt', 'Tilt', -1, 1, 0, { color: TEAL }, 'voice'],
+		['Odd Even', 'Odd/Even', -1, 1, 0, { color: TEAL }, 'voice'],
+		['Stretch', 'Stretch', -1, 1, 0, { color: TEAL }, 'voice'],
+		['Partials', 'Partials', 1, 32, 32, { unit: 0, int: true, color: TEAL }, 'voice'],
+		['Env Attack', 'Env A', 0, 5000, 2, { unit: 2, exp: 3, color: PURPLE }, 'voice'],
+		['Env Decay', 'Env D', 1, 5000, 300, { unit: 2, exp: 3, color: PURPLE }, 'voice'],
+		['LFO Rate', 'LFO Rate', 0.01, 20, 0.3, { unit: 3, exp: 3, color: PURPLE }, 'voice'],
+		['Env Morph', 'Env>Mor', -1, 1, 0, { color: PURPLE }, 'voice'],
+		['Env Tilt', 'Env>Tilt', -1, 1, 0, { color: PURPLE }, 'voice'],
+		['LFO Morph', 'LFO>Mor', 0, 1, 0, { color: PURPLE }, 'voice'],
+		...AMP, ...PLAY
+	],
+	BANKS: [
+		['Shape', ['Morph', 'Tilt', 'Odd Even', 'Stretch', 'Partials', 'Env Morph', 'LFO Morph', 'Level']],
+		['Mod · Amp', ['Env Attack', 'Env Decay', 'Env Tilt', 'LFO Rate', 'Attack', 'Decay', 'Release', 'Transp']]
+	],
+	R: {
+		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+		panA1: [[2, 2, 214, 165], null], panA2: [[220, 2, 92, 165], null], panA3: [[316, 2, 140, 165], null],
+		panA4: [[460, 2, 92, 165], null], panA5: [[556, 2, 106, 165], null],
+		panB1: [null, [2, 2, 330, 165]], panB2: [null, [336, 2, 92, 165]], panB3: [null, [432, 2, 230, 165]],
+		lbl_harm: [[8, 4, 70, 16], [8, 4, 70, 14]], lbl_shape: [[226, 4, 50, 16], [342, 4, 50, 14]],
+		lbl_mod: [[322, 4, 40, 16], null], lbl_amp: [[466, 4, 40, 16], null], lbl_play: [[560, 4, 54, 16], null],
+		lbl_mout: [null, [438, 4, 140, 14]],
+		Edit: [[150, 4, 60, 14], [196, 4, 60, 14]],
+		Copy: [[110, 146, 100, 16], [260, 4, 66, 14]],
+		edit: [[8, 22, 202, 100], [8, 22, 318, 118]],
+		Wave: [[8, 126, 202, 16], [8, 146, 318, 16]],
+		Morph: [d(224, 20), null], Tilt: [d(268, 20), null], 'Odd Even': [d(224, 68), null], Stretch: [d(268, 68), d(612, 22)],
+		Partials: [d(224, 116), null], Fine: [d(268, 116), null],
+		mix: [null, [342, 22, 80, 138]],
+		'Env Attack': [d(320, 22), null], 'Env Decay': [d(364, 22), null], 'LFO Rate': [d(408, 22), d(436, 22)],
+		'Env Morph': [d(320, 94), d(524, 22)], 'Env Tilt': [d(364, 94), d(568, 22)], 'LFO Morph': [d(408, 94), d(480, 22)],
+		Attack: [d(464, 22), d(436, 92)], Decay: [d(508, 22), null], Sustain: [d(464, 94), null],
+		Release: [d(508, 94), d(480, 92)],
+		Transp: [d(560, 20), d(524, 92)], Glide: [d(604, 20), null], Bend: [d(560, 68), null],
+		Velo: [d(604, 68), d(568, 92)], Voices: [d(560, 116), null], Level: [d(604, 116), d(612, 92)],
+		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
+		Launchpad: [[464, 146, 84, 16], [436, 146, 84, 16]]
+	},
+	LABELS: [['lbl_harm', 'Harmonics', TEAL], ['lbl_shape', 'Shape', TEAL], ['lbl_mod', 'Mod', PURPLE],
+		['lbl_amp', 'Amp', GREY_TXT], ['lbl_play', 'Play · Out', GREY_TXT], ['lbl_mout', 'Mod · Amp · Out', GREY_TXT]],
+	lp: { top: { key: 'Wave', n: 6, width: 6, stored: false, toggle: { x: 6, key: 'Edit' }, mom: { x: 7, key: 'Copy' } },
+		faders: [['Morph', 0, 1], ['Tilt', -1, 1], ['Odd Even', -1, 1]],
+		cur: { Edit: 0, Morph: 0, Tilt: 0, 'Odd Even': 0 } },
+	tabs: ['Edit'],
+	scripts: {
+		xy: { x: 0, y: 0.5, lx: 'Morph', ly: 'Tilt', color: TEAL_UI, grid: false, orbit: false },
+		mix: { names: ['Morph', 'Tilt', 'OddEven'], labels: ['Morph', 'Tilt', 'O/E'], init: [0, 0.5, 0.5], color: TEAL_UI },
+		adedit: true
+	},
+	voice(P, js, recv) {
+		const code = fs.readFileSync(path.join(ROOT, 'cex_instr_Additive', 'other', 'additive.genexpr'), 'utf8');
+		const g = genBox(P, code, 4, 1, 20, 420);
+		// the weights buffer: named at load and again when the device is ready (the buffer exists by then)
+		const lb = P.obj('loadbang', 460, 330), bm = P.msg('w ---ad', 460, 360), rb = P.obj('r ---adset', 560, 330);
+		P.link(lb, 0, bm, 0); P.link(rb, 0, bm, 0); P.link(bm, 0, g, 0);
+		const ln = P.obj('line~', 20, 130), mf = P.obj('mtof~', 20, 160);
+		P.link(js, 0, ln, 0); P.link(ln, 0, mf, 0); P.link(mf, 0, g, 0);          // pitch: MIDI note -> Hz
+		const amp = P.obj('adsr~ 2 300 0.7 400', 200, 130), mod = P.obj('adsr~ 2 300 0 300', 360, 130);
+		P.link(js, 1, amp, 0); P.link(js, 2, mod, 0);
+		// every note resets the phases of the partials
+		const gz = P.obj('> 0.', 200, 330), gs = P.obj('sig~', 200, 360); P.link(js, 1, gz, 0); P.link(gz, 0, gs, 0); P.link(gs, 0, g, 1);
+		[['Morph', 'morph'], ['Tilt', 'tilt'], ['Odd Even', 'oe'], ['Stretch', 'stretch'], ['Partials', 'partials']]
+			.forEach(([n, m]) => P.link(recv(n, 'prepend ' + m), 0, g, 0));
+		// modulation: envelope x Env>Morph / Env>Tilt, LFO on Morph (0..1 -> +-0.5)
+		const lfo = P.obj('cycle~ 0.3', 600, 130); P.link(recv('LFO Rate'), 0, lfo, 0);
+		const lm = P.obj('*~ 0.', 600, 190); P.link(lfo, 0, lm, 0); P.link(recv('LFO Morph', '* 0.5'), 0, lm, 1);
+		const em = P.obj('*~ 0.', 360, 190), et = P.obj('*~ 0.', 440, 190);
+		P.link(mod, 0, em, 0); P.link(mod, 0, et, 0); P.link(recv('Env Morph'), 0, em, 1); P.link(recv('Env Tilt'), 0, et, 1);
+		P.link(em, 0, g, 2); P.link(lm, 0, g, 2); P.link(et, 0, g, 3);
+		const vca = P.obj('*~', 20, 560), o = P.obj('out~ 1', 20, 600);
+		P.link(g, 0, vca, 0); P.link(amp, 0, vca, 1); P.link(vca, 0, o, 0);
+		P.link(recv('Attack'), 0, amp, 1); P.link(recv('Decay'), 0, amp, 2);
+		P.link(recv('Sustain'), 0, amp, 3); P.link(recv('Release'), 0, amp, 4);
+		P.link(recv('Env Attack'), 0, mod, 1);
+		const md = recv('Env Decay'); P.link(md, 0, mod, 2); P.link(md, 0, mod, 4);
+	},
+	extras(P, dial, place) {
+		// the weights: buffer~ ---ad (64 samples) written by the editor, saved with the set (pattr blob)
+		P.add({ maxclass: 'newobj', text: 'buffer~ ---ad 10 1', numinlets: 1, numoutlets: 2, outlettype: ['float', 'bang'],
+			patching_rect: [820, 300, 140, 22], varname: 'adbuf' });
+		const ed = P.v8ui('ad_adedit.js', 1, 820, 400, 202, 100); place(P.namebox(ed, 'edit'), 'edit');
+		const td = P.obj('live.thisdevice', 820, 340), tb = P.obj('t b b', 820, 365), bm = P.msg('buf ---ad', 820, 390),
+			ss = P.obj('s ---adset', 920, 390);
+		P.link(td, 0, tb, 0); P.link(tb, 1, bm, 0); P.link(bm, 0, ed, 0); P.link(tb, 0, ss, 0);
+		const ds = P.obj('dspstate~', 1000, 340), psr = P.obj('prepend sr', 1000, 370);
+		P.link(ds, 1, psr, 0); P.link(psr, 0, ed, 0);
+		P.add({ maxclass: 'newobj', text: 'pattr adstore @bindto edit', numinlets: 1, numoutlets: 3, outlettype: ['', '', ''],
+			patching_rect: [1100, 300, 180, 22], varname: 'adstore', parameter_enable: 1,
+			saved_attribute_attributes: { valueof: { parameter_longname: 'adstore', parameter_shortname: 'adstore', parameter_type: 3, parameter_invisible: 1 } } });
+		// last note (greys the harmonics over Nyquist), Partials and Stretch for the display
+		const mi = P.obj('midiin', 1100, 340), mp = P.obj('midiparse', 1100, 365), gt = P.obj('if $i2 > 0 then $i1', 1100, 490);
+		P.link(mi, 0, mp, 0); P.link(mp, 0, gt, 0);   // note-on only (velocity > 0)
+		const pn = P.obj('prepend note', 1100, 515); P.link(gt, 0, pn, 0); P.link(pn, 0, ed, 0);
+		[['Partials', 'partials'], ['Stretch', 'stretch']].forEach(([n, m], i) => {
+			const p = P.obj('prepend ' + m, 1240 + i * 100, 515); P.link(dial[n], 0, p, 0); P.link(p, 0, ed, 0);
+		});
+		// Edit A/B (stored, also on the Launchpad), presets (not stored), Copy A -> B
+		const et = P.tab('Edit', 'Edit', ['A', 'B'], 0, 20, 420, 60, 14, 1);
+		place(et, 'Edit');
+		const pe = P.obj('prepend edit', 20, 450); P.link(et, 0, pe, 0); P.link(pe, 0, ed, 0);
+		const wt = P.tab('Wave', 'Wave', ['Saw', 'Sqr', 'Tri', 'Organ', 'Bell', 'Rand', 'Clear'], undefined, 100, 420, 202, 16, 2, 1);
+		place(wt, 'Wave');
+		const pp = P.obj('prepend preset', 100, 450); P.link(wt, 0, pp, 0); P.link(pp, 0, ed, 0);
+		const cb = P.add({ maxclass: 'live.text', numinlets: 1, numoutlets: 2, outlettype: ['', ''], parameter_enable: 0,
+			mode: 0, text: 'A → B', patching_rect: [320, 420, 100, 16], varname: 'Copy' });
+		place(cb, 'Copy');
+		const cm = P.msg('copy', 320, 480); P.link(cb, 0, cm, 0); P.link(cm, 0, ed, 0);
+		const lpSel = P.obj('sel 1', 320, 450); P.link(lpSel, 0, cm, 0);      // from the Launchpad pad (1 = pressed)
+		// Shape faders (layout B): Morph 0..1, Tilt and Odd/Even -1..1
+		const mx = P.v8ui('ad_mix.js', 1, 1400, 400, 80, 138); place(P.namebox(mx, 'mix'), 'mix');
+		const mr = P.obj('route Morph Tilt OddEven', 1400, 560);
+		P.link(mx, 0, mr, 0);
+		[['Morph', false], ['Tilt', true], ['Odd Even', true]].forEach(([n, bip], i) => {
+			const to = bip ? P.obj('scale 0. 1. -1. 1.', 1400 + i * 110, 590) : null;
+			if (to) { P.link(mr, i, to, 0); P.link(to, 0, dial[n], 0); } else P.link(mr, i, dial[n], 0);
+			const fr = bip ? P.obj('scale -1. 1. 0. 1.', 1520 + i * 110, 400) : null;
+			const p = P.obj('prepend show ' + i, 1520 + i * 110, 430);
+			if (fr) { P.link(dial[n], 0, fr, 0); P.link(fr, 0, p, 0); } else P.link(dial[n], 0, p, 0);
+			P.link(p, 0, mx, 0);
+		});
+		return { Edit: et, Wave: wt, Copy: lpSel };
+	}
+};
+
+// =====================================================================================
 // common build
 // =====================================================================================
 Patcher.prototype.namebox = function (id, v) { this.get(id).varname = v; return id; };
@@ -851,6 +985,7 @@ function build(C) {
 	if (C.scripts.adsr) writeScript(C, 'adsr.js', p + '_adsr.js');
 	if (C.scripts.harmspec) writeScript(C, 'harmspec.js', p + '_harmspec.js');
 	if (C.scripts.gendyview) writeScript(C, 'gendyview.js', p + '_gendyview.js');
+	if (C.scripts.adedit) writeScript(C, 'adedit.js', p + '_adedit.js');
 	writeScript(C, 'launchpad.js', p + '_launchpad.js', Object.assign({ name: C.name, keys: C.KEYS }, C.lp));
 	console.log(C.name + ': scripts written, layout table ' + Object.keys(C.LAYOUT).length + ' objects');
 }
@@ -860,3 +995,4 @@ if (!which || which === 'tide') build(TIDE);
 if (!which || which === 'wt') build(WT);
 if (!which || which === 'harm') build(HARM);
 if (!which || which === 'gendy') build(GENDY);
+if (!which || which === 'additive') build(ADD);

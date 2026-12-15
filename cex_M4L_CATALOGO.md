@@ -27,6 +27,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_instr_Wavetable` | wavetable "easter egg" di Tides | vb.mi `sheep~` (compilato) | **completo** |
 | `cex_instr_HarmOsc` | Two Bumps (Tides 1 "parasites"): oscillatore ad armoniche, con uscita lo-fi e sub | vb.mi `twobumps~` (compilato) | completo |
 | `cex_instr_Gendy` | GENDYN di Xenakis (non Mutable Instruments): sintesi stocastica dinamica | gen~ nostro (`gendy.genexpr`) | completo |
+| `cex_instr_Additive` | Additivo a 32 armoniche disegnabili, due spettri A/B con Morph (non Mutable Instruments) | gen~ nostro (`additive.genexpr`) | completo |
 
 ## Effetti (audio effect)
 
@@ -70,7 +71,7 @@ I port gen~ partono dal codice originale, che va letto prima di scrivere l'algor
 
 Spunti dallo studio di *Designing Audio Objects for Max/MSP and Pd* di Eric Lyon (`X:\Documentazione\Eric.Lyon.Designing.Audio.Objects.for.Max_MSP.and.Pd.PDF`; codice aggiornato in `DAOCD_Update_2016`), 14/12/2026.
 
-- **Nuovo instrument: oscillatore additivo a armoniche disegnabili** (capitolo 5, `oscil~`).
+- **Nuovo instrument: oscillatore additivo a armoniche disegnabili** (capitolo 5, `oscil~`). **Costruito il 15/12/2026 come `cex_instr_Additive`** (v1, vedi la tabella degli instrument): somma diretta di 32 sinusoidi invece della tabella, quindi niente crossfade; restano idee per una v2 la tabella con mipmap e sinc del libro gen~.
   - In gen~ o v8, 16–32 armoniche con peso proprio, date come lista (come il metodo `list` di `oscil~`).
   - Armoniche limitate in base alla nota: numero di armoniche = Nyquist / frequenza, oppure tabelle per fasce di ottava. Il libro usa un numero fisso di armoniche, che sulle note acute fa aliasing.
   - Lettura della tabella con interpolazione lineare: il libro la tronca, ed è più rumorosa.
@@ -156,4 +157,6 @@ Spunti dallo studio di *Designing Audio Objects for Max/MSP and Pd* di Eric Lyon
 | 14/12/2026 | "Idee da riprendere": aggiunti gli spunti dal libro gen~ di Wakefield e Taylor. |
 | 14/12/2026 | "Idee da riprendere": aggiunti spunti da Xenakis, Roads (Microsound), Hollos, Hewitt e Danieli. |
 | 14/12/2026 | `cex_instr_Gendy` (GENDYN di Xenakis, gen~): mockup A/B approvati, v1 costruita con il generatore degli instrument e provata in Max. |
+| 15/12/2026 | `cex_instr_Additive` provato in Live dall'utente: tutto ok. Completo. |
 | 14/12/2026 | `cex_instr_Gendy` provato in Live dall'utente: tutto ok. Completo. |
+| 15/12/2026 | `cex_instr_Additive` (additivo a 32 armoniche disegnabili, gen~): mockup A/B approvati, v1 costruita con il generatore degli instrument e provata in Max. |

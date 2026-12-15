@@ -1,0 +1,79 @@
+// cex_instr_Additive - gen~ engine: additive oscillator with 32 drawn harmonics (one voice).
+// Ideas from E. Lyon, "Designing Audio Objects for Max/MSP and Pd", ch. 5 (oscil~): weights given as
+// a list, normalized amplitude, no clicks when the shape changes. Here the partials are summed
+// directly (no table), each one band-limited against Nyquist, so high notes do not alias.
+// The weights live in a buffer~ written by the editor script (adedit.js):
+//   samples 0-31 = spectrum A, 32-63 = spectrum B (harmonics 1..32, values 0..1).
+//
+// in1: frequency (Hz)   in2: gate (a rising edge resets the phases)   in3: Morph mod   in4: Tilt mod
+// out1: audio
+
+Buffer w("cexad");
+Data ph(32);
+Data gn(32);
+Data tg(32);
+Data inc(32);
+Param morph(0, min=0, max=1);
+Param tilt(0, min=-1, max=1);
+Param oe(0, min=-1, max=1);
+Param stretch(0, min=-1, max=1);
+Param partials(32, min=1, max=32);
+History lastg(0);
+History cnt(0);
+History norm(1);
+History normS(1);
+
+f = max(in1, 1);
+g0 = in2;
+if (g0 > 0 && lastg <= 0) {
+	for (j = 0; j < 32; j += 1) { poke(ph, 0, j); }
+}
+lastg = g0;
+
+// targets, every 32 samples: A/B morph, tilt, odd/even, partial count, band limit, normalization
+if (cnt <= 0) {
+	m = clamp(morph + in3, 0, 1);
+	tl = clamp(tilt + in4, -1, 1);
+	ex = 1 + 0.12 * stretch;
+	lim = 0.45 * samplerate;
+	fade = 0.05 * samplerate;
+	s2 = 0;
+	s1 = 0;
+	for (k = 0; k < 32; k += 1) {
+		kk = k + 1;
+		a = peek(w, k, 0);
+		b = peek(w, k + 32, 0);
+		v = a + (b - a) * m;
+		v = v * pow(kk, tl * 1.5);
+		if (kk > 1) {
+			odd = kk - 2 * floor(kk / 2);
+			if (odd > 0.5) v = v * (1 - max(0, oe));
+			else v = v * (1 - max(0, 0 - oe));
+		}
+		v = v * clamp(partials - k, 0, 1);
+		fk = f * pow(kk, ex);
+		v = v * clamp((lim - fk) / fade, 0, 1);
+		poke(tg, v, k);
+		poke(inc, fk / samplerate, k);
+		s2 = s2 + v * v;
+		s1 = s1 + v;
+	}
+	// loudness: a sine and a full spectrum come out at a similar level (RMS, with a cap on the peak)
+	norm = 1 / max(max(sqrt(s2), s1 * 0.5), 0.25);
+	cnt = 32;
+}
+cnt = cnt - 1;
+normS = normS + (norm - normS) * 0.002;
+
+sum = 0;
+for (k = 0; k < 32; k += 1) {
+	gk = peek(gn, k, 0);
+	gk = gk + (peek(tg, k, 0) - gk) * 0.003;   // per-partial smoothing: no clicks
+	poke(gn, gk, k);
+	p = peek(ph, k, 0);
+	sum = sum + gk * sin(p * TWOPI);
+	p = p + peek(inc, k, 0);
+	p = p - floor(p);
+	poke(ph, p, k);
+}
+out1 = sum * normS * 0.4;
