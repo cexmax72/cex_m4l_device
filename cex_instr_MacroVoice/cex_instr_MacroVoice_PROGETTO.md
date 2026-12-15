@@ -5,7 +5,7 @@ Instrument Max for Live polifonico basato sul macro-oscillatore Plaits (Émilie 
 **Stato (12/12/2026): completo.** Ultima verifica: seconda versione, funzionante in Live (suono e interfaccia confermati).
 - **Provato in Max:** il device si carica, le 8 voci Plaits partono e la console non mostra errori nuovi.
 - **Interfaccia:** layout A e B corrispondono al mockup v2 approvato e il selettore A/B funziona.
-- **Da provare in Live:** caricamento del `.amxd`, suono e intonazione, parametri e banchi sul Roto-Control.
+- **Provato in Live:** caricamento del `.amxd`, suono e intonazione, parametri e banchi sul Roto-Control: tutto ok.
 
 ## Uso in Live
 

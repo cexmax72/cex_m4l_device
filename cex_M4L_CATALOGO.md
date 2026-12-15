@@ -6,14 +6,15 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 
 ## Convenzioni
 
-- Nome del device: `cex_` più il tipo (`instr_`, `audio_`, `midi_`) e il nome (es. `cex_instr_MacroVoice.amxd`); le cartelle dei modulatori a due versioni usano `cex_mod_`.
+- Nome del device: `cex_` più il tipo (`instr_`, `audio_`, `midi_`) e il nome (es. `cex_instr_MacroVoice.amxd`); le cartelle dei modulatori a due versioni usano `cex_mod_` e contengono le versioni `cex_midi_…` e `cex_audio_…` (rinomino fatto il 13/12/2026: i set di Live salvati prima cercano i vecchi nomi, lì i device vanno ricaricati).
 - Repository: https://github.com/cexmax72/cex_m4l_device, clonato in `X:\Progetti\M4L\cex_m4l_device\`.
 - Ogni device ha la sua cartella `cex_<tipo>_<Nome>\` dentro il repository, che contiene sorgenti, documentazione e mockup.
 - Interfaccia in inglese, documentazione in italiano. Stile grafico: quello nativo di Live usato in Cex_GenPerf_001 (pannelli scuri, live.dial ad arco, tab selezionate in ambra).
 - Parametri e interfaccia pensati per **Launchpad Mini MK3** e **Roto-Control**. I mockup si approvano prima di costruire l'interfaccia.
 - Motore DSP:
   - **vb.mi**: oggetti Max di Volker Böhm (`X:\Strumenti\vb.mi-dev`). Funzionano solo su Windows, finché non si usa anche la build per Mac.
-  - **gen~**: port fatti da noi, per i moduli che vb.mi non copre. Funzionano anche su Mac.
+  - **gen~**: port fatti da noi, per i moduli che vb.mi non copre (Beads, Streams, Stages, Frames), e motori scritti da noi (`cex_instr_Gendy`, `cex_instr_Additive`). Funzionano anche su Mac.
+- Distribuzione: `node congela_device.js` scrive in `dist/` (esclusa da git) le copie congelate dei device, con voci, script ed external dentro.
 
 ## Synth (instrument)
 
@@ -61,54 +62,42 @@ I port gen~ partono dal codice originale, che va letto prima di scrivere l'algor
 - Stages: `X:\Strumenti\vb.mi-dev\source\mutableSources32\stages\`, già presente in locale.
 - Beads, Frames e Streams: dal repository `pichenettes/eurorack`, clonato in `X:\Strumenti\eurorack` (cartelle `beads/`, `frames/` e `streams/`).
 
-## Nomi con il tipo (fatto il 13/12/2026)
-
-- Cartelle e device hanno il tipo dopo `cex_`: `cex_instr_…` (instrument), `cex_audio_…` (audio effect), `cex_midi_…` (MIDI effect).
-- I modulatori a due versioni stanno in una cartella `cex_mod_…`, con dentro `cex_midi_…` e `cex_audio_…` (es. `cex_mod_TideMod` contiene `cex_midi_TideMod.amxd` e `cex_audio_TideMod.amxd`).
-- I set di Live salvati prima del rinomino cercano i device con il vecchio nome: lì i device vanno ricaricati.
-
 ## Idee da riprendere
 
-Spunti dallo studio di *Designing Audio Objects for Max/MSP and Pd* di Eric Lyon (`X:\Documentazione\Eric.Lyon.Designing.Audio.Objects.for.Max_MSP.and.Pd.PDF`; codice aggiornato in `DAOCD_Update_2016`), 14/12/2026.
+Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella tabella "Stato" qui sotto). Fonti: *Designing Audio Objects for Max/MSP and Pd* di Eric Lyon (`X:\Documentazione\Eric.Lyon.Designing.Audio.Objects.for.Max_MSP.and.Pd.PDF`, codice aggiornato in `DAOCD_Update_2016`); *Generating Sound & Organizing Time* di Wakefield e Taylor (`X:\Documentazione\Cycling.74.Generating.Sound.&.Organizing.Time…\book.pdf`, patch nel package Max "go"); gli altri libri di `X:\Documentazione` (mappa: "Biblioteca di X Documentazione — guida agli argomenti e correlazioni.pdf").
 
-- **Nuovo instrument: oscillatore additivo a armoniche disegnabili** (capitolo 5, `oscil~`). **Costruito il 15/12/2026 come `cex_instr_Additive`** (v1, vedi la tabella degli instrument): somma diretta di 32 sinusoidi invece della tabella, quindi niente crossfade; restano idee per una v2 la tabella con mipmap e sinc del libro gen~.
-  - In gen~ o v8, 16–32 armoniche con peso proprio, date come lista (come il metodo `list` di `oscil~`).
-  - Armoniche limitate in base alla nota: numero di armoniche = Nyquist / frequenza, oppure tabelle per fasce di ottava. Il libro usa un numero fisso di armoniche, che sulle note acute fa aliasing.
-  - Lettura della tabella con interpolazione lineare: il libro la tronca, ed è più rumorosa.
-  - Cambio di forma senza clic: tabella di riserva, crossfade a potenza costante (sin/cos), e niente crossfade alla prima costruzione.
-  - Diverso da `cex_instr_HarmOsc`: lì comanda la forma dello spettro (due dossi), qui i pesi delle singole armoniche.
-- **Oscillatori a tabella nostri:** se `cex_instr_TideOsc` o `cex_instr_Wavetable` passano a una tabella propria (gen~ o v8), usare per il cambio di forma lo stesso metodo (tabella di riserva + crossfade + flag di prima costruzione).
-- **`cex_audio_GrainDelay` v2: elaborazioni sul buffer congelato** (capitolo 7, `bed`).
-  - Dopo Freeze, operazioni non in tempo reale sul buffer: normalize, reverse, fade-in/fade-out, rimescolamento casuale di segmenti con brevi fade.
-  - Con un undo: copia della parte che cambia prima di modificarla, e ogni operazione azzera i flag delle altre (l'errore del flag `undo_cut` descritto nel libro).
-  - Fattibile in v8 con l'oggetto `Buffer` (`peek`/`poke`), senza external.
-- **Se un giorno scriviamo un external in C** (SDK di Max 9): usare l'API dei buffer del codice 2016 (`buffer_ref_new`, `buffer_locksamples`/`buffer_unlocksamples`, `buffer_setdirty`, metodo `notify`) e `dsp64`/`perform64`, non l'API Max 5 stampata nel libro. Dopo un resize del buffer va ripreso il puntatore ai campioni.
-- **Nuovo instrument `cex_instr_Gendy`: sintesi stocastica dinamica di Xenakis (GENDYN)** (capitolo 13). **Costruito il 14/12/2026** (v1, vedi la tabella degli instrument); restano idee per una v2 la sawtooth a banda limitata e i dettagli qui sotto non ancora usati.
-  - Un periodo d'onda diviso in N segmenti con punti casuali uniti da linee; a ogni ciclo altezza dei punti e durata dei segmenti cambiano a caso entro dei limiti ("elastic boundaries").
-  - Calcolo segmento per segmento in gen~, senza tabella; controlli Points, Amp dev, Dur dev, limiti di frequenza intorno alla nota MIDI; DC blocker in uscita.
-  - Non viene da Mutable Instruments: stesso stile e stessi controller degli altri device. Il libro non dà il codice (è un esercizio); letture consigliate: Serra su *Gendy 3*, Luque su *The Stochastic Synthesis of Iannis Xenakis*.
-- **`cex_audio_Spectral`: modo Scrub** (capitolo 8, `scrubber~`): scorrere avanti e indietro uno spettro registrato, con correzione di fase, accanto al Freeze di Clouds.
-- **`cex_audio_Filter`: modello Moog a 4 poli** (capitolo 12, port di `moogvcf` da Csound), da scrivere in gen~; citare l'origine nei crediti.
-- **Distribuzione:** **fatto il 15/12/2026** con `congela_device.js` (copie congelate in `dist/`, esclusa da git; formato letto da un device congelato da Live). Idea originale: se un giorno i device vanno dati ad altri, usare Freeze Device per includere nel `.amxd` gli external `vb.mi` e gli script (capitolo 14). Controllo del 14/12/2026: tutti i send, receive e buffer~ dei device e delle voci usano già il prefisso `---`, quindi più copie dello stesso device non interferiscono.
-- **Dal libro *Generating Sound & Organizing Time* (Wakefield e Taylor, gen~ Book 1)** (`X:\Documentazione\Cycling.74.Generating.Sound.&.Organizing.Time…\book.pdf`; patch del libro nel package Max "go"), 14/12/2026:
-  - **`cex_audio_GrainDelay`:** grani sub-sample (cap. 10, *Subsample-accurate grains*) per Density alta e Sync più puliti; per la modalità delay v2, cambio di tempo senza clic né glissato con due letture e crossfade di 12 ms (cap. 7, `go.background.change`).
-  - **`cex_audio_Dynamics`:** confrontare il nostro SVF con i filtri trapezoidali e l'LPG del cap. 6 (decadimento in secondi, *half-life*), più stabili con modulazioni veloci.
-  - **`cex_audio_Filter` Moog:** scriverlo con la struttura trapezoidale del cap. 6.
-  - **Tutti i motori gen~:** controllare slew/lag dei parametri (cap. 6), rimozione del DC e limitazione del feedback (cap. 7).
-  - **Oscillatore additivo:** wavetable a banda limitata, interpolazione sinc e mipmapping (cap. 9) contro l'aliasing.
-  - **`cex_instr_Gendy`:** sawtooth a banda limitata con hard sync che corregge solo il campione del salto (cap. 10), da applicare ai segmenti.
-  - **Nuovi instrument possibili:** wave terrain con orbite poligonali guidate dal pad XY (cap. 9); pulsar synthesis (cap. 10).
-  - **Sequencer e modulatori:** ritmi euclidei con l'algoritmo di Bresenham, calcolabili passo per passo in gen~ (cap. 5), come modo Euclid in `cex_midi_DrumMap`/`cex_midi_RandomSeq` o come modulatore di gate; quantizzazione morbida in scala (cap. 5) come opzione Quantize sulle uscite di `cex_mod_TideMod`/`cex_mod_RandomMod`; Bernoulli gate, modello dell'urna e clock "umanizzato" con Lorenz (cap. 4) per `cex_mod_RandomMod`.
-  - **FM nostre:** passa-alto prima dell'indice di modulazione per non stonare con il feedback (cap. 8).
-  - Il libro annuncia un Book 2 su BLIT, BLEP e oversampling.
-- **Da altri libri di `X:\Documentazione`** (mappa: "Biblioteca di X Documentazione — guida agli argomenti e correlazioni.pdf"), 14/12/2026:
-  - **`cex_instr_Gendy`, dettagli dall'originale** (Xenakis, *Formalized Music*, cap. XIII–XIV): random walk di secondo ordine (la casualità muove la "velocità" di ogni vertice, poi la posizione), barriere elastiche a specchio (i valori fuori limite rimbalzano dentro), leggi separate per ampiezze e durate, distribuzione a scelta (logistica, Cauchy, Poisson, esponenziale). Valori di Xenakis: 12 segmenti, frequenza minima 3 Hz. Controlli possibili: Distribution, Amp step, Dur step, Mirror size, Segments.
-  - **Modo Sieve per `cex_midi_DrumMap`/`cex_midi_RandomSeq`** (Xenakis, cap. XI–XII, crivelli): pattern costruiti unendo e intersecando griglie periodiche (generalizzano gli euclidei).
-  - **Particelle di Microsound** (Roads, cap. 3–4): controllo Glisson in `cex_audio_GrainDelay` (pitch che scorre dentro il grano); teoria completa per l'instrument pulsar; capitolo 3 per rivedere i range dei controlli granulari.
-  - **Generatori di Hollos per `cex_midi_RandomSeq`** (*Creating Rhythms*, codice C in `X:\Documentazione\Hollos – Creating Rhythms (2014)\Creating Rhythms c program`): necklace (rotazioni distinte), sequenze de Bruijn, composizioni e partizioni, Markov; facili da portare in v8.
-  - **Polimetria** (Hewitt; slide Euclidean Rhythms): lunghezza indipendente per traccia in `cex_midi_DrumMap`, se non c'è già.
-  - **Controllo "Complexity"** (Danieli, U rovesciata tra ordine e caos): un solo controllo che muove insieme più parametri dei modulatori casuali.
-- **Altre v2 già annotate nei progetti:** modalità delay di `cex_audio_GrainDelay` (Beads), secondo canale e sidechain di `cex_audio_Dynamics`, funzioni a segmento singolo di Stages in `cex_mod_Segments`, Poly LFO di Frames in `cex_mod_Keyframer`.
+### v2 dei device esistenti
+
+- **`cex_audio_GrainDelay`:**
+  - modalità delay di Beads (multitap); cambio di tempo senza clic né glissato con due letture e crossfade di 12 ms (Wakefield e Taylor, cap. 7, `go.background.change`);
+  - elaborazioni sul buffer congelato dopo Freeze (Lyon, cap. 7, `bed`): normalize, reverse, fade-in/fade-out, rimescolamento di segmenti con brevi fade; con un undo (copia della parte che cambia; ogni operazione azzera i flag delle altre). Fattibile in v8 con `Buffer` (`peek`/`poke`);
+  - grani sub-sample per Density alta e Sync più puliti (Wakefield e Taylor, cap. 10);
+  - controllo Glisson, pitch che scorre dentro il grano (Roads, *Microsound*, cap. 3–4; il cap. 3 anche per rivedere i range dei controlli).
+- **`cex_audio_Dynamics`:** secondo canale e sidechain; confronto del nostro SVF con i filtri trapezoidali e l'LPG del cap. 6 di Wakefield e Taylor (decadimento in secondi, *half-life*), più stabili con modulazioni veloci.
+- **`cex_audio_Filter`:** modello Moog a 4 poli (Lyon, cap. 12, port di `moogvcf` da Csound), scritto in gen~ con la struttura trapezoidale del cap. 6 di Wakefield e Taylor; citare l'origine nei crediti.
+- **`cex_audio_Spectral`:** modo Scrub (Lyon, cap. 8, `scrubber~`): scorrere avanti e indietro uno spettro registrato, con correzione di fase, accanto al Freeze di Clouds.
+- **`cex_mod_Segments`:** funzioni a segmento singolo di Stages.
+- **`cex_mod_Keyframer`:** Poly LFO di Frames.
+- **`cex_mod_TideMod` / `cex_mod_RandomMod`:** opzione Quantize con quantizzazione morbida in scala (Wakefield e Taylor, cap. 5); per RandomMod anche Bernoulli gate, modello dell'urna e clock "umanizzato" con Lorenz (cap. 4) e un controllo "Complexity" che muove insieme più parametri verso il punto tra ordine e caos (Danieli).
+- **`cex_midi_DrumMap` / `cex_midi_RandomSeq`:**
+  - modo Euclid con l'algoritmo di Bresenham (Wakefield e Taylor, cap. 5), anche come modulatore di gate;
+  - modo Sieve con i crivelli di Xenakis (*Formalized Music*, cap. XI–XII): pattern da unioni e intersezioni di griglie periodiche;
+  - generatori di Hollos per RandomSeq (*Creating Rhythms*, codice C in `X:\Documentazione\Hollos – Creating Rhythms (2014)\Creating Rhythms c program`): necklace, de Bruijn, composizioni e partizioni, Markov; facili da portare in v8;
+  - polimetria in DrumMap (Hewitt; slide Euclidean Rhythms): lunghezza indipendente per traccia, se non c'è già.
+- **`cex_instr_Gendy`:** sawtooth a banda limitata con hard sync che corregge solo il campione del salto (Wakefield e Taylor, cap. 10), applicata ai segmenti; dagli originali di Xenakis restano leggi separate per ampiezze e durate, la distribuzione di Poisson, un controllo Mirror size e la frequenza minima di 3 Hz.
+- **Oscillatori a tabella** (se `cex_instr_TideOsc`, `cex_instr_Wavetable` o un futuro device passano a una tabella propria): tabella a banda limitata con mipmap e interpolazione sinc (Wakefield e Taylor, cap. 9), cambio di forma con tabella di riserva, crossfade a potenza costante e niente crossfade alla prima costruzione (Lyon, cap. 5). `cex_instr_Additive` non ne ha bisogno: somma direttamente le sinusoidi.
+
+### Nuovi device possibili
+
+- **Wave terrain** con orbite poligonali guidate dal pad XY (Wakefield e Taylor, cap. 9).
+- **Pulsar synthesis** (Wakefield e Taylor, cap. 10; teoria completa in Roads, *Microsound*).
+
+### Note tecniche
+
+- **Tutti i motori gen~:** controllare slew/lag dei parametri (Wakefield e Taylor, cap. 6), rimozione del DC e limitazione del feedback (cap. 7).
+- **FM nostre:** passa-alto prima dell'indice di modulazione per non stonare con il feedback (Wakefield e Taylor, cap. 8).
+- **External in C** (se un giorno servisse, SDK di Max 9): API dei buffer del codice 2016 (`buffer_ref_new`, `buffer_locksamples`/`buffer_unlocksamples`, `buffer_setdirty`, metodo `notify`) e `dsp64`/`perform64`, non l'API Max 5 del libro di Lyon; dopo un resize del buffer va ripreso il puntatore ai campioni.
+- **Distribuzione fuori da Windows:** i device congelati contengono solo le build Windows di vb.mi; per il Mac servirebbero anche le build `.mxo` accanto agli external. Wakefield e Taylor annunciano un Book 2 su BLIT, BLEP e oversampling.
 
 ## Stato
 
@@ -159,5 +148,6 @@ Spunti dallo studio di *Designing Audio Objects for Max/MSP and Pd* di Eric Lyon
 | 14/12/2026 | `cex_instr_Gendy` (GENDYN di Xenakis, gen~): mockup A/B approvati, v1 costruita con il generatore degli instrument e provata in Max. |
 | 15/12/2026 | `cex_instr_Additive` provato in Live dall'utente: tutto ok. Completo. |
 | 15/12/2026 | Distribuzione: `congela_device.js` scrive in `dist/` (esclusa da git) le copie congelate dei 28 device, con voci, script ed external vb.mi dentro; formato ricavato da `cex_audio_Spectral` congelato da Live. |
+| 15/12/2026 | Documentazione riordinata: "Idee da riprendere" contiene solo le cose ancora da fare; tolte le voci fatte (Gendy, Additive, distribuzione, controllo dei `---`, rinomino). |
 | 14/12/2026 | `cex_instr_Gendy` provato in Live dall'utente: tutto ok. Completo. |
 | 15/12/2026 | `cex_instr_Additive` (additivo a 32 armoniche disegnabili, gen~): mockup A/B approvati, v1 costruita con il generatore degli instrument e provata in Max. |

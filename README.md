@@ -1,6 +1,6 @@
 # cex_m4l_device
 
-Device **Max for Live** per **Ableton Live 12 Suite** (Max 9), ispirati ai moduli Eurorack open source di Émilie Gillet ([pichenettes/eurorack](https://github.com/pichenettes/eurorack)).
+Device **Max for Live** per **Ableton Live 12 Suite** (Max 9), ispirati ai moduli Eurorack open source di Émilie Gillet ([pichenettes/eurorack](https://github.com/pichenettes/eurorack)), più due instrument con motori nostri (`cex_instr_Gendy`, sintesi stocastica di Xenakis, e `cex_instr_Additive`, additivo a armoniche disegnabili).
 
 Ogni device è pensato per suonare con le mani sui controller, non solo con il mouse:
 
@@ -650,7 +650,8 @@ Dettagli: [cex_mod_Keyframer_PROGETTO.md](cex_mod_Keyframer/cex_mod_Keyframer_PR
 ## Requisiti
 
 - Ableton Live 12 Suite (o Live 12 con Max for Live) e Max 9.
-- Gli oggetti **vb.mi** di Volker Böhm ([v7b1/vb.mi-dev](https://github.com/v7b1/vb.mi-dev)) nelle build Windows di questo repository, in `vb.mi-win64/`: alcune hanno correzioni che il package originale non ha (`plts~`, `grds~`, `rppls~`), quindi servono queste anche se vb.mi è già installato. Senza, i device si caricano ma non suonano (in console: `vb.mi.…~: No such object`). Per ora i device funzionano solo su Windows. Fanno eccezione `cex_audio_GrainDelay` e `cex_audio_Dynamics`, che hanno il motore in gen~ e non usano vb.mi.
+- Gli oggetti **vb.mi** di Volker Böhm ([v7b1/vb.mi-dev](https://github.com/v7b1/vb.mi-dev)) nelle build Windows di questo repository, in `vb.mi-win64/`: alcune hanno correzioni che il package originale non ha (`plts~`, `grds~`, `rppls~`), quindi servono queste anche se vb.mi è già installato. Senza, i device si caricano ma non suonano (in console: `vb.mi.…~: No such object`). Per ora i device funzionano solo su Windows. Fanno eccezione quelli con il motore in gen~, che non usano vb.mi: `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments`, `cex_mod_Keyframer`, `cex_instr_Gendy` e `cex_instr_Additive`.
+- Le copie congelate in `dist/` (vedi [Distribuzione](#distribuzione-device-congelati)) contengono già gli external vb.mi: con quelle non serve installare `vb.mi-win64`.
 
 ## Installazione
 
