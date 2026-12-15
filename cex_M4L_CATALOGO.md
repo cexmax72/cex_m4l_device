@@ -41,7 +41,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_audio_ModalFx` | risonatore di Elements | vb.mi `reson~` (compilato) | **completo** |
 | `cex_audio_CrossMod` | Warps: meta-modulatore e vocoder, con sidechain | vb.mi `wrps~` (compilato) | completo |
 | `cex_audio_Filter` | Ripples: filtro BP2/LP2/LP4 | vb.mi `rppls~` (compilato, build Windows corretta) | **completo** |
-| `cex_audio_GrainDelay` | Beads: delay granulare, successore di Clouds | **gen~** | completo |
+| `cex_audio_GrainDelay` | Beads: delay granulare, successore di Clouds | **gen~** | completo (v2) |
 | `cex_audio_Dynamics` | Streams: inviluppi, VCA e compressore "dual dynamics gate" | **gen~** | completo |
 
 ## Sequencer e modulatori (MIDI effect / modulator)
@@ -68,11 +68,7 @@ Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella t
 
 ### v2 dei device esistenti
 
-- **`cex_audio_GrainDelay`:**
-  - modalità delay di Beads (multitap); cambio di tempo senza clic né glissato con due letture e crossfade di 12 ms (Wakefield e Taylor, cap. 7, `go.background.change`);
-  - elaborazioni sul buffer congelato dopo Freeze (Lyon, cap. 7, `bed`): normalize, reverse, fade-in/fade-out, rimescolamento di segmenti con brevi fade; con un undo (copia della parte che cambia; ogni operazione azzera i flag delle altre). Fattibile in v8 con `Buffer` (`peek`/`poke`);
-  - grani sub-sample per Density alta e Sync più puliti (Wakefield e Taylor, cap. 10);
-  - controllo Glisson, pitch che scorre dentro il grano (Roads, *Microsound*, cap. 3–4; il cap. 3 anche per rivedere i range dei controlli).
+- **`cex_audio_GrainDelay`** (resti di Beads non portati): T Rnd e Sh Rnd anche nel modo Delay, come sul modulo; il synth a wavetable che suona quando non c'è ingresso.
 - **`cex_audio_Dynamics`:** secondo canale e sidechain; confronto del nostro SVF con i filtri trapezoidali e l'LPG del cap. 6 di Wakefield e Taylor (decadimento in secondi, *half-life*), più stabili con modulazioni veloci.
 - **`cex_audio_Filter`:** modello Moog a 4 poli (Lyon, cap. 12, port di `moogvcf` da Csound), scritto in gen~ con la struttura trapezoidale del cap. 6 di Wakefield e Taylor; citare l'origine nei crediti.
 - **`cex_audio_Spectral`:** modo Scrub (Lyon, cap. 8, `scrubber~`): scorrere avanti e indietro uno spettro registrato, con correzione di fase, accanto al Freeze di Clouds.
@@ -152,3 +148,4 @@ Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella t
 | 15/12/2026 | LFO a tempo: Sync e Div (1/1 … 1/32, terzine, puntate) negli LFO di `cex_instr_Wavetable`, `cex_instr_HarmOsc`, `cex_instr_Gendy` e `cex_instr_Additive`; nei Ratio di TideMod, RandomMod, Segments, Keyframer, GrainDelay e Dynamics le etichette sono ora valori di nota (stessi valori, set salvati invariati). Provato in Live dall'utente: ok. |
 | 14/12/2026 | `cex_instr_Gendy` provato in Live dall'utente: tutto ok. Completo. |
 | 15/12/2026 | `cex_instr_Additive` (additivo a 32 armoniche disegnabili, gen~): mockup A/B approvati, v1 costruita con il generatore degli instrument e provata in Max. |
+| 15/12/2026 | `cex_audio_GrainDelay` v2: modo Delay (multitap di Beads), Gliss, grani sub-sample, operazioni sul buffer congelato (da Lyon, cap. 7); tolte dalle Idee da riprendere. Provata in Max e in Live dall'utente: ok. Completo. |

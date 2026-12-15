@@ -8,6 +8,8 @@
 //   rows 2-3   16-step fader for CFG.fader (left to right, row 2 then row 3)
 //   rows 4-8   layout A: XY pad 8x5 for CFG.xy (x = columns, y = rows, bottom = minimum)
 //              layout B: 40 snapshots (tap = recall; hold Save + tap = store; hold Clear + tap = erase)
+//   With CFG.row4 (8 pads like the top row, plus "press" = one press of a button): row 4 holds those pads,
+//   the XY pad is 8x4 and the snapshots are 32 (rows 5-8).
 // Right column (top to bottom): 1 layout A/B, 7 Clear (B), 8 Save (B)
 //
 // Inlet 0: init | enable 0/1 | layout 0/1 | param key v | snaps <list> | ui snap i | ui save 0/1 | ui clear 0/1
@@ -22,6 +24,8 @@ outlets = 4;
 const CFG = {"name":"cex_audio_TideMod","keys":["Ramp","Output","Sync","Rate","Shape","Slope","Smooth","Shift","Ratio","Thresh","Amount","Depth_1","Depth_2","Depth_3","Depth_4"],"top":[{"type":"set","key":"Ramp","val":0,"color":"purple"},{"type":"set","key":"Ramp","val":1,"color":"purple"},{"type":"set","key":"Ramp","val":2,"color":"purple"},{"type":"set","key":"Output","val":0,"color":"blue"},{"type":"set","key":"Output","val":1,"color":"blue"},{"type":"set","key":"Output","val":2,"color":"blue"},{"type":"set","key":"Output","val":3,"color":"blue"},{"type":"hold","key":"Trig","mode":"_mom","color":"red"}],"fader":{"key":"Rate","min":0.02,"max":40,"exp":true},"xy":{"x":{"key":"Shape","min":0,"max":1},"y":{"key":"Slope","min":0,"max":1}},"cur":{"Ramp":1,"Output":2,"Trig":0,"_mom":1,"Rate":1,"Shape":0.5,"Slope":0.5}};
 // </CONFIG>
 const KEYS = CFG.keys;
+const Y0 = CFG.row4 ? 4 : 3;          // first row of the XY pad / snapshots
+const YN = 7 - Y0;                     // XY rows - 1
 const NSLOT = 40, EMPTY = -99999;
 const C = { off: 0, dim: 1, white: 3, amber: 9, red: 5, darkRed: 7, orange: 9, darkOrange: 11,
 	purple: 49, purpleDim: 51, teal: 33, tealDim: 35, green: 21, greenDim: 23, blue: 45, blueDim: 47,
@@ -109,16 +113,18 @@ function onPad(args) {
 	const vel = a[1], x = a[2], y = a[3];
 	if (y === 0) { topPad(x, vel); return; }
 	if (y < 3) { if (vel > 0) { const i = (y - 1) * 8 + x; outlet(0, CFG.fader.key, fromNorm(CFG.fader, i / 15)); } return; }
+	if (y === 3 && CFG.row4) { topPad(x, vel, CFG.row4); return; }
 	if (vel <= 0) return;
 	if (layout === 0) {
 		outlet(0, CFG.xy.x.key, fromNorm(CFG.xy.x, x / 7));
-		outlet(0, CFG.xy.y.key, fromNorm(CFG.xy.y, (7 - y) / 4));
-	} else snapPad((y - 3) * 8 + x);
+		outlet(0, CFG.xy.y.key, fromNorm(CFG.xy.y, (7 - y) / YN));
+	} else snapPad((y - Y0) * 8 + x);
 }
-function topPad(x, vel) {
-	const t = CFG.top[x];
+function topPad(x, vel, row) {
+	const t = (row || CFG.top)[x];
 	if (!t) return;
 	if (t.type === "set") { if (vel > 0) outlet(0, t.key, t.val); }
+	else if (t.type === "press") { if (vel > 0) outlet(0, t.key, 1); }
 	else if (t.type === "toggle") { if (vel > 0) outlet(0, t.key, cur[t.key] ? 0 : 1); }
 	else if (t.type === "hold") {    // Freeze: latch or momentary, from the key named in t.mode
 		const momentary = cur[t.mode] ? 1 : 0;
@@ -173,15 +179,19 @@ function led(x, y, c) { if (mat) mat.call("send_value", x, y, c); }
 function sceneLed(i, c) { if (scn) scn.call("send_value", i, 0, c); }
 function drawTop() {
 	if (!mat) return;
+	drawPads(CFG.top, 0);
+	if (CFG.row4) drawPads(CFG.row4, 3);
+}
+function drawPads(row, y) {
 	for (let x = 0; x < 8; x++) {
-		const t = CFG.top[x];
+		const t = row[x];
 		let c = C.off;
 		if (t) {
 			const on = t.type === "set" ? Math.abs((cur[t.key] || 0) - t.val) < 1e-6 : !!cur[t.key];
 			const col = t.color || "purple";
 			c = on ? (col === "red" ? C.red : C.white) : (col === "red" ? C.darkRed : C[col + "Dim"] || C.purpleDim);
 		}
-		led(x, 0, c);
+		led(x, y, c);
 	}
 }
 function drawFader() {
@@ -192,12 +202,12 @@ function drawFader() {
 function drawLower() {
 	if (!mat) return;
 	const px = Math.round(toNorm(CFG.xy.x, cur[CFG.xy.x.key] || CFG.xy.x.min) * 7);
-	const py = 7 - Math.round(toNorm(CFG.xy.y, cur[CFG.xy.y.key] || CFG.xy.y.min) * 4);
-	for (let y = 3; y < 8; y++) for (let x = 0; x < 8; x++) {
+	const py = 7 - Math.round(toNorm(CFG.xy.y, cur[CFG.xy.y.key] || CFG.xy.y.min) * YN);
+	for (let y = Y0; y < 8; y++) for (let x = 0; x < 8; x++) {
 		let c;
 		if (layout === 0) c = (x === px && y === py) ? C.amber : (x === px || y === py) ? C.purpleDim : C.dim;
 		else {
-			const i = (y - 3) * 8 + x;
+			const i = (y - Y0) * 8 + x;
 			c = i === curSnap ? C.amber : snaps[i] ? C.snap : C.dim;
 		}
 		led(x, y, c);

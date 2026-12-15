@@ -2,7 +2,7 @@
 
 Audio effect Max for Live con il delay granulare di Beads (il successore di Clouds): l'ingresso viene registrato di continuo in un buffer stereo di 4 secondi, da cui escono fino a 32 grani insieme. È il primo device del progetto con il motore in **gen~**: non usa oggetti vb.mi, quindi non dipende da Windows.
 
-**Stato (13/12/2026): completo (v1, solo granulare), provato in Max e in Live.** In Live funzionano tutti i controlli: le zone di Density (regolare, casuale, Seed a mano al centro), Freeze, Sync e Ratio, i quattro Media, Feedback e Reverb alti, Launchpad e Roto-Control. In Max, con un dente di sega in ingresso, i grani escono su tutti e due i canali (picchi intorno a 0,25–0,4 con ingresso a 0,21). Possibile v2: la modalità delay di Beads.
+**Stato (15/12/2026): completo (v2: modo Delay, Gliss, operazioni sul buffer), provato in Max e in Live.** La v1 (13/12/2026, solo granulare) era completa e provata in Live: In Live funzionano tutti i controlli: le zone di Density (regolare, casuale, Seed a mano al centro), Freeze, Sync e Ratio, i quattro Media, Feedback e Reverb alti, Launchpad e Roto-Control. In Max, con un dente di sega in ingresso, i grani escono su tutti e due i canali (picchi intorno a 0,25–0,4 con ingresso a 0,21).
 
 Device gemelli (stesso generatore): [cex_audio_Filter](../cex_audio_Filter/cex_audio_Filter_PROGETTO.md), [cex_audio_Spectral](../cex_audio_Spectral/cex_audio_Spectral_PROGETTO.md) e gli altri effect. Il generatore è in `cex_audio_Filter/other/`.
 
@@ -11,7 +11,8 @@ Device gemelli (stesso generatore): [cex_audio_Filter](../cex_audio_Filter/cex_a
 Il codice è in [`other/graindelay.genexpr`](other/graindelay.genexpr): il generatore lo legge e lo mette in un codebox dentro il `gen~` del device. Parte da `beads/dsp/` del repository `pichenettes/eurorack` (licenza MIT), scaricato in `X:\Strumenti\eurorack`.
 
 - Ingressi: L, R e un `phasor~ 4n @lock 1` (il battito di Live, per Sync). Uscite: L e R già mixate (dry/wet, riverbero e livello sono dentro il gen~).
-- I parametri arrivano come messaggi `<nome> <valore>` all'ingresso sinistro del gen~: `time size shape pitch trnd srnd shrnd prnd density ratioi seed latch freeze sync media feedback drywet reverb level`.
+- I parametri arrivano come messaggi `<nome> <valore>` all'ingresso sinistro del gen~: `time size shape pitch gliss trnd srnd shrnd prnd density ratioi seed latch freeze sync media mode feedback drywet reverb level`.
+- Il buffer è un `buffer~ ---gd` del device (8,2 s alla frequenza con cui viene creato, usati 4 s), collegato al gen~ con il messaggio `buf ---gd`. Le uscite 3 e 4 danno posizione di scrittura e lunghezza utile allo script del buffer.
 
 Cosa è portato fedelmente:
 - **Grani** (`DelayGranularPlayer`, `DelayGrain`): 32 grani, lettura con interpolazione cubica, durata da Size (il primo terzo al contrario), inviluppo di `GrainEnvelope` (attacco, sustain, release e smoothness da Shape), ampiezza 1/√(grani attivi), pan casuale che si allarga con i Rnd e con la densità casuale.
@@ -25,36 +26,67 @@ Cosa è portato fedelmente:
 Cosa è approssimato o tolto:
 - **Media:** il modulo cambia frequenza di campionamento del codec (24 o 32 kHz). Qui il motore gira alla frequenza di Live; le frequenze più basse sono imitate con passa-basso (Dirty 7 kHz, Clean 9 kHz, Vintage 14 kHz) e la profondità in bit è conservata (Dirty: mu-law 8 bit, Clean e Vintage: 12 bit). Il buffer dura sempre 4 secondi.
 - **Furto dei grani:** semplificato. Si prende il grano libero o quello che ha meno da suonare; quando i grani attivi sono più di 28, il prossimo candidato sfuma in 5 ms.
-- **Tolti:** la modalità delay (Size al massimo), il synth a wavetable senza ingresso, la modalità mono, il guadagno automatico d'ingresso.
+- **Tolti:** il synth a wavetable senza ingresso, la modalità mono, il guadagno automatico d'ingresso, il CV.
+- Nel modo Delay i Rnd non agiscono (sul modulo T Rnd e Sh Rnd muovono anche le teste).
 - Il riverbero ha i ritardi in campioni come il modulo a 48 kHz: a 44,1 o 96 kHz il suo carattere cambia un po'.
 
-**Aggiunto:** **Sync**. Con i grani regolari, un grano ogni 1/Ratio di battito di Live (Ratio: 1/4, 1/2, 1, 2, 3, 4, 6, 8, 12, 16 grani per battito), agganciato alla fase. Con i grani casuali, Ratio fissa la frequenza media. Con il trasporto fermo non partono grani.
+## Modo Delay (v2)
+
+Port di `DelayController`, `DelayClock`, `MultitapDelay` e `Tap` di Beads. Sul modulo si entra con Size al massimo; qui c'è il selettore **Grain / Delay**, con lo stesso passaggio: il wet sfuma in 0,75 s, il modo cambia, il wet torna in 0,75 s.
+
+- **Clock:** libero (Latch acceso, Sync spento), il tempo viene da Density: `4 s × 2^(−|Density − 0,5| × 18)`, con il passa-basso di `DelayClock::Update`. Sopra il centro si aggiunge la seconda testa a ×0,77, che pulsa con un LFO a 0,17 Hz. Con **Sync** il clock è il battito di Live; con **Latch** spento i tocchi su Seed fanno da tap tempo (`DelayClock::Process`, con la stessa tolleranza al jitter). In questi due casi Density sceglie due rapporti vicini della tabella di Beads (1/16 … 1, poi i divisori 1/2 … 1/16) e li dissolve. Quando il tempo cambia, le teste dei due intervalli si dissolvono (fino a 250 ms), quindi niente clic né glissato.
+- **Teste:** 8 (2 intervalli × 2 rapporti × 2 multipli), ritardo = intervallo × rapporto × (moltiplicatore o moltiplicatore + 1); **Time** sceglie il moltiplicatore ×1…×16 e dissolve tra un intero e il successivo. **Shape** è l'inviluppo di ogni ripetizione (`TapEnvelope`).
+- **Pitch:** sopra ±0,01 di rapporto le teste passano alla lettura con due puntatori in una finestra di 2048 campioni (`Tap<2048>`), con dissolvenza triangolare.
+- **Tone** (Size): il "bandwidth" di Beads, SVF passa-basso (a sinistra) o passa-alto (a destra), da −7 a −2 ottave sotto Nyquist, risonanza crescente verso gli estremi; al centro neutro.
+- **Freeze:** le teste diventano 4 + 4 (master e "slave" a metà) che suonano fette del buffer congelato: la durata viene dal clock, la fetta da Time.
+- Il feedback ha guadagno massimo 1,5 invece di 3, come sul modulo.
+
+## Gliss e grani sub-sample (v2)
+
+- **Gliss** (Roads, *Microsound*): ogni grano scorre da Pitch a Pitch + Gliss durante la sua durata. La durata massima e il ritardo d'inizio tengono conto della velocità più alta.
+- **Sub-sample:** l'inizio di un grano cade tra due campioni (la frazione di campione persa dal clock, regolare o Sync): il grano parte già avanzato di quella frazione, in posizione e inviluppo. Serve con Density alta e con Sync.
+
+## Buffer (v2)
+
+Le operazioni di `bed` di Eric Lyon (*Designing Audio Objects for Max/MSP and Pd*, cap. 7), fatte dallo script `gd_bufops.js` (oggetto `Buffer` di v8) sui 4 s utili del `buffer~ ---gd`, contati all'indietro dalla posizione di scrittura:
+
+- **Reverse**, **Normalize** (picco a 0,891 = −1 dB, guadagno massimo ×32), **Fade** (guadagno lineare da 1 sul campione più nuovo a 0 sul più vecchio), **Shuffle** (16 fette in ordine casuale, dissolvenze a coseno di 5 ms a ogni giunta).
+- **Undo:** prima di ogni operazione lo script copia i due canali; Undo scambia la copia con il buffer, quindi un secondo Undo rifà l'operazione.
+- Le operazioni hanno senso sul buffer fermo: se Freeze è spento lo accendono e aspettano 80 ms. Togliendo Freeze il buffer torna a riempirsi.
+- I pulsanti agiscono alla pressione e tornano spenti dopo 150 ms (come Add/Delete/Clear di Keyframer).
+
+**Aggiunto in v1:** **Sync**. Con i grani regolari, un grano ogni 1/Ratio di battito di Live (Ratio: 1/4, 1/2, 1, 2, 3, 4, 6, 8, 12, 16 grani per battito), agganciato alla fase. Con i grani casuali, Ratio fissa la frequenza media. Con il trasporto fermo non partono grani.
 
 ## Controlli
 
 | Sezione | Controlli |
 |---|---|
-| Grains · Beads | Time, Size, Shape, Pitch (−24…+24 st); T Rnd, S Rnd, Sh Rnd, P Rnd |
+| Grains · Beads | Grain / Delay; Time, Size, Shape, Pitch (−24…+24 st), Gliss (−24…+24 st); T Rnd, S Rnd, Sh Rnd, P Rnd |
 | Seed | Density, Ratio; Seed (un tocco = un grano), Freeze; Latch, Sync |
 | Media | Dirty tape, Clean tape, Vintage, Digital |
+| Buffer | Reverse, Normalize, Fade, Shuffle, Undo |
 | Output | Feedback, Dry/Wet, Reverb, Level (−24…+6 dB) |
 
 - **Seed** sullo schermo è un pulsante: dà un tocco di 60 ms al parametro nascosto *Seed*, quindi fa partire un grano (e al centro di Density è il tocco a mano). Dal Launchpad Seed è tenuto: finché è premuto i grani partono alla densità impostata.
 - **Latch** acceso (default) = il Seed di Beads bloccato: i grani partono da soli.
 - **Freeze** smette di scrivere nel buffer: i grani continuano a leggere quello che c'è. Freeze e Seed non vengono salvati negli snapshot.
 
-Layout B: pad XY Time × Size, fader Density, Pitch, Feedback, Mix e Reverb, Seed, Freeze e 8 snapshot.
+- Mode e Gliss non sono negli snapshot (né i pulsanti del Buffer, Freeze e Seed): così gli snapshot salvati con la v1 si caricano ancora.
+
+Layout B: pad XY Time × Size, fader Density, Pitch, Gliss, Feedback, Mix e Reverb, Seed, Freeze, Grain/Delay e 8 snapshot.
 
 ## Launchpad
 
 - **Riga 1:** Seed (tenuto), Freeze, Latch, Sync, Dirty tape, Clean tape, Vintage, Digital.
 - **Righe 2–3:** Density in 16 passi.
-- **Righe 4–8:** pad XY Time × Size (layout A) oppure 40 snapshot (layout B).
+- **Riga 4:** Delay (Grain/Delay), Reverse, Normalize, Fade, Shuffle, Undo (pad 7–8 liberi).
+- **Righe 5–8:** pad XY Time × Size 8×4 (layout A) oppure 32 snapshot (layout B). Gli snapshot 33–40 della v1 restano salvati ma non si richiamano più dal Launchpad.
 
 ## Roto-Control
 
 - Pagina *Grains*: Time, Size, Shape, Pitch, Density, Feedback, Dry/Wet, Reverb.
 - Pagina *Random*: T Rnd, S Rnd, Sh Rnd, P Rnd, Media, Freeze, Seed, Level.
+- Pagina *Delay · Buffer*: Mode, Gliss, Ratio, Sync, Latch, Media, Feedback, Level.
 
 ## File
 
@@ -62,7 +94,7 @@ Layout B: pad XY Time × Size, fader Density, Pitch, Feedback, Mix e Reverb, See
 |---|---|
 | `cex_audio_GrainDelay.amxd` | il device (generato) |
 | `other/graindelay.genexpr` | il motore gen~ (GenExpr), da modificare qui e non in Max |
-| `gd_*.js` | script di layout, pad XY, fader, snapshot e Launchpad (generati dai modelli in `cex_audio_Filter/other/templates`) |
+| `gd_*.js` | script di layout, pad XY, fader, snapshot, Launchpad e operazioni sul buffer (`gd_bufops.js`), generati dai modelli in `cex_audio_Filter/other/templates` |
 
 Per rigenerare: `node genera_device.js graindelay` in `cex_audio_Filter/other/`.
 
@@ -72,3 +104,6 @@ Per rigenerare: `node genera_device.js graindelay` in `cex_audio_Filter/other/`.
 |---|---|
 | 13/12/2026 | Mockup A/B approvati (v1 solo granulare). Motore gen~ scritto dal codice di Beads; il generatore degli effect ora sa incorporare un gen~. v1 provata in Max. |
 | 13/12/2026 | Provata in Live: tutto ok. Completo. |
+| 15/12/2026 | v2: mockup approvati; modo Delay (multitap di Beads con clock, Tone e slicer), Gliss, grani sub-sample, sezione Buffer (Reverse, Normalize, Fade, Shuffle, Undo; script v8 su `buffer~ ---gd`), riga 4 del Launchpad e terza pagina del Roto-Control. Logica verificata con una simulazione in JavaScript del motore e dello script. |
+| 15/12/2026 | Provata in Max: gen~ compila (dopo aver tolto un `peek` da una condizione `else if`, che gen~ non genera bene), suono in Grain e in Delay, slicer con Freeze; le operazioni del Buffer controllate sui file del buffer prima e dopo (Reverse sposta senza cambiare campioni, Undo torna identico, Normalize porta il picco a 0,891). Riga d'aiuto divisa in due, screenshot rifatti. |
+| 15/12/2026 | v2 provata in Live dall'utente (Grain/Delay, Sync, Freeze, Buffer, Gliss, Launchpad, Roto-Control): tutto ok. Completo. |

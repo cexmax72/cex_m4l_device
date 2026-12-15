@@ -12,7 +12,7 @@ mgraphics.relative_coords = 0;
 mgraphics.autofill = 0;
 
 // <CONFIG> (written by other/genera_device.js)
-const CFG = {"names":["Density","Pitch","Feedback","Mix","Reverb"],"labels":["Dens","Pitch","Fdbk","Mix","Verb"],"init":[0.3,0.5,0,0.5,0],"color":[0.94,0.66,0.12]};
+const CFG = {"names":["Density","Pitch","Gliss","Feedback","Mix","Reverb"],"labels":["Dens","Pitch","Gliss","Fdbk","Mix","Verb"],"init":[0.3,0.5,0.5,0,0.5,0],"color":[0.94,0.66,0.12]};
 // </CONFIG>
 
 const NAMES = CFG.names, LABELS = CFG.labels || CFG.names, N = NAMES.length;

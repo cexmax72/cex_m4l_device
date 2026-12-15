@@ -34,7 +34,7 @@ function io(text) {
 		'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
 	};
 	if (c === 'v8') {
-		const n = { _lfo: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _tidemap: [1, 4] };
+		const n = { _lfo: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _tidemap: [1, 4], _bufops: [1, 2] };
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -800,12 +800,13 @@ function musRatio(r) {
 const mus = list => list.map(musRatio);
 const GD_RATIOS = ['1/4', '1/2', '1', '2', '3', '4', '6', '8', '12', '16'];
 const GRAINDELAY = {
-	name: 'cex_audio_GrainDelay', p: 'gd', dir: 'cex_audio_GrainDelay', kind: 'own',
+	name: 'cex_audio_GrainDelay', p: 'gd', dir: 'cex_audio_GrainDelay', kind: 'own', W: 804,
 	DIALS: [
 		['Time', 'Time', 0, 1, 0.3, { color: AMBER }],
 		['Size', 'Size', 0, 1, 0.55, { color: AMBER }],
 		['Shape', 'Shape', 0, 1, 0.5, { color: AMBER }],
 		['Pitch', 'Pitch', -24, 24, 0, { unit: 7, color: AMBER }],
+		['Gliss', 'Gliss', -24, 24, 0, { unit: 7, color: AMBER }],
 		['T Rnd', 'T Rnd', 0, 1, 0, { color: TEAL }],
 		['S Rnd', 'S Rnd', 0, 1, 0, { color: TEAL }],
 		['Sh Rnd', 'Sh Rnd', 0, 1, 0, { color: TEAL }],
@@ -817,50 +818,67 @@ const GRAINDELAY = {
 		['Reverb', 'Reverb', 0, 1, 0, {}],
 		['Level', 'Level', -24, 6, 0, { unit: 4 }]
 	],
-	TABS: [['Media', ['Dirty tape', 'Clean tape', 'Vintage', 'Digital'], 3, 4]],
+	TABS: [['Media', ['Dirty tape', 'Clean tape', 'Vintage', 'Digital'], 3, 4], ['Mode', ['Grain', 'Delay'], 0, 1]],
 	TOGGLES: [['Freeze', 'Freeze', 'Freeze', 0, RED], ['Latch', 'Latch', 'Latch', 1, AMBER], ['Sync', 'Sync', 'Sync', 0, TEAL],
-		['Seed', 'Seed', 'Seed', 0, AMBER]],
-	EXTRA_KEYS: ['Freeze', 'Seed'],
+		['Seed', 'Seed', 'Seed', 0, AMBER], ['Reverse', 'Reverse', 'Reverse', 0, TEAL], ['Normalize', 'Normalize', 'Normalize', 0, TEAL],
+		['Fade', 'Fade', 'Fade', 0, TEAL], ['Shuffle', 'Shuffle', 'Shuffle', 0, TEAL], ['Undo', 'Undo', 'Undo', 0, RED]],
+	EXTRA_KEYS: ['Freeze', 'Seed', 'Reverse', 'Normalize', 'Fade', 'Shuffle', 'Undo'],
+	NOSNAP: ['Mode', 'Gliss'],          // v2 controls kept out of the snapshots, so the snapshots saved with v1 still load
 	BANKS: [
 		['Grains', ['Time', 'Size', 'Shape', 'Pitch', 'Density', 'Feedback', 'Mix', 'Reverb']],
-		['Random', ['T Rnd', 'S Rnd', 'Sh Rnd', 'P Rnd', 'Media', 'Freeze', 'Seed', 'Level']]
+		['Random', ['T Rnd', 'S Rnd', 'Sh Rnd', 'P Rnd', 'Media', 'Freeze', 'Seed', 'Level']],
+		['Delay · Buffer', ['Mode', 'Gliss', 'Ratio', 'Sync', 'Latch', 'Media', 'Feedback', 'Level']]
 	],
-	FADERS: [['Density', 0, 1], ['Pitch', -24, 24], ['Feedback', 0, 1], ['Mix', 0, 1], ['Reverb', 0, 1]],
+	FADERS: [['Density', 0, 1], ['Pitch', -24, 24], ['Gliss', -24, 24], ['Feedback', 0, 1], ['Mix', 0, 1], ['Reverb', 0, 1]],
 	R: {
-		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
-		panG: [[2, 2, 214, 165], null], panS: [[220, 2, 134, 165], null], panM: [[358, 2, 92, 165], null], panO: [[454, 2, 208, 165], null],
-		panXY: [null, [2, 2, 200, 165]], panP: [null, [206, 2, 456, 165]],
-		lbl_g: [[8, 4, 120, 16], null], lbl_s: [[226, 4, 60, 16], null], lbl_m: [[364, 4, 60, 16], null], lbl_o: [[460, 4, 60, 16], null],
+		panBG: [[0, 0, 804, 169], [0, 0, 804, 169]],
+		panG: [[2, 2, 266, 165], null], panS: [[272, 2, 134, 165], null], panM: [[410, 2, 92, 165], null], panB: [[506, 2, 84, 165], null],
+		panO: [[594, 2, 208, 165], null],
+		panXY: [null, [2, 2, 200, 165]], panP: [null, [206, 2, 596, 165]],
+		lbl_g: [[8, 4, 120, 16], null], lbl_s: [[278, 4, 60, 16], null], lbl_m: [[416, 4, 60, 16], null], lbl_b: [[512, 4, 60, 16], null],
+		lbl_o: [[600, 4, 60, 16], null], lbl_hint: [[600, 100, 198, 16], null], lbl_hint2: [[600, 116, 198, 16], null],
 		lbl_xy: [null, [8, 4, 120, 14]], lbl_p: [null, [212, 4, 120, 14]],
-		Time: [d(8, 24), null], Size: [d(60, 24), null], Shape: [d(112, 24), null], Pitch: [d(164, 24), null],
+		Time: [d(8, 24), null], Size: [d(60, 24), null], Shape: [d(112, 24), null], Pitch: [d(164, 24), null], Gliss: [d(216, 24), null],
 		'T Rnd': [d(8, 96), null], 'S Rnd': [d(60, 96), null], 'Sh Rnd': [d(112, 96), null], 'P Rnd': [d(164, 96), null],
-		Density: [d(228, 24), null], Ratio: [d(290, 24), null],
-		SeedBtn: [[226, 82, 60, 34], [420, 22, 110, 34]], Freeze: [[290, 82, 58, 34], [536, 22, 120, 34]],
-		Latch: [[226, 124, 60, 18], null], Sync: [[290, 124, 58, 18], null], Seed: [null, null],
-		Media: [[364, 24, 80, 132], null],
-		Feedback: [d(462, 30), null], Mix: [d(512, 30), null], Reverb: [d(562, 30), null], Level: [d(612, 30), null],
-		xy: [null, [8, 20, 188, 140]], mix: [null, [212, 22, 200, 138]], snapui: [null, [420, 62, 236, 78]],
-		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
-		Launchpad: [[462, 146, 194, 16], [420, 146, 236, 16]]
+		Mode: [[164, 4, 98, 15], [690, 22, 106, 34]],
+		Density: [d(280, 24), null], Ratio: [d(342, 24), null],
+		SeedBtn: [[278, 82, 60, 34], [470, 22, 104, 34]], Freeze: [[342, 82, 58, 34], [580, 22, 104, 34]],
+		Latch: [[278, 124, 60, 18], null], Sync: [[342, 124, 58, 18], null], Seed: [null, null],
+		Media: [[416, 24, 80, 132], null],
+		Reverse: [[512, 24, 72, 22], null], Normalize: [[512, 50, 72, 22], null], Fade: [[512, 76, 72, 22], null],
+		Shuffle: [[512, 102, 72, 22], null], Undo: [[512, 128, 72, 22], null],
+		Feedback: [d(602, 30), null], Mix: [d(652, 30), null], Reverb: [d(702, 30), null], Level: [d(752, 30), null],
+		xy: [null, [8, 20, 188, 140]], mix: [null, [212, 22, 250, 138]], snapui: [null, [470, 62, 326, 78]],
+		UI: [[756, 4, 42, 15], [756, 4, 42, 15]],
+		Launchpad: [[602, 146, 194, 16], [470, 146, 326, 16]]
 	},
-	LABELS: [['lbl_g', 'Grains · Beads', AMBER], ['lbl_s', 'Seed', AMBER], ['lbl_m', 'Media', GREY_TXT], ['lbl_o', 'Output', GREY_TXT],
+	LABELS: [['lbl_g', 'Grains · Beads', AMBER], ['lbl_s', 'Seed', AMBER], ['lbl_m', 'Media', GREY_TXT], ['lbl_b', 'Buffer', GREY_TXT], ['lbl_o', 'Output', GREY_TXT],
+		['lbl_hint', 'Delay: Time = taps ×1–16, Size = Tone,', GREY_TXT], ['lbl_hint2', 'Density = time, Shape = envelope', GREY_TXT],
 		['lbl_xy', 'Time × Size', AMBER], ['lbl_p', 'Performance', GREY_TXT]],
 	lp: {
 		top: [{ type: 'hold', key: 'Seed', mode: '_mom', color: 'orange' }, { type: 'toggle', key: 'Freeze', color: 'red' },
 			{ type: 'toggle', key: 'Latch', color: 'orange' }, { type: 'toggle', key: 'Sync', color: 'teal' },
 			{ type: 'set', key: 'Media', val: 0, color: 'purple' }, { type: 'set', key: 'Media', val: 1, color: 'purple' },
 			{ type: 'set', key: 'Media', val: 2, color: 'blue' }, { type: 'set', key: 'Media', val: 3, color: 'blue' }],
+		row4: [{ type: 'toggle', key: 'Mode', color: 'blue' }, { type: 'press', key: 'Reverse', color: 'teal' },
+			{ type: 'press', key: 'Normalize', color: 'teal' }, { type: 'press', key: 'Fade', color: 'teal' },
+			{ type: 'press', key: 'Shuffle', color: 'teal' }, { type: 'press', key: 'Undo', color: 'red' }],
 		fader: { key: 'Density', min: 0, max: 1 },
 		xy: { x: { key: 'Time', min: 0, max: 1 }, y: { key: 'Size', min: 0, max: 1 } },
-		cur: { Seed: 0, _mom: 1, Freeze: 0, Latch: 1, Sync: 0, Media: 3, Density: 0.3, Time: 0.3, Size: 0.55 }
+		cur: { Seed: 0, _mom: 1, Freeze: 0, Latch: 1, Sync: 0, Media: 3, Mode: 0, Density: 0.3, Time: 0.3, Size: 0.55 }
 	},
 	scripts: { xy: { x: 0.3, y: 0.55, lx: 'Time', ly: 'Size', color: AMBER_UI, grid: true },
-		mix: { names: ['Density', 'Pitch', 'Feedback', 'Mix', 'Reverb'], labels: ['Dens', 'Pitch', 'Fdbk', 'Mix', 'Verb'],
-			init: [0.3, 0.5, 0, 0.5, 0], color: AMBER_UI },
-		extra: [] },
+		mix: { names: ['Density', 'Pitch', 'Gliss', 'Feedback', 'Mix', 'Reverb'], labels: ['Dens', 'Pitch', 'Gliss', 'Fdbk', 'Mix', 'Verb'],
+			init: [0.3, 0.5, 0.5, 0, 0.5, 0], color: AMBER_UI },
+		extra: ['bufops'] },
 	engine(P, dial, ctl, pin, po) {
 		const code = fs.readFileSync(path.join(ROOT, 'cex_audio_GrainDelay', 'other', 'graindelay.genexpr'), 'utf8');
-		const g = genBox(P, code, 3, 2, 20, 400);
+		const g = genBox(P, code, 3, 4, 20, 400);
+		this._g = g;
+		// the 4 s ring buffer: a buffer~ of the device (8.2 s at the sample rate it is created with), bound by name
+		P.add({ maxclass: 'newobj', text: 'buffer~ ---gd 8200 2', numinlets: 1, numoutlets: 2, outlettype: ['float', 'bang'], patching_rect: [20, 160, 160, 22] });
+		const lb = P.obj('live.thisdevice', 20, 100), bk = P.msg('buf ---gd', 20, 130); P.link(lb, 0, bk, 0); P.link(bk, 0, g, 0);
+		this._bk = bk;
 		P.link(pin, 0, g, 0); P.link(pin, 1, g, 1);
 		const ph = P.obj('phasor~ 4n @lock 1', 400, 340); P.link(ph, 0, g, 2);
 		const send = (src, name, x, y, post) => {
@@ -869,11 +887,12 @@ const GRAINDELAY = {
 			const p = P.obj('prepend ' + name, x, y); P.link(s, 0, p, 0); P.link(p, 0, g, 0);
 		};
 		[['Time', 'time'], ['Size', 'size'], ['Shape', 'shape'], ['Pitch', 'pitch'], ['T Rnd', 'trnd'], ['S Rnd', 'srnd'], ['Sh Rnd', 'shrnd'],
-			['P Rnd', 'prnd'], ['Density', 'density'], ['Ratio', 'ratioi'], ['Feedback', 'feedback'], ['Mix', 'drywet'], ['Reverb', 'reverb']]
+			['P Rnd', 'prnd'], ['Density', 'density'], ['Ratio', 'ratioi'], ['Feedback', 'feedback'], ['Mix', 'drywet'], ['Reverb', 'reverb'], ['Gliss', 'gliss']]
 			.forEach(([n, m], i) => send(dial[n], m, 20 + (i % 7) * 110, 250 + Math.floor(i / 7) * 60));
 		send(dial.Level, 'level', 800, 250, 'dbtoa');
 		[['Freeze', 'freeze'], ['Latch', 'latch'], ['Sync', 'sync'], ['Seed', 'seed']].forEach(([n, m], i) => send(ctl[n], m, 920 + i * 100, 250));
 		send(ctl.Media, 'media', 1320, 250);
+		send(ctl.Mode, 'mode', 1420, 250);
 		P.link(g, 0, po, 0); P.link(g, 1, po, 1);
 		return [];
 	},
@@ -890,6 +909,20 @@ const GRAINDELAY = {
 		const sx = P.obj('prepend setx', 1800, 690), sy = P.obj('prepend sety', 1800, 720);
 		P.link(dial.Time, 0, sx, 0); P.link(dial.Size, 0, sy, 0); P.link(sx, 0, xy, 0); P.link(sy, 0, xy, 0);
 		faders(P, this, dial, place, 2000, 400);
+		// Buffer: operations on the frozen buffer (gd_bufops.js); each button acts on the press and goes back off
+		const bo = P.obj('v8 gd_bufops.js', 3000, 700), g = this._g;
+		P.link(this._bk, 0, bo, 0);
+		const pf = P.obj('prepend freeze', 3000, 640); P.link(ctl.Freeze, 0, pf, 0); P.link(pf, 0, bo, 0);
+		P.link(bo, 0, ctl.Freeze, 0);
+		const tb = P.obj('t b b', 3200, 740), s3 = P.obj('snapshot~', 3200, 780), s4 = P.obj('snapshot~', 3300, 780),
+			pw = P.obj('prepend w', 3200, 810), pl = P.obj('prepend len', 3300, 810);
+		P.link(bo, 1, tb, 0); P.link(tb, 1, s3, 0); P.link(tb, 0, s4, 0); P.link(g, 2, s3, 0); P.link(g, 3, s4, 0);
+		P.link(s3, 0, pw, 0); P.link(s4, 0, pl, 0); P.link(pw, 0, bo, 0); P.link(pl, 0, bo, 0);
+		[['Reverse', 'reverse'], ['Normalize', 'normalize'], ['Fade', 'fade'], ['Shuffle', 'shuffle'], ['Undo', 'undo']].forEach(([k, m], j) => {
+			const x = 3000 + j * 120, sl = P.obj('sel 1', x, 560), t2 = P.obj('t b b', x, 590), mm = P.msg(m, x, 620),
+				dl = P.obj('delay 150', x + 50, 620), z = P.msg('0', x + 50, 650);
+			P.link(ctl[k], 0, sl, 0); P.link(sl, 0, t2, 0); P.link(t2, 1, mm, 0); P.link(mm, 0, bo, 0); P.link(t2, 0, dl, 0); P.link(dl, 0, z, 0); P.link(z, 0, ctl[k], 0);
+		});
 	}
 };
 const DYNAMICS = {
@@ -1494,7 +1527,7 @@ const KEYFRAMER_MIDI = keyframerMod('midi'), KEYFRAMER_AUDIO = keyframerMod('aud
 // common build
 // =====================================================================================
 function device(C) {
-	const P = new Patcher([60, 80, 1500, 900], { openinpresentation: 1, devicewidth: DEVICE_W });
+	const P = new Patcher([60, 80, 1500, 900], { openinpresentation: 1, devicewidth: C.W || DEVICE_W });
 	C.LAYOUT = {};
 	const place = (id, k) => {
 		const [a, b] = C.R[k];
@@ -1547,8 +1580,10 @@ function device(C) {
 	const pen = P.obj('prepend enable', 2700, 60); P.link(lpOn, 0, pen, 0); P.link(pen, 0, lp, 0);
 	const play = P.obj('prepend layout', 2800, 60); P.link(ui, 0, play, 0); P.link(play, 0, lp, 0);
 	// stored parameters: their values go to the script (snapshots, LEDs) and come back on recall
-	const SNAP = C.TABS.map(t => t[0]).concat(C.TOGGLES.map(t => t[0]).filter(n => !C.EXTRA_KEYS.includes(n)), C.DIALS.map(x => x[0]));
-	const ALL = SNAP.concat(C.EXTRA_KEYS);
+	const NOSNAP = C.NOSNAP || [];
+	const SNAP = C.TABS.map(t => t[0]).concat(C.TOGGLES.map(t => t[0]).filter(n => !C.EXTRA_KEYS.includes(n)), C.DIALS.map(x => x[0]))
+		.filter(n => !NOSNAP.includes(n));
+	const ALL = SNAP.concat(C.EXTRA_KEYS, NOSNAP);
 	C.KEYS = SNAP.map(key);
 	const rr = P.obj('route ' + ALL.map(key).join(' '), 2600, 260);
 	P.get(rr).patching_rect[2] = 900;

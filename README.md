@@ -486,7 +486,7 @@ Dettagli: [cex_audio_Spectral_PROGETTO.md](cex_audio_Spectral/cex_audio_Spectral
 
 ### cex_audio_GrainDelay
 
-Il delay granulare di Beads: l'ingresso è registrato di continuo in un buffer stereo di 4 secondi, da cui escono fino a 32 grani. È il primo device con il motore in **gen~** (port fatto da noi del codice di Beads), quindi non ha bisogno degli oggetti vb.mi.
+Il delay granulare di Beads: l'ingresso è registrato di continuo in un buffer stereo di 4 secondi, da cui escono fino a 32 grani (modo **Grain**) oppure 8 teste di un delay multitap (modo **Delay**). È il primo device con il motore in **gen~** (port fatto da noi del codice di Beads), quindi non ha bisogno degli oggetti vb.mi. La v2 aggiunge il modo Delay, Gliss e le operazioni sul buffer congelato.
 
 **Layout A – Panel**
 
@@ -496,12 +496,15 @@ Il delay granulare di Beads: l'ingresso è registrato di continuo in un buffer s
 
 ![cex_audio_GrainDelay, layout B](docs/img/cex_audio_GrainDelay_B.png)
 
-- **Grains:** **Time** (da quanto indietro parte il grano), **Size** (durata; nel primo terzo i grani vanno al contrario), **Shape** (inviluppo, da clic secco a dissolvenza), **Pitch** (±24 semitoni). **T/S/Sh/P Rnd:** quanto ogni parametro cambia a caso da un grano all'altro; il caso allarga anche i grani nello stereo.
+- **Grains:** **Time** (da quanto indietro parte il grano), **Size** (durata; nel primo terzo i grani vanno al contrario), **Shape** (inviluppo, da clic secco a dissolvenza), **Pitch** (±24 semitoni), **Gliss** (±24 semitoni: il pitch scorre dentro ogni grano, da Pitch a Pitch + Gliss). **T/S/Sh/P Rnd:** quanto ogni parametro cambia a caso da un grano all'altro; il caso allarga anche i grani nello stereo.
+- **Grain / Delay:** con **Delay** (passaggio morbido di 1,5 s, come sul modulo) i controlli cambiano significato: **Density** = tempo del delay (al centro 4 s, verso i lati più corto; sopra il centro una seconda testa a ×0,77 che pulsa), **Time** = moltiplicatore delle teste (×1…×16), **Shape** = inviluppo delle ripetizioni (da piatto a rampe a triangolo), **Pitch** = trasposizione delle ripetizioni, **Size** = **Tone** (a sinistra passa-basso, al centro neutro, a destra passa-alto). Con **Sync** il tempo è il battito di Live e Density sceglie la divisione; con **Latch** spento Seed è il tap tempo; con **Freeze** le teste suonano fette del buffer e Time sceglie la fetta. Gliss e i Rnd valgono solo in Grain.
 - **Seed:** **Density** (da 0 al centro grani regolari sempre più radi, dal centro verso destra grani casuali sempre più fitti, al centro solo a mano), **Ratio** (con Sync, un grano ogni valore di nota: 1/4, 1/8T, 1/16…), **Seed** (un grano), **Freeze** (blocca il buffer), **Latch** (i grani partono da soli), **Sync** (grani a tempo con Live, a trasporto in Play).
 - **Media:** Dirty tape (mu-law 8 bit, scuro, con wow e flutter), Clean tape, Vintage (12 bit), Digital. **Output:** Feedback, Dry/Wet, Reverb (il riverbero di Beads), Level.
-- Il layout B ha il pad XY Time × Size, i fader Density, Pitch, Feedback, Mix e Reverb, Seed, Freeze e 8 snapshot sullo schermo.
-- **Launchpad:** riga 1 Seed (tenuto), Freeze, Latch, Sync e i 4 Media; righe 2–3 Density in 16 passi; righe 4–8 pad XY Time × Size (layout A) o 40 snapshot (layout B).
-- **Roto-Control:** pagina *Grains* (Time, Size, Shape, Pitch, Density, Feedback, Dry/Wet, Reverb) e pagina *Random* (T Rnd, S Rnd, Sh Rnd, P Rnd, Media, Freeze, Seed, Level).
+- **Buffer** (sul buffer congelato; se Freeze è spento lo accendono prima): **Reverse** (rovescia i 4 secondi), **Normalize** (picco a −1 dB), **Fade** (il suono più vecchio sfuma), **Shuffle** (16 fette in ordine casuale, con dissolvenze di 5 ms), **Undo** (torna a prima dell'ultima operazione; premuto di nuovo la rifà).
+- Il layout B ha il pad XY Time × Size, i fader Density, Pitch, Gliss, Feedback, Mix e Reverb, Seed, Freeze, Grain/Delay e 8 snapshot sullo schermo.
+- **Launchpad:** riga 1 Seed (tenuto), Freeze, Latch, Sync e i 4 Media; righe 2–3 Density in 16 passi; riga 4 Delay, Reverse, Normalize, Fade, Shuffle, Undo; righe 5–8 pad XY Time × Size (layout A) o 32 snapshot (layout B).
+- **Roto-Control:** pagina *Grains* (Time, Size, Shape, Pitch, Density, Feedback, Dry/Wet, Reverb), pagina *Random* (T Rnd, S Rnd, Sh Rnd, P Rnd, Media, Freeze, Seed, Level) e pagina *Delay · Buffer* (Mode, Gliss, Ratio, Sync, Latch, Media, Feedback, Level).
+- Mode e Gliss non entrano negli snapshot, così quelli salvati con la v1 si caricano ancora.
 
 Dettagli: [cex_audio_GrainDelay_PROGETTO.md](cex_audio_GrainDelay/cex_audio_GrainDelay_PROGETTO.md)
 
@@ -776,7 +779,7 @@ cex_m4l_device/
 ├── cex_audio_GrainDelay/
 │   ├── cex_audio_GrainDelay.amxd
 │   ├── gd_*.js
-│   ├── other/graindelay.genexpr   motore gen~ (port di Beads)
+│   ├── other/graindelay.genexpr   motore gen~ (port di Beads: grani e delay multitap)
 │   └── cex_audio_GrainDelay_PROGETTO.md
 ├── cex_audio_Dynamics/
 │   ├── cex_audio_Dynamics.amxd
