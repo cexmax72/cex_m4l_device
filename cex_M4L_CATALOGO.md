@@ -89,7 +89,7 @@ Spunti dallo studio di *Designing Audio Objects for Max/MSP and Pd* di Eric Lyon
   - Non viene da Mutable Instruments: stesso stile e stessi controller degli altri device. Il libro non dà il codice (è un esercizio); letture consigliate: Serra su *Gendy 3*, Luque su *The Stochastic Synthesis of Iannis Xenakis*.
 - **`cex_audio_Spectral`: modo Scrub** (capitolo 8, `scrubber~`): scorrere avanti e indietro uno spettro registrato, con correzione di fase, accanto al Freeze di Clouds.
 - **`cex_audio_Filter`: modello Moog a 4 poli** (capitolo 12, port di `moogvcf` da Csound), da scrivere in gen~; citare l'origine nei crediti.
-- **Distribuzione:** se un giorno i device vanno dati ad altri, usare Freeze Device per includere nel `.amxd` gli external `vb.mi` e gli script (capitolo 14). Controllo del 14/12/2026: tutti i send, receive e buffer~ dei device e delle voci usano già il prefisso `---`, quindi più copie dello stesso device non interferiscono.
+- **Distribuzione:** **fatto il 15/12/2026** con `congela_device.js` (copie congelate in `dist/`, esclusa da git; formato letto da un device congelato da Live). Idea originale: se un giorno i device vanno dati ad altri, usare Freeze Device per includere nel `.amxd` gli external `vb.mi` e gli script (capitolo 14). Controllo del 14/12/2026: tutti i send, receive e buffer~ dei device e delle voci usano già il prefisso `---`, quindi più copie dello stesso device non interferiscono.
 - **Dal libro *Generating Sound & Organizing Time* (Wakefield e Taylor, gen~ Book 1)** (`X:\Documentazione\Cycling.74.Generating.Sound.&.Organizing.Time…\book.pdf`; patch del libro nel package Max "go"), 14/12/2026:
   - **`cex_audio_GrainDelay`:** grani sub-sample (cap. 10, *Subsample-accurate grains*) per Density alta e Sync più puliti; per la modalità delay v2, cambio di tempo senza clic né glissato con due letture e crossfade di 12 ms (cap. 7, `go.background.change`).
   - **`cex_audio_Dynamics`:** confrontare il nostro SVF con i filtri trapezoidali e l'LPG del cap. 6 (decadimento in secondi, *half-life*), più stabili con modulazioni veloci.
@@ -158,5 +158,6 @@ Spunti dallo studio di *Designing Audio Objects for Max/MSP and Pd* di Eric Lyon
 | 14/12/2026 | "Idee da riprendere": aggiunti spunti da Xenakis, Roads (Microsound), Hollos, Hewitt e Danieli. |
 | 14/12/2026 | `cex_instr_Gendy` (GENDYN di Xenakis, gen~): mockup A/B approvati, v1 costruita con il generatore degli instrument e provata in Max. |
 | 15/12/2026 | `cex_instr_Additive` provato in Live dall'utente: tutto ok. Completo. |
+| 15/12/2026 | Distribuzione: `congela_device.js` scrive in `dist/` (esclusa da git) le copie congelate dei 28 device, con voci, script ed external vb.mi dentro; formato ricavato da `cex_audio_Spectral` congelato da Live. |
 | 14/12/2026 | `cex_instr_Gendy` provato in Live dall'utente: tutto ok. Completo. |
 | 15/12/2026 | `cex_instr_Additive` (additivo a 32 armoniche disegnabili, gen~): mockup A/B approvati, v1 costruita con il generatore degli instrument e provata in Max. |

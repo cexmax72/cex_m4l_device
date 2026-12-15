@@ -661,6 +661,15 @@ Dettagli: [cex_mod_Keyframer_PROGETTO.md](cex_mod_Keyframer/cex_mod_Keyframer_PR
 5. Per il Launchpad: in *Preferenze → Link, Tempo & MIDI* il Launchpad Mini MK3 deve essere attivo come Control Surface; poi accendi il pulsante **Launchpad** sul device.
 6. Per il Roto-Control: in modalità Plugin, fai il **Learn** dei parametri secondo le due pagine indicate sopra (si fa una volta sola per device).
 
+## Distribuzione (device congelati)
+
+Per dare i device a qualcuno che non ha questo repository, si usano le copie **congelate** (come il pulsante Freeze Device di Max): ogni `.amxd` congelato contiene dentro di sé le patch delle voci, gli script e gli external vb.mi che gli servono, quindi basta trascinarlo su una traccia, senza installare `vb.mi-win64`.
+
+- Si creano con `node congela_device.js` dalla cartella del repository (oppure `node congela_device.js Spectral` per i soli device che contengono quel nome), dopo aver rigenerato i device.
+- Vanno nella cartella `dist/`, che è **esclusa da git**: si rifanno quando servono (circa 11 MB per tutti i 28 device).
+- Gli external inclusi sono le build Windows di `vb.mi-win64`: anche i device congelati funzionano solo su Windows.
+- Aperto in Max, un device congelato si "scongela": Max scrive accanto i file che contiene. Per modificare un device si lavora sempre sul generatore, non sulla copia congelata.
+
 ## Struttura del repository
 
 ```
@@ -669,6 +678,7 @@ cex_m4l_device/
 ├── cex_M4L_CATALOGO.md         piano dei device e convenzioni
 ├── docs/img/                   schermate dei device
 ├── vb.mi-win64/                oggetti vb.mi compilati per Windows, install.ps1, patch del sorgente
+├── congela_device.js           crea in dist/ le copie congelate dei device (dist/ è esclusa da git)
 ├── cex_instr_MacroVoice/
 │   ├── cex_instr_MacroVoice.amxd     il device
 │   ├── mv_*.js, mv_voice.maxpat

@@ -1,2 +1,3 @@
 # file di debug generati (patch di prova, log): non vanno nel repository
 _debug_*
+dist/
