@@ -275,7 +275,7 @@ Synth wavetable polifonico costruito sul firmware non ufficiale "sheep" di Tides
 - **Bank:** Harmonic, PWM e Wave map.
 - **Wave:** **X** e **Y** (posizione nella mappa, con la griglia che la mostra), **Smooth** bipolare (a sinistra filtra, a destra ripiega l'onda), Fine.
 - **Mix:** le tre uscite del motore, mescolabili: **Wave** (l'onda), **Square** (quadra alla stessa altezza) e **1-bit** (l'onda ridotta a un bit).
-- **Mod:** inviluppo Env A/Env D che sposta X e Y (Env>X, Env>Y) e un LFO con **Orbit**, che fa girare il punto in cerchio nella mappa (il cerchio si vede sulla griglia).
+- **Mod:** inviluppo Env A/Env D che sposta X e Y (Env>X, Env>Y) e un LFO con **Orbit**, che fa girare il punto in cerchio nella mappa (il cerchio si vede sulla griglia). L'LFO va libero con **LFO Rate** (Hz) oppure, con **Sync** acceso, a tempo di Live con la divisione scelta in **Div** (1/1 … 1/32, terzine T e puntate D); con Sync LFO Rate si spegne. Sync e Div non entrano negli snapshot né nelle pagine del Roto-Control.
 - **Amp:** ADSR. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
 - Il layout B ha i banchi grandi, il pad X × Y con l'orbita, tre fader per il mix e i controlli principali di modulazione e uscita.
 - **Launchpad:** riga 1 i tre banchi e il numero di voci; righe 2–4 fader X, Y e Smooth; righe 5–8 tastiera (layout A) o 32 snapshot (layout B).
@@ -303,7 +303,7 @@ Synth additivo polifonico costruito su Two Bumps (firmware "parasites" di Tides 
   - **Shape** bipolare: a sinistra dossi più stretti e marcati, verso il centro più larghi, a destra si invertono in buche.
   - **Fine** e **Shuffle**, che rimescola le armoniche dell'uscita Perm (per questo il mix parte con Main a 0 e Perm a 1).
 - **Mix:** **Main** (l'onda), **Perm** (le stesse armoniche con i volumi rimescolati), **1-bit** (l'onda ridotta a quadra) e **Sub** (quadra un'ottava sotto).
-- **Mod:** inviluppo Env A/Env D che sposta i due dossi (Env>B1, Env>B2) e un LFO con **Orbit**, che fa girare il punto in cerchio sul pad.
+- **Mod:** inviluppo Env A/Env D che sposta i due dossi (Env>B1, Env>B2) e un LFO con **Orbit**, che fa girare il punto in cerchio sul pad. L'LFO va libero con **LFO Rate** (Hz) oppure, con **Sync** acceso, a tempo di Live con la divisione scelta in **Div** (1/1 … 1/32, terzine T e puntate D); con Sync LFO Rate si spegne. Sync e Div non entrano negli snapshot né nelle pagine del Roto-Control.
 - **Amp:** ADSR. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
 - Il layout B ha il pad Bump 1 × Bump 2 con l'orbita, quattro fader per il mix e i controlli principali di modulazione e uscita.
 - **Launchpad:** riga 1 Odd, All, Oct, Shuffle e il numero di voci; righe 2–4 fader Bump 1, Bump 2 e Shape; righe 5–8 tastiera (layout A) o 32 snapshot (layout B).
@@ -334,7 +334,7 @@ Synth polifonico con la sintesi stocastica dinamica di Iannis Xenakis (GENDYN). 
   - **Order:** 1st, il caso muove i valori; 2nd (come Xenakis), il caso muove la loro velocità e il suono deriva in modo più organico.
   - **Reset:** riparte da un poligono nuovo, come fa ogni nota.
 - **Mix:** quattro letture dello stesso poligono: **Line** (l'originale), **Curve** (più morbida e scura), **Step** (a gradini, più aspra), **Sub** (quadra un'ottava sotto).
-- **Mod:** inviluppo Env A/Env D su Amp Step e Dur Step (Env>Amp, Env>Dur) e un LFO con **Orbit**, che fa girare il punto in cerchio sul pad.
+- **Mod:** inviluppo Env A/Env D su Amp Step e Dur Step (Env>Amp, Env>Dur) e un LFO con **Orbit**, che fa girare il punto in cerchio sul pad. L'LFO va libero con **LFO Rate** (Hz) oppure, con **Sync** acceso, a tempo di Live con la divisione scelta in **Div** (1/1 … 1/32, terzine T e puntate D); con Sync LFO Rate si spegne. Sync e Div non entrano negli snapshot né nelle pagine del Roto-Control.
 - **Amp:** ADSR. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
 - Il layout B ha il pad Amp Step × Dur Step con l'orbita, quattro fader per il mix e i controlli principali.
 - **Launchpad:** riga 1 le sei distribuzioni, Order e Reset (tenuto); righe 2–4 fader Amp Step, Dur Step e Spread; righe 5–8 tastiera (layout A) o 32 snapshot (layout B).
@@ -363,7 +363,7 @@ Synth polifonico additivo: disegni col mouse il volume di 32 armoniche in due sp
   - Gli spettri si salvano con il set di Live.
 - **Shape:** **Morph** (da A a B), **Tilt** (più scuro o più brillante), **Odd/Even** (peso tra armoniche dispari e pari), **Stretch** (armoniche allargate o strette, verso campane e corde rigide; a 0 è armonico), **Partials** (quante armoniche, 1–32), Fine.
 - **Volume:** gli spettri sono normalizzati, quindi una sinusoide e uno spettro pieno suonano a un livello simile.
-- **Mod:** inviluppo Env A/Env D su Morph e Tilt (Env>Mor, Env>Tilt) e un LFO su Morph (LFO>Mor).
+- **Mod:** inviluppo Env A/Env D su Morph e Tilt (Env>Mor, Env>Tilt) e un LFO su Morph (LFO>Mor). L'LFO va libero con **LFO Rate** (Hz) oppure, con **Sync** acceso, a tempo di Live con la divisione scelta in **Div** (1/1 … 1/32, terzine T e puntate D); con Sync LFO Rate si spegne. Sync e Div non entrano negli snapshot né nelle pagine del Roto-Control.
 - **Amp:** ADSR. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
 - Il layout B ha l'editor grande, i fader Morph, Tilt e Odd/Even e i controlli principali.
 - **Launchpad:** riga 1 le sei forme (Saw … Rand), Edit B e A → B; righe 2–4 fader Morph, Tilt e Odd/Even; righe 5–8 tastiera (layout A) o 32 snapshot (layout B).
@@ -497,7 +497,7 @@ Il delay granulare di Beads: l'ingresso è registrato di continuo in un buffer s
 ![cex_audio_GrainDelay, layout B](docs/img/cex_audio_GrainDelay_B.png)
 
 - **Grains:** **Time** (da quanto indietro parte il grano), **Size** (durata; nel primo terzo i grani vanno al contrario), **Shape** (inviluppo, da clic secco a dissolvenza), **Pitch** (±24 semitoni). **T/S/Sh/P Rnd:** quanto ogni parametro cambia a caso da un grano all'altro; il caso allarga anche i grani nello stereo.
-- **Seed:** **Density** (da 0 al centro grani regolari sempre più radi, dal centro verso destra grani casuali sempre più fitti, al centro solo a mano), **Ratio** (grani per battito con Sync), **Seed** (un grano), **Freeze** (blocca il buffer), **Latch** (i grani partono da soli), **Sync** (grani a tempo con Live, a trasporto in Play).
+- **Seed:** **Density** (da 0 al centro grani regolari sempre più radi, dal centro verso destra grani casuali sempre più fitti, al centro solo a mano), **Ratio** (con Sync, un grano ogni valore di nota: 1/4, 1/8T, 1/16…), **Seed** (un grano), **Freeze** (blocca il buffer), **Latch** (i grani partono da soli), **Sync** (grani a tempo con Live, a trasporto in Play).
 - **Media:** Dirty tape (mu-law 8 bit, scuro, con wow e flutter), Clean tape, Vintage (12 bit), Digital. **Output:** Feedback, Dry/Wet, Reverb (il riverbero di Beads), Level.
 - Il layout B ha il pad XY Time × Size, i fader Density, Pitch, Feedback, Mix e Reverb, Seed, Freeze e 8 snapshot sullo schermo.
 - **Launchpad:** riga 1 Seed (tenuto), Freeze, Latch, Sync e i 4 Media; righe 2–3 Density in 16 passi; righe 4–8 pad XY Time × Size (layout A) o 40 snapshot (layout B).
@@ -547,7 +547,7 @@ Tides 2 come modulatore: 4 uscite che modulano 4 parametri qualsiasi di Live (ta
 
 - **Tides:**
   - **Ramp**: AD (inviluppo che parte e finisce), Loop (LFO), AR (sale finché tieni la nota, poi scende).
-  - **Sync**: segue il tempo di Live; **Ratio** dice quanti cicli per battito.
+  - **Sync**: segue il tempo di Live; **Ratio** sceglie il valore di nota di un ciclo (1/4, 1/8T, 1/8D, 2 Bars…; i rapporti senza nome musicale, come ×4/5, sono le poliritmie del modulo).
   - **Trig**: gate a mano.
   - **Rate** (0.02–40 Hz), **Shape**, **Slope**, **Smooth**, **Shift**.
   - **Output** decide cosa fanno le 4 uscite:
@@ -583,7 +583,7 @@ Two Drunks (firmware "parasites" di Tides 1) come modulatore casuale: due random
   - Walk 2 fa un passo a ogni impulso di un clock diviso, che salta battiti a caso.
 - **Drunks:**
   - **Ramp**: AD (un ciclo dopo il Trig), Loop (sempre), AR (finché il gate è aperto).
-  - **Sync**: segue il tempo di Live; **Ratio** dice quanti cicli per battito.
+  - **Sync**: segue il tempo di Live; **Ratio** sceglie il valore di nota di un ciclo (1/4, 1/8T, 1/8D, 2 Bars…; i rapporti senza nome musicale, come ×4/5, sono le poliritmie del modulo).
   - **Trig** riparte e rilancia la moneta; **Freeze** ferma i clock.
   - **Rate** (0.02–40 Hz), **Interp** (da gradini a curve), **Random** (quanto sono casuali i clock), **Step** (grandezza dei passi), **Width** (durata dei gate).
 - **Outputs** e **Map:** come in `cex_mod_TideMod` (display, Amount, Thresh nella versione Audio; Map e Depth per ogni uscita, mappature salvate con il set).

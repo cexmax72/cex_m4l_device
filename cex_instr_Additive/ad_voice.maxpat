@@ -625,16 +625,16 @@
 			{
 				"box": {
 					"maxclass": "newobj",
-					"text": "cycle~ 0.3",
-					"numinlets": 2,
+					"text": "r ---lfor",
+					"numinlets": 0,
 					"numoutlets": 1,
 					"outlettype": [
-						"signal"
+						""
 					],
 					"patching_rect": [
 						600,
-						130,
-						82,
+						70,
+						75,
 						22
 					],
 					"id": "obj-23"
@@ -643,19 +643,73 @@
 			{
 				"box": {
 					"maxclass": "newobj",
-					"text": "r ---lfo_rate",
-					"numinlets": 0,
+					"text": "phasor~ 0.3 @lock 1",
+					"numinlets": 2,
 					"numoutlets": 1,
 					"outlettype": [
-						""
+						"signal"
 					],
 					"patching_rect": [
-						1150,
-						300,
-						103,
+						600,
+						100,
+						145,
 						22
 					],
 					"id": "obj-24"
+				}
+			},
+			{
+				"box": {
+					"maxclass": "newobj",
+					"text": "cycle~ 0.",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						600,
+						160,
+						75,
+						22
+					],
+					"id": "obj-25"
+				}
+			},
+			{
+				"box": {
+					"maxclass": "newobj",
+					"text": "+~ 0.25",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						680,
+						130,
+						61,
+						22
+					],
+					"id": "obj-26"
+				}
+			},
+			{
+				"box": {
+					"maxclass": "newobj",
+					"text": "cycle~ 0.",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						680,
+						160,
+						75,
+						22
+					],
+					"id": "obj-27"
 				}
 			},
 			{
@@ -673,7 +727,7 @@
 						47,
 						22
 					],
-					"id": "obj-25"
+					"id": "obj-28"
 				}
 			},
 			{
@@ -686,12 +740,12 @@
 						""
 					],
 					"patching_rect": [
-						1260,
+						1150,
 						300,
 						110,
 						22
 					],
-					"id": "obj-26"
+					"id": "obj-29"
 				}
 			},
 			{
@@ -704,12 +758,12 @@
 						""
 					],
 					"patching_rect": [
-						1260,
+						1150,
 						325,
 						47,
 						22
 					],
-					"id": "obj-27"
+					"id": "obj-30"
 				}
 			},
 			{
@@ -727,7 +781,7 @@
 						47,
 						22
 					],
-					"id": "obj-28"
+					"id": "obj-31"
 				}
 			},
 			{
@@ -745,7 +799,7 @@
 						47,
 						22
 					],
-					"id": "obj-29"
+					"id": "obj-32"
 				}
 			},
 			{
@@ -758,12 +812,12 @@
 						""
 					],
 					"patching_rect": [
-						1370,
+						1260,
 						300,
 						110,
 						22
 					],
-					"id": "obj-30"
+					"id": "obj-33"
 				}
 			},
 			{
@@ -776,12 +830,12 @@
 						""
 					],
 					"patching_rect": [
-						1480,
+						1370,
 						300,
 						103,
 						22
 					],
-					"id": "obj-31"
+					"id": "obj-34"
 				}
 			},
 			{
@@ -799,7 +853,7 @@
 						40,
 						22
 					],
-					"id": "obj-32"
+					"id": "obj-35"
 				}
 			},
 			{
@@ -815,7 +869,7 @@
 						54,
 						22
 					],
-					"id": "obj-33"
+					"id": "obj-36"
 				}
 			},
 			{
@@ -828,12 +882,12 @@
 						""
 					],
 					"patching_rect": [
-						1590,
+						1480,
 						300,
 						89,
 						22
 					],
-					"id": "obj-34"
+					"id": "obj-37"
 				}
 			},
 			{
@@ -846,12 +900,12 @@
 						""
 					],
 					"patching_rect": [
-						1700,
+						1590,
 						300,
 						82,
 						22
 					],
-					"id": "obj-35"
+					"id": "obj-38"
 				}
 			},
 			{
@@ -864,12 +918,12 @@
 						""
 					],
 					"patching_rect": [
-						1810,
+						1700,
 						300,
 						96,
 						22
 					],
-					"id": "obj-36"
+					"id": "obj-39"
 				}
 			},
 			{
@@ -882,12 +936,12 @@
 						""
 					],
 					"patching_rect": [
-						1920,
+						1810,
 						300,
 						96,
 						22
 					],
-					"id": "obj-37"
+					"id": "obj-40"
 				}
 			},
 			{
@@ -900,12 +954,12 @@
 						""
 					],
 					"patching_rect": [
-						2030,
+						1920,
 						300,
 						117,
 						22
 					],
-					"id": "obj-38"
+					"id": "obj-41"
 				}
 			},
 			{
@@ -918,12 +972,12 @@
 						""
 					],
 					"patching_rect": [
-						2140,
+						2030,
 						300,
 						110,
 						22
 					],
-					"id": "obj-39"
+					"id": "obj-42"
 				}
 			},
 			{
@@ -936,12 +990,12 @@
 						""
 					],
 					"patching_rect": [
-						2250,
+						2140,
 						300,
 						75,
 						22
 					],
-					"id": "obj-40"
+					"id": "obj-43"
 				}
 			},
 			{
@@ -954,12 +1008,12 @@
 						""
 					],
 					"patching_rect": [
-						2250,
+						2140,
 						325,
 						96,
 						22
 					],
-					"id": "obj-41"
+					"id": "obj-44"
 				}
 			},
 			{
@@ -972,12 +1026,12 @@
 						""
 					],
 					"patching_rect": [
-						2360,
+						2250,
 						300,
 						89,
 						22
 					],
-					"id": "obj-42"
+					"id": "obj-45"
 				}
 			},
 			{
@@ -990,12 +1044,12 @@
 						""
 					],
 					"patching_rect": [
-						2360,
+						2250,
 						325,
 						110,
 						22
 					],
-					"id": "obj-43"
+					"id": "obj-46"
 				}
 			},
 			{
@@ -1008,12 +1062,12 @@
 						""
 					],
 					"patching_rect": [
-						2470,
+						2360,
 						300,
 						82,
 						22
 					],
-					"id": "obj-44"
+					"id": "obj-47"
 				}
 			},
 			{
@@ -1026,12 +1080,12 @@
 						""
 					],
 					"patching_rect": [
-						2470,
+						2360,
 						325,
 						103,
 						22
 					],
-					"id": "obj-45"
+					"id": "obj-48"
 				}
 			},
 			{
@@ -1044,12 +1098,12 @@
 						""
 					],
 					"patching_rect": [
-						2580,
+						2470,
 						300,
 						75,
 						22
 					],
-					"id": "obj-46"
+					"id": "obj-49"
 				}
 			},
 			{
@@ -1062,12 +1116,12 @@
 						""
 					],
 					"patching_rect": [
-						2580,
+						2470,
 						325,
 						96,
 						22
 					],
-					"id": "obj-47"
+					"id": "obj-50"
 				}
 			},
 			{
@@ -1080,12 +1134,12 @@
 						""
 					],
 					"patching_rect": [
-						2690,
+						2580,
 						300,
 						75,
 						22
 					],
-					"id": "obj-48"
+					"id": "obj-51"
 				}
 			},
 			{
@@ -1098,12 +1152,12 @@
 						""
 					],
 					"patching_rect": [
-						2690,
+						2580,
 						325,
 						96,
 						22
 					],
-					"id": "obj-49"
+					"id": "obj-52"
 				}
 			}
 		],
@@ -1375,11 +1429,11 @@
 			{
 				"patchline": {
 					"source": [
-						"obj-24",
+						"obj-23",
 						0
 					],
 					"destination": [
-						"obj-23",
+						"obj-24",
 						0
 					]
 				}
@@ -1387,11 +1441,23 @@
 			{
 				"patchline": {
 					"source": [
-						"obj-23",
+						"obj-24",
 						0
 					],
 					"destination": [
 						"obj-25",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-24",
+						0
+					],
+					"destination": [
+						"obj-26",
 						0
 					]
 				}
@@ -1404,18 +1470,6 @@
 					],
 					"destination": [
 						"obj-27",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-27",
-						0
-					],
-					"destination": [
-						"obj-25",
 						1
 					]
 				}
@@ -1423,7 +1477,7 @@
 			{
 				"patchline": {
 					"source": [
-						"obj-10",
+						"obj-25",
 						0
 					],
 					"destination": [
@@ -1435,11 +1489,11 @@
 			{
 				"patchline": {
 					"source": [
-						"obj-10",
+						"obj-29",
 						0
 					],
 					"destination": [
-						"obj-29",
+						"obj-30",
 						0
 					]
 				}
@@ -1459,12 +1513,60 @@
 			{
 				"patchline": {
 					"source": [
+						"obj-10",
+						0
+					],
+					"destination": [
+						"obj-31",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-10",
+						0
+					],
+					"destination": [
+						"obj-32",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-33",
+						0
+					],
+					"destination": [
+						"obj-31",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-34",
+						0
+					],
+					"destination": [
+						"obj-32",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"obj-31",
 						0
 					],
 					"destination": [
-						"obj-29",
-						1
+						"obj-3",
+						2
 					]
 				}
 			},
@@ -1483,19 +1585,7 @@
 			{
 				"patchline": {
 					"source": [
-						"obj-25",
-						0
-					],
-					"destination": [
-						"obj-3",
-						2
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-29",
+						"obj-32",
 						0
 					],
 					"destination": [
@@ -1511,7 +1601,7 @@
 						0
 					],
 					"destination": [
-						"obj-32",
+						"obj-35",
 						0
 					]
 				}
@@ -1523,31 +1613,7 @@
 						0
 					],
 					"destination": [
-						"obj-32",
-						1
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-32",
-						0
-					],
-					"destination": [
-						"obj-33",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-34",
-						0
-					],
-					"destination": [
-						"obj-9",
+						"obj-35",
 						1
 					]
 				}
@@ -1559,20 +1625,8 @@
 						0
 					],
 					"destination": [
-						"obj-9",
-						2
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
 						"obj-36",
 						0
-					],
-					"destination": [
-						"obj-9",
-						3
 					]
 				}
 			},
@@ -1584,7 +1638,7 @@
 					],
 					"destination": [
 						"obj-9",
-						4
+						1
 					]
 				}
 			},
@@ -1595,19 +1649,7 @@
 						0
 					],
 					"destination": [
-						"obj-10",
-						1
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-39",
-						0
-					],
-					"destination": [
-						"obj-10",
+						"obj-9",
 						2
 					]
 				}
@@ -1619,8 +1661,8 @@
 						0
 					],
 					"destination": [
-						"obj-10",
-						4
+						"obj-9",
+						3
 					]
 				}
 			},
@@ -1631,8 +1673,8 @@
 						0
 					],
 					"destination": [
-						"obj-41",
-						0
+						"obj-9",
+						4
 					]
 				}
 			},
@@ -1643,8 +1685,8 @@
 						0
 					],
 					"destination": [
-						"obj-2",
-						0
+						"obj-10",
+						1
 					]
 				}
 			},
@@ -1655,8 +1697,20 @@
 						0
 					],
 					"destination": [
-						"obj-43",
+						"obj-10",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-42",
 						0
+					],
+					"destination": [
+						"obj-10",
+						4
 					]
 				}
 			},
@@ -1667,7 +1721,7 @@
 						0
 					],
 					"destination": [
-						"obj-2",
+						"obj-44",
 						0
 					]
 				}
@@ -1679,7 +1733,7 @@
 						0
 					],
 					"destination": [
-						"obj-45",
+						"obj-2",
 						0
 					]
 				}
@@ -1691,7 +1745,7 @@
 						0
 					],
 					"destination": [
-						"obj-2",
+						"obj-46",
 						0
 					]
 				}
@@ -1703,7 +1757,7 @@
 						0
 					],
 					"destination": [
-						"obj-47",
+						"obj-2",
 						0
 					]
 				}
@@ -1715,7 +1769,7 @@
 						0
 					],
 					"destination": [
-						"obj-2",
+						"obj-48",
 						0
 					]
 				}
@@ -1727,7 +1781,7 @@
 						0
 					],
 					"destination": [
-						"obj-49",
+						"obj-2",
 						0
 					]
 				}
@@ -1736,6 +1790,42 @@
 				"patchline": {
 					"source": [
 						"obj-49",
+						0
+					],
+					"destination": [
+						"obj-50",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-50",
+						0
+					],
+					"destination": [
+						"obj-2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-51",
+						0
+					],
+					"destination": [
+						"obj-52",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-52",
 						0
 					],
 					"destination": [

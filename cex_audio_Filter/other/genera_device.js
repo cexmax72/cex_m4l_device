@@ -788,6 +788,16 @@ const SPECTRAL = {
 // =====================================================================================
 // cex_audio_GrainDelay: Beads (granular mode) ported to gen~ (cex_audio_GrainDelay/other/graindelay.genexpr)
 // =====================================================================================
+// Ratio lists are in cycles per beat; on screen they show as note values (1 = 1/4, 3 = 1/8T, 4/3 = 1/8D...).
+// Only the labels change: the index (and so the saved value) of every entry stays the same.
+function musRatio(r) {
+	const [a, b] = r.split('/'); const v = b ? +a / +b : +a, p = 1 / v; // period in beats
+	const N = { 4: '1/1', 2: '1/2', 1: '1/4', 0.5: '1/8', 0.25: '1/16', 0.125: '1/32', 0.0625: '1/64' };
+	if (p >= 8 && Math.abs(p / 4 - Math.round(p / 4)) < 1e-6) return Math.round(p / 4) + ' Bars';
+	for (const [m, suf] of [[1, ''], [2 / 3, 'T'], [1.5, 'D']]) { const k = +(p / m).toFixed(6); if (N[k]) return N[k] + suf; }
+	return '\u00d7' + r;
+}
+const mus = list => list.map(musRatio);
 const GD_RATIOS = ['1/4', '1/2', '1', '2', '3', '4', '6', '8', '12', '16'];
 const GRAINDELAY = {
 	name: 'cex_audio_GrainDelay', p: 'gd', dir: 'cex_audio_GrainDelay', kind: 'own',
@@ -801,7 +811,7 @@ const GRAINDELAY = {
 		['Sh Rnd', 'Sh Rnd', 0, 1, 0, { color: TEAL }],
 		['P Rnd', 'P Rnd', 0, 1, 0, { color: TEAL }],
 		['Density', 'Density', 0, 1, 0.3, { color: AMBER }],
-		['Ratio', 'Ratio', 0, 0, 3, { enum: GD_RATIOS }],
+		['Ratio', 'Ratio', 0, 0, 3, { enum: mus(GD_RATIOS) }],
 		['Feedback', 'Feedback', 0, 1, 0, {}],
 		['Mix', 'Dry/Wet', 0, 1, 0.5, {}],
 		['Reverb', 'Reverb', 0, 1, 0, {}],
@@ -888,7 +898,7 @@ const DYNAMICS = {
 		['Shape', 'Shape', 0, 1, 0.3, { color: AMBER }],
 		['Mod', 'Mod', 0, 1, 0.5, { color: AMBER }],
 		['Sense', 'Sense', -24, 24, 0, { unit: 4, color: TEAL }],
-		['Ratio', 'Ratio', 0, 0, 2, { enum: GD_RATIOS }],
+		['Ratio', 'Ratio', 0, 0, 2, { enum: mus(GD_RATIOS) }],
 		['Mix', 'Dry/Wet', 0, 1, 1, {}],
 		['Level', 'Level', -24, 6, 0, { unit: 4 }]
 	],
@@ -1068,7 +1078,7 @@ function tideMod(kind) {
 			['Slope', 'Slope', 0, 1, 0.5, { color: AMBER }],
 			['Smooth', 'Smooth', 0, 1, 0.5, { color: AMBER }],
 			['Shift', 'Shift', 0, 1, 0.3, { color: AMBER }],
-			['Ratio', 'Ratio', 0, 0, 9, { enum: RATIO_LABELS, color: PURPLE }]
+			['Ratio', 'Ratio', 0, 0, 9, { enum: mus(RATIO_LABELS), color: PURPLE }]
 		].concat(audio ? [['Thresh', 'Thresh', -60, 0, -30, { unit: 4, color: RED }]] : [], [
 			['Amount', 'Amount', 0, 1, 1, { color: TEAL }]], MAP_DIALS),
 		TABS: [['Ramp', ['AD', 'Loop', 'AR'], 1], ['Output', ['Gates', 'Ampl', 'Phase', 'Freq'], 2]],
@@ -1165,7 +1175,7 @@ function randomMod(kind) {
 			['Random', 'Random', 0, 1, 0.5, { color: AMBER }],
 			['Step', 'Step', 0, 1, 0.5, { color: AMBER }],
 			['Width', 'Width', 0, 1, 0.5, { color: AMBER }],
-			['Ratio', 'Ratio', 0, 0, 11, { enum: DRUNK_RATIOS, color: PURPLE }]
+			['Ratio', 'Ratio', 0, 0, 11, { enum: mus(DRUNK_RATIOS), color: PURPLE }]
 		].concat(audio ? [['Thresh', 'Thresh', -60, 0, -30, { unit: 4, color: RED }]] : [], [
 			['Amount', 'Amount', 0, 1, 1, { color: TEAL }]], MAP_DIALS),
 		TABS: [['Ramp', ['AD', 'Loop', 'AR'], 1]],
@@ -1273,7 +1283,7 @@ function segmentsMod(kind) {
 			N6.map(i => ['Main ' + i, 'Main ' + i, 0, 1, SEG_M[i - 1], { color: AMBER }]),
 			N6.map(i => ['Aux ' + i, 'Aux ' + i, 0, 1, SEG_A[i - 1], { color: TEAL }]),
 			[['Length', 'Length', 1, 6, 4, { int: true, unit: 0, color: AMBER }],
-			['Ratio', 'Ratio', 0, 0, 2, { enum: GD_RATIOS, color: PURPLE }]],
+			['Ratio', 'Ratio', 0, 0, 2, { enum: mus(GD_RATIOS), color: PURPLE }]],
 			audio ? [['Thresh', 'Thresh', -60, 0, -30, { unit: 4, color: RED }]] : [],
 			[['Amount', 'Amount', 0, 1, 1, { color: TEAL }]], MAP_DIALS),
 		TABS: [],
@@ -1381,7 +1391,7 @@ function keyframerMod(kind) {
 			N4.map(i => ['Ch ' + i, 'Ch ' + i, 0, 1, 0.5, { color: OUT_COLS[i - 1] }]),
 			N4.map(i => ['Ease ' + i, 'Ease ' + i, 0, 0, 1, { enum: KF_EASE, numbox: true }]),
 			[['Rate', 'Rate', 0.01, 10, 0.25, { unit: 3, exp: 3, color: AMBER }],
-			['Ratio', 'Ratio', 0, 0, 4, { enum: DRUNK_RATIOS, color: PURPLE }]],
+			['Ratio', 'Ratio', 0, 0, 4, { enum: mus(DRUNK_RATIOS), color: PURPLE }]],
 			audio ? [['Thresh', 'Thresh', -60, 0, -30, { unit: 4, color: RED }]] : [],
 			[['Amount', 'Amount', 0, 1, 1, { color: TEAL }]], MAP_DIALS),
 		TABS: [['Drive', ['Manual', 'Loop', 'Step'], 0]],

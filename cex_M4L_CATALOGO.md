@@ -149,5 +149,6 @@ Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella t
 | 15/12/2026 | `cex_instr_Additive` provato in Live dall'utente: tutto ok. Completo. |
 | 15/12/2026 | Distribuzione: `congela_device.js` scrive in `dist/` (esclusa da git) le copie congelate dei 28 device, con voci, script ed external vb.mi dentro; formato ricavato da `cex_audio_Spectral` congelato da Live. |
 | 15/12/2026 | Documentazione riordinata: "Idee da riprendere" contiene solo le cose ancora da fare; tolte le voci fatte (Gendy, Additive, distribuzione, controllo dei `---`, rinomino). |
+| 15/12/2026 | LFO a tempo: Sync e Div (1/1 … 1/32, terzine, puntate) negli LFO di `cex_instr_Wavetable`, `cex_instr_HarmOsc`, `cex_instr_Gendy` e `cex_instr_Additive`; nei Ratio di TideMod, RandomMod, Segments, Keyframer, GrainDelay e Dynamics le etichette sono ora valori di nota (stessi valori, set salvati invariati). Provato in Live dall'utente: ok. |
 | 14/12/2026 | `cex_instr_Gendy` provato in Live dall'utente: tutto ok. Completo. |
 | 15/12/2026 | `cex_instr_Additive` (additivo a 32 armoniche disegnabili, gen~): mockup A/B approvati, v1 costruita con il generatore degli instrument e provata in Max. |

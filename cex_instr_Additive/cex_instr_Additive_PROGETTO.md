@@ -55,3 +55,4 @@ Configurazione `ADD` in `cex_instr_TideOsc/other/genera_device.js` (`node genera
 |---|---|
 | 15/12/2026 | Mockup A/B approvati; v1 costruita e provata in Max (suono, preset, Partials e Stretch, layout A e B). |
 | 15/12/2026 | Provato in Live dall'utente (editor, A/B e Morph, note acute, salvataggio nel set, Launchpad, Roto-Control): tutto ok. Completo. |
+| 15/12/2026 | LFO a tempo: pulsante **Sync** e menu **Div** (1/1 … 1/32, terzine T, puntate D) nell'intestazione di Mod (layout A) e in basso nel layout B; nelle voci l'LFO è una fase `phasor~ @lock 1` che riceve Hz o il valore di nota (`r ---lfor`, script `*_lfosync.js`). Provato in Live dall'utente: ok. |

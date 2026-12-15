@@ -26,10 +26,11 @@ function io(text) {
 		'xbendin': [1, 2], '-': [2, 1], '/': [2, 1], '*': [2, 1], 'dbtoa': [1, 1],
 		'plugout~': [2, 2, [S, S]], 'sel': [2, nargs + 1], 'pattr': [1, 3],
 		'live.thisdevice': [1, 3, ['bang', 'int', 'int']],
-		'dspstate~': [1, 4, ['int', 'float', 'int', 'int']], 'if': [2, 1], 'scale': [6, 1]
+		'dspstate~': [1, 4, ['int', 'float', 'int', 'int']], 'if': [2, 1], 'scale': [6, 1],
+		'phasor~': [2, 1, [S]], '+~': [2, 1, [S]]
 	};
 	if (c === 'v8') {
-		const n = { _voice: [1, 3], _alloc: [1, 1], _layout: [1, 0], _launchpad: [1, 4] };
+		const n = { _voice: [1, 3], _alloc: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _lfosync: [1, 3] };
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -93,6 +94,17 @@ class Patcher {
 			saved_attribute_attributes: { valueof: this.valueof(name, short, 2, 0, items.length - 1, init, 9,
 				{ parameter_enum: items, parameter_invisible: vis }) } });
 	}
+	menu(name, short, items, init, x, y, w, h) {
+		return this.add({ maxclass: 'live.menu', numinlets: 1, numoutlets: 3, outlettype: ['', '', 'float'],
+			parameter_enable: 1, patching_rect: [x, y, w, h], varname: name,
+			saved_attribute_attributes: { valueof: this.valueof(name, short, 2, 0, items.length - 1, init, 9,
+				{ parameter_enum: items }) } });
+	}
+	toggle(name, short, text, init, x, y, w, h) {
+		return this.add({ maxclass: 'live.text', numinlets: 1, numoutlets: 2, outlettype: ['', ''], parameter_enable: 1,
+			mode: 1, text, texton: text, patching_rect: [x, y, w, h], varname: name,
+			saved_attribute_attributes: { valueof: this.valueof(name, short, 2, 0, 1, init, 9, { parameter_enum: ['off', 'on'] }) } });
+	}
 	link(a, ao, b, bi) { this.lines.push({ patchline: { source: [a, ao], destination: [b, bi] } }); }
 	toJSON() {
 		const p = {
@@ -122,6 +134,8 @@ function applyTheme(P) {
 		} else if (b.maxclass === 'live.tab' || b.maxclass === 'live.text') {
 			both('bgcolor', T.ctrl); both('bgoncolor', T.amber); both('textcolor', T.text); both('textoncolor', T.onText);
 			b.bordercolor = T.ctrl; b.focusbordercolor = T.amber;
+		} else if (b.maxclass === 'live.menu') {
+			both('bgcolor', T.ctrl); both('textcolor', T.text);
 		}
 	}
 }
@@ -130,6 +144,15 @@ const AMBER = [0.94, 0.66, 0.12, 1], TEAL = [0.18, 0.7, 0.55, 1];
 const GREY_TXT = [0.55, 0.55, 0.55, 1], PURPLE = [0.69, 0.66, 0.93, 1];
 const TEAL_UI = [0.36, 0.79, 0.65];
 const d = (x, y, h = 48) => [x, y, 42, h];
+// LFO of a voice: [phasor~ @lock 1] gets Hz or a note value (8n, 8nt...) from [r ---lfor];
+// returns [sine, cosine] (cycle~ driven by the phase, the second a quarter turn later)
+function lfoPair(P, x, y) {
+	const r = P.obj('r ---lfor', x, y - 30), ph = P.obj('phasor~ 0.3 @lock 1', x, y);
+	const c1 = P.obj('cycle~ 0.', x, y + 60), q = P.obj('+~ 0.25', x + 80, y + 30), c2 = P.obj('cycle~ 0.', x + 80, y + 60);
+	P.link(r, 0, ph, 0); P.link(ph, 0, c1, 1); P.link(ph, 0, q, 0); P.link(q, 0, c2, 1);
+	return [c1, c2];
+}
+const DIV_LABELS = ['1/1', '1/2', '1/4', '1/8', '1/16', '1/32', '1/2T', '1/4T', '1/8T', '1/16T', '1/2D', '1/4D', '1/8D'];
 const snd = n => n.toLowerCase().replace(/ /g, '_');
 const key = n => n.replace(/ /g, '_');
 
@@ -302,7 +325,8 @@ const WT = {
 		Transp: [d(544, 20), d(526, 92)], Glide: [d(590, 20), null], Bend: [d(544, 68), null],
 		Velo: [d(590, 68), d(571, 92)], Voices: [d(544, 116), null], Level: [d(590, 116), d(616, 92)],
 		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
-		Launchpad: [[444, 146, 86, 16], [436, 146, 220, 16]]
+		Launchpad: [[444, 146, 86, 16], [436, 146, 120, 16]],
+		'LFO Sync': [[334, 4, 32, 14], [560, 146, 32, 16]], 'LFO Div': [[370, 4, 58, 14], [596, 146, 60, 16]]
 	},
 	LABELS: [['lbl_wave', 'Wave', TEAL], ['lbl_bank', 'Bank', AMBER], ['lbl_mix', 'Mix', TEAL], ['lbl_mod', 'Mod', PURPLE],
 		['lbl_amp', 'Amp', GREY_TXT], ['lbl_play', 'Play · Out', GREY_TXT], ['lbl_xy', 'X × Y', TEAL],
@@ -332,10 +356,7 @@ const WT = {
 		});
 		P.link(recv('Smooth', 'prepend smooth'), 0, sh, 0);
 		// modulation: envelope x Env X / Env Y, LFO orbit (sine on X, cosine on Y); x 2 = dial units
-		const c1 = P.obj('cycle~ 0.3', 600, 130), c2 = P.obj('cycle~ 0.3', 680, 130);
-		const lb2 = P.obj('loadbang', 760, 80), ph = P.msg('0.25', 760, 105);
-		P.link(lb2, 0, ph, 0); P.link(ph, 0, c2, 1);
-		const rate = recv('LFO Rate'); P.link(rate, 0, c1, 0); P.link(rate, 0, c2, 0);
+		const [c1, c2] = lfoPair(P, 600, 100);
 		const orb = recv('Orbit', '* 0.5');
 		const o1 = P.obj('*~ 0.', 600, 190), o2 = P.obj('*~ 0.', 680, 190);
 		P.link(c1, 0, o1, 0); P.link(c2, 0, o2, 0); P.link(orb, 0, o1, 1); P.link(orb, 0, o2, 1);
@@ -431,7 +452,8 @@ const HARM = {
 		Transp: [d(560, 20), d(436, 92)], Glide: [d(604, 20), null], Bend: [d(560, 68), null],
 		Velo: [d(604, 68), d(480, 92)], Voices: [d(560, 116), null], Level: [d(604, 116), d(524, 92)],
 		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
-		Launchpad: [[464, 146, 84, 16], [572, 146, 84, 16]]
+		Launchpad: [[464, 146, 84, 16], [572, 146, 84, 16]],
+		'LFO Sync': [[364, 4, 32, 14], [480, 146, 32, 16]], 'LFO Div': [[400, 4, 52, 14], [516, 146, 52, 16]]
 	},
 	LABELS: [['lbl_harm', 'Harmonics', TEAL], ['lbl_mix', 'Mix', TEAL], ['lbl_mod', 'Mod', PURPLE],
 		['lbl_amp', 'Amp', GREY_TXT], ['lbl_play', 'Play · Out', GREY_TXT], ['lbl_mout', 'Mod · Amp · Out', GREY_TXT]],
@@ -467,10 +489,7 @@ const HARM = {
 		// Shuffle: a rising edge in the freeze inlet draws a new harmonic permutation (Perm output)
 		const sf = P.obj('sig~', 300, 360); P.link(recv('shuffle'), 0, sf, 0); P.link(sf, 0, sh, 4);
 		// modulation: envelope x Env B1 / Env B2, LFO orbit (sine on bump 1, cosine on bump 2); x 2 = dial units
-		const c1 = P.obj('cycle~ 0.3', 600, 130), c2 = P.obj('cycle~ 0.3', 680, 130);
-		const lb2 = P.obj('loadbang', 760, 80), ph = P.msg('0.25', 760, 105);
-		P.link(lb2, 0, ph, 0); P.link(ph, 0, c2, 1);
-		const rate = recv('LFO Rate'); P.link(rate, 0, c1, 0); P.link(rate, 0, c2, 0);
+		const [c1, c2] = lfoPair(P, 600, 100);
 		const orb = recv('Orbit', '* 0.5');
 		const o1 = P.obj('*~ 0.', 600, 190), o2 = P.obj('*~ 0.', 680, 190);
 		P.link(c1, 0, o1, 0); P.link(c2, 0, o2, 0); P.link(orb, 0, o1, 1); P.link(orb, 0, o2, 1);
@@ -589,7 +608,8 @@ const GENDY = {
 		Transp: [d(560, 20), d(480, 92)], Glide: [d(604, 20), null], Bend: [d(560, 68), null],
 		Velo: [d(604, 68), d(524, 92)], Voices: [d(560, 116), null], Level: [d(604, 116), d(568, 92)],
 		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
-		Launchpad: [[464, 146, 84, 16], [572, 146, 84, 16]]
+		Launchpad: [[464, 146, 84, 16], [572, 146, 84, 16]],
+		'LFO Sync': [[364, 4, 32, 14], [480, 146, 32, 16]], 'LFO Div': [[400, 4, 52, 14], [516, 146, 52, 16]]
 	},
 	LABELS: [['lbl_gen', 'Gendyn', TEAL], ['lbl_mix', 'Mix', TEAL], ['lbl_mod', 'Mod', PURPLE],
 		['lbl_amp', 'Amp', GREY_TXT], ['lbl_play', 'Play · Out', GREY_TXT], ['lbl_mout', 'Mod · Amp · Out', GREY_TXT]],
@@ -615,10 +635,7 @@ const GENDY = {
 		[['Points', 'points'], ['Amp Step', 'astep'], ['Dur Step', 'dstep'], ['Spread', 'spread'], ['Dist', 'dist'], ['Order', 'order']]
 			.forEach(([n, m]) => P.link(recv(n, 'prepend ' + m), 0, g, 0));
 		// modulation of the steps: envelope x Env>Amp / Env>Dur, LFO orbit (sine on amp step, cosine on dur step)
-		const c1 = P.obj('cycle~ 0.3', 600, 130), c2 = P.obj('cycle~ 0.3', 680, 130);
-		const lb2 = P.obj('loadbang', 760, 80), ph = P.msg('0.25', 760, 105);
-		P.link(lb2, 0, ph, 0); P.link(ph, 0, c2, 1);
-		const rate = recv('LFO Rate'); P.link(rate, 0, c1, 0); P.link(rate, 0, c2, 0);
+		const [c1, c2] = lfoPair(P, 600, 100);
 		const orb = recv('Orbit', '* 0.5');
 		const o1 = P.obj('*~ 0.', 600, 190), o2 = P.obj('*~ 0.', 680, 190);
 		P.link(c1, 0, o1, 0); P.link(c2, 0, o2, 0); P.link(orb, 0, o1, 1); P.link(orb, 0, o2, 1);
@@ -724,7 +741,8 @@ const ADD = {
 		Transp: [d(560, 20), d(524, 92)], Glide: [d(604, 20), null], Bend: [d(560, 68), null],
 		Velo: [d(604, 68), d(568, 92)], Voices: [d(560, 116), null], Level: [d(604, 116), d(612, 92)],
 		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
-		Launchpad: [[464, 146, 84, 16], [436, 146, 84, 16]]
+		Launchpad: [[464, 146, 84, 16], [436, 146, 84, 16]],
+		'LFO Sync': [[364, 4, 32, 14], [524, 146, 32, 16]], 'LFO Div': [[400, 4, 52, 14], [560, 146, 52, 16]]
 	},
 	LABELS: [['lbl_harm', 'Harmonics', TEAL], ['lbl_shape', 'Shape', TEAL], ['lbl_mod', 'Mod', PURPLE],
 		['lbl_amp', 'Amp', GREY_TXT], ['lbl_play', 'Play · Out', GREY_TXT], ['lbl_mout', 'Mod · Amp · Out', GREY_TXT]],
@@ -752,7 +770,7 @@ const ADD = {
 		[['Morph', 'morph'], ['Tilt', 'tilt'], ['Odd Even', 'oe'], ['Stretch', 'stretch'], ['Partials', 'partials']]
 			.forEach(([n, m]) => P.link(recv(n, 'prepend ' + m), 0, g, 0));
 		// modulation: envelope x Env>Morph / Env>Tilt, LFO on Morph (0..1 -> +-0.5)
-		const lfo = P.obj('cycle~ 0.3', 600, 130); P.link(recv('LFO Rate'), 0, lfo, 0);
+		const [lfo] = lfoPair(P, 600, 100);
 		const lm = P.obj('*~ 0.', 600, 190); P.link(lfo, 0, lm, 0); P.link(recv('LFO Morph', '* 0.5'), 0, lm, 1);
 		const em = P.obj('*~ 0.', 360, 190), et = P.obj('*~ 0.', 440, 190);
 		P.link(mod, 0, em, 0); P.link(mod, 0, et, 0); P.link(recv('Env Morph'), 0, em, 1); P.link(recv('Env Tilt'), 0, et, 1);
@@ -901,6 +919,18 @@ function device(C) {
 	P.link(dial.Bend, 0, mul, 1);
 	P.link(dial.Level, 0, db, 0);
 	const ctl = C.extras(P, dial, place);
+	// LFO: free in Hz, or locked to Live's tempo with Sync and a division (not in snapshots or banks)
+	if (C.R['LFO Sync']) {
+		const sy = P.toggle('LFO Sync', 'LFO Sync', 'Sync', 0, 1000, 600, 34, 14), dv = P.menu('LFO Div', 'LFO Div', DIV_LABELS, 3, 1040, 600, 56, 14);
+		place(sy, 'LFO Sync'); place(dv, 'LFO Div');
+		const lj = P.obj('v8 ' + C.p + '_lfosync.js', 1000, 680), ls = P.obj('s ---lfor', 1000, 710);
+		const pr = P.obj('prepend rate', 1000, 650), ps = P.obj('prepend sync', 1080, 650), pd = P.obj('prepend div', 1160, 650);
+		P.link(dial['LFO Rate'], 0, pr, 0); P.link(sy, 0, ps, 0); P.link(dv, 0, pd, 0);
+		[pr, ps, pd].forEach(o => P.link(o, 0, lj, 0));
+		P.link(lj, 0, ls, 0); P.link(lj, 1, dial['LFO Rate'], 0); P.link(lj, 2, dv, 0);
+		const td2 = P.obj('live.thisdevice', 1160, 600), dl2 = P.obj('delay 200', 1160, 625);
+		P.link(td2, 0, dl2, 0); P.link(dl2, 0, lj, 0);
+	}
 	// UI layout
 	const ui = P.tab('UI', 'UI', ['A', 'B'], 0, 660, 300, 42, 15, 1); place(ui, 'UI');
 	const lay = P.obj('v8 ' + C.p + '_layout.js', 660, 360), pl = P.obj('prepend layout', 660, 330);
@@ -986,6 +1016,7 @@ function build(C) {
 	if (C.scripts.harmspec) writeScript(C, 'harmspec.js', p + '_harmspec.js');
 	if (C.scripts.gendyview) writeScript(C, 'gendyview.js', p + '_gendyview.js');
 	if (C.scripts.adedit) writeScript(C, 'adedit.js', p + '_adedit.js');
+	if (C.R['LFO Sync']) writeScript(C, 'lfosync.js', p + '_lfosync.js');
 	writeScript(C, 'launchpad.js', p + '_launchpad.js', Object.assign({ name: C.name, keys: C.KEYS }, C.lp));
 	console.log(C.name + ': scripts written, layout table ' + Object.keys(C.LAYOUT).length + ' objects');
 }

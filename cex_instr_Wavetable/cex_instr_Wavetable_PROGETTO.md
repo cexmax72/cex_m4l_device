@@ -53,6 +53,7 @@ Instrument Max for Live costruito sul firmware non ufficiale "sheep" di Tides 1 
 | 12/12/2026 | v1 costruita e provata in Max: suona (picchi circa 1 per voce), pitch giusto (Do centrale ≈ 262 Hz allo scope), banco Wave map, orbita, Square e Smooth funzionano; layout A e B come nei mockup. |
 | 12/12/2026 | Provata in Live: funziona. |
 | 12/12/2026 | Segnato come completo. |
+| 15/12/2026 | LFO a tempo: pulsante **Sync** e menu **Div** (1/1 … 1/32, terzine T, puntate D) nell'intestazione di Mod (layout A) e in basso nel layout B; nelle voci l'LFO è una fase `phasor~ @lock 1` che riceve Hz o il valore di nota (`r ---lfor`, script `*_lfosync.js`). Provato in Live dall'utente: ok. |
 
 ## Note di costruzione
 
