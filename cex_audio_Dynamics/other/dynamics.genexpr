@@ -1,13 +1,17 @@
 // cex_audio_Dynamics - gen~ engine: port of the six "processors" of Mutable Instruments Streams
-// (dual dynamics gate), one channel applied to a stereo signal.
+// (dual dynamics gate). v2: the device runs two copies of this engine (role 0 = channel 1,
+// role 1 = channel 2), with the Single / Linked / L-R / Series modes and a sidechain source.
 // Original code: pichenettes/eurorack, streams/ (MIT license, (c) Emilie Gillet).
 // The module computes, at 31089 Hz, a VCA gain and a VCF frequency from the SIGNAL and EXCITE
 // inputs; the analog VCA and low-pass filter are emulated here (linear VCA, 2-pole low-pass).
 // Values are kept in the module's integer scales (audio/excite +-32767, gain and frequency
 // 0..65535) so the formulas stay close to the original.
 //
-// in1, in2: audio L/R   in3: phasor~ 4n (beat position, for Sync)
-// out1, out2: audio L/R   out3: VCA gain (linear)   out4: VCF frequency 0..1   out5: gain reduction (dB, Comp)
+// in1, in2: device audio L/R   in3: phasor~ 4n (beat position, for Sync)   in4: sidechain (mono)
+// in5, in6: channel 1's wet output (only used by channel 2)
+// role 0 (channel 1): out1, out2 = wet L/R
+// role 1 (channel 2): out1, out2 = final device output (mode routing, dry/wet, level)
+// out3: VCA gain (linear)   out4: VCF frequency 0..1   out5: gain reduction (dB, Comp)
 
 // one-pole coefficient from the module's vactrol_time table (index 0..639), at the host rate
 lpc(idx) {
@@ -42,15 +46,20 @@ Param alt(0, min=0, max=1);
 Param shape(0.3, min=0, max=1);
 Param modp(0.5, min=0, max=1);
 Param sense(0, min=-24, max=24);
-Param source(0, min=0, max=2);
+Param source(0, min=0, max=3);
 Param trig(0, min=0, max=1);
 Param ratioi(2, min=0, max=9);
 Param drywet(1, min=0, max=1);
 Param level(1, min=0, max=4);
+Param role(0, min=0, max=1);     // 0 = channel 1, 1 = channel 2
+Param mode(0, min=0, max=3);     // 0 Single, 1 Linked, 2 L/R, 3 Series
+Param sh2(0.5, min=0, max=1);    // channel 2's Shape and Mod: in Linked they are the module's "globals"
+Param md2(0.5, min=0, max=1);
 
 // shared
 History lastfunc(-1);
 History pk(0);
+History spk(0);
 History bcount(0);
 History lastb(0);
 History fa(0);
@@ -98,9 +107,17 @@ p0 = floor(shape * 65535);
 p1 = floor(modp * 65535);
 fn = floor(func + 0.5);
 al = alt > 0.5;
+md = floor(mode + 0.5);
+r1 = role > 0.5;
+lk = md == 1 && !r1;             // Linked: channel 1 takes channel 2's knobs as extra times
+g0 = p0; g1 = p1; g2 = floor(sh2 * 65535); g3 = floor(md2 * 65535);
+// which audio this channel processes
+xl = in1; xr = in2;
+if (!r1) { if (md == 2) xr = in1; }
+else { if (md == 3) { xl = in5; xr = in6; } else { xl = in2; xr = in2; } }
 
 // ---- EXCITE: what drives the processor ---------------------------------------------------
-mono = (in1 + in2) * 0.5;
+mono = (xl + xr) * 0.5;
 sg = dbtoa(sense);
 a = abs(mono) * sg;
 pk = a > pk ? a : pk * (1 - adapt(0.001));   // peak follower, ~30 ms release
@@ -121,10 +138,18 @@ sph = wrap((bcount + b) * r, 0, 1);
 sync_g = (running && sph < 0.5) ? GATE : 0;
 src = floor(source + 0.5);
 ex = 0;
+// Side: the same as Input, but measured on the sidechain (another track, via live.routing)
+sa = abs(in4) * sg;
+spk = sa > spk ? sa : spk * (1 - adapt(0.001));
+side_env = clamp(spk, 0, 1) * 32767;
+side_raw = clamp(in4 * sg, -1, 1) * 32767;
 if (src == 0) {
 	if (fn == 2) ex = raw_ex;        // Follow analyses the audio itself
 	else if (fn == 3) ex = 0;        // Comp: no sidechain, meters its own input
 	else ex = env_ex;
+} else if (src == 3) {
+	if (fn == 2 || fn == 3) ex = side_raw;   // Follow analyses, Comp detects on the sidechain
+	else ex = side_env;
 } else if (src == 2) {
 	ex = sync_g;
 }
@@ -166,7 +191,8 @@ if (fn == 0) {
 	fo = fo + (tfo - fo) * S8;
 	// ComputeAttackDecay(shape)
 	at = 0; dt = 0;
-	if (p0 < 32768) { at = 0; dt = 13 * floor(p0 / 8) + 12288; }
+	if (lk) { at = g0; dt = g2; }
+	else if (p0 < 32768) { at = 0; dt = 13 * floor(p0 / 8) + 12288; }
 	else if (p0 < 49152) { at = (p0 - 32768) * 2; dt = 65535 - floor((p0 - 32768) / 2) * 3; }
 	else { at = 32768 - floor((p0 - 49152) / 4) * 5; dt = 65535 - floor((p0 - 32768) / 2) * 3; }
 	trg = 0;
@@ -206,7 +232,8 @@ if (fn == 0) {
 } else if (fn == 1) {
 	// ================= VACTROL (alt: plucked) =================
 	at = 0; dt = 0; sh = p0;
-	if (sh < 32768) { at = 128; dt = 227 + floor(sh * 196 / 32768); }
+	if (lk) { at = 128 + floor(g0 / 256); dt = 128 + floor(g2 * 355 / 65536); }
+	else if (sh < 32768) { at = 128; dt = 227 + floor(sh * 196 / 32768); }
 	else if (sh < 49512) { sh = sh - 32768; at = 128 + floor(sh * 227 / 32768); dt = 423 - floor(89 * sh / 32768); }
 	else { sh = sh - 49512; at = 355 - floor(sh / 128); dt = 384 - floor(128 * sh / 32768); }
 	ac = lpc(at); fac = lpc(at - 128); dc = lpc(dt); fdc = lpc(dt - 128);
@@ -263,7 +290,8 @@ if (fn == 0) {
 	fa = fa + (tfa - fa) * S8;
 	fo = fo + (tfo - fo) * S8;
 	at = 0; dt = 0;
-	if (p0 < 32768) { at = floor(p0 * 39 / 32768); dt = 128 + floor(p0 * 128 / 32768); }
+	if (lk) { at = floor(g0 / 256); dt = 128 + floor(g2 / 256); }
+	else if (p0 < 32768) { at = floor(p0 * 39 / 32768); dt = 128 + floor(p0 * 128 / 32768); }
 	else { s2 = p0 - 32768; at = 39 + floor(s2 * 128 / 32768); dt = 256 + floor(s2 * 39 / 32768); }
 	// analysis filters: Chamberlin SVF at 110 Hz and 587 Hz, no resonance (damp 2)
 	fl = 2 * sin(PI * min(110 / samplerate, 0.125));
@@ -307,15 +335,17 @@ if (fn == 0) {
 	// ================= COMPRESSOR (alt: soft knee, slower attack) =================
 	at = al ? 40 : 1;
 	dt = al ? 236 : 279;
+	cth = p0; cam = p1;
+	if (lk) { at = floor(g0 * 355 / 65536); dt = 227 + floor(g2 / 256); cth = g1; cam = g3; }
 	ac = lpc(at); dc = lpc(dt);
-	thr = (-1280 + 5 * floor(p0 / 256)) * 256;
+	thr = (-1280 + 5 * floor(cth / 256)) * 256;
 	ratio = 256; makeup = 0; instant = 0;
-	if (p1 < 32768) {
-		t = floor((32767 - p1) / 128) / 256;
+	if (cam < 32768) {
+		t = floor((32767 - cam) / 128) / 256;
 		ratio = floor(256 / (24 * t * t + 1));
 		makeup = 0;
 	} else {
-		a2 = p1 - 32768;
+		a2 = cam - 32768;
 		makeup = a2 * 853 / 128;
 		knee = thr + makeup;
 		if (knee >= 0) { makeup = -thr; knee = 0; }
@@ -379,13 +409,13 @@ k = 1 / 0.75;
 a1 = 1 / (1 + gg * (gg + k));
 a2 = gg * a1;
 a3 = gg * a2;
-v3 = in1 - f2l;
+v3 = xl - f2l;
 v1 = a1 * f1l + a2 * v3;
 v2 = f2l + a2 * f1l + a3 * v3;
 f1l = 2 * v1 - f1l;
 f2l = 2 * v2 - f2l;
 yl = v2;
-v3 = in2 - f2r;
+v3 = xr - f2r;
 v1 = a1 * f1r + a2 * v3;
 v2 = f2r + a2 * f1r + a3 * v3;
 f1r = 2 * v1 - f1r;
@@ -393,8 +423,17 @@ f2r = 2 * v2 - f2r;
 yr = v2;
 wl = yl * g;
 wr = yr * g;
-out1 = (in1 * (1 - drywet) + wl * drywet) * level;
-out2 = (in2 * (1 - drywet) + wr * drywet) * level;
+if (!r1) {
+	out1 = wl;
+	out2 = wr;
+} else {
+	// final routing: Single/Linked = channel 1 alone, L/R = ch 1 left + ch 2 right, Series = ch 1 then ch 2
+	fl2 = in5; fr2 = in6;
+	if (md == 2) { fl2 = in5; fr2 = wl; }
+	else if (md == 3) { fl2 = wl; fr2 = wr; }
+	out1 = (in1 * (1 - drywet) + fl2 * drywet) * level;
+	out2 = (in2 * (1 - drywet) + fr2 * drywet) * level;
+}
 out3 = g;
 out4 = fq;
 out5 = gr;

@@ -926,42 +926,54 @@ const GRAINDELAY = {
 	}
 };
 const DYNAMICS = {
-	name: 'cex_audio_Dynamics', p: 'dy', dir: 'cex_audio_Dynamics', kind: 'own',
+	name: 'cex_audio_Dynamics', p: 'dy', dir: 'cex_audio_Dynamics', kind: 'own', W: 820, pin: 'plugin~ 1 2 3 4',
 	DIALS: [
 		['Shape', 'Shape', 0, 1, 0.3, { color: AMBER }],
 		['Mod', 'Mod', 0, 1, 0.5, { color: AMBER }],
 		['Sense', 'Sense', -24, 24, 0, { unit: 4, color: TEAL }],
 		['Ratio', 'Ratio', 0, 0, 2, { enum: mus(GD_RATIOS) }],
 		['Mix', 'Dry/Wet', 0, 1, 1, {}],
-		['Level', 'Level', -24, 6, 0, { unit: 4 }]
+		['Level', 'Level', -24, 6, 0, { unit: 4 }],
+		['Shape 2', 'Shape 2', 0, 1, 0.5, { color: TEAL }],
+		['Mod 2', 'Mod 2', 0, 1, 0.5, { color: TEAL }]
 	],
-	TABS: [['Function', ['Env', 'Vactrol', 'Follow', 'Comp', 'Filter', 'Lorenz'], 0, 2], ['Source', ['Input', 'Trig', 'Sync'], 0, 1]],
-	TOGGLES: [['Alt', 'Alt', 'Alt', 0, AMBER], ['Trig', 'Trig', 'Trig', 0, RED]],
+	TABS: [['Function', ['Env', 'Vactrol', 'Follow', 'Comp', 'Filter', 'Lorenz'], 0, 2], ['Source', ['Input', 'Trig', 'Sync', 'Side'], 0, 1],
+		['Mode', ['Single', 'Linked', 'L/R', 'Series'], 0, 1], ['Function 2', ['Env', 'Vac', 'Fol', 'Comp', 'Filt', 'Lor'], 3, 2]],
+	TOGGLES: [['Alt', 'Alt', 'Alt', 0, AMBER], ['Trig', 'Trig', 'Trig', 0, RED], ['Alt 2', 'Alt 2', 'Alt 2', 0, TEAL]],
 	EXTRA_KEYS: ['Trig'],
+	NOSNAP: ['Mode', 'Function 2', 'Alt 2', 'Shape 2', 'Mod 2'],   // v2 controls out of the snapshots: those saved with v1 still load
 	BANKS: [
 		['Dynamics', ['Shape', 'Mod', 'Function', 'Alt', 'Sense', 'Source', 'Mix', 'Level']],
-		['Trig', ['Trig', 'Ratio', 'Source', 'Sense']]
+		['Trig', ['Trig', 'Ratio', 'Source', 'Sense']],
+		['Channel 2', ['Mode', 'Function 2', 'Alt 2', 'Shape 2', 'Mod 2', 'Source', 'Sense', 'Level']]
 	],
-	FADERS: [['Shape', 0, 1], ['Mod', 0, 1], ['Sense', -24, 24], ['Mix', 0, 1]],
+	FADERS: [['Shape', 0, 1], ['Mod', 0, 1], ['Sense', -24, 24], ['Shape 2', 0, 1], ['Mod 2', 0, 1], ['Mix', 0, 1]],
 	R: {
-		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
-		panF: [[2, 2, 150, 165], null], panD: [[156, 2, 170, 165], null], panM: [[330, 2, 200, 165], null], panO: [[534, 2, 128, 165], null],
-		panXY: [null, [2, 2, 200, 165]], panP: [null, [206, 2, 456, 165]],
-		lbl_f: [[8, 4, 140, 16], null], lbl_src: [[8, 92, 60, 14], null], lbl_d: [[162, 4, 80, 16], null],
-		lbl_m: [[336, 4, 60, 16], null], lbl_o: [[540, 4, 60, 16], null],
+		panBG: [[0, 0, 820, 169], [0, 0, 820, 169]],
+		panF: [[2, 2, 150, 165], null], panD: [[156, 2, 140, 165], null], panC: [[300, 2, 170, 165], null],
+		panM: [[474, 2, 200, 165], null], panO: [[678, 2, 140, 165], null],
+		panXY: [null, [2, 2, 200, 165]], panP: [null, [206, 2, 612, 165]],
+		lbl_f: [[8, 4, 140, 16], null], lbl_src: [[8, 86, 60, 14], null], lbl_d: [[162, 4, 130, 16], null],
+		lbl_c: [[306, 4, 120, 16], null], lbl_hint: [[306, 146, 160, 16], null],
+		lbl_m: [[480, 4, 60, 16], null], lbl_o: [[684, 4, 60, 16], null],
 		lbl_xy: [null, [8, 4, 120, 14]], lbl_p: [null, [212, 4, 120, 14]],
-		Function: [[8, 22, 138, 40], [420, 58, 236, 36]],
-		Alt: [[8, 68, 138, 18], [538, 22, 118, 30]],
-		Source: [[8, 108, 138, 18], null],
-		Shape: [d(164, 24), null], Mod: [d(216, 24), null], Sense: [d(268, 24), null],
-		Trig: [[164, 96, 74, 34], [420, 22, 114, 30]], Ratio: [d(268, 96), null],
-		mon: [[336, 22, 188, 140], null],
-		Mix: [d(542, 30), null], Level: [d(600, 30), null],
-		xy: [null, [8, 20, 188, 140]], mix: [null, [212, 22, 200, 138]], snapui: [null, [420, 98, 236, 44]],
-		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
-		Launchpad: [[540, 146, 116, 16], [420, 146, 236, 16]]
+		Function: [[8, 22, 138, 40], [486, 48, 326, 32]],
+		Alt: [[8, 66, 138, 16], [652, 20, 160, 24]],
+		Source: [[8, 100, 138, 18], null],
+		rtype: [[8, 122, 138, 18], null], rchan: [[8, 144, 138, 18], null],
+		Shape: [d(162, 24), null], Mod: [d(206, 24), null], Sense: [d(250, 24), null],
+		Trig: [[162, 96, 80, 34], [486, 20, 160, 24]], Ratio: [d(250, 96), null],
+		Mode: [[306, 22, 158, 18], [486, 84, 326, 16]],
+		'Function 2': [[306, 44, 158, 36], null],
+		'Shape 2': [d(306, 88), null], 'Mod 2': [d(350, 88), null],
+		'Alt 2': [[398, 104, 66, 18], null],
+		mon: [[480, 22, 188, 140], null],
+		Mix: [d(686, 30), null], Level: [d(744, 30), null],
+		xy: [null, [8, 20, 188, 140]], mix: [null, [212, 22, 268, 138]], snapui: [null, [486, 102, 326, 44]],
+		UI: [[772, 4, 42, 15], [772, 4, 42, 15]],
+		Launchpad: [[684, 146, 128, 16], [486, 148, 326, 16]]
 	},
-	LABELS: [['lbl_f', 'Function · Streams', AMBER], ['lbl_src', 'Source', GREY_TXT], ['lbl_d', 'Dynamics', AMBER],
+	LABELS: [['lbl_f', 'Function · Streams', AMBER], ['lbl_src', 'Source', GREY_TXT], ['lbl_d', 'Dynamics · Ch 1', AMBER], ['lbl_c', 'Channel 2', TEAL], ['lbl_hint', 'Single: channel 2 off', GREY_TXT],
 		['lbl_m', 'Monitor', GREY_TXT], ['lbl_o', 'Output', GREY_TXT],
 		['lbl_xy', 'Shape × Mod', AMBER], ['lbl_p', 'Performance', GREY_TXT]],
 	lp: {
@@ -969,29 +981,51 @@ const DYNAMICS = {
 			{ type: 'set', key: 'Function', val: 2, color: 'teal' }, { type: 'set', key: 'Function', val: 3, color: 'teal' },
 			{ type: 'set', key: 'Function', val: 4, color: 'purple' }, { type: 'set', key: 'Function', val: 5, color: 'purple' },
 			{ type: 'toggle', key: 'Alt', color: 'orange' }, { type: 'hold', key: 'Trig', mode: '_mom', color: 'red' }],
+		row4: [{ type: 'set', key: 'Mode', val: 0, color: 'teal' }, { type: 'set', key: 'Mode', val: 1, color: 'teal' },
+			{ type: 'set', key: 'Mode', val: 2, color: 'teal' }, { type: 'set', key: 'Mode', val: 3, color: 'teal' },
+			{ type: 'toggle', key: 'Alt 2', color: 'teal' }, { type: 'set', key: 'Source', val: 3, color: 'purple' },
+			{ type: 'set', key: 'Function 2', val: 0, color: 'orange' }, { type: 'set', key: 'Function 2', val: 3, color: 'teal' }],
 		fader: { key: 'Shape', min: 0, max: 1 },
 		xy: { x: { key: 'Shape', min: 0, max: 1 }, y: { key: 'Mod', min: 0, max: 1 } },
-		cur: { Function: 0, Alt: 0, Trig: 0, _mom: 1, Source: 0, Shape: 0.3, Mod: 0.5 }
+		cur: { Function: 0, Alt: 0, Trig: 0, _mom: 1, Source: 0, Shape: 0.3, Mod: 0.5, Mode: 0, 'Alt 2': 0, 'Function 2': 3 }
 	},
 	scripts: { xy: { x: 0.3, y: 0.5, lx: 'Shape', ly: 'Mod', color: AMBER_UI, grid: true },
-		mix: { names: ['Shape', 'Mod', 'Sense', 'Mix'], labels: ['Shape', 'Mod', 'Sense', 'Mix'],
-			init: [0.3, 0.5, 0.5, 1], color: AMBER_UI },
+		mix: { names: ['Shape', 'Mod', 'Sense', 'Shape 2', 'Mod 2', 'Mix'], labels: ['Shape', 'Mod', 'Sense', 'Shp 2', 'Mod 2', 'Mix'],
+			init: [0.3, 0.5, 0.5, 0.5, 0.5, 1], color: AMBER_UI },
 		extra: ['dynmon'] },
 	engine(P, dial, ctl, pin, po) {
 		const code = fs.readFileSync(path.join(ROOT, 'cex_audio_Dynamics', 'other', 'dynamics.genexpr'), 'utf8');
-		const g = genBox(P, code, 3, 5, 20, 400);
-		P.link(pin, 0, g, 0); P.link(pin, 1, g, 1);
-		const ph = P.obj('phasor~ 4n @lock 1', 400, 340); P.link(ph, 0, g, 2);
-		const send = (src, name, x, y, post) => {
+		// two copies of the engine: g = channel 1 (wet only), g2 = channel 2 + final routing (mode, dry/wet, level)
+		const g = genBox(P, code, 6, 5, 20, 400), g2 = genBox(P, code, 6, 5, 420, 400);
+		const rl = P.msg('role 1', 420, 360), lb0 = P.obj('loadbang', 420, 330); P.link(lb0, 0, rl, 0); P.link(rl, 0, g2, 0);
+		[g, g2].forEach(x => { P.link(pin, 0, x, 0); P.link(pin, 1, x, 1); });
+		const ph = P.obj('phasor~ 4n @lock 1', 400, 340); P.link(ph, 0, g, 2); P.link(ph, 0, g2, 2);
+		// sidechain (inputs 3-4) as mono
+		const ss = P.obj('+~', 200, 330), sh = P.obj('*~ 0.5', 200, 360);
+		P.link(pin, 2, ss, 0); P.link(pin, 3, ss, 1); P.link(ss, 0, sh, 0); P.link(sh, 0, g, 3); P.link(sh, 0, g2, 3);
+		P.link(g, 0, g2, 4); P.link(g, 1, g2, 5);
+		const send = (src, name, x, y, post, gens) => {
 			let s = src;
 			if (post) { const p = P.obj(post, x, y - 30); P.link(src, 0, p, 0); s = p; }
-			const p = P.obj('prepend ' + name, x, y); P.link(s, 0, p, 0); P.link(p, 0, g, 0);
+			const p = P.obj('prepend ' + name, x, y); P.link(s, 0, p, 0); (gens || [g, g2]).forEach(t => P.link(p, 0, t, 0));
 		};
-		[['Shape', 'shape'], ['Mod', 'modp'], ['Sense', 'sense'], ['Ratio', 'ratioi'], ['Mix', 'drywet']]
-			.forEach(([n, m], i) => send(dial[n], m, 20 + i * 110, 250));
-		send(dial.Level, 'level', 600, 250, 'dbtoa');
-		[['Function', 'func'], ['Source', 'source'], ['Alt', 'alt'], ['Trig', 'trig']].forEach(([n, m], i) => send(ctl[n], m, 720 + i * 100, 250));
-		P.link(g, 0, po, 0); P.link(g, 1, po, 1);
+		[['Shape', 'shape'], ['Mod', 'modp']].forEach(([n, m], i) => send(dial[n], m, 20 + i * 110, 250, null, [g]));
+		[['Sense', 'sense'], ['Ratio', 'ratioi']].forEach(([n, m], i) => send(dial[n], m, 240 + i * 110, 250));
+		send(dial.Mix, 'drywet', 460, 250, null, [g2]);
+		send(dial.Level, 'level', 600, 250, 'dbtoa', [g2]);
+		[['Function', 'func'], ['Alt', 'alt']].forEach(([n, m], i) => send(ctl[n], m, 720 + i * 100, 250, null, [g]));
+		[['Source', 'source'], ['Trig', 'trig'], ['Mode', 'mode']].forEach(([n, m], i) => send(ctl[n], m, 920 + i * 100, 250));
+		// channel 2's own controls; its Shape and Mod also reach channel 1 as the Linked "globals"
+		send(ctl['Function 2'], 'func', 1220, 250, null, [g2]);
+		send(ctl['Alt 2'], 'alt', 1320, 250, null, [g2]);
+		send(dial['Shape 2'], 'shape', 1420, 250, null, [g2]); send(dial['Shape 2'], 'sh2', 1520, 250, null, [g]);
+		send(dial['Mod 2'], 'modp', 1620, 250, null, [g2]); send(dial['Mod 2'], 'md2', 1720, 250, null, [g]);
+		P.link(g2, 0, po, 0); P.link(g2, 1, po, 1);
+		// hint under channel 2: what its knobs do in each mode
+		const hz = P.obj('zl.lookup "Single: channel 2 off" "Linked: Shape 2 = decay" "L/R: ch 1 left, ch 2 right" "Series: ch 1 then ch 2"', 1820, 280),
+			hs = P.obj('prepend set', 1820, 310);
+		this._hint = [hz, hs];
+		P.link(ctl.Mode, 0, hz, 0); P.link(hz, 0, hs, 0);
 		// monitor: gain, frequency, reduction about 30 times per second
 		const mon = P.v8ui('dy_dynmon.js', 0, 1500, 300, 188, 140);
 		this._mon = mon;
@@ -1002,8 +1036,24 @@ const DYNAMICS = {
 		P.link(ctl.Function, 0, pf, 0); P.link(ctl.Alt, 0, pf, 1); P.link(pf, 0, pff, 0); P.link(pff, 0, mon, 0);
 		return [];
 	},
+	afterLabels(P) {
+		const lb = P.boxes.find(b => b.box.varname === 'lbl_hint').box.id;
+		P.link(this._hint[1], 0, lb, 0);
+	},
 	extras(P, dial, ctl, place) {
 		place(P.namebox(this._mon, 'mon'), 'mon');
+		// sidechain source: Live routing of the second audio input (channels 3-4), as in cex_audio_CrossMod
+		const td = P.obj('live.thisdevice', 1700, 1200), pt = P.msg('port audio_inputs 1', 1700, 1230), lr = P.obj('live.routing', 1700, 1270);
+		P.link(td, 0, pt, 0); P.link(pt, 0, lr, 0);
+		[['rtype', 2, 0, 'type $1'], ['rchan', 3, 1, 'channel $1']].forEach(([k, avail, cur, m], i) => {
+			const x = 1700 + i * 260;
+			const tl = P.obj('t l clear', x, 1310), it = P.obj('iter', x, 1340), ap = P.obj('prepend append', x, 1370), sy = P.obj('prepend setsymbol', x + 120, 1340);
+			const mn = P.menu(x, 1410, 138); place(P.namebox(mn, k), k);
+			const mm = P.msg(m, x, 1440);
+			P.link(lr, avail, tl, 0); P.link(tl, 1, mn, 0); P.link(tl, 0, it, 0); P.link(it, 0, ap, 0); P.link(ap, 0, mn, 0);
+			P.link(lr, cur, sy, 0); P.link(sy, 0, mn, 0);
+			P.link(mn, 0, mm, 0); P.link(mm, 0, lr, 0);
+		});
 		const xy = P.v8ui('dy_xy.js', 1, 1500, 660, 188, 140); place(P.namebox(xy, 'xy'), 'xy');
 		const xr = P.obj('route x y', 1500, 820);
 		P.link(xy, 0, xr, 0); P.link(xr, 0, dial.Shape, 0); P.link(xr, 1, dial.Mod, 0);
@@ -1568,6 +1618,7 @@ function device(C) {
 	const lay = P.obj('v8 ' + C.p + '_layout.js', 660, 80), pl = P.obj('prepend layout', 660, 50);
 	P.link(ui, 0, pl, 0); P.link(pl, 0, lay, 0);
 	C.LABELS.forEach(([k, t, c], i) => place(P.namebox(P.comment(t, 1200, 1300 + i * 24, 120, { textcolor: c }), k), k));
+	if (C.afterLabels) C.afterLabels(P);
 	// parameter banks (Live / Roto-Control)
 	P.opts.parameters = { parameterbanks: {}, inherited_shortname: 1 };
 	C.BANKS.forEach(([n, list], i) => { P.opts.parameters.parameterbanks[String(i)] = { index: i, name: n, parameters: list }; });

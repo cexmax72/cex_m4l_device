@@ -2,7 +2,7 @@
 
 Audio effect Max for Live con Streams, il "dual dynamics gate" di Mutable Instruments: un VCA seguito da un filtro passa-basso, comandati insieme da una di sei funzioni (inviluppo, vactrol, envelope follower, compressore, controllo del filtro, attrattore di Lorenz). Il motore è in **gen~**, scritto da noi partendo dal codice di Streams; non usa gli oggetti vb.mi.
 
-**Stato (13/12/2026): completo (v1, un canale stereo), provato in Max e in Live.** In Live funzionano tutte e sei le funzioni con il loro Alt, le tre Source (Input con Sense, Trig, Sync con Ratio), il monitor, Launchpad e Roto-Control. In Max, con rumore e impulsi in ingresso: Env e Vactrol aprono e chiudono a ogni impulso, Follow segue il volume, Comp riduce un rumore a 0,8 di picco a circa 0,31 (soglia −15 dB, rapporto 25:1), Lorenz modula da solo. Possibile v2: il secondo canale e il sidechain da un'altra traccia.
+**Stato (15/12/2026): completo (v2: secondo canale e sidechain), provato in Max e in Live.** In Live funzionano tutte e sei le funzioni con il loro Alt, le tre Source (Input con Sense, Trig, Sync con Ratio), il monitor, Launchpad e Roto-Control. In Max, con rumore e impulsi in ingresso: Env e Vactrol aprono e chiudono a ogni impulso, Follow segue il volume, Comp riduce un rumore a 0,8 di picco a circa 0,31 (soglia −15 dB, rapporto 25:1), Lorenz modula da solo. Possibile v2: il secondo canale e il sidechain da un'altra traccia.
 
 Device gemelli (stesso generatore): [cex_audio_Filter](../cex_audio_Filter/cex_audio_Filter_PROGETTO.md), [cex_audio_GrainDelay](../cex_audio_GrainDelay/cex_audio_GrainDelay_PROGETTO.md) e gli altri effect. Il generatore è in `cex_audio_Filter/other/`.
 
@@ -36,7 +36,9 @@ Il comando (l'ingresso EXCITE del modulo) dipende da **Source**:
 Cosa è approssimato o cambiato:
 - **Parte analogica:** VCA lineare (gain 32767 = unità) e passa-basso a 12 dB (SVF, Q 0,75), con la frequenza da 20 Hz a 20 kHz in scala esponenziale. Il compressore lavora in dB, quindi il suo gain è esponenziale come nel codice originale (256 passi = 1,55 dB).
 - **Filter:** il modulo scrive gain 0 in questa funzione; qui il VCA resta all'unità, così si sente il filtro.
-- **Un solo canale**, applicato in stereo: niente secondo canale, niente modo "linked", niente sidechain da un'altra traccia.
+- **Due canali (v2):** il device usa due copie del motore (`role 0` = canale 1, `role 1` = canale 2, che fa anche l'instradamento finale, Dry/Wet e Level). Mode: Single (solo canale 1, come la v1), Linked, L/R, Series. In Linked il canale 1 riceve Shape 2 e Mod 2 come i "globals" del modulo (`Configure(..., globals)` di envelope.h, vactrol.h, follower.h e compressor.h): Env, Vactrol e Follow prendono l'attacco da Shape e il decadimento da Shape 2; Comp prende attacco da Shape, soglia da Mod, rilascio da Shape 2 e quantità da Mod 2. Filter e Lorenz non cambiano.
+- **Sidechain (v2):** Source Side prende il comando dagli ingressi 3–4 (`plugin~ 1 2 3 4`), scelti con `live.routing` sulla porta `audio_inputs 1` come in `cex_audio_CrossMod`. Env, Vactrol, Filter e Lorenz ricevono il suo inviluppo, Follow lo analizza, Comp lo usa come rivelatore (l'EXCITE del modulo è proprio il sidechain del compressore).
+- **Filtro:** già trapezoidale (TPT SVF, Q 0,75) dalla v1, stabile anche con modulazioni veloci.
 - Al cambio di funzione il processore riparte da zero, come in `Processor::set_function`.
 
 ## Controlli
@@ -44,7 +46,9 @@ Cosa è approssimato o cambiato:
 | Sezione | Controlli |
 |---|---|
 | Function · Streams | Env, Vactrol, Follow, Comp, Filter, Lorenz; Alt; Source (Input, Trig, Sync) |
-| Dynamics | Shape, Mod, Sense (−24…+24 dB); Trig; Ratio (1/4…16 per battito, con Sync) |
+| Function · Streams | Source anche Side, con i menu della traccia e del punto (Pre FX, Post FX, Post Mixer) |
+| Dynamics · Ch 1 | Shape, Mod, Sense (−24…+24 dB); Trig; Ratio (1/4…16 per battito, con Sync) |
+| Channel 2 | Mode (Single, Linked, L/R, Series); Function 2; Shape 2, Mod 2; Alt 2; una riga dice cosa fa il modo |
 | Monitor | cosa fanno Shape, Mod e Alt con la funzione scelta; Gain, Freq e Reduction negli ultimi 4 secondi |
 | Output | Dry/Wet, Level (−24…+6 dB) |
 
@@ -54,12 +58,14 @@ Layout B (Performance): pad XY Shape × Mod, fader Shape, Mod, Sense e Mix, Trig
 
 - Riga 1: Env, Vactrol, Follow, Comp, Filter, Lorenz, Alt e Trig (tenuto).
 - Righe 2–3: Shape in 16 passi.
-- Righe 4–8: pad XY Shape × Mod (layout A) o 40 snapshot (layout B).
+- Riga 4: Single, Linked, L/R, Series, Alt 2, Side, Function 2 su Env e su Comp.
+- Righe 5–8: pad XY Shape × Mod (layout A) o 32 snapshot (layout B). Gli snapshot non salvano i controlli del canale 2.
 
 ## Roto-Control
 
 - Pagina *Dynamics*: Shape, Mod, Function, Alt, Sense, Source, Dry/Wet, Level.
 - Pagina *Trig*: Trig, Ratio, Source, Sense.
+- Pagina *Channel 2*: Mode, Function 2, Alt 2, Shape 2, Mod 2, Source, Sense, Level.
 
 ## File
 
@@ -79,3 +85,5 @@ Si rigenera con `node genera_device.js dynamics` in `cex_audio_Filter/other/`.
 |---|---|
 | 13/12/2026 | Mockup A/B approvati (v1 a un canale stereo, senza sidechain). Motore gen~ scritto dal codice di Streams; v1 provata in Max. |
 | 13/12/2026 | Provata in Live: tutto ok. Completo. |
+| 15/12/2026 | v2: mockup approvati; secondo canale con due copie del motore (Single, Linked, L/R, Series), Source Side con `live.routing`. Simulazione in JavaScript in tutti i modi (nessun NaN; in Linked Shape 2 allunga il decadimento, Mod 2 alza il makeup). In Max compila e suona; layout B con più spazio per gli snapshot; screenshot rifatti. Da provare in Live. |
+| 15/12/2026 | v2 provata in Live dall'utente (Mode, Side, snapshot vecchi, Launchpad, Roto-Control): tutto ok. Completo. |

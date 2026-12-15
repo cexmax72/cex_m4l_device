@@ -510,7 +510,7 @@ Dettagli: [cex_audio_GrainDelay_PROGETTO.md](cex_audio_GrainDelay/cex_audio_Grai
 
 ### cex_audio_Dynamics
 
-Streams, il "dual dynamics gate": un VCA e un filtro passa-basso comandati insieme da una di sei funzioni. Un canale, applicato in stereo. Come `cex_audio_GrainDelay`, ha il motore in **gen~** (port fatto da noi del codice di Streams) e non usa gli oggetti vb.mi.
+Streams, il "dual dynamics gate": un VCA e un filtro passa-basso comandati insieme da una di sei funzioni. Dalla v2 ha i due canali del modulo (Single, Linked, L/R, Series) e un sidechain da un'altra traccia. Come `cex_audio_GrainDelay`, ha il motore in **gen~** (port fatto da noi del codice di Streams) e non usa gli oggetti vb.mi.
 
 **Layout A – Panel**
 
@@ -528,11 +528,18 @@ Streams, il "dual dynamics gate": un VCA e un filtro passa-basso comandati insie
   - **Filter:** il comando muove solo il filtro;
   - **Lorenz:** un attrattore caotico muove VCA e filtro da solo.
 - **Shape** e **Mod:** le due manopole del modulo; il monitor dice cosa fanno con la funzione scelta.
-- **Source:** cosa fa da comando. Input (l'audio stesso, con **Sense**), Trig (solo il tasto) o Sync (a tempo di Live, con **Ratio**). Il tasto **Trig** funziona sempre.
+- **Source:** cosa fa da comando. Input (l'audio stesso, con **Sense**), Trig (solo il tasto), Sync (a tempo di Live, con **Ratio**) o **Side** (l'audio di un'altra traccia, scelta con i due menu sotto, come nel Compressor di Live). Il tasto **Trig** funziona sempre.
+- **Channel 2** (Mode):
+  - **Single:** solo il canale 1, sui due lati (come la v1);
+  - **Linked:** il modo "linked" del modulo, il canale 1 con quattro manopole: per Env, Vactrol e Follow Shape è l'attacco e **Shape 2** il decadimento; per Comp Shape è l'attacco, Mod la soglia, Shape 2 il rilascio e **Mod 2** la quantità;
+  - **L/R:** canale 1 a sinistra, canale 2 a destra, ognuno con la sua funzione (**Function 2**, **Alt 2**, Shape 2, Mod 2);
+  - **Series:** il canale 1 e poi il canale 2 sul segnale stereo (per esempio Env e poi Comp).
+  - Il monitor mostra il canale 1.
 - **Monitor:** Gain, Freq e riduzione del compressore negli ultimi 4 secondi. **Output:** Dry/Wet e Level.
-- Il layout B ha il pad XY Shape × Mod, i fader Shape, Mod, Sense e Mix, Trig, Alt, le 6 funzioni e 8 snapshot sullo schermo.
-- **Launchpad:** riga 1 le 6 funzioni, Alt e Trig (tenuto); righe 2–3 Shape in 16 passi; righe 4–8 pad XY Shape × Mod (layout A) o 40 snapshot (layout B).
-- **Roto-Control:** pagina *Dynamics* (Shape, Mod, Function, Alt, Sense, Source, Dry/Wet, Level) e pagina *Trig* (Trig, Ratio, Source, Sense).
+- Il layout B ha il pad XY Shape × Mod, i fader Shape, Mod, Sense, Shape 2, Mod 2 e Mix, Trig, Alt, le 6 funzioni, i 4 Mode e 8 snapshot sullo schermo.
+- **Launchpad:** riga 1 le 6 funzioni, Alt e Trig (tenuto); righe 2–3 Shape in 16 passi; riga 4 Single, Linked, L/R, Series, Alt 2, Side, Function 2 su Env e su Comp; righe 5–8 pad XY Shape × Mod (layout A) o 32 snapshot (layout B).
+- **Roto-Control:** pagina *Dynamics* (Shape, Mod, Function, Alt, Sense, Source, Dry/Wet, Level), pagina *Trig* (Trig, Ratio, Source, Sense) e pagina *Channel 2* (Mode, Function 2, Alt 2, Shape 2, Mod 2, Source, Sense, Level).
+- Gli snapshot non salvano i controlli del canale 2 (Mode, Function 2, Alt 2, Shape 2, Mod 2): così quelli salvati con la v1 restano validi.
 
 Dettagli: [cex_audio_Dynamics_PROGETTO.md](cex_audio_Dynamics/cex_audio_Dynamics_PROGETTO.md)
 
