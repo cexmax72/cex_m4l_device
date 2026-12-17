@@ -40,7 +40,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_audio_Resonator` | Rings come effetto | vb.mi `rngs~` | **completo** |
 | `cex_audio_ModalFx` | risonatore di Elements | vb.mi `reson~` (compilato) | **completo** |
 | `cex_audio_CrossMod` | Warps: meta-modulatore e vocoder, con sidechain | vb.mi `wrps~` (compilato) | completo |
-| `cex_audio_Filter` | Ripples: filtro BP2/LP2/LP4 | vb.mi `rppls~` (compilato, build Windows corretta) | **completo** |
+| `cex_audio_Filter` | Ripples: filtro BP2/LP2/LP4, più Moog | vb.mi `rppls~` (compilato, build Windows corretta) + gen~ | **completo** |
 | `cex_audio_GrainDelay` | Beads: delay granulare, successore di Clouds | **gen~** | completo (v2) |
 | `cex_audio_Dynamics` | Streams: inviluppi, VCA e compressore "dual dynamics gate" | **gen~** | completo (v2) |
 
@@ -70,7 +70,6 @@ Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella t
 
 - **`cex_audio_GrainDelay`** (resti di Beads non portati): T Rnd e Sh Rnd anche nel modo Delay, come sul modulo; il synth a wavetable che suona quando non c'è ingresso.
 - **`cex_audio_Dynamics`:** un LPG alla Wakefield e Taylor (cap. 6, decadimento in secondi come *half-life*) da confrontare con il Vactrol di Streams; nel monitor anche le curve del canale 2 in L/R e Series.
-- **`cex_audio_Filter`:** modello Moog a 4 poli (Lyon, cap. 12, port di `moogvcf` da Csound), scritto in gen~ con la struttura trapezoidale del cap. 6 di Wakefield e Taylor; citare l'origine nei crediti.
 - **`cex_audio_Spectral`:** modo Scrub (Lyon, cap. 8, `scrubber~`): scorrere avanti e indietro uno spettro registrato, con correzione di fase, accanto al Freeze di Clouds.
 - **`cex_mod_Segments`:** funzioni a segmento singolo di Stages.
 - **`cex_mod_Keyframer`:** Poly LFO di Frames.
@@ -150,3 +149,4 @@ Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella t
 | 15/12/2026 | `cex_instr_Additive` (additivo a 32 armoniche disegnabili, gen~): mockup A/B approvati, v1 costruita con il generatore degli instrument e provata in Max. |
 | 15/12/2026 | `cex_audio_GrainDelay` v2: modo Delay (multitap di Beads), Gliss, grani sub-sample, operazioni sul buffer congelato (da Lyon, cap. 7); tolte dalle Idee da riprendere. Provata in Max e in Live dall'utente: ok. Completo. |
 | 15/12/2026 | `cex_audio_Dynamics` v2: secondo canale (Single, Linked con le quattro manopole del modo "linked" di Streams, L/R, Series) con due copie del motore gen~, Source Side (sidechain da un'altra traccia con `live.routing`, come CrossMod). Il filtro era già trapezoidale (TPT SVF) dalla v1. Provata in Max e in Live dall'utente: ok. Completo. |
+| 17/12/2026 | `cex_audio_Filter` v2: modo Moog (scala a 4 poli in gen~, `other/moog.genexpr`): one-pole trapezoidali di Wakefield e Taylor, retroazione e saturazione del moogvcf di Stilson e Smith (Lyon, cap. 12); tolto dalle Idee da riprendere. Provato in simulazione, in Max e in Live dall'utente: tutto ok. Completo. |

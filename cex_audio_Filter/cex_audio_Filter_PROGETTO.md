@@ -2,7 +2,7 @@
 
 Audio effect Max for Live basato su Ripples: filtro stereo con il modello analogico del modulo (passa-banda a 2 poli, passa-basso a 2 e 4 poli), un LFO e un inseguitore d'inviluppo che muovono il cutoff.
 
-**Stato (12/12/2026): v1 completa, provata in Live (Launchpad e Roto-Control compresi).** Provata in Max con un segnale di prova: suona su tutti e due i canali, nessun errore in console.
+**Stato (17/12/2026): v2 completa (modo Moog), provata in Live. La v1 era completa e provata in Live il 12/12/2026.** Provata in Max con un segnale di prova: suona su tutti e due i canali, nessun errore in console.
 
 Device gemelli (stesso generatore): [cex_audio_Reverb](../cex_audio_Reverb/cex_audio_Reverb_PROGETTO.md), [cex_audio_ModalFx](../cex_audio_ModalFx/cex_audio_ModalFx_PROGETTO.md), [cex_audio_CrossMod](../cex_audio_CrossMod/cex_audio_CrossMod_PROGETTO.md), [cex_audio_Spectral](../cex_audio_Spectral/cex_audio_Spectral_PROGETTO.md), [cex_mod_TideMod](../cex_mod_TideMod/cex_mod_TideMod_PROGETTO.md), [cex_mod_RandomMod](../cex_mod_RandomMod/cex_mod_RandomMod_PROGETTO.md), [cex_audio_GrainDelay](../cex_audio_GrainDelay/cex_audio_GrainDelay_PROGETTO.md), [cex_audio_Dynamics](../cex_audio_Dynamics/cex_audio_Dynamics_PROGETTO.md), [cex_mod_Segments](../cex_mod_Segments/cex_mod_Segments_PROGETTO.md), [cex_mod_Keyframer](../cex_mod_Keyframer/cex_mod_Keyframer_PROGETTO.md).
 
@@ -23,11 +23,20 @@ Nel sorgente di vb.mi `rppls~` è escluso con MSVC (gli header di VCV Rack usano
 
 Poi CMake (rigenerare `build`) e MSBuild Release x64; il file `vb.mi.rppls~.mxe64` va copiato in `Documenti\Max 9\Packages\vb.mi\externals`.
 
+## Modo Moog (v2): gen~
+
+- Il codice è in [`other/moog.genexpr`](other/moog.genexpr): una scala a transistor a 4 poli (24 dB/ottava), un `gen~` per canale accanto a `vb.mi.rppls~`, scelto dal quarto valore di Mode (`selector~ 4`).
+- **Struttura:** quattro one-pole trapezoidali ("zero-delay", capitolo 6 di *Generating Sound & Organizing Time* di Wakefield e Taylor; Zavalishin, *The Art of VA Filter Design*), con la retroazione globale risolta nello stesso campione. Dal `moogvcf` di Csound (Stilson e Smith, CCRMA), portato in Max nel capitolo 12 di Eric Lyon: la retroazione invertita della risonanza e una saturazione nel loop (qui `3·tanh(u/3)`, che tiene a bada l'autooscillazione).
+- **Risonanza:** k = Res × 4,2; l'autooscillazione parte verso la fine della manopola (circa 0,95), come LP4. Env>Res entra come per Ripples (4,3 "volt" = tutta la manopola).
+- **Intonazione:** Lyon nota che il moogvcf con molta risonanza suona circa un tono sopra. Qui il picco cade sul cutoff con segnali piccoli (simulazione: +14 dB a 1000 Hz, Res 0,95); con segnali forti la saturazione lo abbassa di poco (circa 960 Hz, meno di un semitono). L'autooscillazione è esattamente al cutoff.
+- **Livelli:** compensazione parziale dei bassi (ingresso × 1 + 0,35 k) e uscita × 0,8, per stare vicino ai modi di Ripples. In simulazione: −2 dB in banda passante a Res 0; autooscillazione circa 0,26 di picco; un'onda quadra a 0,9 con Res 0,7 resta sotto 0,8.
+- Cutoff in Hz al gen~ (messaggio `freq`), modulazione in ottave sullo stesso segnale di Ripples (LFO, inviluppo, Spread); Res e Drive come gli altri modi.
+
 ## Controlli
 
 | Sezione | Controlli |
 |---|---|
-| Filter | Mode (BP2, LP2, LP4), Cutoff (20 Hz–20 kHz), Res, Drive (0–24 dB), Spread (±24 st) |
+| Filter | Mode (BP2, LP2, LP4, Moog), Cutoff (20 Hz–20 kHz), Res, Drive (0–24 dB), Spread (±24 st) |
 | LFO | Shape (Sine, Tri, S&H), Sync, Rate (0.02–20 Hz), Div (1/1…1/32, T, D), Phase (0–360°), LFO>Cut (±5 ottave) |
 | Envelope | Attack (0.5–500 ms), Release (5–3000 ms), Env>Cut (±5 ottave), Env>Res |
 | Output | Dry/Wet, Level (−24…+6 dB) |
@@ -47,7 +56,7 @@ Poi CMake (rigenerare `build`) e MSBuild Release x64; il file `vb.mi.rppls~.mxe6
 
 ## Launchpad Mini MK3
 
-- Riga 1: BP2, LP2, LP4, Sync, Sine, Tri, S&H.
+- Riga 1: BP2, LP2, LP4, Sync, Sine, Tri, S&H, Moog.
 - Righe 2–3: Dry/Wet in 16 passi.
 - Righe 4–8: pad XY 8×5 Cutoff × Res (layout A) oppure 40 snapshot (layout B; Save + tocco = salva, Clear + tocco = cancella).
 - Colonna destra: 1 = A/B, 7 = Clear, 8 = Save.
@@ -74,3 +83,5 @@ Poi CMake (rigenerare `build`) e MSBuild Release x64; il file `vb.mi.rppls~.mxe6
 | 12/12/2026 | Compilato `vb.mi.rppls~` per Windows; mockup A/B approvati. |
 | 12/12/2026 | v1 costruita con il generatore condiviso con cex_audio_Reverb; provata in Max con un segnale di prova. |
 | 12/12/2026 | Provata in Live con Launchpad e Roto-Control: funziona. |
+| 17/12/2026 | v2: modo Moog (scala a 4 poli in gen~, `other/moog.genexpr`), mockup approvato. Simulazione in JavaScript (risposta, intonazione, autooscillazione, livelli); in Max compila e suona; display della risposta con la curva Moog; screenshot rifatti. Da provare in Live. |
+| 17/12/2026 | v2 provata in Live dall'utente (modo Moog, autooscillazione, modulazioni, Launchpad): tutto ok. Completa. |

@@ -21,7 +21,7 @@ inlets = 1;
 outlets = 4;
 
 // <CONFIG> (written by other/genera_device.js)
-const CFG = {"name":"cex_audio_Filter","keys":["Mode","Shape","Sync","Cutoff","Res","Drive","Spread","LFO_Amt","Env_Amt","Rate","Division","Phase","Attack","Release","Res_Mod","Mix","Level"],"top":[{"type":"set","key":"Mode","val":0,"color":"purple"},{"type":"set","key":"Mode","val":1,"color":"purple"},{"type":"set","key":"Mode","val":2,"color":"purple"},{"type":"toggle","key":"Sync","color":"teal"},{"type":"set","key":"Shape","val":0,"color":"blue"},{"type":"set","key":"Shape","val":1,"color":"blue"},{"type":"set","key":"Shape","val":2,"color":"blue"},null],"fader":{"key":"Mix","min":0,"max":1},"xy":{"x":{"key":"Cutoff","min":20,"max":20000,"exp":true},"y":{"key":"Res","min":0,"max":1}},"cur":{"Mode":2,"Shape":0,"Sync":0,"Mix":1,"Cutoff":1200,"Res":0.3}};
+const CFG = {"name":"cex_audio_Filter","keys":["Mode","Shape","Sync","Cutoff","Res","Drive","Spread","LFO_Amt","Env_Amt","Rate","Division","Phase","Attack","Release","Res_Mod","Mix","Level"],"top":[{"type":"set","key":"Mode","val":0,"color":"purple"},{"type":"set","key":"Mode","val":1,"color":"purple"},{"type":"set","key":"Mode","val":2,"color":"purple"},{"type":"toggle","key":"Sync","color":"teal"},{"type":"set","key":"Shape","val":0,"color":"blue"},{"type":"set","key":"Shape","val":1,"color":"blue"},{"type":"set","key":"Shape","val":2,"color":"blue"},{"type":"set","key":"Mode","val":3,"color":"orange"}],"fader":{"key":"Mix","min":0,"max":1},"xy":{"x":{"key":"Cutoff","min":20,"max":20000,"exp":true},"y":{"key":"Res","min":0,"max":1}},"cur":{"Mode":2,"Shape":0,"Sync":0,"Mix":1,"Cutoff":1200,"Res":0.3}};
 // </CONFIG>
 const KEYS = CFG.keys;
 const Y0 = CFG.row4 ? 4 : 3;          // first row of the XY pad / snapshots

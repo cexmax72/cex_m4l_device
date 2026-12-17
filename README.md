@@ -28,7 +28,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_HarmOsc`](cex_instr_HarmOsc/) | Instrument | Tides 1 "parasites" (Two Bumps) | completo |
 | [`cex_instr_Gendy`](cex_instr_Gendy/) | Instrument | GENDYN di Xenakis (motore gen~ nostro) | completo |
 | [`cex_instr_Additive`](cex_instr_Additive/) | Instrument | Additivo a 32 armoniche disegnabili (motore gen~ nostro) | completo |
-| [`cex_audio_Filter`](cex_audio_Filter/) | Audio effect | Ripples | completo |
+| [`cex_audio_Filter`](cex_audio_Filter/) | Audio effect | Ripples + Moog (gen~) | completo |
 | [`cex_audio_Reverb`](cex_audio_Reverb/) | Audio effect | Clouds (riverbero) | completo |
 | [`cex_audio_ModalFx`](cex_audio_ModalFx/) | Audio effect | Elements (risonatore) | completo |
 | [`cex_audio_CrossMod`](cex_audio_CrossMod/) | Audio effect (sidechain) | Warps | completo |
@@ -375,7 +375,7 @@ Dettagli: [cex_instr_Additive_PROGETTO.md](cex_instr_Additive/cex_instr_Additive
 
 ### cex_audio_Filter
 
-Filtro stereo costruito sul modello analogico di Ripples (un `vb.mi.rppls~` per canale): passa-banda a 2 poli, passa-basso a 2 o 4 poli, con un LFO e un inseguitore d'inviluppo che muovono il cutoff.
+Filtro stereo costruito sul modello analogico di Ripples (un `vb.mi.rppls~` per canale): passa-banda a 2 poli, passa-basso a 2 o 4 poli e, dalla v2, una scala Moog a 4 poli in gen~, con un LFO e un inseguitore d'inviluppo che muovono il cutoff.
 
 **Layout A – Panel**
 
@@ -385,12 +385,12 @@ Filtro stereo costruito sul modello analogico di Ripples (un `vb.mi.rppls~` per 
 
 ![cex_audio_Filter, layout B](docs/img/cex_audio_Filter_B.png)
 
-- **Filter:** **Mode** (BP2, LP2, LP4), **Cutoff** (20 Hz–20 kHz), **Res** (in alto il filtro va in autooscillazione), **Drive** (guadagno in ingresso, con l'uscita compensata di metà), **Spread** (cutoff diverso tra sinistra e destra, in semitoni).
+- **Filter:** **Mode** (BP2, LP2, LP4 di Ripples; **Moog**, la scala a transistor a 24 dB/ottava, più calda e satura), **Cutoff** (20 Hz–20 kHz), **Res** (in alto il filtro va in autooscillazione), **Drive** (guadagno in ingresso, con l'uscita compensata di metà), **Spread** (cutoff diverso tra sinistra e destra, in semitoni).
 - **LFO:** Sine, Tri o S&H; **Rate** in Hz oppure, con **Sync**, **Div** a tempo con Live (1/1…1/32, terzine e puntate); **Phase** sfasa il canale destro; **LFO>Cut** è la profondità in ottave. Il display mostra le due fasi.
 - **Envelope:** inseguitore d'inviluppo del segnale in ingresso con Attack e Release; **Env>Cut** (ottave, bipolare) e **Env>Res**.
 - **Response:** curva di risposta approssimata del modo scelto, al Cutoff e alla Res dei dial (senza modulazione). **Output:** Dry/Wet e Level.
 - Il layout B ha il pad XY Cutoff × Res (il cerchio mostra la profondità dell'LFO), i fader Drive, LFO, Env e Mix, l'LFO e 8 snapshot sullo schermo.
-- **Launchpad:** riga 1 i tre modi, Sync e le tre forme dell'LFO; righe 2–3 Dry/Wet in 16 passi; righe 4–8 pad XY Cutoff × Res (layout A) o 40 snapshot (layout B).
+- **Launchpad:** riga 1 BP2, LP2, LP4, Sync, le tre forme dell'LFO e Moog (pad 8); righe 2–3 Dry/Wet in 16 passi; righe 4–8 pad XY Cutoff × Res (layout A) o 40 snapshot (layout B).
 - **Roto-Control:** pagina *Filter · Out* (Cutoff, Res, Mode, Drive, Spread, Env Amt, Dry/Wet, Level) e pagina *Mod* (Rate, Div, LFO Amt, Shape, Phase, Attack, Release, Res Mod).
 
 Dettagli: [cex_audio_Filter_PROGETTO.md](cex_audio_Filter/cex_audio_Filter_PROGETTO.md)
@@ -811,6 +811,6 @@ I device sono **generati** da uno script Node (`other/genera_device.js`, si lanc
 
 ## Crediti e licenze
 
-- DSP: codice di Émilie Gillet / Mutable Instruments (licenza MIT per i moduli STM32; GPL 3 per Grids), portato in Max da Volker Böhm (vb.mi). I motori gen~ di `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments` e `cex_mod_Keyframer` sono port nostri del codice di Beads, Streams, Stages e Frames (MIT). Il motore di `cex_instr_Gendy` è scritto da noi a partire dalla GENDYN di Iannis Xenakis (*Formalized Music*) e dal capitolo 13 di Eric Lyon (*Designing Audio Objects for Max/MSP and Pd*). Il motore di `cex_instr_Additive` è nostro, con idee dal capitolo 5 dello stesso libro e dal capitolo 9 di *Generating Sound & Organizing Time* (Wakefield e Taylor).
+- DSP: codice di Émilie Gillet / Mutable Instruments (licenza MIT per i moduli STM32; GPL 3 per Grids), portato in Max da Volker Böhm (vb.mi). I motori gen~ di `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments` e `cex_mod_Keyframer` sono port nostri del codice di Beads, Streams, Stages e Frames (MIT). Il motore di `cex_instr_Gendy` è scritto da noi a partire dalla GENDYN di Iannis Xenakis (*Formalized Music*) e dal capitolo 13 di Eric Lyon (*Designing Audio Objects for Max/MSP and Pd*). Il modo Moog di `cex_audio_Filter` è nostro: scala a quattro one-pole trapezoidali (capitolo 6 di Wakefield e Taylor) con la retroazione e la saturazione del `moogvcf` di Stilson e Smith (CCRMA), dal port di Csound del capitolo 12 di Lyon. Il motore di `cex_instr_Additive` è nostro, con idee dal capitolo 5 dello stesso libro e dal capitolo 9 di *Generating Sound & Organizing Time* (Wakefield e Taylor).
 - `vb.mi.rppls~` usa l'emulazione di Ripples per VCV Rack di Tyler Coy / Alright Devices (GPL 3).
 - Device, interfacce, script e integrazione con i controller: cexmax72.

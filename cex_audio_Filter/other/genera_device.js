@@ -229,7 +229,7 @@ const FILTER = {
 		['Mix', 'Dry/Wet', 0, 1, 1, {}],
 		['Level', 'Level', -24, 6, 0, { unit: 4 }]
 	],
-	TABS: [['Mode', ['BP2', 'LP2', 'LP4'], 2], ['Shape', ['Sine', 'Tri', 'S&H'], 0]],
+	TABS: [['Mode', ['BP2', 'LP2', 'LP4', 'Moog'], 2], ['Shape', ['Sine', 'Tri', 'S&H'], 0]],
 	TOGGLES: [['Sync', 'Sync', 'Sync', 0]],
 	EXTRA_KEYS: [],
 	BANKS: [
@@ -264,7 +264,7 @@ const FILTER = {
 		top: [{ type: 'set', key: 'Mode', val: 0, color: 'purple' }, { type: 'set', key: 'Mode', val: 1, color: 'purple' },
 			{ type: 'set', key: 'Mode', val: 2, color: 'purple' }, { type: 'toggle', key: 'Sync', color: 'teal' },
 			{ type: 'set', key: 'Shape', val: 0, color: 'blue' }, { type: 'set', key: 'Shape', val: 1, color: 'blue' },
-			{ type: 'set', key: 'Shape', val: 2, color: 'blue' }, null],
+			{ type: 'set', key: 'Shape', val: 2, color: 'blue' }, { type: 'set', key: 'Mode', val: 3, color: 'orange' }],
 		fader: { key: 'Mix', min: 0, max: 1 },
 		xy: { x: { key: 'Cutoff', min: 20, max: 20000, exp: true }, y: { key: 'Res', min: 0, max: 1 } },
 		cur: { Mode: 2, Shape: 0, Sync: 0, Mix: 1, Cutoff: 1200, Res: 0.3 }
@@ -285,6 +285,9 @@ const FILTER = {
 		const fr = P.obj('expr log(max($f1\\,20.)/20.)/log(1000.)', 600, 100), frp = P.obj('prepend freq', 600, 125);
 		P.link(dial.Cutoff, 0, fr, 0); P.link(fr, 0, frp, 0);
 		const rsp = P.obj('prepend res', 800, 100); P.link(dial.Res, 0, rsp, 0);
+		// Moog mode: the gen~ ladder takes the cutoff in Hz (Res goes as it is, 0..1)
+		const mfq = P.obj('prepend freq', 700, 130); P.link(dial.Cutoff, 0, mfq, 0);
+		const moogCode = fs.readFileSync(path.join(ROOT, 'cex_audio_Filter', 'other', 'moog.genexpr'), 'utf8');
 		// ---- LFO: one phasor, the right channel shifted by Phase; sine, triangle or sample and hold
 		const lr = P.obj('v8 fl_lfo.js', 20, 300), ph = P.obj('phasor~ 1. @lock 1', 20, 330);
 		P.link(lr, 0, ph, 0);
@@ -325,13 +328,19 @@ const FILTER = {
 		// ---- the two channels
 		const wet = [0, 1].map(c => {
 			const x = 20 + c * 400;
-			const pre = P.obj('*~', x, 620), add = P.obj('+~', x, 645), rp = P.obj('vb.mi.rppls~', x, 680), se = P.obj('selector~ 3', x, 715),
+			const pre = P.obj('*~', x, 620), add = P.obj('+~', x, 645), rp = P.obj('vb.mi.rppls~', x, 680), se = P.obj('selector~ 4', x, 715),
 				cp = P.obj('*~', x, 745);
 			P.link(pin, c, pre, 0); P.link(dg, 0, pre, 1); P.link(pre, 0, add, 0); P.link(nz, 0, add, 1); P.link(add, 0, rp, 0);
 			P.link(frp, 0, rp, 0); P.link(rsp, 0, rp, 0);
 			P.link(lfo[c], 0, rp, 1); P.link(envC, 0, rp, 1); P.link(c ? sgR : sgL, 0, rp, 1);
 			P.link(envR, 0, rp, 2);
 			P.link(mode, 0, se, 0); P.link(rp, 0, se, 1); P.link(rp, 1, se, 2); P.link(rp, 2, se, 3);
+			// Moog ladder (gen~): same input, same cutoff modulation in octaves, same resonance modulation
+			const mg = genBox(P, moogCode, 3, 1, x + 200, 680);
+			P.link(add, 0, mg, 0); P.link(mfq, 0, mg, 0); P.link(rsp, 0, mg, 0);
+			P.link(lfo[c], 0, mg, 1); P.link(envC, 0, mg, 1); P.link(c ? sgR : sgL, 0, mg, 1);
+			P.link(envR, 0, mg, 2);
+			P.link(mg, 0, se, 4);
 			P.link(se, 0, cp, 0); P.link(cl, 0, cp, 1);
 			return cp;
 		});

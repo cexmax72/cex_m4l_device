@@ -2,7 +2,7 @@
 // Approximate frequency response of the filter (object [v8ui]), display only:
 // analog prototypes of the three outputs at the Cutoff and Res of the dials (modulation not shown).
 //   LP2, BP2: 2-pole with Q from Res; LP4: 4-pole ladder with feedback k = 4 * Res.
-// Inlet 0: cutoff <Hz> | res <0..1> | mode <0 BP2 | 1 LP2 | 2 LP4>
+// Inlet 0: cutoff <Hz> | res <0..1> | mode <0 BP2 | 1 LP2 | 2 LP4 | 3 Moog>
 
 autowatch = 1;
 inlets = 1;
@@ -21,11 +21,12 @@ function dims() {
 }
 function mag(f) {
 	const w = f / fc;
-	if (mode === 2) {                       // (1 + jw)^4 + k
-		const k = 4 * res * 0.95;
+	if (mode >= 2) {                        // (1 + jw)^4 + k (LP4 of Ripples, or the Moog ladder)
+		const k = mode === 3 ? 4.2 * Math.min(res, 0.94) : 4 * res * 0.95;
 		let re = 1, im = 0;
 		for (let i = 0; i < 4; i++) { const r = re - im * w, m = re * w + im; re = r; im = m; }
 		re += k;
+		if (mode === 3) return 0.8 * (1 + 0.35 * k) / Math.sqrt(re * re + im * im);
 		return (1 + k) / Math.sqrt(re * re + im * im);
 	}
 	const q = 0.6 + res * res * 14;
@@ -53,12 +54,12 @@ function paint() {
 	g.set_source_rgba(0.5, 0.5, 0.5, 1);
 	g.select_font_face("Arial");
 	g.set_font_size(10);
-	g.move_to(4, 12); g.show_text(["BP2", "LP2", "LP4"][mode]);
+	g.move_to(4, 12); g.show_text(["BP2", "LP2", "LP4", "Moog"][mode]);
 }
 function cutoff(v) { fc = Math.max(FMIN, v); mgraphics.redraw(); }
 function anything() {
 	const a = arrayfromargs(arguments);
 	if (messagename === "res") res = Math.max(0, Math.min(1, a[0]));
-	else if (messagename === "mode") mode = Math.max(0, Math.min(2, a[0] | 0));
+	else if (messagename === "mode") mode = Math.max(0, Math.min(3, a[0] | 0));
 	mgraphics.redraw();
 }
