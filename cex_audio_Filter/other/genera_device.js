@@ -144,6 +144,25 @@ function genBox(P, code, nin, nout, x, y) {
 			rect: [100, 100, 760, 640], default_fontsize: 12.0, default_fontname: 'Arial', gridsize: [15.0, 15.0], boxes: gb, lines: gl } });
 }
 
+// cex_audio_Spectral v2: the pfft~ patch of the Scrub (fftin~ -> gen~ scrub.genexpr -> fftout~), written next to the device
+function writeScrubPatch() {
+	const Q = new Patcher([100, 100, 760, 520]);
+	const fi = Q.add({ maxclass: 'newobj', text: 'fftin~ 1', numinlets: 1, numoutlets: 3, outlettype: ['signal', 'signal', 'signal'], patching_rect: [20, 20, 60, 22] });
+	const mi = Q.add({ maxclass: 'newobj', text: 'in 2', numinlets: 0, numoutlets: 1, outlettype: [''], patching_rect: [200, 20, 40, 22] });
+	const code = fs.readFileSync(path.join(ROOT, 'cex_audio_Spectral', 'other', 'scrub.genexpr'), 'utf8');
+	const gb = genBox(Q, code, 3, 3, 20, 80);
+	const fo = Q.add({ maxclass: 'newobj', text: 'fftout~ 1', numinlets: 2, numoutlets: 0, patching_rect: [20, 140, 60, 22] });
+	// the position leaves as a nofft signal, which pfft~ overlap-adds: a constant 1 goes out beside it, and the
+	// parent divides one by the other
+	const fp = Q.add({ maxclass: 'newobj', text: 'fftout~ 2 nofft', numinlets: 2, numoutlets: 0, patching_rect: [200, 140, 90, 22] });
+	const fr1 = Q.add({ maxclass: 'newobj', text: 'fftout~ 3 nofft', numinlets: 2, numoutlets: 0, patching_rect: [320, 140, 90, 22] });
+	const one = Q.add({ maxclass: 'newobj', text: 'sig~ 1.', numinlets: 1, numoutlets: 1, outlettype: ['signal'], patching_rect: [320, 100, 50, 22] });
+	Q.link(one, 0, fr1, 0);
+	Q.link(fi, 0, gb, 0); Q.link(fi, 1, gb, 1); Q.link(fi, 2, gb, 2); Q.link(mi, 0, gb, 0);
+	Q.link(gb, 0, fo, 0); Q.link(gb, 1, fo, 1); Q.link(gb, 2, fp, 0);
+	fs.writeFileSync(path.join(ROOT, 'cex_audio_Spectral', 'sp_scrub.maxpat'), JSON.stringify(Q.toJSON(), null, '\t') + '\n', 'utf8');
+}
+
 // ---------- colours (dark style of Cex_GenPerf_001, independent of the Live theme) ----------
 const THEME = {
 	bg: [0.13, 0.13, 0.135, 1], panel: [0.19, 0.19, 0.2, 1], text: [0.72, 0.72, 0.72, 1], value: [0.92, 0.92, 0.92, 1],
@@ -713,7 +732,7 @@ const CROSSMOD = {
 // cex_audio_Spectral (phase vocoder of Clouds)
 // =====================================================================================
 const SPECTRAL = {
-	name: 'cex_audio_Spectral', p: 'sp', dir: 'cex_audio_Spectral',
+	name: 'cex_audio_Spectral', p: 'sp', dir: 'cex_audio_Spectral', W: 800,
 	DIALS: [
 		['Position', 'Position', 0, 1, 0, { color: PURPLE }],
 		['Warp', 'Warp', 0, 1, 0.5, { color: PURPLE }],
@@ -721,34 +740,40 @@ const SPECTRAL = {
 		['Refresh', 'Refresh', 0, 1, 0.5, { color: PURPLE }],
 		['Quant', 'Quant', 0, 1, 0.5, { color: PURPLE }],
 		['Input', 'Input', -18, 18, 0, { unit: 4, color: PURPLE }],
+		['Speed', 'Speed', -2, 2, 1, { color: TEAL }],
+		['Scan', 'Scan', 0, 1, 1, { color: TEAL }],
 		['Mix', 'Dry/Wet', 0, 1, 1, {}],
 		['Level', 'Level', -24, 6, 0, { unit: 4 }]
 	],
-	TABS: [['Freeze Mode', ['Latch', 'Mom'], 0], ['Glitch Mode', ['Latch', 'Mom'], 1]],
-	TOGGLES: [['Freeze', 'Freeze', 'Freeze', 0, RED], ['Glitch', 'Glitch', 'Glitch', 0, AMBER]],
-	EXTRA_KEYS: ['Freeze', 'Glitch'],          // routed and shown, but not stored in the snapshots
+	TABS: [['Freeze Mode', ['Latch', 'Mom'], 0], ['Glitch Mode', ['Latch', 'Mom'], 1], ['Scrub Mode', ['Latch', 'Mom'], 0]],
+	TOGGLES: [['Freeze', 'Freeze', 'Freeze', 0, RED], ['Glitch', 'Glitch', 'Glitch', 0, AMBER], ['Scrub', 'Scrub', 'Scrub', 0, TEAL]],
+	EXTRA_KEYS: ['Freeze', 'Glitch', 'Scrub'],          // routed and shown, but not stored in the snapshots
+	NOSNAP: ['Scrub Mode', 'Speed', 'Scan'],          // v2 controls out of the snapshots: those saved with v1 still load
 	BANKS: [
 		['Spectral', ['Position', 'Warp', 'Pitch', 'Refresh', 'Quant', 'Input', 'Mix', 'Level']],
-		['Freeze', ['Freeze', 'Glitch', 'Freeze Mode', 'Glitch Mode']]
+		['Freeze', ['Freeze', 'Glitch', 'Freeze Mode', 'Glitch Mode']],
+		['Scrub', ['Scrub', 'Scrub Mode', 'Speed', 'Scan']]
 	],
 	FADERS: [['Mix', 0, 1], ['Pitch', -24, 24], ['Position', 0, 1], ['Refresh', 0, 1]],
 	R: {
-		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
-		panS: [[2, 2, 300, 165], null], panF: [[306, 2, 170, 165], null], panO: [[480, 2, 182, 165], null],
-		panXY: [null, [2, 2, 290, 165]], panP: [null, [296, 2, 366, 165]],
-		lbl_s: [[8, 4, 70, 16], null], lbl_f: [[312, 4, 110, 16], null], lbl_o: [[486, 4, 50, 16], null],
+		panBG: [[0, 0, 800, 169], [0, 0, 800, 169]],
+		panS: [[2, 2, 300, 165], null], panF: [[306, 2, 150, 165], null], panC: [[460, 2, 170, 165], null], panO: [[634, 2, 164, 165], null],
+		panXY: [null, [2, 2, 290, 165]], panP: [null, [296, 2, 502, 165]],
+		lbl_s: [[8, 4, 70, 16], null], lbl_f: [[312, 4, 110, 16], null], lbl_c: [[466, 4, 60, 16], null], lbl_o: [[640, 4, 50, 16], null],
 		lbl_xy: [null, [8, 4, 120, 14]], lbl_p: [null, [302, 4, 120, 14]],
 		Position: [d(8, 22), null], Warp: [d(56, 22), null], Pitch: [d(104, 22), null], Refresh: [d(152, 22), null],
 		Quant: [d(200, 22), null], Input: [d(248, 22), null],
 		spectrum: [[10, 76, 286, 84], null],
-		Freeze: [[312, 24, 78, 70], [458, 22, 86, 58]], Glitch: [[394, 24, 76, 70], [458, 84, 86, 58]],
-		'Freeze Mode': [[312, 100, 78, 16], null], 'Glitch Mode': [[394, 100, 76, 16], null],
-		Mix: [d(492, 40), null], Level: [d(540, 40), null],
-		xy: [null, [8, 20, 278, 140]], mix: [null, [302, 22, 150, 138]], snapui: [null, [550, 42, 106, 100]],
-		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
-		Launchpad: [[486, 146, 170, 16], [458, 146, 198, 16]]
+		Freeze: [[312, 24, 68, 70], [458, 22, 86, 58]], Glitch: [[384, 24, 66, 70], [458, 84, 86, 58]],
+		'Freeze Mode': [[312, 100, 68, 16], null], 'Glitch Mode': [[384, 100, 66, 16], null],
+		Scrub: [[466, 24, 60, 58], [550, 22, 86, 40]], Speed: [d(532, 22), d(550, 70)], Scan: [d(578, 22), d(594, 70)],
+		scrubpos: [[466, 90, 158, 10], null], 'Scrub Mode': [[466, 106, 158, 16], null],
+		Mix: [d(646, 40), null], Level: [d(694, 40), null],
+		xy: [null, [8, 20, 278, 140]], mix: [null, [302, 22, 150, 138]], snapui: [null, [644, 22, 148, 96]],
+		UI: [[752, 4, 42, 15], [752, 4, 42, 15]],
+		Launchpad: [[640, 146, 152, 16], [458, 146, 334, 16]]
 	},
-	LABELS: [['lbl_s', 'Spectral', PURPLE], ['lbl_f', 'Freeze · Glitch', RED], ['lbl_o', 'Output', GREY_TXT],
+	LABELS: [['lbl_s', 'Spectral', PURPLE], ['lbl_f', 'Freeze · Glitch', RED], ['lbl_c', 'Scrub', TEAL], ['lbl_o', 'Output', GREY_TXT],
 		['lbl_xy', 'Warp × Quant', PURPLE], ['lbl_p', 'Performance', GREY_TXT]],
 	lp: {
 		top: [{ type: 'hold', key: 'Freeze', mode: 'Freeze_Mode', color: 'red' }, { type: 'toggle', key: 'Freeze_Mode', color: 'purple' },
@@ -756,18 +781,39 @@ const SPECTRAL = {
 			{ type: 'set', key: 'Pitch', val: -12, color: 'blue' }, { type: 'set', key: 'Pitch', val: -5, color: 'blue' },
 			{ type: 'set', key: 'Pitch', val: 0, color: 'teal' }, { type: 'set', key: 'Pitch', val: 7, color: 'blue' },
 			{ type: 'set', key: 'Pitch', val: 12, color: 'blue' }],
+		row4: [{ type: 'hold', key: 'Scrub', mode: 'Scrub_Mode', color: 'teal' },
+			{ type: 'set', key: 'Speed', val: -1, color: 'blue' }, { type: 'set', key: 'Speed', val: -0.5, color: 'blue' },
+			{ type: 'set', key: 'Speed', val: 0, color: 'teal' }, { type: 'set', key: 'Speed', val: 0.25, color: 'blue' },
+			{ type: 'set', key: 'Speed', val: 0.5, color: 'blue' }, { type: 'set', key: 'Speed', val: 1, color: 'blue' },
+			{ type: 'set', key: 'Speed', val: 2, color: 'blue' }],
 		fader: { key: 'Mix', min: 0, max: 1 },
 		xy: { x: { key: 'Warp', min: 0, max: 1 }, y: { key: 'Quant', min: 0, max: 1 } },
-		cur: { Freeze: 0, Freeze_Mode: 0, Glitch: 0, Glitch_Mode: 1, Pitch: 0, Mix: 1, Warp: 0.5, Quant: 0.5 }
+		cur: { Freeze: 0, Freeze_Mode: 0, Glitch: 0, Glitch_Mode: 1, Scrub: 0, Scrub_Mode: 0, Speed: 1, Pitch: 0, Mix: 1, Warp: 0.5, Quant: 0.5 }
 	},
 	scripts: { xy: { x: 0.5, y: 0.5, lx: 'Warp', ly: 'Quant', color: [0.69, 0.66, 0.93], grid: true },
 		mix: { names: ['Mix', 'Pitch', 'Position', 'Refresh'], labels: ['Mix', 'Pitch', 'Pos', 'Refr'], init: [1, 0.5, 0, 0.5], color: [0.69, 0.66, 0.93] },
-		extra: [] },
+		extra: ['scrubpos'] },
 	engine(P, dial, ctl, pin, po) {
 		// vb.mi.pvoc~: the phase vocoder of Clouds (FFT 4096) at the host sample rate; its own dry/wet stays at 1
 		const v = P.obj('vb.mi.pvoc~', 20, 300);
 		P.get(v).patching_rect[2] = 200;
-		P.link(pin, 0, v, 0); P.link(pin, 1, v, 1);
+		// ---- Scrub (v2): spectral scrubbing with phase correction (Lyon, scrubber~), gen~ inside pfft~, one per channel.
+		// The pfft~ patch is written next to the device; the scrubbed sound goes into Clouds, with a 50 ms crossfade.
+		writeScrubPatch();
+		const xm = P.msg('$1 50', 380, 240), xf = P.obj('line~', 380, 265), nx = P.obj('!-~ 1.', 380, 290);
+		P.link(ctl.Scrub, 0, xm, 0); P.link(xm, 0, xf, 0); P.link(xf, 0, nx, 0);
+		const sm = [['Scrub', 'scrub', ctl], ['Speed', 'speed', dial], ['Scan', 'scan', dial]].map(([n, m, src], i) => {
+			const p = P.obj('prepend ' + m, 500 + i * 110, 240); P.link(src[n], 0, p, 0); return p; });
+		const pf = [0, 1].map(c => {
+			const f = P.add({ maxclass: 'newobj', text: 'pfft~ sp_scrub 2048 4', numinlets: 2, numoutlets: 3, outlettype: ['signal', 'signal', 'signal'],
+				patching_rect: [20 + c * 180, 200, 150, 22] });
+			P.link(pin, c, f, 0); sm.forEach(p => P.link(p, 0, f, 1));
+			const a = P.obj('*~', 20 + c * 180, 240), b = P.obj('*~', 80 + c * 180, 240), s = P.obj('+~', 20 + c * 180, 270);
+			P.link(pin, c, a, 0); P.link(nx, 0, a, 1); P.link(f, 0, b, 0); P.link(xf, 0, b, 1); P.link(a, 0, s, 0); P.link(b, 0, s, 1);
+			P.link(s, 0, v, c);
+			return f;
+		});
+		this._pf = pf[0];
 		const lb = P.obj('loadbang', 260, 100), dw = P.msg('drywet 1.', 260, 125);
 		P.link(lb, 0, dw, 0); P.link(dw, 0, v, 0);
 		[['Position', 'position'], ['Warp', 'warp'], ['Pitch', 'pitch'], ['Refresh', 'refresh'], ['Quant', 'quant'], ['Input', 'in_gain']]
@@ -778,6 +824,11 @@ const SPECTRAL = {
 		return [v, v].map((o, c) => { const b = P.obj('*~ 1.', 20 + c * 100, 360); P.link(o, c, b, 0); return b; });
 	},
 	extras(P, dial, ctl, place) {
+		// scrub position display (layout A)
+		const spv = P.v8ui('sp_scrubpos.js', 0, 1800, 400, 158, 10); place(P.namebox(spv, 'scrubpos'), 'scrubpos');
+		const s1 = P.obj('snapshot~ 40', 1800, 405), s2 = P.obj('snapshot~ 40', 1900, 405), dv = P.obj('/ 1.', 1800, 430);
+		const sp1 = P.obj('prepend pos', 1800, 455), so = P.obj('prepend on', 1900, 455);
+		P.link(this._pf, 1, s1, 0); P.link(this._pf, 2, s2, 0); P.link(s2, 0, dv, 1); P.link(s1, 0, dv, 0); P.link(dv, 0, sp1, 0); P.link(sp1, 0, spv, 0); P.link(ctl.Scrub, 0, so, 0); P.link(so, 0, spv, 0);
 		// spectrum of the wet signal (layout A)
 		const sp = P.add({ maxclass: 'spectroscope~', numinlets: 2, numoutlets: 1, outlettype: [''], patching_rect: [1500, 400, 286, 84],
 			logfreq: 1, interval: 50, border: 0, rounded: 0, sono: 0, bgcolor: [0.1, 0.1, 0.105, 1], fgcolor: PURPLE,

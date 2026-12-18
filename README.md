@@ -32,7 +32,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_audio_Reverb`](cex_audio_Reverb/) | Audio effect | Clouds (riverbero) | completo |
 | [`cex_audio_ModalFx`](cex_audio_ModalFx/) | Audio effect | Elements (risonatore) | completo |
 | [`cex_audio_CrossMod`](cex_audio_CrossMod/) | Audio effect (sidechain) | Warps | completo |
-| [`cex_audio_Spectral`](cex_audio_Spectral/) | Audio effect | Clouds (phase vocoder) | completo |
+| [`cex_audio_Spectral`](cex_audio_Spectral/) | Audio effect | Clouds (phase vocoder) + Scrub (gen~) | completo |
 | [`cex_mod_TideMod`](cex_mod_TideMod/) | MIDI effect e audio effect (modulatore) | Tides 2 | completo |
 | [`cex_mod_RandomMod`](cex_mod_RandomMod/) | MIDI effect e audio effect (modulatore casuale) | Tides 1 "parasites" (Two Drunks) | completo |
 | [`cex_audio_GrainDelay`](cex_audio_GrainDelay/) | Audio effect | Beads (gen~) | completo |
@@ -466,7 +466,7 @@ Dettagli: [cex_audio_CrossMod_PROGETTO.md](cex_audio_CrossMod/cex_audio_CrossMod
 
 ### cex_audio_Spectral
 
-Il phase vocoder di Clouds come effetto stereo: lo spettro dell'ingresso viene memorizzato, deformato, trasposto, quantizzato e risintetizzato, con Freeze e i glitch spettrali del modulo.
+Il phase vocoder di Clouds come effetto stereo: lo spettro dell'ingresso viene memorizzato, deformato, trasposto, quantizzato e risintetizzato, con Freeze e i glitch spettrali del modulo. La v2 aggiunge lo **Scrub**: scorrere avanti e indietro, a qualsiasi velocità, gli ultimi 4 secondi di spettro.
 
 **Layout A – Panel**
 
@@ -477,10 +477,11 @@ Il phase vocoder di Clouds come effetto stereo: lo spettro dell'ingresso viene m
 ![cex_audio_Spectral, layout B](docs/img/cex_audio_Spectral_B.png)
 
 - **Spectral:** **Position** (quale memoria spettrale si scrive e si rilegge), **Warp** (deforma l'asse delle frequenze, 0.5 = neutro), **Pitch** (±24 semitoni), **Refresh** (sotto metà aggiorna a caso solo alcune bande, sopra metà sbava lo spettro), **Quant** (sotto metà quantizza le ampiezze, sopra metà le satura, 0.5 = neutro), **Input** (±18 dB). Sotto i dial c'è lo spettro dell'uscita.
-- **Freeze · Glitch:** **Freeze** congela lo spettro; **Glitch** sceglie a caso uno dei quattro glitch del modulo (scie, spostamento con aliasing, scambio delle armoniche, passa-alto aspro). **Latch/Mom** decide come si comportano i tasti del Launchpad. **Output:** Dry/Wet e Level.
-- Il layout B ha il pad XY Warp × Quant, i fader Mix, Pitch, Position e Refresh, Freeze, Glitch e 8 snapshot sullo schermo.
-- **Launchpad:** riga 1 Freeze, modo del Freeze, Glitch e Pitch −12, −5, 0, +7, +12; righe 2–3 Dry/Wet in 16 passi; righe 4–8 pad XY Warp × Quant (layout A) o 40 snapshot (layout B).
-- **Roto-Control:** pagina *Spectral* (Position, Warp, Pitch, Refresh, Quant, Input, Dry/Wet, Level) e pagina *Freeze* (Freeze, Glitch, Freeze Mode, Glitch Mode).
+- **Freeze · Glitch:** **Freeze** congela lo spettro; **Glitch** sceglie a caso uno dei quattro glitch del modulo (scie, spostamento con aliasing, scambio delle armoniche, passa-alto aspro). **Latch/Mom** decide come si comportano i tasti del Launchpad.
+- **Scrub (v2):** il device registra di continuo lo spettro degli ultimi 4 secondi circa; con **Scrub** acceso la registrazione si ferma e si rilegge lo spettro registrato. **Speed** (−2…+2) è velocità e verso (1 = normale, ½ = due volte più lento senza cambiare intonazione, 0 = fotogramma fermo, negativo = all'indietro); **Scan** sceglie il punto (0 = il più vecchio, 1 = il più recente) e muoverlo fa saltare lì. La barra mostra dove si è. Le fasi sono ricostruite come nello `scrubber~` di Eric Lyon, quindi i suoni allungati restano puliti. Il suono dello Scrub entra nel phase vocoder di Clouds: Pitch, Warp, Quant, Refresh e Glitch lavorano anche su di lui. **Output:** Dry/Wet e Level.
+- Il layout B ha il pad XY Warp × Quant, i fader Mix, Pitch, Position e Refresh, Freeze, Glitch, Scrub con Speed e Scan e 8 snapshot sullo schermo.
+- **Launchpad:** riga 1 Freeze, modo del Freeze, Glitch e Pitch −12, −5, 0, +7, +12; righe 2–3 Dry/Wet in 16 passi; riga 4 Scrub e Speed −1, −½, 0, ¼, ½, 1, 2; righe 5–8 pad XY Warp × Quant (layout A) o 32 snapshot (layout B).
+- **Roto-Control:** pagina *Spectral* (Position, Warp, Pitch, Refresh, Quant, Input, Dry/Wet, Level) e pagina *Freeze* (Freeze, Glitch, Freeze Mode, Glitch Mode); pagina *Scrub* (Scrub, Scrub Mode, Speed, Scan).
 
 Dettagli: [cex_audio_Spectral_PROGETTO.md](cex_audio_Spectral/cex_audio_Spectral_PROGETTO.md)
 
@@ -811,6 +812,6 @@ I device sono **generati** da uno script Node (`other/genera_device.js`, si lanc
 
 ## Crediti e licenze
 
-- DSP: codice di Émilie Gillet / Mutable Instruments (licenza MIT per i moduli STM32; GPL 3 per Grids), portato in Max da Volker Böhm (vb.mi). I motori gen~ di `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments` e `cex_mod_Keyframer` sono port nostri del codice di Beads, Streams, Stages e Frames (MIT). Il motore di `cex_instr_Gendy` è scritto da noi a partire dalla GENDYN di Iannis Xenakis (*Formalized Music*) e dal capitolo 13 di Eric Lyon (*Designing Audio Objects for Max/MSP and Pd*). Il modo Moog di `cex_audio_Filter` è nostro: scala a quattro one-pole trapezoidali (capitolo 6 di Wakefield e Taylor) con la retroazione e la saturazione del `moogvcf` di Stilson e Smith (CCRMA), dal port di Csound del capitolo 12 di Lyon. Il motore di `cex_instr_Additive` è nostro, con idee dal capitolo 5 dello stesso libro e dal capitolo 9 di *Generating Sound & Organizing Time* (Wakefield e Taylor).
+- DSP: codice di Émilie Gillet / Mutable Instruments (licenza MIT per i moduli STM32; GPL 3 per Grids), portato in Max da Volker Böhm (vb.mi). I motori gen~ di `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments` e `cex_mod_Keyframer` sono port nostri del codice di Beads, Streams, Stages e Frames (MIT). Il motore di `cex_instr_Gendy` è scritto da noi a partire dalla GENDYN di Iannis Xenakis (*Formalized Music*) e dal capitolo 13 di Eric Lyon (*Designing Audio Objects for Max/MSP and Pd*). Lo Scrub di `cex_audio_Spectral` è nostro, in gen~ dentro `pfft~`, sull'algoritmo di `scrubber~` del capitolo 8 di Lyon. Il modo Moog di `cex_audio_Filter` è nostro: scala a quattro one-pole trapezoidali (capitolo 6 di Wakefield e Taylor) con la retroazione e la saturazione del `moogvcf` di Stilson e Smith (CCRMA), dal port di Csound del capitolo 12 di Lyon. Il motore di `cex_instr_Additive` è nostro, con idee dal capitolo 5 dello stesso libro e dal capitolo 9 di *Generating Sound & Organizing Time* (Wakefield e Taylor).
 - `vb.mi.rppls~` usa l'emulazione di Ripples per VCV Rack di Tyler Coy / Alright Devices (GPL 3).
 - Device, interfacce, script e integrazione con i controller: cexmax72.

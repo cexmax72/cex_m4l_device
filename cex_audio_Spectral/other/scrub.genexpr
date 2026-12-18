@@ -1,0 +1,94 @@
+// cex_audio_Spectral - Scrub: spectral scrubbing with phase correction, after scrubber~ by Eric Lyon
+// ("Designing Audio Objects for Max/MSP and Pd", ch. 8). Runs inside pfft~ sp_scrub 2048 4 (half spectrum:
+// 1024 bins per frame, one frame every 512 samples). One instance per channel.
+//
+// While Scrub is off it keeps recording the last FR frames in a ring (about 4.3 s at 48 kHz): for each bin
+// the magnitude and the phase difference from the previous frame. With Scrub on, recording stops and the
+// frames are read at Speed (frames per hop, negative = backwards), from the point set by Scan; the output
+// phase is rebuilt by adding the stored phase differences ("running phase"), so stretched sounds stay clean.
+//
+// in1: real   in2: imaginary   in3: bin index (from fftin~)
+// out1: real  out2: imaginary  out3: position in what was recorded, 0 = oldest, 1 = newest (for the display)
+
+Param scrub(0, min=0, max=1);
+Param speed(1, min=-2, max=2);
+Param scan(1, min=0, max=1);
+
+Data mag(409600);       // FR * NB
+Data dph(409600);
+Data aph(409600);      // absolute phase, to restart the running phase coherently after a jump
+Data lastin(1024);      // last analysed phase of each bin
+Data acc(1024);         // running output phase of each bin
+
+History wf(0);          // frame being written
+History rel(0);         // read position from the oldest recorded frame (fractional)
+History filled(0);      // frames recorded so far (up to FR): scrubbing stays inside what was recorded
+History lastscan(-1);
+History lastscrub(0);
+History pos(1);
+History jump(0);
+
+FR = 400;
+NB = 1024;
+bin = in3;
+
+// once per frame, at bin 0: move the heads
+if (bin < 0.5) {
+	if (scrub < 0.5) {
+		wf = wrap(wf + 1, 0, FR);
+		filled = min(filled + 1, FR);
+		pos = 1;
+	} else {
+		NL = max(filled, 2);
+		jump = 0;
+		if (lastscrub < 0.5 || scan != lastscan) {
+			jump = 1;
+			// start (or jump) at Scan: 0 = oldest recorded frame, 1 = the newest
+			rel = scan * (NL - 1);
+		} else {
+			nr = rel + speed;
+			if (nr >= NL || nr < 0) jump = 1;   // crossing the loop point (newest <-> oldest): restart the phases there
+			rel = wrap(nr, 0, NL);
+		}
+		pos = rel / (NL - 1);
+	}
+	lastscan = scan;
+	lastscrub = scrub;
+}
+
+re = in1;
+im = in2;
+m = sqrt(re * re + im * im);
+ph = atan2(im, re);
+d = wrap(ph - peek(lastin, bin), -PI, PI);
+poke(lastin, ph, bin);
+
+ore = re;
+oim = im;
+if (scrub < 0.5) {
+	idx = wf * NB + bin;
+	poke(mag, m, idx);
+	poke(dph, d, idx);
+	poke(aph, ph, idx);
+} else {
+	NL2 = max(filled, 2);
+	r0 = floor(rel);
+	fr = rel - r0;
+	oldest = wf - NL2 + 1;
+	f0 = wrap(oldest + r0, 0, FR);
+	f1 = wrap(oldest + wrap(r0 + 1, 0, NL2), 0, FR);
+	m0 = peek(mag, f0 * NB + bin);
+	m1 = peek(mag, f1 * NB + bin);
+	d0 = peek(dph, f0 * NB + bin);
+	d1 = peek(dph, f1 * NB + bin);
+	om = m0 + (m1 - m0) * fr;
+	a = wrap(peek(acc, bin) + d0 + (d1 - d0) * fr, -PI, PI);
+	if (jump > 0.5) a = peek(aph, f0 * NB + bin);   // after a start or a jump: the phases of that frame
+	poke(acc, a, bin);
+	ore = om * cos(a);
+	oim = om * sin(a);
+}
+
+out1 = ore;
+out2 = oim;
+out3 = pos;

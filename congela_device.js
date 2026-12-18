@@ -1,5 +1,5 @@
 // congela_device.js - writes "frozen" copies of every cex_ device into dist/ (excluded from git).
-// A frozen .amxd carries inside it every file it needs: the voice patches (poly~), the v8/v8ui
+// A frozen .amxd carries inside it every file it needs: the voice patches (poly~, pfft~), the v8/v8ui
 // scripts and the vb.mi externals (.mxe64), so it also works on a computer without them.
 // It does what Max's Freeze Device button does: the format was read from a device frozen by Live
 // (cex_audio_Spectral, 15/12/2026):
@@ -58,7 +58,7 @@ function dependencies(json, dir, found) {
 			if ((w[0] === 'v8' || w[0] === 'js') && w[1]) add(w[1], path.join(dir, w[1]));
 			else if (w[0].startsWith('vb.mi.')) add(w[0] + '.mxe64', path.join(EXTERNALS, w[0] + '.mxe64'));
 			else {
-				const abs = (w[0] === 'poly~' || w[0] === 'bpatcher') ? w[1] : w[0];
+				const abs = (w[0] === 'poly~' || w[0] === 'bpatcher' || w[0] === 'pfft~') ? w[1] : w[0];
 				const f = abs && path.join(dir, abs + '.maxpat');
 				if (abs && fs.existsSync(f) && add(abs + '.maxpat', f)) walk(JSON.parse(fs.readFileSync(f, 'utf8')).patcher);
 			}
