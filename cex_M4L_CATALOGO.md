@@ -70,7 +70,6 @@ Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella t
 
 - **`cex_audio_GrainDelay`** (resti di Beads non portati): T Rnd e Sh Rnd anche nel modo Delay, come sul modulo; il synth a wavetable che suona quando non c'è ingresso.
 - **`cex_audio_Dynamics`:** un LPG alla Wakefield e Taylor (cap. 6, decadimento in secondi come *half-life*) da confrontare con il Vactrol di Streams; nel monitor anche le curve del canale 2 in L/R e Series.
-- **`cex_mod_Segments`:** funzioni a segmento singolo di Stages.
 - **`cex_mod_Keyframer`:** Poly LFO di Frames.
 - **`cex_mod_TideMod` / `cex_mod_RandomMod`:** opzione Quantize con quantizzazione morbida in scala (Wakefield e Taylor, cap. 5); per RandomMod anche Bernoulli gate, modello dell'urna e clock "umanizzato" con Lorenz (cap. 4) e un controllo "Complexity" che muove insieme più parametri verso il punto tra ordine e caos (Danieli).
 - **`cex_midi_DrumMap` / `cex_midi_RandomSeq`:**
@@ -85,6 +84,10 @@ Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella t
 
 - **Wave terrain** con orbite poligonali guidate dal pad XY (Wakefield e Taylor, cap. 9).
 - **Pulsar synthesis** (Wakefield e Taylor, cap. 10; teoria completa in Roads, *Microsound*).
+- **Ispirati ad AMBIENTWS** (generatore ambient per browser e Raspberry Pico, https://plantssystem.github.io/AMBIENTWS/AMBIENTWS.html; nessuna licenza indicata, quindi da riscrivere noi e non da portare):
+  - **`cex_midi_Conductor`** (MIDI effect, v8, da fare per primo): il "direttore" che manda 5 parti MIDI (melodia, basso, accordi, note fantasma, percussioni) da suonare con i nostri instrument. Set di scale con progressioni di 4 accordi (Hirajoshi, Miyako, Ryukyu, Maj7), cambio d'accordo ogni 12 s, Auto Key (trasporto ogni 20–40 s, scala nuova ogni 80–120 s), Breath (silenzi di 5–8 s), arpeggi che salgono e scendono, Density, Evolve (parametri che vanno piano verso mete casuali), Sync al tempo di Live, Mute per parte.
+  - **`cex_instr_Ambient`** (instrument gen~, dopo): i tre motori (grani lunghi da wavetable con Glide e Freeze sul picco; voci Karplus-Strong e modali con "cassa" a 3 risuonatori; percussioni sintetiche a pattern euclidei poliritmici con Drift), delay stereo incrociato e lo stesso direttore.
+  - **Pezzi per i device esistenti:** Drift (colpi tolti e fantasma, ritardi, rulli) e lunghezze diverse per traccia in `cex_midi_DrumMap`; Freeze sul picco dei grani e finestre Rise/Fall in `cex_audio_Granular`; la cassa a 3 risuonatori in `cex_instr_Strings`; Breath ed Evolve come modo di `cex_mod_RandomMod`.
 
 ### Note tecniche
 
@@ -150,3 +153,4 @@ Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella t
 | 15/12/2026 | `cex_audio_Dynamics` v2: secondo canale (Single, Linked con le quattro manopole del modo "linked" di Streams, L/R, Series) con due copie del motore gen~, Source Side (sidechain da un'altra traccia con `live.routing`, come CrossMod). Il filtro era già trapezoidale (TPT SVF) dalla v1. Provata in Max e in Live dall'utente: ok. Completo. |
 | 17/12/2026 | `cex_audio_Filter` v2: modo Moog (scala a 4 poli in gen~, `other/moog.genexpr`): one-pole trapezoidali di Wakefield e Taylor, retroazione e saturazione del moogvcf di Stilson e Smith (Lyon, cap. 12); tolto dalle Idee da riprendere. Provato in simulazione, in Max e in Live dall'utente: tutto ok. Completo. |
 | 18/12/2026 | `cex_audio_Spectral` v2: Scrub (gen~ in `pfft~`, `other/scrub.genexpr`, patch `sp_scrub.maxpat` scritta dal generatore), dallo `scrubber~` di Lyon (cap. 8); `congela_device.js` include anche i file di `pfft~`; tolto dalle Idee da riprendere. Provato in simulazione, in Max e in Live dall'utente: tutto ok. Completo. |
+| 18/12/2026 | `cex_mod_Segments` v2: funzioni a segmento singolo di Stages con Length 1 (Decay, Tap LFO, LFO, S&H, Slew, Impulso, Gate casuale, Delay), tasti Free e Source; tolte dalle Idee da riprendere. Provata in simulazione, in Max e in Live dall'utente: tutto ok. Completo. |

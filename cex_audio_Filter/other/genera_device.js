@@ -27,7 +27,7 @@ function io(text) {
 		'vb.mi.rppls~': [3, 3, [S, S, S]], 'vb.mi.verb~': [2, 2, [S, S]],
 		'vb.mi.reson~': [1, 3, [S, S, '']], 'vb.mi.wrps~': [6, 2, [S, S]], 'vb.mi.pvoc~': [2, 2, [S, S]], 'vb.mi.tds~': [7, 4, [S, S, S, S]], 'vb.mi.twodrunks~': [7, 4, [S, S, S, S]],
 		'<~': [2, 1, [S]], '>~': [2, 1, [S]], 'click~': [1, 1, [S]], 'borax': [3, 9], 'midiin': [1, 1, ['int']], 'midiout': [1, 0],
-		'midiparse': [1, 8], 'unpack': [1, nargs], 'qmetro': [2, 1, ['bang']], 'live.map': [1, 5], 'live.modulate~': [2, 1], '>': [2, 1], 'snapshot~': [2, 1, ['float']],
+		'midiparse': [1, 8], 'stripnote': [2, 2, ['int', 'int']], 'unpack': [1, nargs], 'qmetro': [2, 1, ['bang']], 'live.map': [1, 5], 'live.modulate~': [2, 1], '>': [2, 1], 'snapshot~': [2, 1, ['float']],
 		'live.routing': [1, 5], 'delay': [2, 1, ['bang']], 'iter': [1, 1], 'zl.lookup': [2, 2],
 		'-': [2, 1], '/': [2, 1], '*': [2, 1], '+': [2, 1], 'dbtoa': [1, 1], 'abs': [1, 1],
 		'scale': [6, 1], 'pack': [nargs, 1], 'pak': [nargs, 1], 'pattr': [1, 3], 'expr': [/\$[if]2/.test(text) ? 2 : 1, 1],
@@ -1183,20 +1183,20 @@ function modExtras(C, P, dial, ctl, place, xk, yk) {
 		rGet = P.obj('route 1 2 3 4', 2300, 540);
 	P.link(mp, 0, rMap, 0); P.link(mp, 1, rId, 0); P.link(mp, 2, rNm, 0); P.link(mp, 3, rGet, 0);
 	C.OUTS.forEach((o, c) => {
-		const n = c + 1, x = 1700 + c * 260, y = 600, ry = 22 + c * 24;
+		const n = c + 1, x = 1700 + c * 260, y = 600, ry = 22 + c * 24, mx = C.mapX || 0;
 		const lm = P.obj('live.map', x, y), lmod = P.add({ maxclass: 'newobj', text: 'live.modulate~', numinlets: 2, numoutlets: 1, outlettype: [''],
 			patching_rect: [x, y + 120, 100, 22], saved_object_attributes: { _persistence: 1 } });
 		P.link(o.mod, 0, lmod, 0); P.link(rMap, c, lm, 0); P.link(rId, c, lmod, 1); P.link(rGet, c, lmod, 0);
 		const pid = P.obj('prepend picked ' + n, x, y + 30), pmp = P.obj('prepend mapping ' + n, x + 120, y + 30), pcur = P.obj('prepend cur ' + n, x, y + 150);
 		P.link(lm, 1, pid, 0); P.link(lm, 3, pmp, 0); P.link(lmod, 0, pcur, 0);
 		[pid, pmp, pcur].forEach(p => P.link(p, 0, mp, 0));
-		const b = P.btn(String(n), x, y + 200, 30, 20); C.R['map' + n] = [[416, ry, 30, 20], null]; place(P.namebox(b, 'map' + n), 'map' + n);
+		const b = P.btn(String(n), x, y + 200, 30, 20); C.R['map' + n] = [[416 + mx, ry, 30, 20], null]; place(P.namebox(b, 'map' + n), 'map' + n);
 		P.get(b).fixedcolor = OUT_COLS[c];
 		const pc = P.obj('prepend click ' + n, x, y + 230); P.link(b, 0, pc, 0); P.link(pc, 0, mp, 0);
 		const nm = P.comment('Map', x, y + 260, 128, { textcolor: THEME.value, fontsize: 10 });
-		C.R['name' + n] = [[450, ry + 2, 128, 18], null]; place(P.namebox(nm, 'name' + n), 'name' + n);
+		C.R['name' + n] = [[450 + mx, ry + 2, 128, 18], null]; place(P.namebox(nm, 'name' + n), 'name' + n);
 		const ps = P.obj('prepend set', x, y + 290); P.link(rNm, c, ps, 0); P.link(ps, 0, nm, 0);
-		C.R['Depth ' + n] = [[582, ry + 2, 74, 15], null]; place(dial['Depth ' + n], 'Depth ' + n);
+		C.R['Depth ' + n] = [[582 + mx, ry + 2, 74, 15], null]; place(dial['Depth ' + n], 'Depth ' + n);
 	});
 	if (xk) {   // on-screen XY pad (cex_mod_Segments has none)
 		const xy = P.v8ui(C.p + '_xy.js', 1, 1500, 900, 278, 140); place(P.namebox(xy, 'xy'), 'xy');
@@ -1420,7 +1420,7 @@ function segmentsMod(kind) {
 	const tag = audio ? 'Audio' : 'MIDI';
 	const N6 = [1, 2, 3, 4, 5, 6];
 	const C = {
-		name: 'cex_' + (audio ? 'audio' : 'midi') + '_Segments', p: audio ? 'sa' : 'sm', dir: 'cex_mod_Segments', kind: audio ? 'thru' : 'midi', type: audio ? 'aaaa' : 'mmmm',
+		name: 'cex_' + (audio ? 'audio' : 'midi') + '_Segments', p: audio ? 'sa' : 'sm', dir: 'cex_mod_Segments', kind: audio ? 'thru' : 'midi', type: audio ? 'aaaa' : 'mmmm', W: 720, mapX: 56,
 		DIALS: [].concat(
 			N6.map(i => ['Type ' + i, 'Type ' + i, 0, 0, SEG_T[i - 1], { enum: SEG_TYPES, numbox: true }]),
 			N6.map(i => ['Main ' + i, 'Main ' + i, 0, 1, SEG_M[i - 1], { color: AMBER }]),
@@ -1429,31 +1429,33 @@ function segmentsMod(kind) {
 			['Ratio', 'Ratio', 0, 0, 2, { enum: mus(GD_RATIOS), color: PURPLE }]],
 			audio ? [['Thresh', 'Thresh', -60, 0, -30, { unit: 4, color: RED }]] : [],
 			[['Amount', 'Amount', 0, 1, 1, { color: TEAL }]], MAP_DIALS),
-		TABS: [],
-		TOGGLES: N6.map(i => ['Loop ' + i, 'Loop ' + i, 'Loop', SEG_L[i - 1], TEAL]).concat([['Sync', 'Sync', 'Sync', 0], ['Trig', 'Trig', 'Trig', 0, RED]]),
+		TABS: [['Source', ['Main', 'Rnd', 'In'], 0, 3]],
+		TOGGLES: N6.map(i => ['Loop ' + i, 'Loop ' + i, 'Loop', SEG_L[i - 1], TEAL]).concat([['Sync', 'Sync', 'Sync', 0], ['Trig', 'Trig', 'Trig', 0, RED], ['Free', 'Free', 'Free', 0]]),
 		EXTRA_KEYS: ['Trig'],
+		NOSNAP: ['Free', 'Source'],          // v2 controls out of the snapshots: those saved with v1 still load
 		BANKS: [
 			['Main', N6.map(i => 'Main ' + i).concat(['Length', 'Amount'])],
 			['Aux', N6.map(i => 'Aux ' + i).concat(['Ratio', 'Trig'])],
-			['Map', ['Depth 1', 'Depth 2', 'Depth 3', 'Depth 4', 'Sync'].concat(audio ? ['Thresh'] : [])]
+			['Map', ['Depth 1', 'Depth 2', 'Depth 3', 'Depth 4', 'Sync'].concat(audio ? ['Thresh'] : [], ['Free', 'Source'])]
 		],
 		FADERS: N6.map(i => ['Main ' + i, 0, 1]),
 		R: {
-			panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
-			panT: [[2, 2, 296, 165], null], panC: [[302, 2, 104, 165], null], panM: [[410, 2, 252, 165], null],
-			panV: [null, [2, 2, 290, 165]], panP: [null, [296, 2, 366, 165]],
-			lbl_t: [[8, 4, 160, 16], null], lbl_c: [[308, 4, 60, 16], null], lbl_m: [[416, 4, 60, 16], null],
-			lbl_p: [null, [302, 4, 160, 14]],
+			panBG: [[0, 0, 720, 169], [0, 0, 720, 169]],
+			panT: [[2, 2, 296, 165], null], panC: [[302, 2, 160, 165], null], panM: [[466, 2, 252, 165], null],
+			panV: [null, [2, 2, 290, 165]], panP: [null, [296, 2, 422, 165]],
+			lbl_t: [[8, 4, 160, 16], null], lbl_c: [[308, 4, 60, 16], null], lbl_m: [[472, 4, 60, 16], null],
+			lbl_p: [null, [302, 4, 160, 14]], lbl_fn: [[308, 124, 150, 16], null],
 			Length: [d(308, 22), null], Amount: [d(356, 22), null], Ratio: [d(308, 72), null],
-			Sync: [[308, 126, 44, 16], [458, 66, 86, 16]], Trig: [[356, 126, 44, 16], [458, 22, 86, 40]],
+			Free: [[404, 22, 52, 16], [550, 22, 60, 16]], Source: [[404, 42, 52, 54], [550, 42, 60, 54]],
+			Sync: [[308, 144, 72, 16], [458, 66, 86, 16]], Trig: [[384, 144, 72, 16], [458, 22, 86, 40]],
 			view: [null, [8, 8, 278, 152]],
 			scope: [null, [458, 86, 86, 56]],
-			mix: [null, [302, 22, 150, 138]], snapui: [null, [550, 22, 106, 120]],
-			UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
-			Launchpad: [[416, 146, 240, 16], [458, 146, 198, 16]]
+			mix: [null, [302, 22, 150, 138]], snapui: [null, [616, 22, 96, 120]],
+			UI: [[672, 4, 42, 15], [672, 4, 42, 15]],
+			Launchpad: [[472, 146, 240, 16], [458, 146, 254, 16]]
 		},
 		LABELS: [['lbl_t', 'Segments · ' + tag, AMBER], ['lbl_c', 'Chain', GREY_TXT], ['lbl_m', 'Map', GREY_TXT],
-			['lbl_p', 'Performance · ' + tag, GREY_TXT]],
+			['lbl_p', 'Performance · ' + tag, GREY_TXT], ['lbl_fn', 'Length 1 = single function', AMBER]],
 		lp: {
 			top: N6.map(i => ({ type: 'set', key: 'Length', val: i, color: i <= 3 ? 'orange' : 'teal' })).concat([
 				{ type: 'toggle', key: 'Sync', color: 'blue' }, { type: 'hold', key: 'Trig', mode: '_mom', color: 'red' }]),
@@ -1466,7 +1468,7 @@ function segmentsMod(kind) {
 			extra: ['tidescope', 'tidemap', 'segview'] },
 		engine(P, dial, ctl, pin) {
 			const code = fs.readFileSync(path.join(ROOT, 'cex_mod_Segments', 'other', 'segments.genexpr'), 'utf8');
-			const g = genBox(P, code, 2, 4, 20, 400);
+			const g = genBox(P, code, 3, 4, 20, 400);
 			this._g = g;
 			P.link(modGate(P, dial, ctl, pin, audio), 0, g, 0);
 			const ph = P.obj('phasor~ 4n @lock 1', 400, 340); P.link(ph, 0, g, 1);
@@ -1477,6 +1479,25 @@ function segmentsMod(kind) {
 				send(dial['Main ' + i], 'm' + i, x, 300); send(dial['Aux ' + i], 'a' + i, x, 325);
 			});
 			send(dial.Length, 'len', 760, 250); send(ctl.Sync, 'sync', 760, 275); send(dial.Ratio, 'ratioi', 760, 300);
+			// v2: single-segment functions (Length 1): Free = no gate, Source of S&H / Slew / Delay
+			send(ctl.Free, 'free', 880, 250); send(ctl.Source, 'src', 880, 275);
+			if (audio) {
+				const ia = P.obj('abs~', 1000, 330), is = P.obj('slide~ 20 2200', 1000, 360), ic = P.obj('clip~ 0. 1.', 1000, 390);
+				P.link(pin, 0, ia, 0); P.link(ia, 0, is, 0); P.link(is, 0, ic, 0); P.link(ic, 0, g, 2);
+			} else {
+				// last note number / 127
+				const mi2 = P.obj('midiin', 1000, 300), mp2 = P.obj('midiparse', 1000, 330), up2 = P.obj('unpack 0 0', 1000, 360),
+					sn2 = P.obj('stripnote', 1000, 390), d2 = P.obj('/ 127.', 1000, 420), sg2 = P.obj('sig~', 1000, 450);
+				P.link(mi2, 0, mp2, 0); P.link(mp2, 0, up2, 0); P.link(up2, 0, sn2, 0); P.link(up2, 1, sn2, 1);
+				P.link(sn2, 0, d2, 0); P.link(d2, 0, sg2, 0); P.link(sg2, 0, g, 2);
+			}
+			// name of the single-segment function, in layout A and in the drawing of layout B
+			const fk = P.obj('pak 0 0 0 4', 1200, 250), fe = P.obj('expr ($i4 == 1) * (1 + $i1 * 4 + $i2 * 2 + $i3)', 1200, 280),
+				fl = P.obj('zl.lookup "Length 1 = single function" "1 seg: Decay" "1 seg: off (Free)" "1 seg: Tap LFO" "1 seg: LFO" "1 seg: S&H" "1 seg: Slew" "1 seg: S&H" "1 seg: Slew" "1 seg: Pulse" "1 seg: Delay" "1 seg: Random gate" "1 seg: Delay"', 1200, 310),
+				fs2 = P.obj('prepend set', 1200, 340);
+			P.link(dial['Type 1'], 0, fk, 0); P.link(ctl['Loop 1'], 0, fk, 1); P.link(ctl.Free, 0, fk, 2); P.link(dial.Length, 0, fk, 3);
+			P.link(fk, 0, fe, 0); P.link(fe, 0, fl, 0); P.link(fl, 0, fs2, 0);
+			this._fn = [fl, fs2];
 			const am = sigOf(P, dial.Amount, 1040, 430);
 			modOuts(C, P, dial, am, (c, x) => {
 				const cl = P.obj('clip~ -1. 1.', x, 550);
@@ -1497,12 +1518,14 @@ function segmentsMod(kind) {
 				to(dial['Main ' + i], 'm ' + (i - 1), x, 530); to(dial['Aux ' + i], 'a ' + (i - 1), x, 555);
 			});
 			to(dial.Length, 'n', 2940, 480);
+			const fv = P.obj('prepend fn', 2940, 505); P.link(this._fn[0], 0, fv, 0); P.link(fv, 0, vw, 0);
 			const sn = [3, 1, 0].map((o, k) => { const s2 = P.obj('snapshot~ 33', 2400 + k * 90, 600); P.link(this._g, o, s2, 0); return s2; });
 			const pk = P.obj('pak 0 0. 0.', 2400, 630), pv = P.obj('prepend v', 2400, 660);
 			sn.forEach((s2, k) => P.link(s2, 0, pk, k)); P.link(pk, 0, pv, 0); P.link(pv, 0, vw, 0);
 		}
 	};
 	if (audio) C.R.Thresh = [d(356, 72), null];
+	C.afterLabels = function (P) { const lb = P.boxes.find(b => b.box.varname === 'lbl_fn').box.id; P.link(this._fn[1], 0, lb, 0); };
 	N6.forEach(i => {
 		const x = 8 + (i - 1) * 48;
 		C.R['Type ' + i] = [[x, 22, 44, 15], null];

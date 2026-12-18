@@ -624,10 +624,11 @@ Il generatore di segmenti di Stages come modulatore: fino a 6 segmenti (Ramp, St
   - Di partenza: Ramp, Ramp, Hold con Loop, Ramp, cioè un ADSR.
   - **Sequencer:** se il primo segmento è un Ramp o un Hold senza Loop e gli altri sono tutti Step, ogni gate avanza di un passo. **Aux 1** sceglie la direzione (Up, Down, Up/Down, Alternating, Random, Random senza ripetizioni, Address); **Main 1** è il reset (va tenuto basso) o, in Address, sceglie il passo.
 - **Chain:** **Length** (quanti segmenti usare), **Amount**, **Sync** e **Ratio** (gate a tempo di Live), **Trig** (gate a mano), Thresh nella versione Audio.
+- **Length 1 (v2):** il segmento fa una funzione speciale di Stages, scelta da Type 1, Loop 1 e dal tasto **Free** (= nessun gate): Decay, Tap LFO / LFO libero, Sample & Hold / Slew, Impulso, Gate casuale, Delay. **Source** sceglie cosa campionano S&H, Slew e Delay: Main 1, un valore casuale (Rnd) o l'ingresso (In: ultima nota o livello dell'audio). La riga sotto Ratio dice quale funzione è attiva.
 - **Uscite:** 1 inviluppo, 2 inviluppo rovesciato, 3 fase del segmento attivo, 4 segmento attivo a gradini. **Map** e **Depth** come in `cex_mod_TideMod`.
-- Il layout B ha il disegno dell'inviluppo con il segmento attivo, i 6 fader Main, Trig, Sync, il display delle uscite e 8 snapshot.
+- Il layout B ha il disegno dell'inviluppo con il segmento attivo (con Length 1 la traccia dell'uscita), i 6 fader Main, Trig, Sync, Free e Source, il display delle uscite e 8 snapshot.
 - **Launchpad:** riga 1 Length 1–6, Sync e Trig (tenuto); righe 2–3 Amount in 16 passi; righe 4–8 pad XY Main 1 × Main 2 (layout A) o 40 snapshot (layout B).
-- **Roto-Control:** pagine *Main* (Main 1–6, Length, Amount), *Aux* (Aux 1–6, Ratio, Trig) e *Map* (Depth 1–4, Sync, Thresh).
+- **Roto-Control:** pagine *Main* (Main 1–6, Length, Amount), *Aux* (Aux 1–6, Ratio, Trig) e *Map* (Depth 1–4, Sync, Thresh, Free, Source).
 
 Dettagli: [cex_mod_Segments_PROGETTO.md](cex_mod_Segments/cex_mod_Segments_PROGETTO.md)
 

@@ -2,7 +2,8 @@
 // cex_mod_Segments: drawing of the chain of segments (object [v8ui]), with the active segment,
 // its phase and the output value. Display only.
 // Inlet 0: t <i> <type 0 ramp / 1 step / 2 hold>, l <i> <loop>, m <i> <main>, a <i> <aux>, n <length>
-//          v <active> <phase> <value>   (about 30 per second)
+//          v <active> <phase> <value>   (about 30 per second)   fn <name of the single-segment function>
+// With Length 1 it draws the last 4 seconds of the output and the name of the function.
 
 autowatch = 1;
 inlets = 1;
@@ -14,6 +15,8 @@ mgraphics.autofill = 0;
 const T = [0, 0, 2, 0, 1, 1], L = [0, 0, 1, 0, 0, 0], M = [0.25, 0.4, 0.6, 0.5, 0.3, 0.7], A = [0.5, 0.5, 0.3, 0.5, 0.2, 0.2];
 let N = 4, act = 6, ph = 0, val = 0;
 const NAMES = ['Ramp', 'Step', 'Hold'];
+const TR = new Array(120).fill(0);
+let fname = '', lastT = 0;
 
 function dims() {
 	const s = mgraphics.size;
@@ -55,6 +58,16 @@ function paint() {
 	g.select_font_face('Arial');
 	g.set_font_size(9);
 	const top = 6, bot = h - 16, cw = w / N, Y = v => bot - Math.max(0, Math.min(1, v)) * (bot - top);
+	if (N === 1) {
+		g.set_source_rgba(0.25, 0.25, 0.25, 1); g.set_line_width(1);
+		[0.25, 0.5, 0.75].forEach(q => { g.move_to(0, Y(q)); g.line_to(w, Y(q)); g.stroke(); });
+		g.set_source_rgba(0.94, 0.66, 0.12, 1); g.set_line_width(1.6);
+		for (let k = 0; k < TR.length; k++) { const x = k / (TR.length - 1) * w, y = Y(TR[k]); if (k === 0) g.move_to(x, y); else g.line_to(x, y); }
+		g.stroke();
+		g.set_source_rgba(0.24, 0.78, 0.78, 1); g.arc(w - 3, Y(val), 3, 0, Math.PI * 2); g.fill();
+		g.set_source_rgba(0.6, 0.6, 0.6, 1); g.move_to(3, h - 4); g.show_text(fname);
+		return;
+	}
 	const sq = seqMode();
 	const [e, c] = ends();
 	let prev = sq ? 0 : (N === 1 && T[0] === 0 ? 1 : 0);
@@ -96,4 +109,11 @@ function l(i, v) { set(L, i, v ? 1 : 0); }
 function m(i, v) { set(M, i, v); }
 function a(i, v) { set(A, i, v); }
 function n(v) { N = Math.max(1, Math.min(6, Math.round(v))); mgraphics.redraw(); }
-function v(ac, p, x) { act = Math.round(ac); ph = p; val = x; mgraphics.redraw(); }
+// [pak] sends a message for each of its inputs: the trace takes one point every 30 ms
+function v(ac, p, x) {
+	act = Math.round(ac); ph = p; val = x;
+	const now = Date.now();
+	if (now - lastT >= 30) { lastT = now; TR.shift(); TR.push(x); }
+	mgraphics.redraw();
+}
+function fn() { fname = arrayfromargs(arguments).join(' '); mgraphics.redraw(); }

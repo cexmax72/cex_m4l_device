@@ -9,7 +9,7 @@ Modulatore Max for Live basato sul generatore di segmenti di Stages: fino a 6 se
 
 Il nome della versione è scritto nell'interfaccia ("Segments · MIDI" / "Segments · Audio", "Performance · MIDI" / "Performance · Audio").
 
-**Stato (13/12/2026): v1 completa, provata in Max e in Live con tutte e due le versioni.**
+**Stato (18/12/2026): v2 completa (funzioni a segmento singolo), provata in simulazione, in Max e in Live.** La v1 era già completa, provata in Max e in Live con tutte e due le versioni.
 - In Max: l'inviluppo di partenza (ADSR) sale, tiene il sustain a 0,6 e torna a 0 al rilascio; in modo sequencer 4 gate portano ai passi 2, 3, 1, 2 (direzione Up).
 - I layout A e B sono come nei mockup; il disegno dell'inviluppo segue i controlli e mostra il segmento attivo.
 
@@ -32,9 +32,26 @@ Port del codice di Stages (`stages/segment_generator.cc` di `pichenettes/eurorac
   - **Main 1** è il reset (sopra 0,125 torna al primo passo) o, in Address, sceglie il passo. Va tenuto basso negli altri modi.
 - **Gate:** note o transienti, il tasto Trig, oppure con **Sync** un gate a tempo di Live (Ratio: da 1/4 a 16 per battito).
 
+### v2: funzioni a segmento singolo (Length 1)
+
+Con **Length 1** il segmento fa una delle funzioni speciali di Stages (`SegmentGenerator::process_fn_table_`), scelta come sul modulo da Type 1, Loop 1 e dal gate. Il tasto nuovo **Free** corrisponde a "nessun cavo nell'ingresso di gate": note, transienti, Trig e Sync vengono ignorati.
+
+| Type 1 | Loop 1 | Con il gate | Free |
+|---|---|---|---|
+| Ramp | no | **Decay**: a ogni gate scende da 1 a 0 (Main = tempo, Aux = curva) | spento (0) |
+| Ramp | sì | **Tap LFO**: segue il periodo tra i gate, Main = rapporto ÷4, ÷3, ÷2, ×1, ×2, ×3, ×4; con Sync va a tempo di Live | **LFO** libero, Main = velocità (0,01–30 Hz circa) |
+| Step | — | **Sample & Hold** della Source, 2 ms dopo il gate (Aux = slew) | **Slew** della Source (Aux = tempo) |
+| Hold | no | **Impulso** a tempo: Main = livello, Aux = durata | **Delay** della Source, da circa 60 ms a 4 s (Aux), campionato a 575 passi come sul modulo |
+| Hold | sì | **Gate casuale** (porta di Bernoulli): ogni gate passa con probabilità Aux, al livello Main | **Delay**, come sopra |
+
+- **Forma degli LFO:** `ShapeLFO` del modulo, scelta da Aux (rampa, triangolo, seno, onda con plateau).
+- **Source** (per S&H, Slew e Delay): **Main** (il dial Main 1), **Rnd** (un valore casuale nuovo a ogni gate; con Free un rumore), **In** (MIDI: l'altezza dell'ultima nota / 127; Audio: l'inviluppo dell'ingresso).
+- Nella sezione Chain una riga dice quale funzione è attiva ("1 seg: Tap LFO"); il disegno del layout B con Length 1 mostra gli ultimi secondi dell'uscita.
+- Free e Source sono fuori dagli snapshot, e con Length da 2 a 6 il motore dà esattamente le stesse uscite della v1 (verificato in simulazione): set e snapshot salvati non cambiano.
+- **Approssimazione:** il Tap LFO del modulo usa un estrattore di rampa con predizione; qui il periodo è la distanza tra gli ultimi due gate, e la fase si riallinea a ogni gate (ogni 2, 3 o 4 gate nelle divisioni).
+
 ### Approssimazioni rispetto al modulo
 
-- Le funzioni speciali di un segmento singolo (LFO, sample & hold, slew, ritardo del gate) non ci sono nella v1: con Length 1 il segmento fa la sua parte normale.
 - Niente CV: Main e Aux sono solo i controlli dello schermo (o le mappature di Live e del Roto-Control).
 - Il canale "slave" dei segmenti dopo il primo non esiste: le uscite sono le 4 descritte sotto.
 
@@ -54,9 +71,9 @@ Ogni uscita passa per **Amount** (tutte insieme) e per il proprio **Depth** (−
 | Sezione | Controlli |
 |---|---|
 | Segmenti 1–6 | Type (Ramp, Step, Hold), Loop, Main (tempo per Ramp, livello per Step e Hold), Aux (curva per Ramp, portamento per Step, durata per Hold) |
-| Chain | Length (1–6 segmenti), Amount, Ratio, Thresh (solo Audio), Sync, Trig |
+| Chain | Length (1–6 segmenti), Amount, Ratio, Thresh (solo Audio), Sync, Trig; con Length 1: Free, Source (Main, Rnd, In) e il nome della funzione |
 | Map | 4 tasti Map con il nome del parametro e Depth |
-| Layout B | disegno dell'inviluppo con il segmento attivo, 6 fader Main, Trig, Sync, display delle uscite, 8 snapshot |
+| Layout B | disegno dell'inviluppo con il segmento attivo (con Length 1 la traccia dell'uscita), 6 fader Main, Trig, Sync, Free, Source, display delle uscite, 8 snapshot |
 
 Valori di partenza: Ramp, Ramp, Hold con Loop, Ramp (un ADSR) e due Step non usati (Length 4).
 
@@ -70,7 +87,7 @@ Valori di partenza: Ramp, Ramp, Hold con Loop, Ramp (un ADSR) e due Step non usa
 
 - Pagina *Main*: Main 1–6, Length, Amount.
 - Pagina *Aux*: Aux 1–6, Ratio, Trig.
-- Pagina *Map*: Depth 1–4, Sync, Thresh (solo Audio).
+- Pagina *Map*: Depth 1–4, Sync, Thresh (solo Audio), Free, Source.
 
 ## File
 
@@ -86,3 +103,5 @@ Valori di partenza: Ramp, Ramp, Hold con Loop, Ramp (un ADSR) e due Step non usa
 |---|---|
 | 13/12/2026 | Mockup A/B approvati; v1 (MIDI e Audio) costruita con il generatore degli effect e provata in Max. |
 | 13/12/2026 | Provato in Live (MIDI e Audio): tutto ok. Completo. |
+| 18/12/2026 | v2: funzioni a segmento singolo di Stages (Decay, Tap LFO, LFO, S&H, Slew, Impulso, Gate casuale, Delay), tasti Free e Source, nome della funzione, traccia dell'uscita nel layout B; device largo 720 px. Provata in simulazione (con Length 2–6 uguale alla v1) e in Max. |
+| 18/12/2026 | v2 provata in Live dall'utente: tutto ok. Completo. |
