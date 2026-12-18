@@ -30,7 +30,7 @@ function io(text) {
 		'phasor~': [2, 1, [S]], '+~': [2, 1, [S]]
 	};
 	if (c === 'v8') {
-		const n = { _voice: [1, 3], _alloc: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _lfosync: [1, 3] };
+		const n = { _voice: [1, 3], _alloc: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _lfosync: [1, 3], _tables: [1, 2] };
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -831,6 +831,122 @@ const ADD = {
 };
 
 // =====================================================================================
+// cex_instr_TableOsc: band-limited wavetable oscillator (gen~), banks built by a script
+// (Wakefield and Taylor ch. 9: mipmap levels; Lyon ch. 5: cross-fade to a new table)
+// =====================================================================================
+const TOSC = {
+	name: 'cex_instr_TableOsc', p: 'to', dir: 'cex_instr_TableOsc',
+	BANK_NAMES: ['Basic', 'Harmonic', 'Formant', 'PWM', 'User'],
+	DIALS: [
+		['Position', 'Position', 0, 1, 0, { color: TEAL }, 'voice'],
+		['Fade', 'Fade', 0, 2000, 50, { unit: 2, exp: 3, color: TEAL }, 'voice'],
+		['Wave', 'Wave', 0, 1, 1, { color: TEAL }, 'voice'],
+		['Sub', 'Sub', 0, 1, 0, { color: TEAL }, 'voice'],
+		['Env Attack', 'Env A', 0, 5000, 2, { unit: 2, exp: 3, color: PURPLE }, 'voice'],
+		['Env Decay', 'Env D', 1, 5000, 300, { unit: 2, exp: 3, color: PURPLE }, 'voice'],
+		['LFO Rate', 'LFO Rate', 0.01, 20, 0.3, { unit: 3, exp: 3, color: PURPLE }, 'voice'],
+		['Env Pos', 'Env>Pos', -1, 1, 0, { color: PURPLE }, 'voice'],
+		['LFO Pos', 'LFO>Pos', 0, 1, 0, { color: PURPLE }, 'voice'],
+		...AMP, ...PLAY
+	],
+	BANKS: [
+		['Table', ['Position', 'Bank', 'Fade', 'Env Pos', 'LFO Pos', 'LFO Rate', 'Sub', 'Level']],
+		['Amp', ['Attack', 'Decay', 'Sustain', 'Release', 'Env Attack', 'Env Decay', 'Glide', 'Velo']]
+	],
+	R: {
+		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+		panA1: [[2, 2, 250, 165], null], panA2: [[256, 2, 56, 165], null], panA3: [[316, 2, 140, 165], null],
+		panA4: [[460, 2, 92, 165], null], panA5: [[556, 2, 106, 165], null],
+		panB1: [null, [2, 2, 330, 165]], panB2: [null, [336, 2, 92, 165]], panB3: [null, [432, 2, 230, 165]],
+		lbl_table: [[8, 4, 60, 16], [8, 4, 60, 14]], lbl_mix: [[262, 4, 40, 16], null], lbl_bank: [null, [342, 4, 60, 14]],
+		lbl_mod: [[322, 4, 40, 16], null], lbl_amp: [[466, 4, 40, 16], null], lbl_play: [[560, 4, 54, 16], null],
+		lbl_mout: [null, [438, 4, 140, 14]],
+		Bank: [[8, 22, 70, 92], [342, 22, 80, 138]],
+		view: [[84, 22, 162, 92], [8, 20, 318, 142]],
+		drop: [[8, 120, 70, 42], null],
+		Position: [d(84, 116), null], Fade: [d(128, 116), null], Fine: [d(172, 116), null],
+		Wave: [d(262, 20), d(612, 22)], Sub: [d(262, 68), d(568, 22)],
+		'Env Attack': [d(320, 22), null], 'Env Decay': [d(364, 22), null], 'LFO Rate': [d(408, 22), d(524, 22)],
+		'Env Pos': [d(320, 94), d(436, 22)], 'LFO Pos': [d(364, 94), d(480, 22)],
+		Attack: [d(464, 22), d(436, 92)], Decay: [d(508, 22), null], Sustain: [d(464, 94), null],
+		Release: [d(508, 94), d(480, 92)],
+		Transp: [d(560, 20), d(524, 92)], Glide: [d(604, 20), null], Bend: [d(560, 68), null],
+		Velo: [d(604, 68), d(568, 92)], Voices: [d(560, 116), null], Level: [d(604, 116), d(612, 92)],
+		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
+		Launchpad: [[464, 146, 84, 16], [436, 146, 84, 16]],
+		'LFO Sync': [[364, 4, 32, 14], [524, 146, 32, 16]], 'LFO Div': [[400, 4, 52, 14], [560, 146, 52, 16]]
+	},
+	LABELS: [['lbl_table', 'Table', TEAL], ['lbl_mix', 'Mix', TEAL], ['lbl_bank', 'Bank', AMBER], ['lbl_mod', 'Mod', PURPLE],
+		['lbl_amp', 'Amp', GREY_TXT], ['lbl_play', 'Play · Out', GREY_TXT], ['lbl_mout', 'Mod · Amp · Out', GREY_TXT]],
+	lp: { top: { key: 'Bank', n: 5, width: 5, stored: true },
+		faders: [['Position', 0, 1], ['Env Pos', -1, 1], ['LFO Pos', 0, 1]],
+		cur: { Bank: 0, Position: 0, 'Env Pos': 0, 'LFO Pos': 0 } },
+	tabs: ['Bank'],
+	scripts: { tables: true },
+	voice(P, js, recv) {
+		const code = fs.readFileSync(path.join(ROOT, 'cex_instr_TableOsc', 'other', 'tableosc.genexpr'), 'utf8');
+		const g = genBox(P, code, 2, 1, 20, 420);
+		// the table buffer: named at load and again when the script has sized it
+		const lb = P.obj('loadbang', 460, 330), bm = P.msg('tab ---totab', 460, 360), rb = P.obj('r ---toset', 560, 330);
+		P.link(lb, 0, bm, 0); P.link(rb, 0, bm, 0); P.link(bm, 0, g, 0);
+		const ln = P.obj('line~', 20, 130), mf = P.obj('mtof~', 20, 160);
+		P.link(js, 0, ln, 0); P.link(ln, 0, mf, 0); P.link(mf, 0, g, 0);          // pitch: MIDI note -> Hz
+		const amp = P.obj('adsr~ 2 300 0.7 400', 200, 130), mod = P.obj('adsr~ 2 300 0 300', 360, 130);
+		P.link(js, 1, amp, 0); P.link(js, 2, mod, 0);
+		[['Position', 'pos'], ['Fade', 'fade'], ['Wave', 'wlev'], ['Sub', 'slev'], ['tosel', 'sel'], ['tonf', 'nf']]
+			.forEach(([n, m]) => P.link(recv(n, 'prepend ' + m), 0, g, 0));
+		// Position modulation: envelope x Env>Pos, LFO x LFO>Pos (0..1 -> +-0.5)
+		const [lfo] = lfoPair(P, 600, 100);
+		const lm = P.obj('*~ 0.', 600, 190); P.link(lfo, 0, lm, 0); P.link(recv('LFO Pos', '* 0.5'), 0, lm, 1);
+		const em = P.obj('*~ 0.', 360, 190);
+		P.link(mod, 0, em, 0); P.link(recv('Env Pos'), 0, em, 1);
+		P.link(em, 0, g, 1); P.link(lm, 0, g, 1);
+		const vca = P.obj('*~', 20, 560), o = P.obj('out~ 1', 20, 600);
+		P.link(g, 0, vca, 0); P.link(amp, 0, vca, 1); P.link(vca, 0, o, 0);
+		P.link(recv('Attack'), 0, amp, 1); P.link(recv('Decay'), 0, amp, 2);
+		P.link(recv('Sustain'), 0, amp, 3); P.link(recv('Release'), 0, amp, 4);
+		P.link(recv('Env Attack'), 0, mod, 1);
+		const md = recv('Env Decay'); P.link(md, 0, mod, 2); P.link(md, 0, mod, 4);
+	},
+	extras(P, dial, place) {
+		// the tables (2 sets x 11 levels x 64 frames x 2048) and the dropped user file
+		P.add({ maxclass: 'newobj', text: 'buffer~ ---totab 100 1', numinlets: 1, numoutlets: 2, outlettype: ['float', 'bang'],
+			patching_rect: [820, 300, 150, 22], varname: 'tobuf' });
+		const ub = P.add({ maxclass: 'newobj', text: 'buffer~ ---touser 100 1', numinlets: 1, numoutlets: 2, outlettype: ['float', 'bang'],
+			patching_rect: [1000, 300, 150, 22], varname: 'touser' });
+		const tj = P.obj('v8 to_tables.js', 820, 460); P.get(tj).varname = 'tables';
+		P.add({ maxclass: 'newobj', text: 'pattr tostore @bindto tables', numinlets: 1, numoutlets: 3, outlettype: ['', '', ''],
+			patching_rect: [1000, 460, 180, 22], varname: 'tostore', parameter_enable: 1,
+			saved_attribute_attributes: { valueof: { parameter_longname: 'tostore', parameter_shortname: 'tostore', parameter_type: 3, parameter_invisible: 1 } } });
+		const td = P.obj('live.thisdevice', 820, 340), tb = P.obj('t b b', 820, 370), bm = P.msg('buf ---totab ---touser', 900, 400),
+			dl = P.obj('delay 100', 820, 400), im = P.msg('init', 820, 430);
+		P.link(td, 0, tb, 0); P.link(tb, 1, bm, 0); P.link(bm, 0, tj, 0); P.link(tb, 0, dl, 0); P.link(dl, 0, im, 0); P.link(im, 0, tj, 0);
+		const ul = P.msg('userloaded', 1000, 340); P.link(ub, 1, ul, 0); P.link(ul, 0, tj, 0);
+		// Bank (stored, on the Launchpad)
+		const bk = P.tab('Bank', 'Bank', this.BANK_NAMES, 0, 20, 420, 70, 92, 0, 5);
+		place(bk, 'Bank');
+		const pb = P.obj('prepend bank', 20, 520); P.link(bk, 0, pb, 0); P.link(pb, 0, tj, 0);
+		// script -> voices (set, frames, rebind) and Bank tab (after a drop)
+		const rt = P.obj('route sel nf rebind bank readuser', 820, 500);
+		P.link(tj, 0, rt, 0);
+		const s1 = P.obj('s ---tosel', 820, 530), s2 = P.obj('s ---tonf', 900, 530), s3 = P.obj('s ---toset', 980, 530);
+		P.link(rt, 0, s1, 0); P.link(rt, 1, s2, 0); P.link(rt, 2, s3, 0); P.link(rt, 3, bk, 0);
+		const rp = P.obj('prepend replace', 1100, 530); P.link(rt, 4, rp, 0); P.link(rp, 0, ub, 0);
+		// drop a WAV file (frames of 2048 samples, or one cycle)
+		const dr = P.add({ maxclass: 'live.drop', numinlets: 1, numoutlets: 1, outlettype: [''], parameter_enable: 0, legend: 'Drop WAV',
+			patching_rect: [1200, 300, 70, 42], varname: 'drop' });
+		place(dr, 'drop');
+		const pl = P.obj('prepend load', 1200, 360); P.link(dr, 0, pl, 0); P.link(pl, 0, tj, 0);
+		// display: frames of the set playing; in layout B it is also the Position fader
+		const vw = P.v8ui('to_tableview.js', 1, 820, 600, 162, 92); place(P.namebox(vw, 'view'), 'view');
+		P.link(tj, 1, vw, 0);
+		const pp = P.obj('prepend pos', 1000, 600); P.link(dial.Position, 0, pp, 0); P.link(pp, 0, vw, 0);
+		P.link(vw, 0, dial.Position, 0);
+		return { Bank: bk };
+	}
+};
+
+// =====================================================================================
 // common build
 // =====================================================================================
 Patcher.prototype.namebox = function (id, v) { this.get(id).varname = v; return id; };
@@ -1009,13 +1125,14 @@ function build(C) {
 	writeScript(C, 'voice.js', p + '_voice.js');
 	writeScript(C, 'alloc.js', p + '_alloc.js');
 	writeScript(C, 'layout.js', p + '_layout.js');
-	writeScript(C, 'xy.js', p + '_xy.js', C.scripts.xy);
-	writeScript(C, 'mix.js', p + '_mix.js', C.scripts.mix);
+	if (C.scripts.xy) writeScript(C, 'xy.js', p + '_xy.js', C.scripts.xy);
+	if (C.scripts.mix) writeScript(C, 'mix.js', p + '_mix.js', C.scripts.mix);
 	if (C.scripts.wave) writeScript(C, 'wave.js', p + '_wave.js');
 	if (C.scripts.adsr) writeScript(C, 'adsr.js', p + '_adsr.js');
 	if (C.scripts.harmspec) writeScript(C, 'harmspec.js', p + '_harmspec.js');
 	if (C.scripts.gendyview) writeScript(C, 'gendyview.js', p + '_gendyview.js');
 	if (C.scripts.adedit) writeScript(C, 'adedit.js', p + '_adedit.js');
+	if (C.scripts.tables) { writeScript(C, 'tables.js', p + '_tables.js'); writeScript(C, 'tableview.js', p + '_tableview.js'); }
 	if (C.R['LFO Sync']) writeScript(C, 'lfosync.js', p + '_lfosync.js');
 	writeScript(C, 'launchpad.js', p + '_launchpad.js', Object.assign({ name: C.name, keys: C.KEYS }, C.lp));
 	console.log(C.name + ': scripts written, layout table ' + Object.keys(C.LAYOUT).length + ' objects');
@@ -1027,3 +1144,4 @@ if (!which || which === 'wt') build(WT);
 if (!which || which === 'harm') build(HARM);
 if (!which || which === 'gendy') build(GENDY);
 if (!which || which === 'additive') build(ADD);
+if (!which || which === 'table') build(TOSC);

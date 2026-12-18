@@ -1,0 +1,66 @@
+# cex_instr_TableOsc — progetto
+
+Instrument Max for Live con un **oscillatore a tabella d'onda** a banda limitata: banchi di 64 fotogrammi da 2048 campioni, Position per passare da un fotogramma all'altro, banchi pronti e file WAV dell'utente. Non viene da Mutable Instruments: il motore è scritto da noi in gen~, con lo stesso stile e gli stessi controller degli altri instrument. Idee dal capitolo 9 di Wakefield e Taylor (*Generating Sound & Organizing Time*: wavetable, morphing, mipmap) e dal capitolo 5 di Eric Lyon (*Designing Audio Objects for Max/MSP and Pd*: tabella nuova costruita mentre suona la vecchia, poi crossfade).
+
+**Stato (18/12/2026): v1 completa, provata in Live dall'utente: funziona.**
+
+## Motore: tableosc.genexpr (gen~)
+
+Il codice è in `other/tableosc.genexpr` e il generatore lo incorpora nel `gen~` di ogni voce.
+
+- **Tabelle:** un solo `buffer~ ---totab` mono con 2 set × 11 livelli di mipmap × 64 fotogrammi × 2048 campioni (2,9 milioni di campioni, circa 11 MB). Le voci lo leggono come `Buffer tab`, rinominato con `tab ---totab` al caricamento e quando lo script l'ha dimensionato.
+- **Mipmap:** il livello L tiene le armoniche 1 … 1024 / 2^L. Per ogni nota il motore sceglie il primo livello la cui armonica più alta resta sotto Nyquist; nell'ultimo quarto d'ottava prima del cambio sfuma verso il livello più scuro, così salendo con il glide non c'è un gradino.
+- **Lettura lineare:** ogni livello conserva 2048 campioni, quindi è sempre sovracampionato almeno 2 volte e l'interpolazione lineare basta. Misurato in simulazione: aliasing intorno a −90 dB su un saw da 261 Hz a 6,3 kHz, come un saw additivo ideale (−90 dB) e contro −10/−15 dB di un saw ingenuo.
+- **Niente sinc:** il mockup prevedeva una sinc a 8 punti con finestra di Kaiser e un tasto Interp. Il libro la usa per livelli decimati (meno campioni), dove serve; con le nostre tabelle misurava −75 dB (peggio della lineare, per l'ondulazione della finestra) a un costo 8 volte più alto, quindi l'ho tolta insieme al tasto.
+- **Position:** fotogramma = Position × (fotogrammi − 1), interpolato tra i due vicini. Modulazione dall'ingresso 2 (inviluppo e LFO).
+- **Cambio di banco (Lyon, cap. 5):** lo script scrive il banco nuovo nel set che non suona, poi manda `sel`; il motore passa dal vecchio al nuovo in **Fade** ms. Alla prima costruzione non c'è crossfade.
+- **Crossfade lineare, non a potenza costante:** i due set sono letti alla stessa fase, quindi i segnali sono correlati e una dissolvenza a potenza costante saliva fino a +3 dB a metà (misurato: picco da 0,9 a 1,2). Con quella lineare il picco resta 0,86.
+- **Sub:** sinusoide un'ottava sotto. Wave, Sub e Position sono smussati in circa 10 ms.
+- Ingressi: frequenza (Hz), modulazione di Position. Parametri come messaggi: `pos`, `nf`, `sel`, `fade`, `wlev`, `slev` (`wave` e `sub` sono nomi di operatori gen~).
+
+## Banchi: to_tables.js (v8)
+
+- Costruisce i banchi con una FFT a 2048 punti: per ogni fotogramma calcola lo spettro, poi per ogni livello azzera le armoniche oltre il limite e torna al tempo con la FFT inversa. Ogni fotogramma è normalizzato a 0,9 di picco (lo stesso guadagno per tutti i livelli). Un banco intero si scrive in circa 0,1 s.
+- **Basic:** sinusoide → triangolo → dente di sega → quadra, mescolando le ampiezze delle armoniche.
+- **Harmonic:** da 1 a 64 armoniche, ampiezza 1/√n.
+- **Formant:** una risonanza che va dall'armonica 2 alla 60, più un po' di corpo (1/n).
+- **PWM:** impulso dal 50 % al 2 %, calcolato con la serie di Fourier esatta.
+- **User:** un WAV trascinato nel riquadro **Drop WAV**: fotogrammi da 2048 campioni (il formato più diffuso per le wavetable), al massimo 64 (se sono di più ne prende 64 distribuiti); un file più corto di due fotogrammi è un ciclo solo, ricampionato a 2048. Il file lo legge la patch (`buffer~ ---touser`, messaggio `replace`), il cui bang di fine lettura fa partire la costruzione.
+- Il percorso del file si salva con il set di Live (pattr `tostore`, parametro nascosto). Senza file il banco User è una sinusoide e il display scrive "Drop a WAV file".
+
+## Display: to_tableview.js (v8ui)
+
+- Legge dal `buffer~` i fotogrammi del set che suona (livello 0).
+- Layout A: il fotogramma a Position, con "frame n / totale".
+- Layout B: la pila dei fotogrammi (fino a 16), quello a Position evidenziato davanti, e un fader di Position in basso; trascinando nel display si muove Position (il parametro vero resta il dial).
+
+## Controlli
+
+| Sezione | Controlli |
+|---|---|
+| Table | Bank (Basic, Harmonic, Formant, PWM, User), display, Drop WAV, Position, Fade (0–2000 ms), Fine |
+| Mix | Wave, Sub |
+| Mod | Env A, Env D, LFO Rate (con Sync e Div), Env>Pos, LFO>Pos (±0,5) |
+| Amp | Attack, Decay, Sustain, Release |
+| Play · Out | Transp, Glide, Bend, Velo, Voices (1–4), Level |
+
+Layout B: display grande con pila e fader di Position, Bank, e Env>Pos, LFO>Pos, LFO Rate, Sub, Wave, Attack, Release, Transp, Velo, Level.
+
+## Controller
+
+- **Launchpad Mini MK3:**
+  - riga 1: pad 1–5 i banchi (Voices non c'è: la riga è occupata dai banchi);
+  - righe 2–4: fader Position, Env>Pos e LFO>Pos;
+  - righe 5–8: tastiera nella scala del set (layout A) o 32 snapshot (layout B).
+- **Roto-Control:** pagina *Table* (Position, Bank, Fade, Env>Pos, LFO>Pos, LFO Rate, Sub, Level) e pagina *Amp* (Attack, Decay, Sustain, Release, Env A, Env D, Glide, Velo).
+
+## Generatore
+
+Configurazione `TOSC` in `cex_instr_TideOsc/other/genera_device.js` (`node genera_device.js table`), modelli degli script in `templates/tables.js` e `templates/tableview.js`. Le modifiche si fanno lì, non a mano in Max.
+
+## Storia
+
+| Data | Cosa |
+|---|---|
+| 18/12/2026 | Mockup A/B approvati; v1 costruita. In simulazione: aliasing a −90 dB, crossfade senza salti; tolta la sinc (peggiore della lineare con le nostre tabelle) e passato il crossfade a lineare. In Max: suono, cambio di banco, Position, file WAV dell'utente (8 fotogrammi), layout A e B. |
+| 18/12/2026 | Provato in Live dall'utente (banchi e Fade, WAV dell'utente, salvataggio nel set, note acute e glide, Launchpad, Roto-Control): tutto ok. Completo. |

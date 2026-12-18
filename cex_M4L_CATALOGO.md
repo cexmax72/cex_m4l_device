@@ -29,6 +29,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_instr_HarmOsc` | Two Bumps (Tides 1 "parasites"): oscillatore ad armoniche, con uscita lo-fi e sub | vb.mi `twobumps~` (compilato) | completo |
 | `cex_instr_Gendy` | GENDYN di Xenakis (non Mutable Instruments): sintesi stocastica dinamica | gen~ nostro (`gendy.genexpr`) | completo |
 | `cex_instr_Additive` | Additivo a 32 armoniche disegnabili, due spettri A/B con Morph (non Mutable Instruments) | gen~ nostro (`additive.genexpr`) | completo |
+| `cex_instr_TableOsc` | Oscillatore a tabella d'onda a banda limitata (mipmap), banchi pronti e WAV dell'utente (non Mutable Instruments) | gen~ nostro (`tableosc.genexpr`) | completo |
 
 ## Effetti (audio effect)
 
@@ -78,7 +79,6 @@ Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella t
   - generatori di Hollos per RandomSeq (*Creating Rhythms*, codice C in `X:\Documentazione\Hollos – Creating Rhythms (2014)\Creating Rhythms c program`): necklace, de Bruijn, composizioni e partizioni, Markov; facili da portare in v8;
   - polimetria in DrumMap (Hewitt; slide Euclidean Rhythms): lunghezza indipendente per traccia, se non c'è già.
 - **`cex_instr_Gendy`:** sawtooth a banda limitata con hard sync che corregge solo il campione del salto (Wakefield e Taylor, cap. 10), applicata ai segmenti; dagli originali di Xenakis restano leggi separate per ampiezze e durate, la distribuzione di Poisson, un controllo Mirror size e la frequenza minima di 3 Hz.
-- **Oscillatori a tabella** (se `cex_instr_TideOsc`, `cex_instr_Wavetable` o un futuro device passano a una tabella propria): tabella a banda limitata con mipmap e interpolazione sinc (Wakefield e Taylor, cap. 9), cambio di forma con tabella di riserva, crossfade a potenza costante e niente crossfade alla prima costruzione (Lyon, cap. 5). `cex_instr_Additive` non ne ha bisogno: somma direttamente le sinusoidi.
 
 ### Nuovi device possibili
 
@@ -153,3 +153,5 @@ Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella t
 | 18/12/2026 | `cex_audio_Spectral` v2: Scrub (gen~ in `pfft~`, `other/scrub.genexpr`, patch `sp_scrub.maxpat` scritta dal generatore), dallo `scrubber~` di Lyon (cap. 8); `congela_device.js` include anche i file di `pfft~`; tolto dalle Idee da riprendere. Provato in simulazione, in Max e in Live dall'utente: tutto ok. Completo. |
 | 18/12/2026 | `cex_mod_Segments` v2: funzioni a segmento singolo di Stages con Length 1 (Decay, Tap LFO, LFO, S&H, Slew, Impulso, Gate casuale, Delay), tasti Free e Source; tolte dalle Idee da riprendere. Provata in simulazione, in Max e in Live dall'utente: tutto ok. Completo. |
 | 18/12/2026 | Note tecniche: controllati tutti gli 8 motori gen~ per smoothing dei parametri, DC e feedback (Wakefield e Taylor, cap. 6–7). GrainDelay, Moog, Additive e Gendy erano già a posto; Scrub e Segments non ne hanno bisogno (parametri a fotogrammi o salti voluti). Aggiunto lo smoothing (circa 10 ms) a Dry/Wet, Level e Sense di `cex_audio_Dynamics` e a Frame di `cex_mod_Keyframer`. FM nostre: nessuna (sono tutte di vb.mi), la regola del passa-alto resta per il futuro. External in C: scheletro `cex.bufread~` in `cex_externals/` con l'API dei buffer attuale, compilato e provato in Max (anche dopo un resize del buffer). Dynamics e Keyframer provati in Live dall'utente: ok. Resta da fare la distribuzione su Mac. |
+| 18/12/2026 | `cex_instr_TableOsc` (oscillatore a tabella, gen~, dalle idee "Oscillatori a tabella": mipmap di Wakefield e Taylor cap. 9, tabella di riserva e crossfade di Lyon cap. 5; tolta dalle Idee da riprendere): mockup A/B approvati, v1 costruita e provata in Max. Cambiati due punti del piano dopo le misure: niente sinc (con livelli da 2048 campioni la lineare è già a −90 dB di aliasing, la sinc a −75) e crossfade lineare invece che a potenza costante (i due set sono correlati). |
+| 18/12/2026 | `cex_instr_TableOsc` provato in Live dall'utente: tutto ok. Completo. |

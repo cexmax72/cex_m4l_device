@@ -28,6 +28,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_HarmOsc`](cex_instr_HarmOsc/) | Instrument | Tides 1 "parasites" (Two Bumps) | completo |
 | [`cex_instr_Gendy`](cex_instr_Gendy/) | Instrument | GENDYN di Xenakis (motore gen~ nostro) | completo |
 | [`cex_instr_Additive`](cex_instr_Additive/) | Instrument | Additivo a 32 armoniche disegnabili (motore gen~ nostro) | completo |
+| [`cex_instr_TableOsc`](cex_instr_TableOsc/) | Instrument | Oscillatore a tabella d'onda a banda limitata, banchi pronti e WAV dell'utente (motore gen~ nostro) | completo |
 | [`cex_audio_Filter`](cex_audio_Filter/) | Audio effect | Ripples + Moog (gen~) | completo |
 | [`cex_audio_Reverb`](cex_audio_Reverb/) | Audio effect | Clouds (riverbero) | completo |
 | [`cex_audio_ModalFx`](cex_audio_ModalFx/) | Audio effect | Elements (risonatore) | completo |
@@ -370,6 +371,34 @@ Synth polifonico additivo: disegni col mouse il volume di 32 armoniche in due sp
 - **Roto-Control:** pagina *Shape* (Morph, Tilt, Odd/Even, Stretch, Partials, Env>Mor, LFO>Mor, Level) e pagina *Mod · Amp* (Env A, Env D, Env>Tilt, LFO Rate, Attack, Decay, Release, Transp).
 
 Dettagli: [cex_instr_Additive_PROGETTO.md](cex_instr_Additive/cex_instr_Additive_PROGETTO.md)
+
+---
+
+### cex_instr_TableOsc
+
+Synth polifonico a tabella d'onda: scegli un banco di 64 forme d'onda e ti muovi tra l'una e l'altra con Position. Le tabelle sono a banda limitata (mipmap), quindi anche le note acute restano senza aliasing. Si può caricare un proprio file WAV. Motore gen~ nostro, fino a 4 voci.
+
+**Layout A – Panel**
+
+![cex_instr_TableOsc, layout A](docs/img/cex_instr_TableOsc_A.png)
+
+**Layout B – Performance**
+
+![cex_instr_TableOsc, layout B](docs/img/cex_instr_TableOsc_B.png)
+
+- **Table:**
+  - **Bank:** Basic (sinusoide → triangolo → dente di sega → quadra), Harmonic (da 1 a 64 armoniche), Formant (una risonanza che si sposta), PWM (impulso dal 50 % al 2 %), User.
+  - **Drop WAV:** trascina un file di wavetable (fotogrammi da 2048 campioni, fino a 64) o un ciclo singolo; il banco passa a User e il percorso si salva con il set.
+  - **Display:** la forma d'onda a Position e il numero del fotogramma.
+  - **Position** sceglie il fotogramma (con dissolvenza tra i vicini), **Fade** è la durata del crossfade quando cambi banco (0–2000 ms), Fine.
+- **Mix:** Wave (livello della tabella) e Sub (sinusoide un'ottava sotto).
+- **Mod:** inviluppo Env A/Env D e LFO su Position (Env>Pos, LFO>Pos). L'LFO va libero con **LFO Rate** oppure, con **Sync**, a tempo di Live con la divisione in **Div**.
+- **Amp:** ADSR. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
+- Il layout B ha la pila dei fotogrammi con un fader di Position (trascina nel display), i banchi grandi e i controlli principali.
+- **Launchpad:** riga 1 i cinque banchi; righe 2–4 fader Position, Env>Pos e LFO>Pos; righe 5–8 tastiera (layout A) o 32 snapshot (layout B).
+- **Roto-Control:** pagina *Table* (Position, Bank, Fade, Env>Pos, LFO>Pos, LFO Rate, Sub, Level) e pagina *Amp* (Attack, Decay, Sustain, Release, Env A, Env D, Glide, Velo).
+
+Dettagli: [cex_instr_TableOsc_PROGETTO.md](cex_instr_TableOsc/cex_instr_TableOsc_PROGETTO.md)
 
 ---
 
@@ -736,7 +765,7 @@ cex_m4l_device/
 │   ├── cex_instr_TideOsc.amxd
 │   ├── to_*.js, to_voice.maxpat
 │   ├── cex_instr_TideOsc_PROGETTO.md
-│   └── other/                  generatore degli instrument TideOsc, Wavetable, HarmOsc, Gendy e Additive, e modelli degli script
+│   └── other/                  generatore degli instrument TideOsc, Wavetable, HarmOsc, Gendy, Additive e TableOsc, e modelli degli script
 ├── cex_instr_Wavetable/
 │   ├── cex_instr_Wavetable.amxd
 │   ├── wt_*.js, wt_voice.maxpat
@@ -755,6 +784,11 @@ cex_m4l_device/
 │   ├── ad_*.js, ad_voice.maxpat
 │   ├── other/additive.genexpr  motore gen~ (additivo)
 │   └── cex_instr_Additive_PROGETTO.md
+├── cex_instr_TableOsc/
+│   ├── cex_instr_TableOsc.amxd
+│   ├── to_*.js, to_voice.maxpat
+│   ├── other/tableosc.genexpr  motore gen~ (tabella d'onda con mipmap)
+│   └── cex_instr_TableOsc_PROGETTO.md
 ├── cex_audio_Filter/
 │   ├── cex_audio_Filter.amxd
 │   ├── fl_*.js
