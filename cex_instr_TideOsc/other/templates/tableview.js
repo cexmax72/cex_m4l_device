@@ -3,7 +3,7 @@
 // (level 0, all the harmonics). Small (layout A): the frame at Position. Wide (layout B): the stack of
 // frames, the one at Position highlighted, and a Position fader at the bottom: dragging anywhere in the
 // display moves Position (the dial is the real parameter).
-// Inlet 0: buf <name> | show <set> <frames> | pos 0..1 | user 0/1 ("Drop WAV")
+// Inlet 0: buf <name> | show <set> <frames> | pos 0..1 | user 0/1 ("Drop WAV") | status <text> (user file)
 // Outlet 0: Position 0..1 (layout B only)
 
 autowatch = 1;
@@ -14,7 +14,7 @@ mgraphics.relative_coords = 0;
 mgraphics.autofill = 0;
 
 const N = 2048, FRL = 64 * N, SETL = 11 * FRL, PTS = 128;
-let tab = null, frames = [], nf = 1, pos = 0, empty = 0;
+let tab = null, frames = [], nf = 1, pos = 0, empty = 0, stat = "";
 
 function buf(a) { tab = new Buffer(a); }
 function show(set, n) {
@@ -31,6 +31,7 @@ function anything() {
 	const v = arguments[0];
 	if (messagename === "pos") pos = Math.max(0, Math.min(1, v));
 	else if (messagename === "user") empty = v ? 1 : 0;
+	else if (messagename === "status") stat = arrayfromargs(arguments).join(" ");
 	mgraphics.redraw();
 }
 
@@ -44,7 +45,7 @@ function trace(p, x0, y0, w, h) {
 function paint() {
 	const [W, H] = mgraphics.size;   // presentation size (box.rect is the patching rect)
 	mgraphics.set_source_rgba(0.1, 0.1, 0.1, 1); mgraphics.rectangle(0, 0, W, H); mgraphics.fill();
-	if (!frames.length) return;
+	if (!frames.length) { drawStatus(W, H); return; }
 	const p = pos * (nf - 1), f0 = Math.floor(p), fr = p - f0, f1 = Math.min(f0 + 1, nf - 1);
 	const cur = frames[f0].map((v, i) => v + (frames[f1][i] - v) * fr);
 	mgraphics.set_line_width(1);
@@ -76,6 +77,16 @@ function paint() {
 	mgraphics.set_source_rgba(0.55, 0.55, 0.55, 1);
 	mgraphics.move_to(4, H - 4);
 	mgraphics.show_text(empty ? "Drop a WAV file" : "frame " + (Math.round(p) + 1) + " / " + nf);
+	drawStatus(W, H);
+}
+// what happened to the user file, at the top left (amber for errors)
+function drawStatus(W, H) {
+	if (!stat) return;
+	mgraphics.select_font_face("Arial");
+	mgraphics.set_font_size(9);
+	if (/^error/.test(stat)) mgraphics.set_source_rgba(0.94, 0.66, 0.12, 1); else mgraphics.set_source_rgba(0.55, 0.55, 0.55, 1);
+	mgraphics.move_to(4, 11);
+	mgraphics.show_text(stat);
 }
 
 // layout B: drag to move Position

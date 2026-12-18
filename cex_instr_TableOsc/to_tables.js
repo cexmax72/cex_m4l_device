@@ -9,15 +9,19 @@
 // Inlet 0: buf <table> <user> | init | bank 0..4 | load <path> (a dropped WAV) | userloaded
 // Outlet 0: sel n | nf n | rebind (the voices bind the buffer again) | bank n (to the Bank tab, after a drop)
 //           | readuser <path> (to buffer~ ---touser as "replace": its right outlet answers "userloaded")
-// Outlet 1: to the display: buf <name> | show <set> <frames> | user 0/1
-// pattr: the path of the user file is saved with the set (getvalueof / setvalueof).
+// Outlet 1: to the display: buf <name> | show <set> <frames> | user 0/1 | status <text> (reading the user file)
+// The path of the user file is saved with the set by the live.drop parameter, which sends "load" again
+// when the set is opened.
 
 autowatch = 1;
 inlets = 1;
 outlets = 2;
 
 const N = 2048, LV = 11, NF = 64, FRL = NF * N, SETL = LV * FRL, TOTAL = 2 * SETL;
-let tab = null, user = null, ready = false, built = false, cur = 0, bank = 0, path = "", userFrames = null;
+let tab = null, user = null, ready = false, built = false, cur = 0, bank = 0, path = "", userFrames = null, pending = false;
+// if the buffer~ does not bang when the file is read, read it anyway after 1.5 s
+const poll = new Task(() => { if (pending) { post("cex_instr_TableOsc: no bang from buffer~, reading it anyway\n"); userloaded(); } });
+function status(s) { outlet(1, "status", s); }
 
 // ---------- FFT (radix 2, in place) ----------
 const RV = new Uint16Array(N);
@@ -122,9 +126,15 @@ function write(frames) {
 }
 function rebuild() {
 	if (!ready) return;
-	if (bank < 4) { write(bankFrames(bank)); return; }
+	if (bank < 4) { status(""); write(bankFrames(bank)); return; }
 	if (userFrames) { write(userFrames); return; }
-	if (path) { outlet(0, "readuser", path); return; }   // read by the patch: its buffer~ then bangs "userloaded"
+	if (path) {                                // read by the patch: its buffer~ then bangs "userloaded"
+		pending = true;
+		status("reading the file...");
+		outlet(0, "readuser", path);
+		poll.schedule(1500);
+		return;
+	}
 	const S = spec(); harm(S, 1, 0, 1);         // User with no file yet: a sine, and "Drop WAV" on the display
 	write([S]);
 }
@@ -147,8 +157,10 @@ function anything() {
 	switch (messagename) {
 		case "bank": bank = Math.max(0, Math.min(4, Math.round(a[0]))); rebuild(); break;
 		case "load":
+			post("cex_instr_TableOsc: load " + a.join(" ") + "\n");
 			path = String(a.join(" "));
 			userFrames = null;
+			if (!ready) break;                     // the path restored with the set: the stored Bank decides
 			if (bank !== 4) { bank = 4; outlet(0, "bank", 4); }   // the tab answers with "bank 4" -> rebuild
 			else rebuild();
 			break;
@@ -156,32 +168,24 @@ function anything() {
 }
 // the file has been read into buffer~ ---touser: 64 frames at most of 2048 samples
 function userloaded() {
-	if (!user) return;
+	pending = false;
+	if (!user) { status("error: no buffer"); return; }
 	const n = user.framecount();
-	if (!(n > 0)) return;
-	const x = user.peek(1, 0, n), frames = [];
+	post("cex_instr_TableOsc: user file " + n + " samples\n");
+	if (!(n > 0)) { status("error: the file is empty or unreadable"); return; }
+	const frames = [];
 	if (n < 2 * N) {                           // one cycle of any length: resampled to 2048
-		const f = new Float64Array(N);
+		const x = user.peek(1, 0, n), f = new Float64Array(N);
 		for (let i = 0; i < N; i++) {
 			const p = i * n / N, i0 = Math.floor(p), fr = p - i0;
 			f[i] = x[i0 % n] * (1 - fr) + x[(i0 + 1) % n] * fr;
 		}
 		frames.push(fromTime(f));
-	} else {
+	} else {                                   // read one frame at a time (a 256-frame table is 524288 samples)
 		const cnt = Math.floor(n / N), use = Math.min(cnt, NF);
-		for (let k = 0; k < use; k++) {
-			const s = Math.floor(k * cnt / use) * N;
-			frames.push(fromTime(x.slice(s, s + N)));
-		}
+		for (let k = 0; k < use; k++) frames.push(fromTime(user.peek(1, Math.floor(k * cnt / use) * N, N)));
 	}
 	userFrames = frames;
+	status(frames.length + " frames from " + n + " samples");
 	if (bank === 4) write(userFrames);
-}
-// pattr
-function getvalueof() { return path || "-"; }
-function setvalueof(v) {
-	const p = String(v === undefined ? "" : v);
-	path = p === "-" ? "" : p;
-	userFrames = null;
-	if (ready && bank === 4) rebuild();
 }

@@ -26,7 +26,8 @@ Il codice è in `other/tableosc.genexpr` e il generatore lo incorpora nel `gen~`
 - **Formant:** una risonanza che va dall'armonica 2 alla 60, più un po' di corpo (1/n).
 - **PWM:** impulso dal 50 % al 2 %, calcolato con la serie di Fourier esatta.
 - **User:** un WAV trascinato nel riquadro **Drop WAV**: fotogrammi da 2048 campioni (il formato più diffuso per le wavetable), al massimo 64 (se sono di più ne prende 64 distribuiti); un file più corto di due fotogrammi è un ciclo solo, ricampionato a 2048. Il file lo legge la patch (`buffer~ ---touser`, messaggio `replace`), il cui bang di fine lettura fa partire la costruzione.
-- Il percorso del file si salva con il set di Live (pattr `tostore`, parametro nascosto). Senza file il banco User è una sinusoide e il display scrive "Drop a WAV file".
+- Il riquadro **Drop WAV** è un `live.drop` con parametro di tipo file (nascosto): in Live riceve i file solo così, come negli esempi di Cycling '74. Il parametro salva il percorso con il set e lo rimanda all'apertura; il banco resta quello salvato. Lo script legge il file un fotogramma alla volta (una wavetable da 256 fotogrammi sono 524.288 campioni); se il `buffer~` non avvisa a fine lettura, riprova da solo dopo 1,5 s.
+- In alto a sinistra il display scrive cosa succede al file: "reading the file...", "N frames from M samples" o un errore in arancione. Senza file il banco User è una sinusoide e il display scrive "Drop a WAV file".
 
 ## Display: to_tableview.js (v8ui)
 
@@ -64,3 +65,4 @@ Configurazione `TOSC` in `cex_instr_TideOsc/other/genera_device.js` (`node gener
 |---|---|
 | 18/12/2026 | Mockup A/B approvati; v1 costruita. In simulazione: aliasing a −90 dB, crossfade senza salti; tolta la sinc (peggiore della lineare con le nostre tabelle) e passato il crossfade a lineare. In Max: suono, cambio di banco, Position, file WAV dell'utente (8 fotogrammi), layout A e B. |
 | 18/12/2026 | Provato in Live dall'utente (banchi e Fade, WAV dell'utente, salvataggio nel set, note acute e glide, Launchpad, Roto-Control): tutto ok. Completo. |
+| 18/12/2026 | Drop del WAV corretto: in Live non funzionava perché `live.drop` non era un parametro; ora è un parametro di tipo file, che salva anche il percorso (tolto il pattr). Lettura a un fotogramma per volta, seconda lettura se il `buffer~` non avvisa, stato della lettura nel display. Provato in Live dall'utente: funziona. |

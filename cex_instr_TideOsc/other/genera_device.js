@@ -915,9 +915,6 @@ const TOSC = {
 		const ub = P.add({ maxclass: 'newobj', text: 'buffer~ ---touser 100 1', numinlets: 1, numoutlets: 2, outlettype: ['float', 'bang'],
 			patching_rect: [1000, 300, 150, 22], varname: 'touser' });
 		const tj = P.obj('v8 to_tables.js', 820, 460); P.get(tj).varname = 'tables';
-		P.add({ maxclass: 'newobj', text: 'pattr tostore @bindto tables', numinlets: 1, numoutlets: 3, outlettype: ['', '', ''],
-			patching_rect: [1000, 460, 180, 22], varname: 'tostore', parameter_enable: 1,
-			saved_attribute_attributes: { valueof: { parameter_longname: 'tostore', parameter_shortname: 'tostore', parameter_type: 3, parameter_invisible: 1 } } });
 		const td = P.obj('live.thisdevice', 820, 340), tb = P.obj('t b b', 820, 370), bm = P.msg('buf ---totab ---touser', 900, 400),
 			dl = P.obj('delay 100', 820, 400), im = P.msg('init', 820, 430);
 		P.link(td, 0, tb, 0); P.link(tb, 1, bm, 0); P.link(bm, 0, tj, 0); P.link(tb, 0, dl, 0); P.link(dl, 0, im, 0); P.link(im, 0, tj, 0);
@@ -932,9 +929,12 @@ const TOSC = {
 		const s1 = P.obj('s ---tosel', 820, 530), s2 = P.obj('s ---tonf', 900, 530), s3 = P.obj('s ---toset', 980, 530);
 		P.link(rt, 0, s1, 0); P.link(rt, 1, s2, 0); P.link(rt, 2, s3, 0); P.link(rt, 3, bk, 0);
 		const rp = P.obj('prepend replace', 1100, 530); P.link(rt, 4, rp, 0); P.link(rp, 0, ub, 0);
-		// drop a WAV file (frames of 2048 samples, or one cycle)
-		const dr = P.add({ maxclass: 'live.drop', numinlets: 1, numoutlets: 1, outlettype: [''], parameter_enable: 0, legend: 'Drop WAV',
-			patching_rect: [1200, 300, 70, 42], varname: 'drop' });
+		// drop a WAV file (frames of 2048 samples, or one cycle). In Live live.drop must be a parameter (type 4,
+		// file) to receive drops, as in the Cycling '74 examples; the parameter also saves the path with the set
+		// and sends it again when the set is opened.
+		const dr = P.add({ maxclass: 'live.drop', numinlets: 1, numoutlets: 2, outlettype: ['', ''], parameter_enable: 1, legend: 'Drop WAV',
+			decodemode: 0, patching_rect: [1200, 300, 70, 42], varname: 'drop',
+			saved_attribute_attributes: { valueof: { parameter_longname: 'User file', parameter_shortname: 'File', parameter_type: 4, parameter_invisible: 1, parameter_modmode: 0 } } });
 		place(dr, 'drop');
 		const pl = P.obj('prepend load', 1200, 360); P.link(dr, 0, pl, 0); P.link(pl, 0, tj, 0);
 		// display: frames of the set playing; in layout B it is also the Position fader
