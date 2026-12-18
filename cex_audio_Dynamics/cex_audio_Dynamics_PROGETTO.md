@@ -87,3 +87,4 @@ Si rigenera con `node genera_device.js dynamics` in `cex_audio_Filter/other/`.
 | 13/12/2026 | Provata in Live: tutto ok. Completo. |
 | 15/12/2026 | v2: mockup approvati; secondo canale con due copie del motore (Single, Linked, L/R, Series), Source Side con `live.routing`. Simulazione in JavaScript in tutti i modi (nessun NaN; in Linked Shape 2 allunga il decadimento, Mod 2 alza il makeup). In Max compila e suona; layout B con più spazio per gli snapshot; screenshot rifatti. Da provare in Live. |
 | 15/12/2026 | v2 provata in Live dall'utente (Mode, Side, snapshot vecchi, Launchpad, Roto-Control): tutto ok. Completo. |
+| 18/12/2026 | Controllo dei motori gen~: Dry/Wet, Level e Sense ora hanno uno smoothing di circa 10 ms (prima saltavano a gradini e potevano fare zipper noise). Con i parametri fermi l'uscita è identica a prima (simulazione); in Max compila e suona; provato in Live dall'utente: ok. |

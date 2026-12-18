@@ -45,6 +45,7 @@ Param e2(1, min=0, max=5);
 Param e3(1, min=0, max=5);
 Param e4(1, min=0, max=5);
 History lph(0);
+History sfr(0);          // Frame, smoothed (about 10 ms) as the knob ADC of Frames
 History lastgate(0);
 History bcount(0);
 History lastb(0);
@@ -66,10 +67,11 @@ lastgate = gt;
 
 // ---- position ------------------------------------------------------------------------------------
 lph = wrap(lph + lrate / samplerate, 0, 1);
-pos = frame;
+sfr = sfr + 0.002 * (frame - sfr);
+pos = sfr;
 if (dv == 1) {
 	ph = (sync > 0.5 && running) ? sph : lph;
-	pos = wrap(ph + frame, 0, 1);
+	pos = wrap(ph + sfr, 0, 1);
 }
 if (dv == 2 && n > 0) {
 	if (rising) sidx = (sidx + 1) % n;

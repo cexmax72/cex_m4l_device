@@ -77,3 +77,4 @@ Le 4 uscite sono Ch 1–4 (0…1, portate a −1…1 prima di Amount e Depth). C
 |---|---|
 | 13/12/2026 | Mockup A/B approvati; v1 (MIDI e Audio) costruita con il generatore degli effect e provata in Max. |
 | 13/12/2026 | Provato in Live (MIDI e Audio): tutto ok. Completo. |
+| 18/12/2026 | Controllo dei motori gen~: Frame ora ha uno smoothing di circa 10 ms, come il filtro sul potenziometro del modulo (prima un salto del dial o di una mappatura faceva saltare le uscite). Con Frame fermo l'uscita è identica a prima (simulazione); in Max compila e funziona; provato in Live dall'utente: ok. |

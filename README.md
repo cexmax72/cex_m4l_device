@@ -692,6 +692,7 @@ cex_m4l_device/
 ├── docs/img/                   schermate dei device
 ├── vb.mi-win64/                oggetti vb.mi compilati per Windows, install.ps1, patch del sorgente
 ├── congela_device.js           crea in dist/ le copie congelate dei device (dist/ è esclusa da git)
+├── cex_externals/              external in C (per ora lo scheletro cex.bufread~), con CMake e l'SDK di Max
 ├── cex_instr_MacroVoice/
 │   ├── cex_instr_MacroVoice.amxd     il device
 │   ├── mv_*.js, mv_voice.maxpat

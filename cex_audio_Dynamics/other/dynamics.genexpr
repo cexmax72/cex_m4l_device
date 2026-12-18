@@ -100,6 +100,10 @@ History f1l(0);
 History f2l(0);
 History f1r(0);
 History f2r(0);
+// parameter smoothing (about 10 ms): no zipper noise on Dry/Wet, Level and Sense
+History sdw(1);
+History slev(1);
+History ssg(1);
 
 TH = 13653;              // kSchmittTriggerThreshold
 S8 = adapt(1 / 256);     // parameter smoothing (>> 8)
@@ -118,7 +122,8 @@ else { if (md == 3) { xl = in5; xr = in6; } else { xl = in2; xr = in2; } }
 
 // ---- EXCITE: what drives the processor ---------------------------------------------------
 mono = (xl + xr) * 0.5;
-sg = dbtoa(sense);
+ssg = ssg + 0.002 * (dbtoa(sense) - ssg);
+sg = ssg;
 a = abs(mono) * sg;
 pk = a > pk ? a : pk * (1 - adapt(0.001));   // peak follower, ~30 ms release
 env_ex = clamp(pk, 0, 1) * 32767;
@@ -431,8 +436,10 @@ if (!r1) {
 	fl2 = in5; fr2 = in6;
 	if (md == 2) { fl2 = in5; fr2 = wl; }
 	else if (md == 3) { fl2 = wl; fr2 = wr; }
-	out1 = (in1 * (1 - drywet) + fl2 * drywet) * level;
-	out2 = (in2 * (1 - drywet) + fr2 * drywet) * level;
+	sdw = sdw + 0.002 * (drywet - sdw);
+	slev = slev + 0.002 * (level - slev);
+	out1 = (in1 * (1 - sdw) + fl2 * sdw) * slev;
+	out2 = (in2 * (1 - sdw) + fr2 * sdw) * slev;
 }
 out3 = g;
 out4 = fq;

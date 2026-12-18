@@ -91,9 +91,7 @@ Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella t
 
 ### Note tecniche
 
-- **Tutti i motori gen~:** controllare slew/lag dei parametri (Wakefield e Taylor, cap. 6), rimozione del DC e limitazione del feedback (cap. 7).
-- **FM nostre:** passa-alto prima dell'indice di modulazione per non stonare con il feedback (Wakefield e Taylor, cap. 8).
-- **External in C** (se un giorno servisse, SDK di Max 9): API dei buffer del codice 2016 (`buffer_ref_new`, `buffer_locksamples`/`buffer_unlocksamples`, `buffer_setdirty`, metodo `notify`) e `dsp64`/`perform64`, non l'API Max 5 del libro di Lyon; dopo un resize del buffer va ripreso il puntatore ai campioni.
+- **FM nostre (regola per il futuro):** oggi le FM dei device vengono tutte da vb.mi; se un giorno ne scriviamo una in gen~, mettere un passa-alto prima dell'indice di modulazione per non stonare con il feedback (Wakefield e Taylor, cap. 8).
 - **Distribuzione fuori da Windows:** i device congelati contengono solo le build Windows di vb.mi; per il Mac servirebbero anche le build `.mxo` accanto agli external. Wakefield e Taylor annunciano un Book 2 su BLIT, BLEP e oversampling.
 
 ## Stato
@@ -154,3 +152,4 @@ Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella t
 | 17/12/2026 | `cex_audio_Filter` v2: modo Moog (scala a 4 poli in gen~, `other/moog.genexpr`): one-pole trapezoidali di Wakefield e Taylor, retroazione e saturazione del moogvcf di Stilson e Smith (Lyon, cap. 12); tolto dalle Idee da riprendere. Provato in simulazione, in Max e in Live dall'utente: tutto ok. Completo. |
 | 18/12/2026 | `cex_audio_Spectral` v2: Scrub (gen~ in `pfft~`, `other/scrub.genexpr`, patch `sp_scrub.maxpat` scritta dal generatore), dallo `scrubber~` di Lyon (cap. 8); `congela_device.js` include anche i file di `pfft~`; tolto dalle Idee da riprendere. Provato in simulazione, in Max e in Live dall'utente: tutto ok. Completo. |
 | 18/12/2026 | `cex_mod_Segments` v2: funzioni a segmento singolo di Stages con Length 1 (Decay, Tap LFO, LFO, S&H, Slew, Impulso, Gate casuale, Delay), tasti Free e Source; tolte dalle Idee da riprendere. Provata in simulazione, in Max e in Live dall'utente: tutto ok. Completo. |
+| 18/12/2026 | Note tecniche: controllati tutti gli 8 motori gen~ per smoothing dei parametri, DC e feedback (Wakefield e Taylor, cap. 6–7). GrainDelay, Moog, Additive e Gendy erano già a posto; Scrub e Segments non ne hanno bisogno (parametri a fotogrammi o salti voluti). Aggiunto lo smoothing (circa 10 ms) a Dry/Wet, Level e Sense di `cex_audio_Dynamics` e a Frame di `cex_mod_Keyframer`. FM nostre: nessuna (sono tutte di vb.mi), la regola del passa-alto resta per il futuro. External in C: scheletro `cex.bufread~` in `cex_externals/` con l'API dei buffer attuale, compilato e provato in Max (anche dopo un resize del buffer). Dynamics e Keyframer provati in Live dall'utente: ok. Resta da fare la distribuzione su Mac. |

@@ -1,3 +1,5 @@
 # file di debug generati (patch di prova, log): non vanno nel repository
 _debug_*
 dist/
+cex_externals/build/
+cex_externals/externals/

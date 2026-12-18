@@ -1,0 +1,30 @@
+# cex_externals
+
+External di Max scritti in C per i device `cex_`, da usare solo quando gen~ non basta. Per ora c'è solo lo scheletro di partenza, nessun device lo usa.
+
+## cex.bufread~ (scheletro)
+
+Legge il primo canale di un `buffer~` con interpolazione lineare: ingresso signal = posizione 0…1, argomento = nome del buffer~, messaggio `set <nome>` per cambiarlo. Sorgente in [source/projects/cex.bufread_tilde/cex.bufread_tilde.c](source/projects/cex.bufread_tilde/cex.bufread_tilde.c).
+
+È il modello da copiare per un external nuovo, scritto con l'SDK di Max attuale come il codice aggiornato al 2016 del libro di Eric Lyon (*Designing Audio Objects for Max/MSP and Pd*), non con l'API di Max 5 del libro stampato:
+
+- `buffer_ref_new` per tenere il riferimento al buffer~ (resta valido se il buffer~ viene cancellato e ricreato) e `buffer_ref_getobject` a ogni vettore;
+- `buffer_locksamples` / `buffer_unlocksamples` intorno alla lettura, e numero di frame e canali chiesti di nuovo a ogni vettore: dopo un resize il puntatore e la lunghezza cambiano;
+- metodo `notify` che passa i messaggi del buffer~ a `buffer_ref_notify`;
+- `dsp64` / `perform64` a 64 bit.
+
+Provato in Max 9: un seno di 441 Hz registrato in un buffer~ di 1 s torna a 441 Hz; dopo `sizeinsamps 22050` (mezzo secondo) e una nuova registrazione torna a 220 Hz, cioè l'external legge la lunghezza nuova senza problemi.
+
+## Compilare (Windows)
+
+Servono CMake e i Build Tools di Visual Studio 2022 (CMake è dentro i Build Tools) e l'SDK di Max (`max-sdk-base`; qui si usa quello di `X:\Strumenti\vb.mi-dev\source\max-sdk-base`, con `-DMAX_SDK_BASE=` se è altrove):
+
+```powershell
+& "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -S . -B build -G "Visual Studio 17 2022" -A x64
+```
+
+```powershell
+& "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" --build build --config Release
+```
+
+I file `.mxe64` finiscono in `externals/`. `build/` e `externals/` sono esclusi da git. Per un external nuovo: copiare la cartella `source/projects/cex.bufread_tilde` con un altro nome (`_tilde` diventa `~` nel nome dell'oggetto); il `CMakeLists.txt` principale trova da solo tutte le cartelle in `source/projects`.
