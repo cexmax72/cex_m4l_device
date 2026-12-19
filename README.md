@@ -26,7 +26,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_TideOsc`](cex_instr_TideOsc/) | v1 | Instrument | Tides 2 (oscillatore) | completo |
 | [`cex_instr_Wavetable`](cex_instr_Wavetable/) | v1 | Instrument | Tides 1 (firmware wavetable) | completo |
 | [`cex_instr_HarmOsc`](cex_instr_HarmOsc/) | v1 | Instrument | Tides 1 "parasites" (Two Bumps) | completo |
-| [`cex_instr_Gendy`](cex_instr_Gendy/) | v2 | Instrument | GENDYN di Xenakis (motore gen~ nostro) | v2 da provare in Live |
+| [`cex_instr_Gendy`](cex_instr_Gendy/) | v2 | Instrument | GENDYN di Xenakis (motore gen~ nostro) | completo |
 | [`cex_instr_Additive`](cex_instr_Additive/) | v1 | Instrument | Additivo a 32 armoniche disegnabili (motore gen~ nostro) | completo |
 | [`cex_instr_TableOsc`](cex_instr_TableOsc/) | v1 | Instrument | Oscillatore a tabella d'onda a banda limitata, banchi pronti e WAV dell'utente (motore gen~ nostro) | completo |
 | [`cex_instr_OrbitDrum`](cex_instr_OrbitDrum/) | v2 | Instrument | Drum machine circolare a 8 anelli indipendenti, con campionatore, modulazioni ed effetti (motore gen~ nostro) | completo |

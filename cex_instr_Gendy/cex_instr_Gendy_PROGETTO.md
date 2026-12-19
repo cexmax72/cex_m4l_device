@@ -2,7 +2,7 @@
 
 Instrument Max for Live con la **sintesi stocastica dinamica** di Iannis Xenakis (GENDYN, *Formalized Music*, cap. XIII–XIV). Non viene da Mutable Instruments: il motore è scritto da noi in gen~, con lo stesso stile e gli stessi controller degli altri device. Idea dal capitolo 13 di Eric Lyon (*Designing Audio Objects*), dettagli dall'originale di Xenakis.
 
-**Stato (19/12/2026): v2 costruita e provata in Max, da provare in Live.**
+**Stato (19/12/2026): v2 completa, provata in Max e in Live dall'utente.**
 
 **Stato (14/12/2026): v1 completa, provata in Live dall'utente: funziona.**
 
@@ -91,4 +91,4 @@ Il codice è in `other/gendy.genexpr` e il generatore lo incorpora nel `gen~` di
 | 14/12/2026 | Provato in Live dall'utente (suono, distribuzioni, Order, Spread, Reset, Mod, Launchpad, Roto-Control): tutto ok. Completo. |
 | 15/12/2026 | LFO a tempo: pulsante **Sync** e menu **Div** (1/1 … 1/32, terzine T, puntate D) nell'intestazione di Mod (layout A) e in basso nel layout B; nelle voci l'LFO è una fase `phasor~ @lock 1` che riceve Hz o il valore di nota (`r ---lfor`, script `*_lfosync.js`). Provato in Live dall'utente: ok. |
 | 19/12/2026 | Launchpad: segnalato dall'utente che nel layout B la tastiera spariva (al suo posto gli snapshot, e le note tenute si spegnevano). Ora la tastiera resta nei due layout e il tasto scena 6 apre gli snapshot. Provato in Live dall'utente: ok. |
-| 19/12/2026 | v2 (mockup approvato): leggi separate, Poisson, Mirror, Low 3 Hz, Saw con hard sync. Simulata e provata in Max; corretti nella prova il display (errore di sintassi) e le etichette dei dial. Da provare in Live. |
+| 19/12/2026 | v2 (mockup approvato): leggi separate, Poisson, Mirror, Low 3 Hz, Saw con hard sync. Simulata e provata in Max; corretti nella prova il display (errore di sintassi) e le etichette dei dial. Provata in Live dall'utente: funziona. Completo. |
