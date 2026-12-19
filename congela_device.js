@@ -3,7 +3,7 @@
 // scripts and the vb.mi externals (.mxe64), so it also works on a computer without them.
 // It does what Max's Freeze Device button does: the format was read from a device frozen by Live
 // (cex_audio_Spectral, 15/12/2026):
-//   'ampf' 4 'aaaa' | 'meta' 4 = 7 (frozen) | 'ptch' n = 'mx@c' container, big-endian:
+//   'ampf' 4 type ('aaaa' audio effect, 'iiii' instrument, 'mmmm' MIDI effect: copied from the device) | 'meta' 4 = 7 (frozen) | 'ptch' n = 'mx@c' container, big-endian:
 //     'mx@c', 16 (header), 0, offset of 'dlst' | the files one after the other (the device first)
 //     'dlst' size, then per file 'dire' size: type (JSON/TEXT/mx64), fnam (name, nul, padded to 4),
 //     sz32, of32, vers 0, flag (0x11 for the device, 0 for the others), mdat (seconds since 1904).
@@ -39,6 +39,13 @@ function readDevice(file) {
 		o += 8 + n;
 	}
 	throw new Error(file + ': no ptch chunk');
+}
+
+// device type: 'aaaa' audio effect, 'iiii' instrument, 'mmmm' MIDI effect
+function deviceType(file) {
+	const b = fs.readFileSync(file), t = b.toString('latin1', 8, 12);
+	if (b.toString('latin1', 0, 4) !== 'ampf' || !['aaaa', 'iiii', 'mmmm'].includes(t)) throw new Error(file + ': unknown device type');
+	return t;
 }
 
 // files a patch needs: scripts, voice patches (recursively) and vb.mi externals
@@ -86,7 +93,7 @@ function freeze(file) {
 	});
 	const dlst = field('dlst', Buffer.concat(dires));
 	const ptch = Buffer.concat([Buffer.from('mx@c', 'latin1'), be32(16), be32(0), be32(off), ...entries.map(e => e.data), dlst]);
-	const out = Buffer.concat([Buffer.from('ampf', 'latin1'), le32(4), Buffer.from('aaaa', 'latin1'),
+	const out = Buffer.concat([Buffer.from('ampf', 'latin1'), le32(4), Buffer.from(deviceType(file), 'latin1'),
 		Buffer.from('meta', 'latin1'), le32(4), le32(7), Buffer.from('ptch', 'latin1'), le32(ptch.length), ptch]);
 	fs.mkdirSync(DIST, { recursive: true });
 	fs.writeFileSync(path.join(DIST, name), out);
