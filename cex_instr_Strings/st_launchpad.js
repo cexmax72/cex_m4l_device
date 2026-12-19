@@ -8,7 +8,7 @@
 //   rows 2-3   16 Structure steps (in the Chords model they are the chords)
 //   rows 4-8   keyboard in the key and scale of the Live set (rows a fourth apart)
 //              or, with pad 6 of the right column, 40 snapshots (tap = recall; hold Save + tap = store; hold Clear + tap = erase)
-// Right column (top to bottom): 1 layout A/B, 3 octave up, 4 octave down (keyboard), 6 keyboard/snapshots, 7 Clear, 8 Save (snapshots)
+// Right column (top to bottom): 1 layout A/B, 2 next exciter, 3 octave up, 4 octave down (keyboard), 6 keyboard/snapshots, 7 Clear, 8 Save (snapshots)
 //
 // Inlet 0: init | enable 0/1 | layout 0/1 | param key v | snaps <list>
 // Outlets: 0 controls and recall (key v, routed to the objects) | 1 storage for [pattr] (set <list>)
@@ -18,7 +18,8 @@ autowatch = 1;
 inlets = 1;
 outlets = 4;
 
-const KEYS = ["Model","Synth","Structure","Brightness","Damping","Position","Transp","Fine","Poly","Velo","Bend","Noise","Width","Level"];
+const KEYS = ["Model","Synth","Structure","Brightness","Damping","Position","Transp","Fine","Poly","Velo","Bend","Noise","Width","Level","Exciter","Exc_Tone","Exc_Time","Body_Type","Body","Strum"];
+const NEW = [["Exciter",0],["Exc_Tone",0.5],["Exc_Time",0.5],["Body_Type",0],["Body",0.5],["Strum",0]];   // controls added by the v2: the last values of a snapshot
 const NSLOT = 40, EMPTY = -99999;
 const C = { off: 0, dim: 1, white: 3, amber: 9, red: 5, darkRed: 7, orange: 9, darkOrange: 11,
 	purple: 49, purpleDim: 51, teal: 33, tealDim: 35, green: 21, greenDim: 23, blue: 45, blueDim: 47,
@@ -42,7 +43,7 @@ function anything() {
 	const a = arrayfromargs(arguments);
 	switch (messagename) {
 		case "layout": layout = a[0] ? 1 : 0; drawScenes(); break;
-		case "param": cur[a[0]] = a[1]; if (/^(Model|Synth|Poly|Structure)$/.test(a[0])) drawTop(); break;
+		case "param": cur[a[0]] = a[1]; if (/^(Model|Synth|Poly|Structure)$/.test(a[0])) drawTop(); else if (a[0] === "Exciter") drawScenes(); break;
 		case "snaps": loadSnaps(a); break;
 	}
 }
@@ -124,6 +125,7 @@ function onScene(args) {
 	if (a[0] !== "value" || a.length < 4) return;
 	const vel = a[1], i = Math.max(a[2], a[3]);
 	if (i === 0 && vel > 0) { outlet(2, layout ? 0 : 1); return; }     // the UI tab sends "layout" back
+	if (i === 1) { if (vel > 0) outlet(0, "Exciter", (Math.round(cur.Exciter || 0) + 1) % 4); return; }
 	if (i === 5) { if (vel > 0) { low = low ? 0 : 1; holdSave = holdClear = 0; drawLower(); drawScenes(); } return; }
 	if (low === 0 && vel > 0 && (i === 2 || i === 3)) {
 		octave = Math.max(-3, Math.min(3, octave + (i === 2 ? 1 : -1)));
@@ -145,7 +147,7 @@ function keyPad(x, y, vel) {
 		const p = noteAt(x, y);
 		if (p < 0 || p > 127) return;
 		held[k] = p; outlet(3, "note", p, Math.max(1, Math.round(vel)));
-	} else delete held[k];
+	} else if (held[k] !== undefined) { outlet(3, "note", held[k], 0); delete held[k]; }   // the release ends Bow and Blow
 	drawLower();
 }
 
@@ -169,6 +171,12 @@ function store() {
 }
 function loadSnaps(a) {
 	snaps = new Array(NSLOT).fill(null);
+	const old = KEYS.length - NEW.length;
+	if (a.length === NSLOT * old) {               // saved with v1: the new values are added
+		const b = [], add = NEW.map(x => x[1]);
+		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * old, (i + 1) * old).concat(add));
+		a = b;
+	}
 	for (let i = 0; i < NSLOT; i++) {
 		const s = a.slice(i * KEYS.length, (i + 1) * KEYS.length);
 		if (s.length === KEYS.length && s[0] !== EMPTY) snaps[i] = s;
@@ -209,6 +217,7 @@ function drawScenes() {
 	for (let i = 0; i < 8; i++) {
 		let c = C.off;
 		if (i === 0) c = layout ? C.amber : C.blue;
+		if (i === 1) c = [C.tealDim, C.teal, C.amber, C.blue][Math.round(cur.Exciter || 0)];
 		if (i === 5) c = low ? C.amber : C.purpleDim;
 		if (low === 0 && (i === 2 || i === 3)) c = C.octave;
 		if (low === 1 && i === 6) c = holdClear ? C.orange : C.darkOrange;

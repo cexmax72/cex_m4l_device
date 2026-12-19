@@ -1,8 +1,8 @@
-# cex_instr_Strings v1 — progetto
+# cex_instr_Strings v2 — progetto
 
 Synth Max for Live (instrument) basato sul risonatore di Rings, con eccitazione interna: ogni nota MIDI "pizzica" il risonatore.
 
-**Stato (12/12/2026): completo.** Ultima verifica: v1 provata in Live dall'utente: funziona.
+**Stato (19/12/2026): v2 costruita e provata in Max, da provare in Live.** La v1 è completa dal 12/12/2026.
 
 Device gemello: [cex_audio_Resonator](../cex_audio_Resonator/cex_audio_Resonator_PROGETTO.md), lo stesso motore come audio effect. I due device condividono generatore e script dove possibile.
 
@@ -47,6 +47,28 @@ Il nome del modello e i suggerimenti (cosa fanno Structure, Brightness e Positio
 
 Verificato nel sorgente: il colpo dell'eccitatore interno ha forza fissa (`part.cc`). Per questo il controllo previsto come *Strum* è diventato **Noise**: un burst di rumore mandato all'ingresso audio di Rings, che si somma al colpo interno.
 
+### v2: Exciter · Body
+
+| Parametro | Range | Note |
+|---|---|---|
+| Exciter | Pluck, Mallet, Bow, Blow | Pluck è il colpo interno di Rings (v1) |
+| Exc Tone | 0–1 | timbro dell'eccitatore; per Noise: 0,5 non lo tocca, sotto passa-basso, sopra passa-alto |
+| Exc Time | 0–1 | Mallet: contatto 0,2–6 ms; Bow e Blow: attacco 3 ms–1,5 s; Noise: burst di 5–320 ms (0,5 = 40 ms, come nella v1) |
+| Body Type | Off, Guitar, Violin, Box | tre passa-banda fissi dopo la corda |
+| Body | 0–1 | quantità della cassa |
+| Strum | ±120 ms | distanza tra le note di un accordo, + verso l'acuto, − verso il grave |
+
+Con i valori di partenza (Pluck, 0,5, 0,5, Off, 0,5, 0) il suono è quello della v1.
+
+- **Eccitatori** (`other/exciter.genexpr`, davanti all'ingresso audio di Rings): Mallet = una spinta a coseno rialzato; Bow = dente di sega alla frequenza della nota con un po' di instabilità, più rumore d'attrito; Blow = rumore in un passa-banda che segue la nota. Con questi tre Rings passa in "eccitatore esterno" (`int 1` nell'ingresso 0).
+- **Ritardo di 40 campioni:** Rings si accorge del colpo 32 campioni dopo l'impulso; l'eccitatore aspetta un po' di più, così non entra mai nella voce della nota prima.
+- **Livelli:** tabelle GAIN, SLOPE e TRIM in `other/templates/enginestrings.js`, calcolate compilando il codice di Rings fuori da Max con nove note per modello: i quattro eccitatori stanno in media entro 2 dB da Pluck. Bow spinge il limiter di Rings, quindi viene abbassato dopo (TRIM).
+- **Note off:** Bow e Blow smettono quando lasci l'ultima nota suonata. Con Voices 1, se un altro tasto è ancora giù, si torna a quella nota senza un nuovo attacco.
+- **Strum:** con un valore diverso da 0 il device aspetta 8 ms per raccogliere l'accordo. Due note distano sempre almeno 12 ms, perché Rings ignora due colpi più vicini di 10 ms.
+- **Synth:** con Synth acceso l'eccitatore non si usa, perché Rings lo lascerebbe passare così com'è.
+- **Cassa** (`other/body.genexpr`): Guitar 104, 208, 415 Hz; Violin 278, 475, 2600 Hz; Box 160, 590, 1270 Hz. È un'idea nostra, non il modello di uno strumento vero.
+- **Snapshot:** i sei controlli nuovi sono in coda; quelli salvati con la v1 si caricano con i valori di partenza.
+
 ## Interfaccia
 
 - **A Panel:** Model (6 tab, Synth, nome, suggerimenti) · Resonator (viola: 4 dial, Transp, Fine, Poly) · Play (verde acqua: Velo, Bend, Strum) · Output (grigio: Width, Level, Launchpad, A/B).
@@ -57,12 +79,13 @@ Verificato nel sorgente: il colpo dell'eccitatore interno ha forza fissa (`part.
 - Riga 1: i 6 modelli, Synth, Poly (cicla 1/2/4).
 - Righe 2–3: 16 passi di Structure; nel modello Chords corrispondono agli accordi.
 - Righe 4–8: tastiera nella scala del Live set, in tutti e due i layout, oppure 40 snapshot.
-- Colonna destra: 1 = A/B, 3–4 = ottava, 6 = tastiera/snapshot, 7 = Clear, 8 = Save.
+- Colonna destra: 1 = A/B, 2 = eccitatore successivo (v2), 3–4 = ottava, 6 = tastiera/snapshot, 7 = Clear, 8 = Save.
 
 ## Roto-Control (Learn)
 
 - Pagina **Resonator:** Structure, Brightness, Damping, Position, Transp, Fine, Velo, Width.
 - Pagina **Play/Out:** Model, Synth, Poly, Noise, Bend, Level.
+- Pagina **Exciter/Body:** Exciter, Exc Tone, Exc Time, Noise, Body Type, Body, Strum, Velo.
 
 ## Storia
 
@@ -72,6 +95,7 @@ Verificato nel sorgente: il colpo dell'eccitatore interno ha forza fissa (`part.
 | 11/12/2026 | v1 costruita con il generatore condiviso; provata in Max: picchi 0,2–0,5 su sei note, La3 = 220,02 Hz, layout A e B. |
 | 12/12/2026 | Segnato come completo. |
 | 13/12/2026 | Layout B: il nome del modello era troppo lungo per il suo spazio e non si leggeva; ora usa un nome corto (es. "2 · Sympa", "S · Ensemble"), anche in cex_audio_Resonator. |
+| 19/12/2026 | v2: mockup approvati; costruiti eccitatori, cassa e Strum; livelli misurati fuori da Max, poi device provato in Max: eccitatori, cassa, Strum, layout A e B; con i valori di partenza suona come la v1. Da provare in Live. |
 
 ## Come funziona
 
@@ -90,4 +114,6 @@ Verificato nel sorgente: il colpo dell'eccitatore interno ha forza fissa (`part.
 | `st_xy.js`, `st_voices.js` | pad XY e LED delle voci (layout B) |
 | `st_launchpad.js` | Launchpad Mini MK3 via Live API |
 | `other/genera_device.js` | generatore di cex_instr_Strings **e** cex_audio_Resonator |
+| `other/exciter.genexpr`, `other/body.genexpr` | i due motori gen~ della v2 |
+| `other/templates/enginestrings.js` | eccitatori e Strum, aggiunto solo a `st_engine.js` |
 | `other/templates/*.js` | modelli degli script: il generatore li copia come `st_*.js` e `rs_*.js` |

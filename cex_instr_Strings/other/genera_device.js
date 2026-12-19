@@ -23,12 +23,12 @@ function io(text) {
 		't': [1, nargs], 'r': [0, 1], 's': [1, 0], 'line': [3, 3], 'line~': [2, 2, [S, 'bang']],
 		'click~': [2, 1, [S]], '*~': [2, 1, [S]], '+~': [2, 1, [S]], '-~': [2, 1, [S]],
 		'vb.mi.rngs~': [8, 2, [S, S]], 'plugin~': [2, 2, [S, S]], 'metro': [2, 1, ['bang']], 'sig~': [1, 1, [S]], 'noise~': [1, 1, [S]], 'midiin': [1, 1], 'midiparse': [1, 8],
-		'xbendin': [1, 2], '-': [2, 1], '/': [2, 1], '*': [2, 1], 'dbtoa': [1, 1], 'plugout~': [2, 2, [S, S]],
+		'xbendin': [1, 2], 'zl.lookup': [2, 2], '-': [2, 1], '/': [2, 1], '*': [2, 1], 'dbtoa': [1, 1], 'plugout~': [2, 2, [S, S]],
 		'poly~': [2, 2, [S, S]], 'in~': [0, 1, [S]],
 		'sel': [2, 2], 'delay': [2, 1], 'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
 	};
 	if (c === 'v8') {
-		const n = { rs_engine: [1, 6], _engine: [1, 5], _layout: [1, 0], _launchpad: [1, 4] };
+		const n = { _engine: [1, 6], _layout: [1, 0], _launchpad: [1, 4] };
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -84,6 +84,7 @@ class Patcher {
 	dial(name, short, min, max, init, x, y, opts = {}) {
 		const extra = {};
 		if (opts.exp) extra.parameter_exponent = opts.exp;
+		if (opts.units) extra.parameter_units = opts.units;
 		const b = { maxclass: 'live.dial', numinlets: 1, numoutlets: 2, outlettype: ['', 'float'],
 			parameter_enable: 1, patching_rect: [x, y, 44, 48], varname: name,
 			saved_attribute_attributes: { valueof: this.valueof(name, short, opts.int ? 1 : 0, min, max, init,
@@ -126,6 +127,21 @@ class Patcher {
 		Object.assign(p, this.opts);
 		return { patcher: p };
 	}
+}
+
+// gen~ with one codebox, as in cex_audio_Filter/other/genera_device.js
+function genBox(P, code, nin, nout, x, y) {
+	const gb = [], gl = [];
+	let n = 0;
+	const add = b => { b.id = 'obj-' + (++n); gb.push({ box: b }); return b.id; };
+	const cb = add({ maxclass: 'codebox', code, fontface: 0, fontname: '<Monospaced>', fontsize: 12.0, numinlets: nin, numoutlets: nout,
+		outlettype: new Array(nout).fill(''), patching_rect: [20, 60, 700, 500] });
+	for (let i = 0; i < nin; i++) { const id = add({ maxclass: 'newobj', text: 'in ' + (i + 1), numinlets: 0, numoutlets: 1, outlettype: [''], patching_rect: [20 + i * 80, 20, 30, 22] }); gl.push({ patchline: { source: [id, 0], destination: [cb, i] } }); }
+	for (let i = 0; i < nout; i++) { const id = add({ maxclass: 'newobj', text: 'out ' + (i + 1), numinlets: 1, numoutlets: 0, patching_rect: [20 + i * 80, 580, 37, 22] }); gl.push({ patchline: { source: [cb, i], destination: [id, 0] } }); }
+	return P.add({ maxclass: 'newobj', text: 'gen~', numinlets: nin, numoutlets: nout, outlettype: new Array(nout).fill('signal'),
+		patching_rect: [x, y, 300, 22],
+		patcher: { fileversion: 1, appversion: { major: 9, minor: 0, revision: 0, architecture: 'x64', modernui: 1 }, classnamespace: 'dsp.gen',
+			rect: [100, 100, 760, 640], default_fontsize: 12.0, default_fontname: 'Arial', gridsize: [15.0, 15.0], boxes: gb, lines: gl } });
 }
 
 // ---------- colours (dark style of Cex_GenPerf_001, independent of the Live theme) ----------
@@ -181,15 +197,28 @@ const KINDS = {
 			['Velo', 'Velo', 0, 1, 0.5, { color: TEAL }, 'e:velo'],
 			['Bend', 'Bend', 0, 12, 2, { int: 1, unit: 7, color: TEAL }, 'e:bendrange'],
 			['Noise', 'Noise', 0, 1, 0, { color: TEAL }, 'e:noise'],
-			...OUT_DIALS
+			...OUT_DIALS,
+			// v2 ('x:' = exciter gen~, 'b:' = body gen~)
+			['Exc Tone', 'Exc Tone', 0, 1, 0.5, { color: TEAL, v2: 1 }, 'x:tone'],
+			['Exc Time', 'Exc Time', 0, 1, 0.5, { color: TEAL, v2: 1 }, 'x:etime'],
+			['Body', 'Body', 0, 1, 0.5, { color: PURPLE, v2: 1 }, 'b:amt'],
+			['Strum', 'Strum', -120, 120, 0, { int: 1, unit: 9, units: '%+.0f ms', color: TEAL, v2: 1 }, 'e:strumms']
 		],
 		banks: [
 			['Resonator', ['Structure', 'Brightness', 'Damping', 'Position', 'Transp', 'Fine', 'Velo', 'Width']],
-			['Play/Out', ['Model', 'Synth', 'Poly', 'Noise', 'Bend', 'Level']]
+			['Play/Out', ['Model', 'Synth', 'Poly', 'Noise', 'Bend', 'Level']],
+			['Exciter/Body', ['Exciter', 'Exc Tone', 'Exc Time', 'Noise', 'Body Type', 'Body', 'Strum', 'Velo']]
 		],
 		keys: ['Model', 'Synth', 'Structure', 'Brightness', 'Damping', 'Position', 'Transp', 'Fine', 'Poly', 'Velo',
 			'Bend', 'Noise', 'Width', 'Level'],
+		// v2: exciters, body, strum of the chords (exciter.genexpr, body.genexpr, templates/enginestrings.js)
+		excbody: true, W: MF.W,
+		NEW: [['Exciter', 0], ['Exc_Tone', 0.5], ['Exc_Time', 0.5], ['Body_Type', 0], ['Body', 0.5], ['Strum', 0]],
 		rects: {
+			panBG: MF.both([0, 0, MF.W, 169]), panM2: MF.both([MF.X, 2, 116, 165]), lbl_exc: MF.both([671, 4, 70, 16]),
+			UI: MF.both([739, 4, 40, 15]), Exciter: MF.both([670, 22, 108, 31]),
+			'Exc Tone': MF.both([677, 56, 44, 48]), 'Exc Time': MF.both([729, 56, 44, 48]), 'Body Type': MF.both([670, 104, 108, 15]),
+			Body: MF.both([677, 120, 44, 48]), Strum: MF.both([729, 120, 44, 48]),
 			Transp: [[192, 92, 46, 48], [532, 20, 44, 48]], Fine: [[238, 92, 46, 48], [580, 20, 44, 48]],
 			Velo: [[436, 20, 44, 48], [320, 92, 44, 48]], Bend: [[484, 20, 44, 48], [372, 92, 44, 48]],
 			Noise: [[436, 92, 44, 48], [436, 92, 44, 48]],
@@ -294,8 +323,14 @@ function device(K) {
 	const st = P.obj('route noise bang', 400, 600), ck = P.obj('click~', 400, 630);
 	P.link(en, 3, st, 0); P.link(st, 1, ck, 0); P.link(ck, 0, rg, 7);
 	if (K.prefix === 'st') {
-		const nm = P.msg('$1, 0 40', 480, 630), nl = P.obj('line~', 480, 660), nz = P.obj('noise~', 560, 630), nx = P.obj('*~', 480, 690);
-		P.link(st, 0, nm, 0); P.link(nm, 0, nl, 0); P.link(nz, 0, nx, 0); P.link(nl, 0, nx, 1); P.link(nx, 0, rg, 0);
+		const nm = P.msg('$1, 0 $2', 480, 630), nl = P.obj('line~', 480, 660), nz = P.obj('noise~', 560, 630), nx = P.obj('*~', 480, 690);
+		P.link(st, 0, nm, 0); P.link(nm, 0, nl, 0); P.link(nz, 0, nx, 0); P.link(nl, 0, nx, 1);
+		P.hi = true;                           // v2: exciter gen~, with the noise burst through it
+		const code = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
+		P._x = genBox(P, code('exciter.genexpr'), 2, 1, 3000, 60); P._b = genBox(P, code('body.genexpr'), 2, 2, 3000, 160);
+		const rx = P.obj('route x b', 3000, 20); P.link(en, 5, rx, 0); P.link(rx, 0, P._x, 0); P.link(rx, 1, P._b, 0);
+		P.link(ck, 0, P._x, 0); P.link(nx, 0, P._x, 1); P.link(P._x, 0, rg, 0);
+		P.hi = false;
 	}
 	// stereo from Out/Aux (Width) and output level
 	const aL = P.obj('*~ 1.', 20, 460), bL = P.obj('*~ 0.', 80, 460), aR = P.obj('*~ 1.', 140, 460), bR = P.obj('*~ 0.', 200, 460);
@@ -319,7 +354,8 @@ function device(K) {
 		const dry = ramp(4, 620, 520), wet = ramp(5, 680, 520);
 		P.link(dry, 0, dL, 1); P.link(dry, 0, dR, 1); P.link(wet, 0, wL, 1); P.link(wet, 0, wR, 1);
 	} else {
-		P.link(aL, 0, lvL, 0); P.link(bL, 0, lvL, 0); P.link(aR, 0, lvR, 0); P.link(bR, 0, lvR, 0);
+		[aL, bL].forEach(o => P.link(o, 0, P._b, 0)); [aR, bR].forEach(o => P.link(o, 0, P._b, 1));
+		P.link(P._b, 0, lvL, 0); P.link(P._b, 1, lvR, 0);
 		// MIDI in: notes and pitch bend
 		const mi = P.obj('midiin', 600, 20), mp = P.obj('midiparse', 600, 50), pn = P.obj('prepend note', 600, 80);
 		P.link(mi, 0, mp, 0); P.link(mp, 0, pn, 0); P.link(pn, 0, en, 0);
@@ -332,14 +368,19 @@ function device(K) {
 	K.dials.forEach((d, i) => {
 		const [name, short, min, max, init, opts, target] = d;
 		const x = 900 + (i % 6) * 80, y = 20 + Math.floor(i / 6) * 100;
+		P.hi = !!opts.v2;
 		const id = P.dial(name, short, min, max, init, x, y, opts);
 		place(P, id, name);
 		dial[name] = id;
 		if (target.startsWith('r:') || target.startsWith('e:')) {
 			const pp = P.obj('prepend ' + target.slice(2), x, y + 56);
 			P.link(id, 0, pp, 0); P.link(pp, 0, target[0] === 'r' ? rg : en, 0);
+		} else if (/^[xb]:/.test(target)) {
+			const pp = P.obj('prepend ' + target.slice(2), x, y + 56);
+			P.link(id, 0, pp, 0); P.link(pp, 0, target[0] === 'x' ? P._x : P._b, 0);
 		} else if (target === 'level') P.link(id, 0, db, 0);
 		else if (target === 'in') P.link(id, 0, inDb, 0);
+		P.hi = false;
 	});
 	// model, synth, poly, prev/next, name and hints
 	const md = P.tab('Model', 'Model', MODELS, 0, 20, 700, 168, 36, 0, 2); place(P, md, 'Model');
@@ -370,6 +411,17 @@ function device(K) {
 		const psm = P.obj('prepend strum', 520, 855); P.link(sm, 0, psm, 0); P.link(psm, 0, en, 0);
 	}
 	const midiCtl = K.midi ? midiFrom(P, place, ltext, { en, rg, dial, aL, bL, aR, bR }) : {};
+	if (K.excbody) {
+		P.hi = true;
+		const ex = P.tab('Exciter', 'Exciter', ['Pluck', 'Mallet', 'Bow', 'Blow'], 0, 3000, 300, 108, 31, 0, 2); place(P, ex, 'Exciter');
+		const pe = P.obj('prepend exciter', 3000, 340); P.link(ex, 0, pe, 0); P.link(pe, 0, en, 0);
+		const pt = P.obj('prepend etime', 3300, 340); P.link(dial['Exc Time'], 0, pt, 0); P.link(pt, 0, en, 0);   // length of the noise burst
+		const bt = P.menu('Body Type', 'Body Type', ['Body Off', 'Guitar', 'Violin', 'Box'], 0, 3150, 300); place(P, bt, 'Body Type');
+		const pb = P.obj('prepend type', 3150, 340); P.link(bt, 0, pb, 0); P.link(pb, 0, P._b, 0);
+		place(P, P.name(P.comment('Exciter', 3000, 400, 80, { textcolor: TEAL }), 'lbl_exc'), 'lbl_exc');
+		P.hi = false;
+		Object.assign(midiCtl, { Exciter: ex, Body_Type: bt });
+	}
 	// labels
 	const labels = [['lbl_model', 'Model'], ['lbl_res', 'Resonator'], ['lbl_play', K.playLabel], ['lbl_out', 'Output'], ['lbl_poly', 'Voices']];
 	if (K.prefix === 'rs') labels.push(['lbl_strum', 'Strum']);
@@ -476,6 +528,37 @@ function voicePatch() {
 	if (checkLinks(P)) throw new Error('bad lines in rs_voice');
 	fs.writeFileSync(path.join(ROOT, 'cex_audio_Resonator', 'rs_voice.maxpat'), JSON.stringify(P.toJSON(), null, '\t') + '\n', 'utf8');
 }
+// the scripts of the v2 of Strings: engine with exciters and strum of the chords, Launchpad with the exciters on the right column
+function excScript(t, s, K) {
+	const rep = (a, b) => { if (s.split(a).length !== 2) throw new Error('excScript: ' + a); s = s.replace(a, () => b); };
+	if (t === 'engine') {
+		rep('outlets = 5;', 'outlets = 6;');
+		rep('v = 0 is ignored: Rings has no note off)', 'v = 0 ends Bow and Blow: Rings has no note off)');
+		rep('//   width v | drywet v\n', '//   width v | drywet v\n//   exciter 0..3 | etime v (length of the noise burst) | strumms ms (chords: > 0 up, < 0 down) (v2)\n');
+		rep('//   4 back to the controls', '//   5 x | b <param> <value> = parameters of the gen~ of the exciter and of the body (v2)\n//   4 back to the controls');
+		rep('case "note": if (a.length > 1 && Number(a[1]) > 0) play(v, Number(a[1])); break;',
+			'case "note": if (a.length > 1) noteIn(v, Number(a[1])); break;\n		case "exciter": setExciter(clamp(Math.round(v), 0, 3)); break;\n		case "etime": burst = 40 * Math.pow(2, (v - 0.5) * 6); break;\n		case "strumms": strumMs = Math.round(v); break;');
+		rep('function sendModel() { outlet(0, "model", model); outlet(0, "easter", synth); showModel(); }', 'function sendModel() { outlet(0, "model", model); outlet(0, "easter", synth); showModel(); excSetup(); }');
+		rep('bendX * bendRange, -48, 48));\n	} else', 'bendX * bendRange, -48, 48));\n		exc("freq", 440 * Math.pow(2, (note - 69 + clamp(transp + fine / 100 + bendX * bendRange, -48, 48)) / 12));\n	} else');
+		rep('outlet(3, "noise", noise * v / 127);', 'outlet(3, "noise", noise * v / 127, burst);');
+		rep('let freq = 48,', 'let burst = 40;                                 // ms, noise burst\nlet freq = 48,');
+		s += fs.readFileSync(path.join(__dirname, 'templates', 'enginestrings.js'), 'utf8');
+	}
+	if (t === 'launchpad') {
+		rep('// Right column (top to bottom): 1 layout A/B, ', '// Right column (top to bottom): 1 layout A/B, 2 next exciter, ');
+		newKeys(rep, K);
+		rep('drawTop(); break;\n		case "snaps"', 'drawTop(); else if (a[0] === "Exciter") drawScenes(); break;\n		case "snaps"');
+		rep('	if (i === 5) { if (vel', '	if (i === 1) { if (vel > 0) outlet(0, "Exciter", (Math.round(cur.Exciter || 0) + 1) % 4); return; }\n	if (i === 5) { if (vel');
+		rep('	} else delete held[k];', '	} else if (held[k] !== undefined) { outlet(3, "note", held[k], 0); delete held[k]; }   // the release ends Bow and Blow');
+		rep('		if (i === 5) c =', '		if (i === 1) c = [C.tealDim, C.teal, C.amber, C.blue][Math.round(cur.Exciter || 0)];\n		if (i === 5) c =');
+	}
+	return s;
+}
+// Launchpad: the controls of a v2 go last in the snapshots, the old ones get their initial values
+function newKeys(rep, K) {
+	rep('const NSLOT = 40', 'const NEW = ' + JSON.stringify(K.NEW) + ';   // controls added by the v2: the last values of a snapshot\nconst NSLOT = 40');
+	rep('	snaps = new Array(NSLOT).fill(null);\n	for', '	snaps = new Array(NSLOT).fill(null);\n	const old = KEYS.length - NEW.length;\n	if (a.length === NSLOT * old) {               // saved with v1: the new values are added\n		const b = [], add = NEW.map(x => x[1]);\n		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * old, (i + 1) * old).concat(add));\n		a = b;\n	}\n	for');
+}
 // the scripts of the Resonator: engine with the MIDI notes, Launchpad with MIDI and Gate on the right column
 function midiScript(t, s, K) {
 	const rep = (a, b) => { if (s.split(a).length !== 2) throw new Error('midiScript: ' + a); s = s.replace(a, () => b); };
@@ -493,11 +576,10 @@ function midiScript(t, s, K) {
 	}
 	if (t === 'launchpad') {
 		rep('// Right column (top to bottom): 1 layout A/B, ', '// Right column (top to bottom): 1 layout A/B, 2 MIDI From on/off, 5 its Gate, ');
-		rep('const NSLOT = 40', 'const NEW = ' + JSON.stringify(K.NEW) + ';   // controls added by the v2: the last values of a snapshot\nconst NSLOT = 40');
+		newKeys(rep, K);
 		rep('drawTop(); break;\n		case "snaps"', 'drawTop(); else if (a[0] === "MIDI" || a[0] === "Gate") drawScenes(); break;\n		case "snaps"');
 		rep('	if (i === 5) { if (vel', '	if (i === 1 || i === 4) { const k = i === 1 ? "MIDI" : "Gate"; if (vel > 0) outlet(0, k, cur[k] ? 0 : 1); return; }\n	if (i === 5) { if (vel');
 		rep('	} else delete held[k];', '	} else if (held[k] !== undefined) { outlet(3, "note", held[k], 0); delete held[k]; }   // the release counts with MIDI From on');
-		rep('	snaps = new Array(NSLOT).fill(null);\n	for', '	snaps = new Array(NSLOT).fill(null);\n	const old = KEYS.length - NEW.length;\n	if (a.length === NSLOT * old) {               // saved with v1: the new values are added\n		const b = [], add = NEW.map(x => x[1]);\n		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * old, (i + 1) * old).concat(add));\n		a = b;\n	}\n	for');
 		rep('		if (i === 5) c =', '		if (i === 1) c = cur.MIDI ? C.white : C.purpleDim;\n		if (i === 4) c = cur.Gate ? C.white : C.tealDim;\n		if (i === 5) c =');
 	}
 	return s;
@@ -533,6 +615,7 @@ function writeDevice(K) {
 			.replace(/__KEYS__/g, JSON.stringify(K.keys.concat((K.NEW || []).map(n => n[0])).map(k => k.replace(/ /g, '_'))))
 			.replace(/__BASE__/g, String(K.base));
 		if (K.midi) s = midiScript(t, s, K);
+		if (K.excbody) s = excScript(t, s, K);
 		if (t === 'layout') {
 			const body = Object.entries(LAYOUT).map(([k, v]) => '\t' + JSON.stringify(k) + ': ' + JSON.stringify(v)).join(',\n');
 			s = s.replace(/\/\/ <LAYOUT>[\s\S]*\/\/ <\/LAYOUT>/, '// <LAYOUT>\nconst LAYOUT = {\n' + body + '\n};\n// </LAYOUT>');

@@ -17,7 +17,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 |---|---|---|---|---|
 | [`cex_instr_MacroVoice`](cex_instr_MacroVoice/) | v2 | Instrument | Plaits | completo |
 | [`cex_audio_Granular`](cex_audio_Granular/) | v2 | Audio effect | Clouds | completo |
-| [`cex_instr_Strings`](cex_instr_Strings/) | v1 | Instrument | Rings | completo |
+| [`cex_instr_Strings`](cex_instr_Strings/) | v2 | Instrument | Rings | v2 da provare in Live |
 | [`cex_audio_Resonator`](cex_audio_Resonator/) | v2 | Audio effect | Rings | completo |
 | [`cex_midi_RandomSeq`](cex_midi_RandomSeq/) | v2 | MIDI effect | Marbles e generatori di pattern | completo |
 | [`cex_midi_DrumMap`](cex_midi_DrumMap/) | v2 | MIDI effect | Grids, Euclid e Sieve | completo |
@@ -98,7 +98,7 @@ Dettagli: [cex_audio_Granular_PROGETTO.md](cex_audio_Granular/cex_audio_Granular
 
 ---
 
-### cex_instr_Strings v1
+### cex_instr_Strings v2
 
 Synth basato sul risonatore di Rings: ogni nota MIDI "pizzica" il risonatore con l'eccitatore interno. **6 modelli** (Modal, Sympathetic strings, Inharmonic string, FM voice, Chords, String + reverb) più il modo **Synth** (string synth con 6 effetti). Polifonia interna di Rings: 1, 2 o 4 voci.
 
@@ -113,9 +113,10 @@ Synth basato sul risonatore di Rings: ogni nota MIDI "pizzica" il risonatore con
 - **Resonator:** Structure, Brightness, Damping, Position; Transp (±24 st), Fine (±50 cent), Voices 1/2/4. Per ogni modello l'interfaccia spiega cosa fanno Structure, Brightness e Position.
 - **Play:** Velo (quanto la velocity apre Brightness), Bend (estensione del pitch bend), Noise (burst di rumore aggiunto al colpo).
 - **Output:** Width (stereo dalle uscite Out/Aux di Rings) e Level.
+- **Exciter · Body (v2):** quattro modi di suonare la corda: **Pluck** (quello della v1), **Mallet** (colpo di martelletto), **Bow** (archetto) e **Blow** (soffio), gli ultimi due continui finché tieni la nota. **Exc Tone** e **Exc Time** ne cambiano timbro e durata (per Bow e Blow l'attacco), e insieme la durata e il colore di Noise. La cassa (**Guitar, Violin, Box**) aggiunge tre risonanze fisse dopo la corda, **Body** ne regola la quantità. **Strum** suona le note di un accordo una dopo l'altra, verso l'acuto (+) o verso il grave (−), fino a 120 ms tra una e l'altra: funziona meglio con Voices 2 o 4.
 - **Layout B:** pad XY Brightness/Damping, LED delle voci, oscilloscopio.
-- **Launchpad:** riga 1 = 6 modelli, Synth, Voices; righe 2–3 = 16 passi di Structure (gli accordi nel modello Chords); righe 4–8 = tastiera in scala, in tutti e due i layout; il sesto tasto della colonna destra la scambia con i 40 snapshot.
-- **Roto-Control:** pagina *Resonator* (Structure, Brightness, Damping, Position, Transp, Fine, Velo, Width) e pagina *Play/Out* (Model, Synth, Poly, Noise, Bend, Level).
+- **Launchpad:** secondo tasto della colonna destra = eccitatore successivo; riga 1 = 6 modelli, Synth, Voices; righe 2–3 = 16 passi di Structure (gli accordi nel modello Chords); righe 4–8 = tastiera in scala, in tutti e due i layout; il sesto tasto della colonna destra la scambia con i 40 snapshot.
+- **Roto-Control:** pagina *Resonator* (Structure, Brightness, Damping, Position, Transp, Fine, Velo, Width), pagina *Play/Out* (Model, Synth, Poly, Noise, Bend, Level) e pagina *Exciter/Body* (Exciter, Exc Tone, Exc Time, Noise, Body Type, Body, Strum, Velo).
 
 Dettagli: [cex_instr_Strings_PROGETTO.md](cex_instr_Strings/cex_instr_Strings_PROGETTO.md)
 
