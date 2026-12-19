@@ -4,12 +4,14 @@
 // sends the pitch (MIDI note + Transp + Fine + pitch bend) to a [line~], with glide.
 //
 // Inlet 0: play p v | legato p | off | transp st | fine ct | bend st | glide ms | velo 0..1
+//          | place <pan -1..1> <gain> <offset>
 // Outlets: 0 pitch "<target> <ms>" for [line~] | 1 amp trigger (velocity level, 0 = release)
 //          2 mod trigger (1, 0 = release)
+//          3, 4 left and right gain, 5 offset, "<target> <ms>" for [line~]
 
 autowatch = 1;
 inlets = 1;
-outlets = 3;
+outlets = 6;
 
 let curNote = 60, transpSt = 0, fineCt = 0, bendSt = 0, glideMs = 0, veloAmt = 0.5;
 let gateOn = 0;
@@ -31,4 +33,9 @@ function fine(v) { fineCt = v; pitch(0); }
 function bend(v) { bendSt = v; pitch(0); }
 function glide(v) { glideMs = Math.max(0, v); }
 function velo(v) { veloAmt = v; }
+function place(p, g, o) {
+	outlet(3, g * Math.sqrt(1 - p), 10);
+	outlet(4, g * Math.sqrt(1 + p), 10);
+	outlet(5, o * 0.5, 10);
+}
 function loadbang() { pitch(0); }

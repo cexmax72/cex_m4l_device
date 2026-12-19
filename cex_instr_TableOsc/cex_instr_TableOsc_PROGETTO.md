@@ -1,8 +1,8 @@
-# cex_instr_TableOsc v1 — progetto
+# cex_instr_TableOsc v2 — progetto
 
 Instrument Max for Live con un **oscillatore a tabella d'onda** a banda limitata: banchi di 64 fotogrammi da 2048 campioni, Position per passare da un fotogramma all'altro, banchi pronti e file WAV dell'utente. Non viene da Mutable Instruments: il motore è scritto da noi in gen~, con lo stesso stile e gli stessi controller degli altri instrument. Idee dal capitolo 9 di Wakefield e Taylor (*Generating Sound & Organizing Time*: wavetable, morphing, mipmap) e dal capitolo 5 di Eric Lyon (*Designing Audio Objects for Max/MSP and Pd*: tabella nuova costruita mentre suona la vecchia, poi crossfade).
 
-**Stato (18/12/2026): v1 completa, provata in Live dall'utente: funziona.**
+**Stato (19/12/2026): completo.** Ultima verifica: v2 provata in Max e in Live: funziona.
 
 ## Motore: tableosc.genexpr (gen~)
 
@@ -59,6 +59,17 @@ Layout B: display grande con pila e fader di Position, Bank, e Env>Pos, LFO>Pos,
 
 Configurazione `TOSC` in `cex_instr_TideOsc/other/genera_device.js` (`node genera_device.js table`), modelli degli script in `templates/tables.js` e `templates/tableview.js`. Le modifiche si fanno lì, non a mano in Max.
 
+## v2: Unison a 2 o 4 copie con Detune, Width e Offset
+
+Il device è largo 784 pixel: il pannello nuovo è a destra, uguale nei due layout, e il resto non si è spostato.
+
+- Le copie sono dentro il motore `tableosc.genexpr`: fase, guadagno sinistro e destro di ogni copia in `Data cp`; ogni copia sceglie il suo livello di mipmap. Parametri `uni`, `det`, `wid`, `uoff`; due uscite.
+- Con 1 copia l'uscita è identica alla v1, campione per campione (12 casi simulati, differenza 0).
+- I guadagni si muovono in circa 10 ms: cambiando il numero di copie non c'è salto. Il livello resta entro 0,5 dB. Sub resta al centro.
+- Parametri nuovi: Unison, Detune, Width, Offset. Negli snapshot sono in fondo: quelli della v1 si caricano con 1 copia.
+- **Launchpad:** secondo tasto della colonna destra 1, 2 o 4 copie, quinto tasto seconda pagina dei fader (Detune, Width, Offset).
+- **Roto-Control:** pagina *Unison* (Unison, Detune, Width, Offset, Position, Env>Pos, LFO>Pos, Level).
+
 ## Storia
 
 | Data | Cosa |
@@ -66,3 +77,4 @@ Configurazione `TOSC` in `cex_instr_TideOsc/other/genera_device.js` (`node gener
 | 18/12/2026 | Mockup A/B approvati; v1 costruita. In simulazione: aliasing a −90 dB, crossfade senza salti; tolta la sinc (peggiore della lineare con le nostre tabelle) e passato il crossfade a lineare. In Max: suono, cambio di banco, Position, file WAV dell'utente (8 fotogrammi), layout A e B. |
 | 18/12/2026 | Provato in Live dall'utente (banchi e Fade, WAV dell'utente, salvataggio nel set, note acute e glide, Launchpad, Roto-Control): tutto ok. Completo. |
 | 18/12/2026 | Drop del WAV corretto: in Live non funzionava perché `live.drop` non era un parametro; ora è un parametro di tipo file, che salva anche il percorso (tolto il pattr). Lettura a un fotogramma per volta, seconda lettura se il `buffer~` non avvisa, stato della lettura nel display. Provato in Live dall'utente: funziona. |
+| 19/12/2026 | v2 (Unison a 2 o 4 copie con Detune, Width e Offset): mockup approvato, costruita. In Max: spento/1 copia i due canali sono uguali, acceso le altezze e i livelli sono quelli attesi; snapshot della v1 caricati correttamente; Launchpad provato in simulazione. Poi provata in Live dall'utente: funziona. Completo. |

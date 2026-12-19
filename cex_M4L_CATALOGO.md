@@ -29,7 +29,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_instr_HarmOsc` | Two Bumps (Tides 1 "parasites"): oscillatore ad armoniche, con uscita lo-fi e sub | vb.mi `twobumps~` (compilato) | completo |
 | `cex_instr_Gendy` | GENDYN di Xenakis (non Mutable Instruments): sintesi stocastica dinamica | gen~ nostro (`gendy.genexpr`) | completo |
 | `cex_instr_Additive` | Additivo a 32 armoniche disegnabili, due spettri A/B con Morph (non Mutable Instruments) | gen~ nostro (`additive.genexpr`) | completo |
-| `cex_instr_TableOsc` | Oscillatore a tabella d'onda a banda limitata (mipmap), banchi pronti e WAV dell'utente (non Mutable Instruments) | gen~ nostro (`tableosc.genexpr`) | completo |
+| `cex_instr_TableOsc` | Oscillatore a tabella d'onda a banda limitata (mipmap), banchi pronti e WAV dell'utente (non Mutable Instruments) | gen~ nostro (`tableosc.genexpr`) | **completo** |
 | `cex_instr_OrbitDrum` | Drum machine circolare: 8 anelli indipendenti, 16 pattern con Fill, campionatore (idea da Patterning 3, codice e grafica nostri) | gen~ nostro (`sequencer.genexpr`, `voice.genexpr`, `fx.genexpr`) | completo (v2) |
 
 ## Effetti (audio effect)
@@ -160,3 +160,4 @@ Solo le cose ancora da fare (aggiornato il 19/12/2026; quelle fatte sono nella t
 | 19/12/2026 | `cex_audio_GrainDelay` v3 (T Rnd e Sh Rnd nel modo Delay, nomi delle manopole secondo il modo), provata in Max, poi in Live dall'utente: funziona. Completo. Il synth a wavetable di Beads, previsto nel mockup, è stato costruito e poi tolto su richiesta dell'utente. |
 | 19/12/2026 | `cex_audio_Dynamics` v3 (carattere Half-life del Vactrol con Attack e Half, canale 2 nel monitor), provata in Max, poi in Live dall'utente: funziona. Completo. Corretti tre pad del Launchpad (Alt 2 e Function 2) che dalla v2 non facevano nulla. |
 | 19/12/2026 | "Idee da riprendere": tolta la sezione "v2 dei device esistenti", perché le v2 di TideMod, RandomMod, DrumMap e RandomSeq sono fatte. Restano fra le idee il modulatore di gate euclideo e le composizioni di Hollos. |
+| 19/12/2026 | v2 di `cex_instr_ShapeOsc` e `cex_instr_TideOsc` (Chord: accordi da una nota) e di `cex_instr_Wavetable` e `cex_instr_TableOsc` (Unison), dai pezzi comuni di `cex_M4L_PROPOSTE_V2.md`: mockup approvati, costruite e provate in Max. Allocatore comune `chordalloc.js`. Poi provate in Live dall'utente: funzionano. Completi. |

@@ -1,8 +1,8 @@
-# cex_instr_ShapeOsc v1 — progetto
+# cex_instr_ShapeOsc v2 — progetto
 
 Instrument Max for Live ispirato a Braids (macro-oscillatore di Émilie Gillet, codice MIT). Nome proprio: non usa il marchio né il nome del modulo.
 
-**Stato (12/12/2026): completo.** Ultima verifica: v1 provata in Max e in Live: funziona.
+**Stato (19/12/2026): completo.** Ultima verifica: v2 provata in Max e in Live: funziona.
 
 ## Motore: vb.mi.brds~
 
@@ -54,6 +54,18 @@ Instrument Max for Live ispirato a Braids (macro-oscillatore di Émilie Gillet, 
 - **Pagina Tone**: Model, Timbre, Color, Env›T, Env›C, Coarse, Fine, Drift.
 - **Pagina Env/Out**: Attack, Decay, Sustain, Release, Rate, Bits, Level, Glide.
 
+## v2: Chord: accordi da una nota (14 tipi, 2–4 note, nella scala)
+
+Il device è largo 784 pixel: il pannello nuovo è a destra, uguale nei due layout, e il resto non si è spostato.
+
+- `so_alloc.js` viene dal modello comune `cex_instr_TideOsc/other/templates/chordalloc.js` (argomenti `8 8 et`): gruppi fissi di voci consecutive, un gruppo per nota.
+- Con Chord spento i messaggi alle voci sono identici alla v1 (20 sequenze casuali confrontate).
+- L'allocatore riceve anche Scale, Root e Coarse, per scegliere le note sui gradi della scala: le tabelle sono quelle di `braids/quantizer_scales.h` (MIT).
+- Ogni voce ha due uscite: `place <pan> <guadagno>` regola sinistra e destra; con N note il livello è 1/√N. `degrade~` è doppio (stereo).
+- Parametri nuovi: Chord, Chord Type, Chord Notes, Detune, Width. Negli snapshot sono in fondo: quelli della v1 si caricano con Chord spento.
+- **Launchpad:** secondo tasto della colonna destra Chord acceso/spento, quinto tasto seconda pagina dei fader (tipo di accordo e Width).
+- **Roto-Control:** pagina *Chord* (Chord, Chord Type, Chord Notes, Detune, Width, Timbre, Color, Level).
+
 ## Storia
 
 | Data | Cosa |
@@ -63,6 +75,7 @@ Instrument Max for Live ispirato a Braids (macro-oscillatore di Émilie Gillet, 
 | 12/12/2026 | Mockup approvati; v1 costruita e provata in Max. |
 | 12/12/2026 | Provata in Live: funziona. |
 | 12/12/2026 | Segnato come completo. |
+| 19/12/2026 | v2 (Chord: accordi da una nota (14 tipi, 2–4 note, nella scala)): mockup approvato, costruita. In Max: spento/1 copia i due canali sono uguali, acceso le altezze e i livelli sono quelli attesi; snapshot della v1 caricati correttamente; Launchpad provato in simulazione. Poi provata in Live dall'utente: funziona. Completo. |
 
 ## Note di costruzione
 

@@ -1,8 +1,8 @@
-# cex_instr_TideOsc v1 — progetto
+# cex_instr_TideOsc v2 — progetto
 
 Instrument Max for Live costruito sull'oscillatore di Tides 2 (generatore di rampe di Émilie Gillet, codice MIT): una forma d'onda sola, scolpita da Shape, Slope e Smooth, con un inviluppo di modulazione che la muove. Nome proprio: non usa il marchio né il nome del modulo.
 
-**Stato (12/12/2026): completo.** Ultima verifica: v1 provata in Max e in Live: funziona.
+**Stato (19/12/2026): completo.** Ultima verifica: v2 provata in Max e in Live: funziona.
 
 ## Motore: vb.mi.tds.osc~
 
@@ -43,6 +43,19 @@ Instrument Max for Live costruito sull'oscillatore di Tides 2 (generatore di ram
 - **Pagina Wave · Mod**: Shape, Slope, Smooth, Mod Amt, Mod Attack, Mod Decay, Shape Mod, Smooth Mod.
 - **Pagina Amp · Out**: Attack, Decay, Sustain, Release, Slope Mod, Transp, Glide, Level.
 
+## v2: Chord: accordi a intonazione naturale con i rapporti di Tides 2
+
+Il device è largo 784 pixel: il pannello nuovo è a destra, uguale nei due layout, e il resto non si è spostato.
+
+- `to_alloc.js` viene dal modello nuovo `other/templates/chordalloc.js` (argomenti `16 4 ji`), comune a ShapeOsc e Wavetable: gruppi fissi di voci consecutive, un gruppo per nota.
+- `poly~` ha 16 voci: con Chord spento le 12 in più sono spente (`mute`), dopo aver portato il guadagno a 0 perché la coda di una nota non torni quando si riaccendono.
+- Con Chord spento i messaggi alle voci sono identici alla v1 (20 sequenze casuali confrontate).
+- I rapporti sono `audio_ratio_table_` di `tides2/poly_slope_generator.cc` (MIT). L'oggetto non è ricompilato, quindi il modo Phase del modulo non c'è.
+- Ogni voce ha due uscite (`place <pan> <guadagno>`); con 4 note il livello è la metà per voce.
+- Parametri nuovi: Chord, Shift, Detune, Width. Negli snapshot sono in fondo: quelli della v1 si caricano con Chord spento.
+- **Launchpad:** secondo tasto della colonna destra Chord acceso/spento, quinto tasto seconda pagina dei fader (Shift, Detune, Width).
+- **Roto-Control:** pagina *Chord* (Chord, Shift, Detune, Width, Shape, Slope, Smooth, Level).
+
 ## Storia
 
 | Data | Cosa |
@@ -51,6 +64,7 @@ Instrument Max for Live costruito sull'oscillatore di Tides 2 (generatore di ram
 | 12/12/2026 | v1 costruita e provata in Max: suona (picchi 0,75–0,93 con 4 note), i quattro preset danno le forme attese allo scope, layout A e B come nei mockup. |
 | 12/12/2026 | Provata in Live: funziona. |
 | 12/12/2026 | Segnato come completo. |
+| 19/12/2026 | v2 (Chord: accordi a intonazione naturale con i rapporti di Tides 2): mockup approvato, costruita. In Max: spento/1 copia i due canali sono uguali, acceso le altezze e i livelli sono quelli attesi; snapshot della v1 caricati correttamente; Launchpad provato in simulazione. Poi provata in Live dall'utente: funziona. Completo. |
 
 ## Note di costruzione
 

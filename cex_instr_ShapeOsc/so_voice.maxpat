@@ -45,8 +45,10 @@
 					"maxclass": "newobj",
 					"text": "v8 so_voice.js",
 					"numinlets": 1,
-					"numoutlets": 4,
+					"numoutlets": 6,
 					"outlettype": [
+						"",
+						"",
 						"",
 						"",
 						"",
@@ -212,17 +214,107 @@
 			{
 				"box": {
 					"maxclass": "newobj",
+					"text": "line~ 1.",
+					"numinlets": 2,
+					"numoutlets": 2,
+					"outlettype": [
+						"signal",
+						"bang"
+					],
+					"patching_rect": [
+						80,
+						420,
+						68,
+						22
+					],
+					"id": "obj-11"
+				}
+			},
+			{
+				"box": {
+					"maxclass": "newobj",
+					"text": "*~",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						20,
+						450,
+						40,
+						22
+					],
+					"id": "obj-12"
+				}
+			},
+			{
+				"box": {
+					"maxclass": "newobj",
 					"text": "out~ 1",
 					"numinlets": 1,
 					"numoutlets": 0,
 					"outlettype": [],
 					"patching_rect": [
 						20,
-						450,
+						490,
 						54,
 						22
 					],
-					"id": "obj-11"
+					"id": "obj-13"
+				}
+			},
+			{
+				"box": {
+					"maxclass": "newobj",
+					"text": "line~ 1.",
+					"numinlets": 2,
+					"numoutlets": 2,
+					"outlettype": [
+						"signal",
+						"bang"
+					],
+					"patching_rect": [
+						240,
+						420,
+						68,
+						22
+					],
+					"id": "obj-14"
+				}
+			},
+			{
+				"box": {
+					"maxclass": "newobj",
+					"text": "*~",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						180,
+						450,
+						40,
+						22
+					],
+					"id": "obj-15"
+				}
+			},
+			{
+				"box": {
+					"maxclass": "newobj",
+					"text": "out~ 2",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						180,
+						490,
+						54,
+						22
+					],
+					"id": "obj-16"
 				}
 			},
 			{
@@ -240,7 +332,7 @@
 						68,
 						22
 					],
-					"id": "obj-12"
+					"id": "obj-17"
 				}
 			},
 			{
@@ -258,7 +350,7 @@
 						161,
 						22
 					],
-					"id": "obj-13"
+					"id": "obj-18"
 				}
 			},
 			{
@@ -276,7 +368,7 @@
 						82,
 						22
 					],
-					"id": "obj-14"
+					"id": "obj-19"
 				}
 			},
 			{
@@ -294,7 +386,7 @@
 						103,
 						22
 					],
-					"id": "obj-15"
+					"id": "obj-20"
 				}
 			},
 			{
@@ -312,7 +404,7 @@
 						82,
 						22
 					],
-					"id": "obj-16"
+					"id": "obj-21"
 				}
 			},
 			{
@@ -330,7 +422,7 @@
 						103,
 						22
 					],
-					"id": "obj-17"
+					"id": "obj-22"
 				}
 			},
 			{
@@ -348,7 +440,7 @@
 						75,
 						22
 					],
-					"id": "obj-18"
+					"id": "obj-23"
 				}
 			},
 			{
@@ -366,7 +458,7 @@
 						96,
 						22
 					],
-					"id": "obj-19"
+					"id": "obj-24"
 				}
 			},
 			{
@@ -384,7 +476,7 @@
 						82,
 						22
 					],
-					"id": "obj-20"
+					"id": "obj-25"
 				}
 			},
 			{
@@ -402,7 +494,7 @@
 						82,
 						22
 					],
-					"id": "obj-21"
+					"id": "obj-26"
 				}
 			},
 			{
@@ -420,7 +512,7 @@
 						89,
 						22
 					],
-					"id": "obj-22"
+					"id": "obj-27"
 				}
 			},
 			{
@@ -438,7 +530,7 @@
 						110,
 						22
 					],
-					"id": "obj-23"
+					"id": "obj-28"
 				}
 			},
 			{
@@ -456,7 +548,7 @@
 						82,
 						22
 					],
-					"id": "obj-24"
+					"id": "obj-29"
 				}
 			},
 			{
@@ -474,7 +566,7 @@
 						103,
 						22
 					],
-					"id": "obj-25"
+					"id": "obj-30"
 				}
 			},
 			{
@@ -492,7 +584,7 @@
 						89,
 						22
 					],
-					"id": "obj-26"
+					"id": "obj-31"
 				}
 			},
 			{
@@ -510,7 +602,7 @@
 						110,
 						22
 					],
-					"id": "obj-27"
+					"id": "obj-32"
 				}
 			},
 			{
@@ -528,7 +620,7 @@
 						75,
 						22
 					],
-					"id": "obj-28"
+					"id": "obj-33"
 				}
 			},
 			{
@@ -546,7 +638,7 @@
 						96,
 						22
 					],
-					"id": "obj-29"
+					"id": "obj-34"
 				}
 			},
 			{
@@ -564,7 +656,7 @@
 						82,
 						22
 					],
-					"id": "obj-30"
+					"id": "obj-35"
 				}
 			},
 			{
@@ -582,7 +674,7 @@
 						103,
 						22
 					],
-					"id": "obj-31"
+					"id": "obj-36"
 				}
 			},
 			{
@@ -600,7 +692,7 @@
 						82,
 						22
 					],
-					"id": "obj-32"
+					"id": "obj-37"
 				}
 			},
 			{
@@ -618,7 +710,7 @@
 						103,
 						22
 					],
-					"id": "obj-33"
+					"id": "obj-38"
 				}
 			},
 			{
@@ -636,7 +728,7 @@
 						89,
 						22
 					],
-					"id": "obj-34"
+					"id": "obj-39"
 				}
 			},
 			{
@@ -654,7 +746,7 @@
 						89,
 						22
 					],
-					"id": "obj-35"
+					"id": "obj-40"
 				}
 			},
 			{
@@ -672,7 +764,7 @@
 						82,
 						22
 					],
-					"id": "obj-36"
+					"id": "obj-41"
 				}
 			},
 			{
@@ -690,7 +782,7 @@
 						89,
 						22
 					],
-					"id": "obj-37"
+					"id": "obj-42"
 				}
 			},
 			{
@@ -708,7 +800,7 @@
 						96,
 						22
 					],
-					"id": "obj-38"
+					"id": "obj-43"
 				}
 			},
 			{
@@ -726,7 +818,7 @@
 						89,
 						22
 					],
-					"id": "obj-39"
+					"id": "obj-44"
 				}
 			},
 			{
@@ -744,7 +836,7 @@
 						96,
 						22
 					],
-					"id": "obj-40"
+					"id": "obj-45"
 				}
 			},
 			{
@@ -762,7 +854,7 @@
 						89,
 						22
 					],
-					"id": "obj-41"
+					"id": "obj-46"
 				}
 			},
 			{
@@ -780,7 +872,7 @@
 						103,
 						22
 					],
-					"id": "obj-42"
+					"id": "obj-47"
 				}
 			},
 			{
@@ -798,7 +890,7 @@
 						96,
 						22
 					],
-					"id": "obj-43"
+					"id": "obj-48"
 				}
 			},
 			{
@@ -816,7 +908,7 @@
 						103,
 						22
 					],
-					"id": "obj-44"
+					"id": "obj-49"
 				}
 			},
 			{
@@ -834,7 +926,7 @@
 						96,
 						22
 					],
-					"id": "obj-45"
+					"id": "obj-50"
 				}
 			},
 			{
@@ -852,7 +944,7 @@
 						75,
 						22
 					],
-					"id": "obj-46"
+					"id": "obj-51"
 				}
 			},
 			{
@@ -870,7 +962,7 @@
 						96,
 						22
 					],
-					"id": "obj-47"
+					"id": "obj-52"
 				}
 			}
 		],
@@ -1034,12 +1126,36 @@
 			{
 				"patchline": {
 					"source": [
-						"obj-10",
-						0
+						"obj-2",
+						4
 					],
 					"destination": [
 						"obj-11",
 						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-10",
+						0
+					],
+					"destination": [
+						"obj-12",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-11",
+						0
+					],
+					"destination": [
+						"obj-12",
+						1
 					]
 				}
 			},
@@ -1058,11 +1174,23 @@
 			{
 				"patchline": {
 					"source": [
-						"obj-13",
+						"obj-2",
+						5
+					],
+					"destination": [
+						"obj-14",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-10",
 						0
 					],
 					"destination": [
-						"obj-3",
+						"obj-15",
 						0
 					]
 				}
@@ -1075,7 +1203,7 @@
 					],
 					"destination": [
 						"obj-15",
-						0
+						1
 					]
 				}
 			},
@@ -1086,20 +1214,8 @@
 						0
 					],
 					"destination": [
-						"obj-3",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
 						"obj-16",
 						0
-					],
-					"destination": [
-						"obj-17",
-						0
 					]
 				}
 			},
@@ -1110,7 +1226,7 @@
 						0
 					],
 					"destination": [
-						"obj-3",
+						"obj-18",
 						0
 					]
 				}
@@ -1122,7 +1238,7 @@
 						0
 					],
 					"destination": [
-						"obj-19",
+						"obj-3",
 						0
 					]
 				}
@@ -1134,7 +1250,7 @@
 						0
 					],
 					"destination": [
-						"obj-3",
+						"obj-20",
 						0
 					]
 				}
@@ -1146,8 +1262,8 @@
 						0
 					],
 					"destination": [
-						"obj-8",
-						1
+						"obj-3",
+						0
 					]
 				}
 			},
@@ -1158,8 +1274,8 @@
 						0
 					],
 					"destination": [
-						"obj-9",
-						1
+						"obj-22",
+						0
 					]
 				}
 			},
@@ -1170,7 +1286,7 @@
 						0
 					],
 					"destination": [
-						"obj-23",
+						"obj-3",
 						0
 					]
 				}
@@ -1182,7 +1298,7 @@
 						0
 					],
 					"destination": [
-						"obj-3",
+						"obj-24",
 						0
 					]
 				}
@@ -1194,7 +1310,7 @@
 						0
 					],
 					"destination": [
-						"obj-25",
+						"obj-3",
 						0
 					]
 				}
@@ -1206,8 +1322,8 @@
 						0
 					],
 					"destination": [
-						"obj-3",
-						0
+						"obj-8",
+						1
 					]
 				}
 			},
@@ -1218,8 +1334,8 @@
 						0
 					],
 					"destination": [
-						"obj-27",
-						0
+						"obj-9",
+						1
 					]
 				}
 			},
@@ -1230,7 +1346,7 @@
 						0
 					],
 					"destination": [
-						"obj-2",
+						"obj-28",
 						0
 					]
 				}
@@ -1242,7 +1358,7 @@
 						0
 					],
 					"destination": [
-						"obj-29",
+						"obj-3",
 						0
 					]
 				}
@@ -1254,7 +1370,7 @@
 						0
 					],
 					"destination": [
-						"obj-2",
+						"obj-30",
 						0
 					]
 				}
@@ -1266,7 +1382,7 @@
 						0
 					],
 					"destination": [
-						"obj-31",
+						"obj-3",
 						0
 					]
 				}
@@ -1278,7 +1394,7 @@
 						0
 					],
 					"destination": [
-						"obj-3",
+						"obj-32",
 						0
 					]
 				}
@@ -1290,7 +1406,7 @@
 						0
 					],
 					"destination": [
-						"obj-33",
+						"obj-2",
 						0
 					]
 				}
@@ -1302,7 +1418,7 @@
 						0
 					],
 					"destination": [
-						"obj-2",
+						"obj-34",
 						0
 					]
 				}
@@ -1314,7 +1430,7 @@
 						0
 					],
 					"destination": [
-						"obj-35",
+						"obj-2",
 						0
 					]
 				}
@@ -1326,7 +1442,7 @@
 						0
 					],
 					"destination": [
-						"obj-2",
+						"obj-36",
 						0
 					]
 				}
@@ -1338,7 +1454,7 @@
 						0
 					],
 					"destination": [
-						"obj-37",
+						"obj-3",
 						0
 					]
 				}
@@ -1350,7 +1466,7 @@
 						0
 					],
 					"destination": [
-						"obj-2",
+						"obj-38",
 						0
 					]
 				}
@@ -1362,7 +1478,7 @@
 						0
 					],
 					"destination": [
-						"obj-39",
+						"obj-2",
 						0
 					]
 				}
@@ -1374,7 +1490,7 @@
 						0
 					],
 					"destination": [
-						"obj-2",
+						"obj-40",
 						0
 					]
 				}
@@ -1386,7 +1502,7 @@
 						0
 					],
 					"destination": [
-						"obj-41",
+						"obj-2",
 						0
 					]
 				}
@@ -1398,7 +1514,7 @@
 						0
 					],
 					"destination": [
-						"obj-2",
+						"obj-42",
 						0
 					]
 				}
@@ -1410,7 +1526,7 @@
 						0
 					],
 					"destination": [
-						"obj-43",
+						"obj-2",
 						0
 					]
 				}
@@ -1422,7 +1538,7 @@
 						0
 					],
 					"destination": [
-						"obj-2",
+						"obj-44",
 						0
 					]
 				}
@@ -1434,7 +1550,7 @@
 						0
 					],
 					"destination": [
-						"obj-45",
+						"obj-2",
 						0
 					]
 				}
@@ -1446,7 +1562,7 @@
 						0
 					],
 					"destination": [
-						"obj-2",
+						"obj-46",
 						0
 					]
 				}
@@ -1458,7 +1574,7 @@
 						0
 					],
 					"destination": [
-						"obj-47",
+						"obj-2",
 						0
 					]
 				}
@@ -1467,6 +1583,66 @@
 				"patchline": {
 					"source": [
 						"obj-47",
+						0
+					],
+					"destination": [
+						"obj-48",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-48",
+						0
+					],
+					"destination": [
+						"obj-2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-49",
+						0
+					],
+					"destination": [
+						"obj-50",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-50",
+						0
+					],
+					"destination": [
+						"obj-2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-51",
+						0
+					],
+					"destination": [
+						"obj-52",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-52",
 						0
 					],
 					"destination": [

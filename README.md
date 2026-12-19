@@ -21,14 +21,14 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_audio_Resonator`](cex_audio_Resonator/) | v1 | Audio effect | Rings | completo |
 | [`cex_midi_RandomSeq`](cex_midi_RandomSeq/) | v2 | MIDI effect | Marbles e generatori di pattern | completo |
 | [`cex_midi_DrumMap`](cex_midi_DrumMap/) | v2 | MIDI effect | Grids, Euclid e Sieve | completo |
-| [`cex_instr_ShapeOsc`](cex_instr_ShapeOsc/) | v1 | Instrument | Braids | completo |
+| [`cex_instr_ShapeOsc`](cex_instr_ShapeOsc/) | v2 | Instrument | Braids | completo |
 | [`cex_instr_ModalVoice`](cex_instr_ModalVoice/) | v1 | Instrument | Elements | completo |
-| [`cex_instr_TideOsc`](cex_instr_TideOsc/) | v1 | Instrument | Tides 2 (oscillatore) | completo |
-| [`cex_instr_Wavetable`](cex_instr_Wavetable/) | v1 | Instrument | Tides 1 (firmware wavetable) | completo |
+| [`cex_instr_TideOsc`](cex_instr_TideOsc/) | v2 | Instrument | Tides 2 (oscillatore) | completo |
+| [`cex_instr_Wavetable`](cex_instr_Wavetable/) | v2 | Instrument | Tides 1 (firmware wavetable) | completo |
 | [`cex_instr_HarmOsc`](cex_instr_HarmOsc/) | v1 | Instrument | Tides 1 "parasites" (Two Bumps) | completo |
 | [`cex_instr_Gendy`](cex_instr_Gendy/) | v2 | Instrument | GENDYN di Xenakis (motore gen~ nostro) | completo |
 | [`cex_instr_Additive`](cex_instr_Additive/) | v1 | Instrument | Additivo a 32 armoniche disegnabili (motore gen~ nostro) | completo |
-| [`cex_instr_TableOsc`](cex_instr_TableOsc/) | v1 | Instrument | Oscillatore a tabella d'onda a banda limitata, banchi pronti e WAV dell'utente (motore gen~ nostro) | completo |
+| [`cex_instr_TableOsc`](cex_instr_TableOsc/) | v2 | Instrument | Oscillatore a tabella d'onda a banda limitata, banchi pronti e WAV dell'utente (motore gen~ nostro) | completo |
 | [`cex_instr_OrbitDrum`](cex_instr_OrbitDrum/) | v2 | Instrument | Drum machine circolare a 8 anelli indipendenti, con campionatore, modulazioni ed effetti (motore gen~ nostro) | completo |
 | [`cex_audio_Filter`](cex_audio_Filter/) | v2 | Audio effect | Ripples + Moog (gen~) | completo |
 | [`cex_audio_Reverb`](cex_audio_Reverb/) | v1 | Audio effect | Clouds (riverbero) | completo |
@@ -212,7 +212,7 @@ Dettagli: [cex_midi_DrumMap_PROGETTO.md](cex_midi_DrumMap/cex_midi_DrumMap_PROGE
 
 ---
 
-### cex_instr_ShapeOsc v1
+### cex_instr_ShapeOsc v2
 
 Macro-oscillatore polifonico con 48 modelli: analogici, sync, triple, filtri digitali, formanti, FM, modelli fisici, percussioni, wavetable e rumori. Il modulo non ha inviluppo né VCA: il device li aggiunge.
 
@@ -231,8 +231,13 @@ Macro-oscillatore polifonico con 48 modelli: analogici, sync, triple, filtri dig
 - **Lo-fi:** Rate (frequenza di campionamento) e Bits.
 - **Play:** Velo (quanto la velocity agisce sul volume), Bend (range del pitch bend), Voices (1–8).
 - Il layout B mostra le famiglie in colonna e i modelli della famiglia scelta in tasti grandi, con il pad XY Timbre/Color.
-- **Launchpad:** righe 1–6 i 48 modelli, un pad per modello, colorati per famiglia; righe 7–8 fader Timbre e Color, in tutti e due i layout; il sesto tasto della colonna destra li scambia con i 16 snapshot.
-- **Roto-Control:** pagina *Tone* (Model, Timbre, Color, Env›T, Env›C, Coarse, Fine, Drift) e pagina *Env/Out* (Attack, Decay, Sustain, Release, Rate, Bits, Level, Glide).
+- **Chord** (v2, pannello a destra): con **On** ogni nota suona un accordo con il modello scelto.
+  - **Tipo:** Unison, Octaves, 4ths, 5ths, Major, Minor, Sus4, Maj7, Min7, Dom7, Maj9, Min9, 6/9, Min11. **Notes:** 2, 3 o 4 note.
+  - Con **Scale** accesa l'accordo si costruisce sui gradi della scala: la stessa manopola dà accordi maggiori e minori secondo la nota. In quel caso **Detune** non ha effetto, perché il quantizzatore di Braids riporta ogni nota sulla scala.
+  - **Detune** (0–50 ct) scorda le note, **Width** le distribuisce in stereo.
+  - Le voci sono 8 in tutto: con 2 note suonano 4 accordi insieme, con 3 o 4 note 2 accordi.
+- **Launchpad:** righe 1–6 i 48 modelli, un pad per modello, colorati per famiglia; righe 7–8 fader Timbre e Color, in tutti e due i layout; il sesto tasto della colonna destra li scambia con i 16 snapshot. Nella v2: secondo tasto della colonna destra Chord acceso/spento, quinto tasto seconda pagina dei fader (tipo di accordo e Width).
+- **Roto-Control:** pagina *Tone* (Model, Timbre, Color, Env›T, Env›C, Coarse, Fine, Drift) e pagina *Env/Out* (Attack, Decay, Sustain, Release, Rate, Bits, Level, Glide); pagina *Chord* (Chord, Chord Type, Chord Notes, Detune, Width, Timbre, Color, Level).
 
 Dettagli: [cex_instr_ShapeOsc_PROGETTO.md](cex_instr_ShapeOsc/cex_instr_ShapeOsc_PROGETTO.md)
 
@@ -262,7 +267,7 @@ Dettagli: [cex_instr_ModalVoice_PROGETTO.md](cex_instr_ModalVoice/cex_instr_Moda
 
 ---
 
-### cex_instr_TideOsc v1
+### cex_instr_TideOsc v2
 
 Synth polifonico costruito sull'oscillatore di Tides 2: una forma d'onda sola, scolpita da tre controlli, con un inviluppo che la muove. Il motore non ha inviluppo né VCA: li aggiunge il device, fino a 4 voci.
 
@@ -279,14 +284,18 @@ Synth polifonico costruito sull'oscillatore di Tides 2: una forma d'onda sola, s
 - **Mod env:** un inviluppo Attack/Decay che muove Shape, Slope e Smooth (> Shape, > Slope, > Smooth, bipolari); **Mod Amt** li scala tutti insieme.
 - **Amp:** ADSR con display. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
 - Il layout B ha il display grande, il pad XY Shape × Slope con il fader di Smooth, l'ADSR e Mod Amt.
-- **Launchpad:** riga 1 i quattro preset e il numero di voci; righe 2–4 fader Shape, Slope e Smooth; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot.
-- **Roto-Control:** pagina *Wave · Mod* (Shape, Slope, Smooth, Mod Amt, Mod Attack, Mod Decay, Shape Mod, Smooth Mod) e pagina *Amp · Out* (Attack, Decay, Sustain, Release, Slope Mod, Transp, Glide, Level).
+- **Chord** (v2, pannello a destra): con **On** ogni nota suona quattro oscillatori legati da rapporti di intonazione naturale, quelli di Tides 2.
+  - **Shift** (−10…+10) sceglie tra i 21 rapporti; sopra c'è scritto l'accordo riferito a un Do. Sopra 0 le altre note sono più alte, sotto 0 più basse; a −1, 0 e +1 sono quattro unisoni, scordati o uguali.
+  - L'accordo cambia anche mentre tieni la nota.
+  - **Detune** (0–50 ct) scorda le quattro voci, **Width** le distribuisce in stereo.
+- **Launchpad:** riga 1 i quattro preset e il numero di voci; righe 2–4 fader Shape, Slope e Smooth; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot. Nella v2: secondo tasto della colonna destra Chord acceso/spento, quinto tasto seconda pagina dei fader (Shift, Detune, Width).
+- **Roto-Control:** pagina *Wave · Mod* (Shape, Slope, Smooth, Mod Amt, Mod Attack, Mod Decay, Shape Mod, Smooth Mod) e pagina *Amp · Out* (Attack, Decay, Sustain, Release, Slope Mod, Transp, Glide, Level); pagina *Chord* (Chord, Shift, Detune, Width, Shape, Slope, Smooth, Level).
 
 Dettagli: [cex_instr_TideOsc_PROGETTO.md](cex_instr_TideOsc/cex_instr_TideOsc_PROGETTO.md)
 
 ---
 
-### cex_instr_Wavetable v1
+### cex_instr_Wavetable v2
 
 Synth wavetable polifonico costruito sul firmware non ufficiale "sheep" di Tides 1: una mappa di 8×8 onde da percorrere con X e Y, in tre banchi. Inviluppi e VCA li aggiunge il device, fino a 4 voci.
 
@@ -304,8 +313,10 @@ Synth wavetable polifonico costruito sul firmware non ufficiale "sheep" di Tides
 - **Mod:** inviluppo Env A/Env D che sposta X e Y (Env>X, Env>Y) e un LFO con **Orbit**, che fa girare il punto in cerchio nella mappa (il cerchio si vede sulla griglia). L'LFO va libero con **LFO Rate** (Hz) oppure, con **Sync** acceso, a tempo di Live con la divisione scelta in **Div** (1/1 … 1/32, terzine T e puntate D); con Sync LFO Rate si spegne. Sync e Div non entrano negli snapshot né nelle pagine del Roto-Control.
 - **Amp:** ADSR. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
 - Il layout B ha i banchi grandi, il pad X × Y con l'orbita, tre fader per il mix e i controlli principali di modulazione e uscita.
-- **Launchpad:** riga 1 i tre banchi e il numero di voci; righe 2–4 fader X, Y e Smooth; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot.
-- **Roto-Control:** pagina *Wave · Mix* (X, Y, Smooth, Bank, Wave, Square, Bit, Orbit) e pagina *Mod · Amp* (Env Attack, Env Decay, Env X, Env Y, LFO Rate, Attack, Release, Level).
+- **Unison** (v2, pannello a destra): 1 o 2 copie per nota.
+  - **Detune** (0–50 ct) le scorda, **Width** le allarga in stereo, **Offset** fa leggere alle due copie punti diversi della mappa, a sinistra e a destra di X.
+- **Launchpad:** riga 1 i tre banchi e il numero di voci; righe 2–4 fader X, Y e Smooth; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot. Nella v2: secondo tasto della colonna destra 1 o 2 copie, quinto tasto seconda pagina dei fader (Detune, Width, Offset).
+- **Roto-Control:** pagina *Wave · Mix* (X, Y, Smooth, Bank, Wave, Square, Bit, Orbit) e pagina *Mod · Amp* (Env Attack, Env Decay, Env X, Env Y, LFO Rate, Attack, Release, Level); pagina *Unison* (Unison, Detune, Width, Offset, X, Y, Orbit, Level).
 
 Dettagli: [cex_instr_Wavetable_PROGETTO.md](cex_instr_Wavetable/cex_instr_Wavetable_PROGETTO.md)
 
@@ -401,7 +412,7 @@ Dettagli: [cex_instr_Additive_PROGETTO.md](cex_instr_Additive/cex_instr_Additive
 
 ---
 
-### cex_instr_TableOsc v1
+### cex_instr_TableOsc v2
 
 Synth polifonico a tabella d'onda: scegli un banco di 64 forme d'onda e ti muovi tra l'una e l'altra con Position. Le tabelle sono a banda limitata (mipmap), quindi anche le note acute restano senza aliasing. Si può caricare un proprio file WAV. Motore gen~ nostro, fino a 4 voci.
 
@@ -422,8 +433,10 @@ Synth polifonico a tabella d'onda: scegli un banco di 64 forme d'onda e ti muovi
 - **Mod:** inviluppo Env A/Env D e LFO su Position (Env>Pos, LFO>Pos). L'LFO va libero con **LFO Rate** oppure, con **Sync**, a tempo di Live con la divisione in **Div**.
 - **Amp:** ADSR. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
 - Il layout B ha la pila dei fotogrammi con un fader di Position (trascina nel display), i banchi grandi e i controlli principali.
-- **Launchpad:** riga 1 i cinque banchi; righe 2–4 fader Position, Env>Pos e LFO>Pos; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot.
-- **Roto-Control:** pagina *Table* (Position, Bank, Fade, Env>Pos, LFO>Pos, LFO Rate, Sub, Level) e pagina *Amp* (Attack, Decay, Sustain, Release, Env A, Env D, Glide, Velo).
+- **Unison** (v2, pannello a destra): 1, 2 o 4 copie per nota.
+  - **Detune** (0–50 ct) le scorda, **Width** le allarga in stereo, **Offset** fa leggere a ogni copia un fotogramma diverso intorno a Position.
+- **Launchpad:** riga 1 i cinque banchi; righe 2–4 fader Position, Env>Pos e LFO>Pos; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot. Nella v2: secondo tasto della colonna destra 1, 2 o 4 copie, quinto tasto seconda pagina dei fader (Detune, Width, Offset).
+- **Roto-Control:** pagina *Table* (Position, Bank, Fade, Env>Pos, LFO>Pos, LFO Rate, Sub, Level) e pagina *Amp* (Attack, Decay, Sustain, Release, Env A, Env D, Glide, Velo); pagina *Unison* (Unison, Detune, Width, Offset, Position, Env>Pos, LFO>Pos, Level).
 
 Dettagli: [cex_instr_TableOsc_PROGETTO.md](cex_instr_TableOsc/cex_instr_TableOsc_PROGETTO.md)
 

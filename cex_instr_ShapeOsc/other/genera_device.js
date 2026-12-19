@@ -20,12 +20,12 @@ function io(text) {
 		'in': [0, 1], 'out~': [1, 0], 'loadbang': [1, 1], 'prepend': [1, 1], 'route': [2, nargs + 1],
 		't': [1, nargs], 'r': [0, 1], 's': [1, 0], 'line': [3, 3], 'line~': [2, 2, [S, 'bang']],
 		'*~': [2, 1, [S]], 'vb.mi.brds~': [5, 1, [S]], 'poly~': [1, 1, [S]], 'midiin': [1, 1], 'midiparse': [1, 8],
-		'xbendin': [1, 2], '-': [2, 1], '/': [2, 1], '*': [2, 1], '!/': [2, 1], 'minimum': [2, 1], 'dbtoa': [1, 1],
+		'xbendin': [1, 2], '-': [2, 1], '+': [2, 1], '/': [2, 1], '*': [2, 1], '!/': [2, 1], 'minimum': [2, 1], 'dbtoa': [1, 1],
 		'plugout~': [2, 2, [S, S]], 'sel': [2, 2], 'delay': [2, 1], 'degrade~': [3, 1, [S]],
 		'dspstate~': [1, 4, ['int', 'float', 'int', 'int']], 'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
 	};
 	if (c === 'v8') {
-		const n = { so_voice: [1, 4], so_alloc: [1, 1], so_engine: [1, 2], so_layout: [1, 0], so_launchpad: [1, 5] };
+		const n = { so_voice: [1, 6], so_alloc: [1, 1], so_engine: [1, 2], so_layout: [1, 0], so_launchpad: [1, 5] };
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -38,7 +38,8 @@ function io(text) {
 class Patcher {
 	constructor(rect, opts = {}) { this.rect = rect; this.opts = opts; this.boxes = []; this.lines = []; this.n = 0; }
 	add(box, pres) {
-		box.id = 'obj-' + (++this.n);
+		// hi: objects added by the v2 get ids from 1001, so the v1 ones keep theirs (mappings in saved sets)
+		box.id = 'obj-' + (this.hi ? 1000 + (this.nhi = (this.nhi || 0) + 1) : ++this.n);
 		if (pres) { box.presentation = 1; box.presentation_rect = pres; }
 		this.boxes.push({ box });
 		return box.id;
@@ -81,6 +82,7 @@ class Patcher {
 	dial(name, short, min, max, init, x, y, opts = {}) {
 		const extra = {};
 		if (opts.exp) extra.parameter_exponent = opts.exp;
+		if (opts.units) extra.parameter_units = opts.units;
 		const b = { maxclass: 'live.dial', numinlets: 1, numoutlets: 2, outlettype: ['', 'float'],
 			parameter_enable: 1, patching_rect: [x, y, 44, 48], varname: name,
 			saved_attribute_attributes: { valueof: this.valueof(name, short, opts.int ? 1 : 0, min, max, init,
@@ -186,16 +188,26 @@ const DIALS = [
 	['Bits', 'Bits', 2, 16, 16, { unit: 0, int: true }, 'main'],
 	['Velocity', 'Velo', 0, 1, 0.5, {}, 'voice:velo'],
 	['Bend', 'Bend', 0, 24, 2, { unit: 7, int: true }, 'main'],
-	['Level', 'Level', -70, 6, -6, { unit: 4 }, 'main']
+	['Level', 'Level', -70, 6, -6, { unit: 4 }, 'main'],
+	// v2: Chord (so_alloc.js)
+	['Detune', 'Detune', 0, 50, 0, { unit: 9, units: '%.0f ct', color: TEAL, v2: true }, 'alloc:detune'],
+	['Width', 'Width', 0, 1, 0.6, { color: TEAL, v2: true }, 'alloc:spread']
 ];
+// same order as CHORDS in so_alloc.js (template chordalloc.js)
+const CHORD_TYPES = ['Unison', 'Octaves', '4ths', '5ths', 'Major', 'Minor', 'Sus4', 'Maj7', 'Min7', 'Dom7', 'Maj9', 'Min9', '6/9', 'Min11'];
 const BANKS = [
 	['Tone', ['Model', 'Timbre', 'Color', 'Env T', 'Env C', 'Coarse', 'Fine', 'Drift']],
-	['Env/Out', ['Attack', 'Decay', 'Sustain', 'Release', 'Rate', 'Bits', 'Level', 'Glide']]
+	['Env/Out', ['Attack', 'Decay', 'Sustain', 'Release', 'Rate', 'Bits', 'Level', 'Glide']],
+	['Chord', ['Chord', 'Chord Type', 'Chord Notes', 'Detune', 'Width', 'Timbre', 'Color', 'Level']]
 ];
 
 // presentation rects: [layout A, layout B] (null = hidden in that layout)
 const R = {
-	panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+	panBG: [[0, 0, 784, 169], [0, 0, 784, 169]],
+	// v2: Chord panel on the right, the same in both layouts
+	...Object.fromEntries(Object.entries({ panX: [666, 2, 116, 165], lbl_x: [672, 4, 60, 16], Chord: [736, 5, 40, 15],
+		'Chord Type': [672, 28, 104, 15], lbl_notes: [672, 52, 40, 16], 'Chord Notes': [712, 52, 64, 15],
+		Detune: [676, 80, 44, 48], Width: [728, 80, 44, 48], lbl_key: [672, 140, 104, 16] }).map(([k, r]) => [k, [r, r]])),
 	panA1: [[2, 2, 196, 165], null], panA2: [[202, 2, 200, 165], null], panA3: [[406, 2, 198, 165], null],
 	panA4: [[608, 2, 54, 165], null],
 	panB1: [null, [2, 2, 296, 165]], panB2: [null, [302, 2, 140, 165]], panB3: [null, [446, 2, 216, 165]],
@@ -249,7 +261,11 @@ function voicePatch() {
 	const mt = P.obj('*~ 0.', 160, 200), mc = P.obj('*~ 0.', 240, 200);
 	P.link(env, 0, mt, 0); P.link(env, 0, mc, 0); P.link(mt, 0, br, 1); P.link(mc, 0, br, 2);
 	const g = P.obj('*~', 20, 400); P.link(br, 0, g, 0); P.link(vca, 0, g, 1);
-	const out = P.obj('out~ 1', 20, 450); P.link(g, 0, out, 0);
+	// v2: pan and level of the voice in a chord ("place")
+	[0, 1].forEach(c => {
+		const l = P.obj('line~ 1.', 80 + c * 160, 420), m = P.obj('*~', 20 + c * 160, 450), o = P.obj('out~ ' + (c + 1), 20 + c * 160, 490);
+		P.link(js, 4 + c, l, 0); P.link(g, 0, m, 0); P.link(l, 0, m, 1); P.link(m, 0, o, 0);
+	});
 	const lb = P.obj('loadbang', 400, 20), ini = P.msg('auto_trig 0, resamp 1', 400, 50);
 	P.link(lb, 0, ini, 0); P.link(ini, 0, br, 0);
 	let x = 460;
@@ -274,35 +290,44 @@ function voicePatch() {
 
 // ---------- main device ----------
 function device() {
-	const P = new Patcher([60, 80, 1500, 900], { openinpresentation: 1, devicewidth: DEVICE_W });
+	const P = new Patcher([60, 80, 1500, 900], { openinpresentation: 1, devicewidth: 784 });
 	// panels
-	Object.keys(R).filter(k => k.startsWith('pan')).sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => { const p = P.panel(20 + i * 70, 760); if (k === 'panBG') Object.assign(P.get(p), { bgcolor: THEME.bg, rounded: 0 }); place(P, P.name(p, k), k); });
+	Object.keys(R).filter(k => k.startsWith('pan')).sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => { P.hi = k === 'panX'; const p = P.panel(20 + i * 70, 760); P.hi = false; if (k === 'panBG') Object.assign(P.get(p), { bgcolor: THEME.bg, rounded: 0 }); place(P, P.name(p, k), k); });
 	// MIDI, allocation, voices, output
 	const mi = P.obj('midiin', 20, 20), mp = P.obj('midiparse', 20, 50), pn = P.obj('prepend note', 20, 80);
-	const al = P.obj('v8 so_alloc.js', 20, 110), poly = P.obj('poly~ so_voice 8', 20, 150);
+	const al = P.obj('v8 so_alloc.js 8 8 et', 20, 110), poly = P.obj('poly~ so_voice 8', 20, 150);
+	Object.assign(P.get(poly), { numoutlets: 2, outlettype: ['signal', 'signal'] });
 	P.link(mi, 0, mp, 0); P.link(mp, 0, pn, 0); P.link(pn, 0, al, 0); P.link(al, 0, poly, 0);
 	const xb = P.obj('xbendin', 160, 50), sub = P.obj('- 8192', 160, 80), dv = P.obj('/ 8192.', 160, 110),
 		mul = P.obj('* 2.', 160, 140), sb = P.obj('s ---bend', 160, 170);
 	P.link(mi, 0, xb, 0); P.link(xb, 0, sub, 0); P.link(sub, 0, dv, 0); P.link(dv, 0, mul, 0); P.link(mul, 0, sb, 0);
 	const att = P.obj('*~ 0.5', 20, 200), dg = P.obj('degrade~ 1. 24', 20, 230), lvl = P.obj('*~ 0.5', 20, 260),
 		po = P.obj('plugout~ 1 2', 20, 300);
-	P.link(poly, 0, att, 0); P.link(att, 0, dg, 0); P.link(dg, 0, lvl, 0); P.link(lvl, 0, po, 0); P.link(lvl, 0, po, 1);
+	P.link(poly, 0, att, 0); P.link(att, 0, dg, 0); P.link(dg, 0, lvl, 0); P.link(lvl, 0, po, 0);
+	P.hi = true;                             // v2: right channel
+	const attR = P.obj('*~ 0.5', 90, 200), dgR = P.obj('degrade~ 1. 24', 90, 230), lvlR = P.obj('*~ 0.5', 90, 260);
+	P.hi = false;
+	P.link(poly, 1, attR, 0); P.link(attR, 0, dgR, 0); P.link(dgR, 0, lvlR, 0); P.link(lvlR, 0, po, 1);
 	const db = P.obj('dbtoa', 120, 200), dm = P.msg('$1 20', 120, 230), dl = P.obj('line~', 120, 260);
-	P.link(db, 0, dm, 0); P.link(dm, 0, dl, 0); P.link(dl, 0, lvl, 1);
+	P.link(db, 0, dm, 0); P.link(dm, 0, dl, 0); P.link(dl, 0, lvl, 1); P.link(dl, 0, lvlR, 1);
 	// dials
 	const dial = {};
 	DIALS.forEach((d, i) => {
 		const [name, short, min, max, init, opts, dest] = d;
+		P.hi = !!opts.v2;
 		const id = P.dial(name, short, min, max, init, 400 + (i % 7) * 60, 20 + Math.floor(i / 7) * 70, opts);
 		place(P, id, name);
 		dial[name] = id;
-		if (dest !== 'main') { const s = P.obj('s ---' + snd(name), 400 + (i % 7) * 60, 70 + Math.floor(i / 7) * 70); P.link(id, 0, s, 0); }
+		if (dest.startsWith('alloc:')) { const s = P.obj('prepend ' + dest.slice(6), 400 + (i % 7) * 60, 70 + Math.floor(i / 7) * 70); P.link(id, 0, s, 0); P.link(s, 0, al, 0); }
+		else if (dest !== 'main') { const s = P.obj('s ---' + snd(name), 400 + (i % 7) * 60, 70 + Math.floor(i / 7) * 70); P.link(id, 0, s, 0); }
+		P.hi = false;
 	});
 	P.link(dial.Bend, 0, mul, 1);
 	P.link(dial.Level, 0, db, 0);
 	// lo-fi: Rate (Hz) / sample rate -> degrade~ ratio (max 1); Bits -> degrade~ bits
 	const rm = P.obj('* 0.0000208333', 300, 230), rmin = P.obj('minimum 1.', 300, 260);
 	P.link(dial.Rate, 0, rm, 0); P.link(rm, 0, rmin, 0); P.link(rmin, 0, dg, 1); P.link(dial.Bits, 0, dg, 2);
+	P.link(rmin, 0, dgR, 1); P.link(dial.Bits, 0, dgR, 2);
 	const dsl = P.obj('loadbang', 300, 140), dst = P.obj('dspstate~', 300, 170), dtb = P.obj('t b f', 300, 200),
 		inv = P.obj('!/ 1.', 360, 230);
 	P.link(dsl, 0, dst, 0); P.link(dst, 1, dtb, 0); P.link(dtb, 1, inv, 0); P.link(inv, 0, rm, 1); P.link(dtb, 0, dial.Rate, 0);
@@ -320,6 +345,22 @@ function device() {
 	const ssc = P.obj('s ---scale', 760, 220); P.link(sc, 0, ssc, 0);
 	const rt0 = P.menu('Root', 'Root', ROOTS, 0, 900, 180); place(P, rt0, 'Root');
 	const srt = P.obj('s ---root', 900, 220); P.link(rt0, 0, srt, 0);
+	// v2: Chord panel; the allocator also follows Scale, Root and Coarse, to take the chords on the scale
+	P.hi = true;
+	const ch = P.add({ maxclass: 'live.text', numinlets: 1, numoutlets: 2, outlettype: ['', ''], parameter_enable: 1,
+		mode: 1, text: 'On', texton: 'On', patching_rect: [400, 1000, 40, 15], varname: 'Chord',
+		saved_attribute_attributes: { valueof: P.valueof('Chord', 'Chord', 2, 0, 1, 0, 9, { parameter_enum: ['off', 'on'] }) } });
+	place(P, ch, 'Chord');
+	const ct = P.menu('Chord Type', 'Type', CHORD_TYPES, 8, 460, 1000); place(P, ct, 'Chord Type');
+	const cn = P.tab('Chord Notes', 'Notes', ['2', '3', '4'], 2, 600, 1000, 64, 15); place(P, cn, 'Chord Notes');
+	const cs = P.obj('+ 2', 600, 1060);
+	P.link(cn, 0, cs, 0);
+	[[ch, 'chord'], [ct, 'type'], [cs, 'size'], [sc, 'scale'], [rt0, 'root'], [dial.Coarse, 'coarse']].forEach(([o, m], i) => {
+		const p = P.obj('prepend ' + m, 400 + i * 120, 1090); P.link(o, 0, p, 0); P.link(p, 0, al, 0);
+	});
+	[['lbl_x', 'Chord', TEAL], ['lbl_notes', 'Notes', THEME.text], ['lbl_key', 'in key with Scale', GREY_TXT]]
+		.forEach(([k, t, c], i) => place(P, P.name(P.comment(t, 1000, 1000 + i * 24, 104, { textcolor: c }), k), k));
+	P.hi = false;
 	// model: menu (the parameter) + selector, name and hints kept in sync by so_engine.js
 	const mm = P.menu('Model', 'Model', MODELS, 0, 20, 400);
 	Object.assign(P.get(mm), { hidden: 1 });
@@ -369,15 +410,18 @@ function device() {
 	const play = P.obj('prepend layout', 1500, 60); P.link(ui, 0, play, 0); P.link(play, 0, lp, 0);
 	const pmod = P.obj('prepend model', 1600, 60); P.link(mm, 0, pmod, 0); P.link(pmod, 0, lp, 0);
 	// stored parameters: their values go to the script (snapshot capture) and come back on recall
-	const ctl = { Model: mm, 'Env Mode': em, Scale: sc, Root: rt0, Voices: vo };
+	const ctl = { Model: mm, 'Env Mode': em, Scale: sc, Root: rt0, Voices: vo, Chord: ch, 'Chord Type': ct, 'Chord Notes': cn };
 	const KEYS = ['Model', 'Timbre', 'Color', 'Env T', 'Env C', 'Attack', 'Decay', 'Sustain', 'Release', 'Env Mode',
-		'Coarse', 'Fine', 'Drift', 'Glide', 'Scale', 'Root', 'Rate', 'Bits', 'Level', 'Velocity', 'Voices', 'Bend'];
+		'Coarse', 'Fine', 'Drift', 'Glide', 'Scale', 'Root', 'Rate', 'Bits', 'Level', 'Velocity', 'Voices', 'Bend',
+		'Chord', 'Chord Type', 'Chord Notes', 'Detune', 'Width'];   // the last five are of the v2: see NEWINIT in so_launchpad.js
 	const key = n => n.replace(/ /g, '_');
 	const rr = P.obj('route ' + KEYS.map(key).join(' '), 1300, 260);
 	P.link(lp, 2, rr, 0);
 	KEYS.forEach((n, i) => {
 		const id = ctl[n] || dial[n];
+		P.hi = i >= 22;
 		const pp = P.obj('prepend param ' + key(n), 1700 + (i % 6) * 130, 100 + Math.floor(i / 6) * 30);
+		P.hi = false;
 		P.link(id, 0, pp, 0); P.link(pp, 0, lp, 0); P.link(rr, i, id, 0);
 	});
 	P.link(lp, 0, eng, 0); P.link(lp, 4, ui, 0);
@@ -413,6 +457,13 @@ function writeLayoutTable() {
 	console.log('written layout table in so_layout.js (' + Object.keys(LAYOUT).length + ' objects)');
 }
 
+// the allocator is shared with cex_instr_TideOsc and cex_instr_Wavetable
+function writeAlloc() {
+	const s = fs.readFileSync(path.resolve(__dirname, '..', '..', 'cex_instr_TideOsc', 'other', 'templates', 'chordalloc.js'), 'utf8');
+	fs.writeFileSync(path.join(OUTDIR, 'so_alloc.js'), s.replace(/__P__/g, 'so').replace(/__DEV__/g, 'cex_instr_ShapeOsc'), 'utf8');
+}
+
 voicePatch();
+writeAlloc();
 writeAmxd(device(), 'cex_instr_ShapeOsc.amxd');
 writeLayoutTable();

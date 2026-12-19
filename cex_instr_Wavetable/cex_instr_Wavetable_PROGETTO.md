@@ -1,8 +1,8 @@
-# cex_instr_Wavetable v1 — progetto
+# cex_instr_Wavetable v2 — progetto
 
 Instrument Max for Live costruito sul firmware non ufficiale "sheep" di Tides 1 (codice MIT di Émilie Gillet): un oscillatore wavetable con una mappa di 8×8 onde da percorrere con X e Y, in tre banchi. Nome proprio: non usa il marchio né il nome del modulo.
 
-**Stato (12/12/2026): completo.** Ultima verifica: v1 provata in Max e in Live: funziona.
+**Stato (19/12/2026): completo.** Ultima verifica: v2 provata in Max e in Live: funziona.
 
 ## Motore: vb.mi.sheep~
 
@@ -45,6 +45,17 @@ Instrument Max for Live costruito sul firmware non ufficiale "sheep" di Tides 1 
 - **Pagina Wave · Mix**: X, Y, Smooth, Bank, Wave, Square, Bit, Orbit.
 - **Pagina Mod · Amp**: Env Attack, Env Decay, Env X, Env Y, LFO Rate, Attack, Release, Level.
 
+## v2: Unison a 2 copie con Detune, Width e Offset
+
+Il device è largo 784 pixel: il pannello nuovo è a destra, uguale nei due layout, e il resto non si è spostato.
+
+- La seconda copia è una seconda voce: `wt_alloc.js` viene dal modello comune `cex_instr_TideOsc/other/templates/chordalloc.js` (argomenti `8 4 uni`), `poly~` ha 8 voci e con 1 copia le 4 in più sono spente.
+- Con 1 copia i messaggi alle voci sono identici alla v1 (20 sequenze casuali confrontate).
+- Ogni voce ha due uscite (`place <pan> <guadagno> <offset>`); l'offset si somma all'ingresso di X (±Offset/2 in unità del dial). Con 2 copie il livello è 1/√2 per copia.
+- Parametri nuovi: Unison, Detune, Width, Offset. Negli snapshot sono in fondo: quelli della v1 si caricano con 1 copia.
+- **Launchpad:** secondo tasto della colonna destra 1 o 2 copie, quinto tasto seconda pagina dei fader (Detune, Width, Offset).
+- **Roto-Control:** pagina *Unison* (Unison, Detune, Width, Offset, X, Y, Orbit, Level).
+
 ## Storia
 
 | Data | Cosa |
@@ -54,6 +65,7 @@ Instrument Max for Live costruito sul firmware non ufficiale "sheep" di Tides 1 
 | 12/12/2026 | Provata in Live: funziona. |
 | 12/12/2026 | Segnato come completo. |
 | 15/12/2026 | LFO a tempo: pulsante **Sync** e menu **Div** (1/1 … 1/32, terzine T, puntate D) nell'intestazione di Mod (layout A) e in basso nel layout B; nelle voci l'LFO è una fase `phasor~ @lock 1` che riceve Hz o il valore di nota (`r ---lfor`, script `*_lfosync.js`). Provato in Live dall'utente: ok. |
+| 19/12/2026 | v2 (Unison a 2 copie con Detune, Width e Offset): mockup approvato, costruita. In Max: spento/1 copia i due canali sono uguali, acceso le altezze e i livelli sono quelli attesi; snapshot della v1 caricati correttamente; Launchpad provato in simulazione. Poi provata in Live dall'utente: funziona. Completo. |
 
 ## Note di costruzione
 

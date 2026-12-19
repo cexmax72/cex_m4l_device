@@ -8,13 +8,14 @@
 // Every note sends a strike (bang) to Braids: the percussive models need it, the others ignore it.
 //
 // Inlet 0: play p v | legato p | off | coarse st | fine ct | bend st | glide ms | velo 0..1
+//          | place <pan -1..1> <gain> <offset> (v2, from so_alloc.js)
 //          | att ms | dec ms | sus 0..1 | rel ms | mode 0/1/2
 // Outlets: 0 pitch "<target> <ms>" for [line] | 1 bang (strike) | 2 env segments for [line~]
-//          3 vca segments for [line~]
+//          3 vca segments for [line~] | 4, 5 left and right gain of the voice in a chord, for [line~]
 
 autowatch = 1;
 inlets = 1;
-outlets = 4;
+outlets = 6;
 
 let curNote = 60, coarseSt = 0, fineCt = 0, bendSt = 0, glideMs = 0, veloAmt = 0.5;
 let attMs = 2, decMs = 300, susV = 0.7, relMs = 200, envMode = 0;
@@ -42,6 +43,10 @@ function off() {
 	gateOn = 0;
 	if (envMode === 0) { outlet(2, 0, relMs); outlet(3, 0, relMs); }
 	else if (envMode === 1) outlet(3, 0, relMs);
+}
+function place(p, g) {
+	outlet(4, g * Math.sqrt(1 - p), 10);
+	outlet(5, g * Math.sqrt(1 + p), 10);
 }
 function coarse(v) { coarseSt = v; pitch(0); }
 function fine(v) { fineCt = v; pitch(0); }

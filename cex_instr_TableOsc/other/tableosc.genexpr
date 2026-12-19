@@ -7,7 +7,9 @@
 //   2 sets (the one playing and the one being built) x 11 mipmap levels x 64 frames x 2048 samples.
 //   Level L keeps the harmonics up to 1024 / 2^L (computed with an FFT, not decimated on the fly).
 // in1: frequency (Hz)   in2: Position modulation (envelope, LFO)
-// out1: audio
+// out1, out2: audio left and right (the same signal with one copy)
+// Unison (v2): uni = 1, 2 or 4 copies, det = detune of the outer copies (cents), wid = stereo width 0..1,
+// uoff = Position offset of the outer copies (0..1). With uni 1 the output is sample by sample that of v1.
 // Messages: "tab <buffer name>" (the buffer), pos, nf (frames in the bank), sel (set to play: a change
 // starts the crossfade), fade (ms), wlev and slev (wave and sub levels; wave and sub are gen~ operators).
 // Reading is linear: every mipmap level keeps 2048 samples, so a level is oversampled at least 2x and
@@ -44,8 +46,13 @@ Param sel(0, min=0, max=1);
 Param fade(50, min=0, max=5000);
 Param wlev(1, min=0, max=1);
 Param slev(0, min=0, max=1);
+Param uni(1, min=1, max=4);
+Param det(10, min=0, max=100);
+Param wid(0.7, min=0, max=1);
+Param uoff(0, min=0, max=1);
 Buffer tab("cex_to_tab");
-History ph(0);
+Data cp(4, 3);      // per copy: phase, gain left, gain right
+History ini(0);
 History ph2(0);
 History cur(0);
 History old(0);
@@ -71,32 +78,82 @@ spos = spos + 0.002 * (pos - spos);
 swave = swave + 0.002 * (wlev - swave);
 ssub = ssub + 0.002 * (slev - ssub);
 
-// ---- phase ------------------------------------------------------------------------------------
-f = clamp(in1, 0.01, samplerate * 0.45);
-inc = f / samplerate;
-ph = wrap(ph + inc, 0, 1);
-ph2 = wrap(ph2 + inc * 0.5, 0, 1);
-x = ph * 2048;
-i0 = floor(x);
-fr = x - i0;
-
-// ---- mipmap level: the first level whose harmonics all stay under Nyquist -----------------------
-// level L keeps 1024 / 2^L harmonics; just after a switch it fades in from the darker level (no step)
-L = log2(1024 * f / (0.5 * samplerate));
-la = clamp(ceil(L), 0, 10);
-frl = la - L;
-wd = la < 10 ? 1 - clamp(frl * 4, 0, 1) : 0;
-
-// ---- frames (Position) ------------------------------------------------------------------------
-nfi = max(floor(nf + 0.5), 1);
-p = clamp(spos + in2, 0, 1) * (nfi - 1);
-f0 = floor(p);
-pf = p - f0;
-f1 = min(f0 + 1, nfi - 1);
-
-v = readset(tab, cur, la, wd, f0, f1, pf, i0, fr);
-if (xf < 1) {
-	vo = readset(tab, old, la, wd, f0, f1, pf, i0, fr);
-	v = vo + (v - vo) * xf;
+// ---- start: the copies begin at different phases, only the first one sounds ------------------------
+if (ini < 1) {
+	poke(cp, 0.37, 1, 0);
+	poke(cp, 0.61, 2, 0);
+	poke(cp, 0.83, 3, 0);
+	poke(cp, 1, 0, 1);
+	poke(cp, 1, 0, 2);
+	ini = 1;
 }
-out1 = v * swave + sin(ph2 * TWOPI) * ssub * 0.8;
+
+// ---- pitch, sub -------------------------------------------------------------------------------
+f = clamp(in1, 0.01, samplerate * 0.45);
+ph2 = wrap(ph2 + f / samplerate * 0.5, 0, 1);
+nfi = max(floor(nf + 0.5), 1);
+nc = uni > 2.5 ? 4 : (uni > 1.5 ? 2 : 1);
+lvl = 1 / sqrt(nc);
+
+// ---- the copies ---------------------------------------------------------------------------------
+sumL = 0;
+sumR = 0;
+for (k = 0; k < 4; k += 1) {
+	// detuning (sd) and place (sp) of the copy, -1..1: the sums are 0 and each side is balanced
+	sp = 0;
+	sd = 0;
+	if (nc == 2) {
+		sp = k * 2 - 1;
+		sd = sp;
+	}
+	if (nc == 4) {
+		sp = (k < 2 ? 0.3333333333 : 1) * ((k == 0 || k == 2) ? -1 : 1);
+		sd = k < 2 ? 0 - sp : sp;
+	}
+	// the gains glide (about 10 ms): no step when the number of copies changes
+	tl = 0;
+	tr = 0;
+	if (k < nc) {
+		w = sp * wid;
+		tl = w == 0 ? lvl : lvl * sqrt(1 - w);
+		tr = w == 0 ? lvl : lvl * sqrt(1 + w);
+	}
+	gl = peek(cp, k, 1);
+	gr = peek(cp, k, 2);
+	gl = gl + 0.002 * (tl - gl);
+	gr = gr + 0.002 * (tr - gr);
+	poke(cp, gl, k, 1);
+	poke(cp, gr, k, 2);
+	if (k < nc || gl + gr > 0.0001) {
+		fc = sd == 0 ? f : min(f * exp2(sd * det / 1200), samplerate * 0.45);
+		ph = wrap(peek(cp, k, 0) + fc / samplerate, 0, 1);
+		poke(cp, ph, k, 0);
+		x = ph * 2048;
+		i0 = floor(x);
+		fr = x - i0;
+
+		// mipmap level: the first level whose harmonics all stay under Nyquist
+		// level L keeps 1024 / 2^L harmonics; just after a switch it fades in from the darker level (no step)
+		L = log2(1024 * fc / (0.5 * samplerate));
+		la = clamp(ceil(L), 0, 10);
+		frl = la - L;
+		wd = la < 10 ? 1 - clamp(frl * 4, 0, 1) : 0;
+
+		// frames (Position)
+		p = clamp(spos + in2 + sp * uoff * 0.5, 0, 1) * (nfi - 1);
+		f0 = floor(p);
+		pf = p - f0;
+		f1 = min(f0 + 1, nfi - 1);
+
+		v = readset(tab, cur, la, wd, f0, f1, pf, i0, fr);
+		if (xf < 1) {
+			vo = readset(tab, old, la, wd, f0, f1, pf, i0, fr);
+			v = vo + (v - vo) * xf;
+		}
+		sumL = sumL + v * gl;
+		sumR = sumR + v * gr;
+	}
+}
+sb = sin(ph2 * TWOPI) * ssub * 0.8;
+out1 = sumL * swave + sb;
+out2 = sumR * swave + sb;

@@ -9,9 +9,9 @@ const fs = require('fs');
 const path = require('path');
 
 const VERSIONS = {
-	cex_instr_MacroVoice: '2', cex_instr_Strings: '1', cex_instr_ShapeOsc: '1', cex_instr_ModalVoice: '1',
-	cex_instr_TideOsc: '1', cex_instr_Wavetable: '1', cex_instr_HarmOsc: '1', cex_instr_Gendy: '2',
-	cex_instr_Additive: '1', cex_instr_TableOsc: '1', cex_instr_OrbitDrum: '2',
+	cex_instr_MacroVoice: '2', cex_instr_Strings: '1', cex_instr_ShapeOsc: '2', cex_instr_ModalVoice: '1',
+	cex_instr_TideOsc: '2', cex_instr_Wavetable: '2', cex_instr_HarmOsc: '1', cex_instr_Gendy: '2',
+	cex_instr_Additive: '1', cex_instr_TableOsc: '2', cex_instr_OrbitDrum: '2',
 	cex_audio_Granular: '1', cex_audio_Resonator: '1', cex_audio_Filter: '2', cex_audio_Reverb: '1',
 	cex_audio_ModalFx: '1', cex_audio_CrossMod: '1.1', cex_audio_Spectral: '2', cex_audio_GrainDelay: '3',
 	cex_audio_Dynamics: '3',
