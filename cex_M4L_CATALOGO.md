@@ -44,7 +44,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_audio_CrossMod` | Warps: meta-modulatore e vocoder, con sidechain | vb.mi `wrps~` (compilato) | completo |
 | `cex_audio_Filter` | Ripples: filtro BP2/LP2/LP4, più Moog | vb.mi `rppls~` (compilato, build Windows corretta) + gen~ | **completo** |
 | `cex_audio_GrainDelay` | Beads: delay granulare, successore di Clouds | **gen~** | completo (v3) |
-| `cex_audio_Dynamics` | Streams: inviluppi, VCA e compressore "dual dynamics gate" | **gen~** | completo (v2) |
+| `cex_audio_Dynamics` | Streams: inviluppi, VCA e compressore "dual dynamics gate" | **gen~** | v3 da provare in Live |
 
 ## Sequencer e modulatori (MIDI effect / modulator)
 
@@ -70,7 +70,6 @@ Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella t
 
 ### v2 dei device esistenti
 
-- **`cex_audio_Dynamics`:** un LPG alla Wakefield e Taylor (cap. 6, decadimento in secondi come *half-life*) da confrontare con il Vactrol di Streams; nel monitor anche le curve del canale 2 in L/R e Series.
 - **`cex_mod_TideMod` / `cex_mod_RandomMod`:** opzione Quantize con quantizzazione morbida in scala (Wakefield e Taylor, cap. 5); per RandomMod anche Bernoulli gate, modello dell'urna e clock "umanizzato" con Lorenz (cap. 4) e un controllo "Complexity" che muove insieme più parametri verso il punto tra ordine e caos (Danieli).
 - **`cex_midi_DrumMap` / `cex_midi_RandomSeq`:**
   - modo Euclid con l'algoritmo di Bresenham (Wakefield e Taylor, cap. 5), anche come modulatore di gate;
@@ -166,3 +165,4 @@ Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella t
 | 19/12/2026 | `cex_instr_Gendy` v2 (leggi separate per altezze e durate, Poisson, Mirror, Low 3 Hz, Saw con hard sync), provata in Max, poi in Live dall'utente: funziona. Completo. |
 | 19/12/2026 | Versione nel titolo di tutti i 30 device (`versioni.js`, script `cex_version.js`): in Live la barra mostra per esempio `cex_instr_Gendy v2`, senza rinominare i file. Provato in Live dall'utente: ok. |
 | 19/12/2026 | `cex_audio_GrainDelay` v3 (T Rnd e Sh Rnd nel modo Delay, nomi delle manopole secondo il modo), provata in Max, poi in Live dall'utente: funziona. Completo. Il synth a wavetable di Beads, previsto nel mockup, è stato costruito e poi tolto su richiesta dell'utente. |
+| 19/12/2026 | `cex_audio_Dynamics` v3 (carattere Half-life del Vactrol con Attack e Half, canale 2 nel monitor), provata in Max. Corretti tre pad del Launchpad (Alt 2 e Function 2) che dalla v2 non facevano nulla. Da provare in Live. |

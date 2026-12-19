@@ -38,7 +38,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_mod_TideMod`](cex_mod_TideMod/) | v2 | MIDI effect e audio effect (modulatore) | Tides 2 | completo |
 | [`cex_mod_RandomMod`](cex_mod_RandomMod/) | v2 | MIDI effect e audio effect (modulatore casuale) | Tides 1 "parasites" (Two Drunks) | completo |
 | [`cex_audio_GrainDelay`](cex_audio_GrainDelay/) | v3 | Audio effect | Beads (gen~) | completo |
-| [`cex_audio_Dynamics`](cex_audio_Dynamics/) | v2 | Audio effect | Streams (gen~) | completo |
+| [`cex_audio_Dynamics`](cex_audio_Dynamics/) | v3 | Audio effect | Streams (gen~) | v3 da provare in Live |
 | [`cex_mod_Segments`](cex_mod_Segments/) | v2 | MIDI effect e audio effect (modulatore) | Stages (gen~) | completo |
 | [`cex_mod_Keyframer`](cex_mod_Keyframer/) | v2 | MIDI effect e audio effect (modulatore) | Frames (gen~) | completo |
 
@@ -606,13 +606,17 @@ Il delay granulare di Beads: l'ingresso è registrato di continuo in un buffer s
 
 Dettagli: [cex_audio_GrainDelay_PROGETTO.md](cex_audio_GrainDelay/cex_audio_GrainDelay_PROGETTO.md)
 
-### cex_audio_Dynamics v2
+### cex_audio_Dynamics v3
 
-Streams, il "dual dynamics gate": un VCA e un filtro passa-basso comandati insieme da una di sei funzioni. Dalla v2 ha i due canali del modulo (Single, Linked, L/R, Series) e un sidechain da un'altra traccia. Come `cex_audio_GrainDelay`, ha il motore in **gen~** (port fatto da noi del codice di Streams) e non usa gli oggetti vb.mi.
+Streams, il "dual dynamics gate": un VCA e un filtro passa-basso comandati insieme da una di sei funzioni. Dalla v2 ha i due canali del modulo (Single, Linked, L/R, Series) e un sidechain da un'altra traccia. La v3 aggiunge il carattere **Half-life** del Vactrol e le curve del canale 2 nel monitor. Come `cex_audio_GrainDelay`, ha il motore in **gen~** (port fatto da noi del codice di Streams) e non usa gli oggetti vb.mi.
 
 **Layout A – Panel**
 
 ![cex_audio_Dynamics, layout A](docs/img/cex_audio_Dynamics_A.png)
+
+**Layout A, Vactrol con carattere Half-life** (modo L/R, nel monitor i due canali)
+
+![cex_audio_Dynamics, Half-life](docs/img/cex_audio_Dynamics_Half_A.png)
 
 **Layout B – Performance**
 
@@ -625,6 +629,7 @@ Streams, il "dual dynamics gate": un VCA e un filtro passa-basso comandati insie
   - **Comp:** compressore, Shape è la soglia e Mod il rapporto o il makeup (con Alt: knee morbido);
   - **Filter:** il comando muove solo il filtro;
   - **Lorenz:** un attrattore caotico muove VCA e filtro da solo.
+- **Streams | Half-life (v3):** il carattere del Vactrol sul canale 1 (con le altre funzioni non ha effetto). **Streams** è quello del modulo. **Half-life** è un low pass gate con tempi precisi: **Attack** (0,5–500 ms) è il tempo per arrivare al 90 %, **Half** (5 ms–5 s) il tempo in cui il livello si dimezza: ogni Half toglie 6 dB e, con Mod al centro, chiude il filtro di un'ottava. **Mod** è quanto si muove il filtro. Con Alt il colpo scende anche se il gate resta aperto.
 - **Shape** e **Mod:** le due manopole del modulo; il monitor dice cosa fanno con la funzione scelta.
 - **Source:** cosa fa da comando. Input (l'audio stesso, con **Sense**), Trig (solo il tasto), Sync (a tempo di Live, con **Ratio**) o **Side** (l'audio di un'altra traccia, scelta con i due menu sotto, come nel Compressor di Live). Il tasto **Trig** funziona sempre.
 - **Channel 2** (Mode):
@@ -632,12 +637,11 @@ Streams, il "dual dynamics gate": un VCA e un filtro passa-basso comandati insie
   - **Linked:** il modo "linked" del modulo, il canale 1 con quattro manopole: per Env, Vactrol e Follow Shape è l'attacco e **Shape 2** il decadimento; per Comp Shape è l'attacco, Mod la soglia, Shape 2 il rilascio e **Mod 2** la quantità;
   - **L/R:** canale 1 a sinistra, canale 2 a destra, ognuno con la sua funzione (**Function 2**, **Alt 2**, Shape 2, Mod 2);
   - **Series:** il canale 1 e poi il canale 2 sul segnale stereo (per esempio Env e poi Comp).
-  - Il monitor mostra il canale 1.
-- **Monitor:** Gain, Freq e riduzione del compressore negli ultimi 4 secondi. **Output:** Dry/Wet e Level.
-- Il layout B ha il pad XY Shape × Mod, i fader Shape, Mod, Sense, Shape 2, Mod 2 e Mix, Trig, Alt, le 6 funzioni, i 4 Mode e 8 snapshot sullo schermo.
-- **Launchpad:** riga 1 le 6 funzioni, Alt e Trig (tenuto); righe 2–3 Shape in 16 passi; riga 4 Single, Linked, L/R, Series, Alt 2, Side, Function 2 su Env e su Comp; righe 5–8 pad XY Shape × Mod (layout A) o 32 snapshot (layout B).
-- **Roto-Control:** pagina *Dynamics* (Shape, Mod, Function, Alt, Sense, Source, Dry/Wet, Level), pagina *Trig* (Trig, Ratio, Source, Sense) e pagina *Channel 2* (Mode, Function 2, Alt 2, Shape 2, Mod 2, Source, Sense, Level).
-- Gli snapshot non salvano i controlli del canale 2 (Mode, Function 2, Alt 2, Shape 2, Mod 2): così quelli salvati con la v1 restano validi.
+- **Monitor:** Gain, Freq e riduzione del compressore negli ultimi 4 secondi; canale 1 in ambra e, in L/R e Series, canale 2 in verde. **Output:** Dry/Wet e Level.
+- Il layout B ha il pad XY Shape × Mod, i fader Shape, Mod, Sense, Shape 2, Mod 2 e Mix, Trig, Alt, il carattere, le 6 funzioni, i 4 Mode e 8 snapshot sullo schermo. Con Half-life il pad diventa Attack × Half e i primi fader Attack, Half e Mod.
+- **Launchpad:** riga 1 le 6 funzioni, Alt e Trig (tenuto); righe 2–3 Shape in 16 passi; riga 4 Single, Linked, L/R, Series, Alt 2, Side, Function 2 su Env e su Comp; righe 5–8 pad XY Shape × Mod (layout A) o 32 snapshot (layout B); colonna destra, tasto 2: Streams / Half-life. Con Half-life le righe 2–3 sono Half e il pad XY Attack × Half.
+- **Roto-Control:** pagina *Dynamics* (Shape, Mod, Function, Alt, Sense, Source, Dry/Wet, Level), pagina *Trig · Half-life* (Trig, Ratio, Source, Sense, Character, Attack, Half, Mod) e pagina *Channel 2* (Mode, Function 2, Alt 2, Shape 2, Mod 2, Source, Sense, Level).
+- Gli snapshot non salvano i controlli del canale 2 (Mode, Function 2, Alt 2, Shape 2, Mod 2): così quelli salvati con la v1 restano validi. Character, Attack e Half invece ci entrano; gli snapshot vecchi partono con Streams.
 
 Dettagli: [cex_audio_Dynamics_PROGETTO.md](cex_audio_Dynamics/cex_audio_Dynamics_PROGETTO.md)
 

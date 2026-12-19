@@ -14,7 +14,7 @@ const VERSIONS = {
 	cex_instr_Additive: '1', cex_instr_TableOsc: '1', cex_instr_OrbitDrum: '2',
 	cex_audio_Granular: '1', cex_audio_Resonator: '1', cex_audio_Filter: '2', cex_audio_Reverb: '1',
 	cex_audio_ModalFx: '1', cex_audio_CrossMod: '1.1', cex_audio_Spectral: '2', cex_audio_GrainDelay: '3',
-	cex_audio_Dynamics: '2',
+	cex_audio_Dynamics: '3',
 	cex_midi_RandomSeq: '2', cex_midi_DrumMap: '2',
 	cex_midi_TideMod: '2', cex_audio_TideMod: '2', cex_midi_RandomMod: '2', cex_audio_RandomMod: '2',
 	cex_midi_Segments: '2', cex_audio_Segments: '2', cex_midi_Keyframer: '2', cex_audio_Keyframer: '2'
