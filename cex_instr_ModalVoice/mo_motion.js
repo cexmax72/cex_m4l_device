@@ -1,7 +1,7 @@
 // mo_motion.js - cex_instr_ModalVoice v2 (object [v8] in the main patch)
 // Rate of the LFO, name of the chord of the Strings model, Space and Freeze.
 // The LFO phasor runs over FOUR cycles (other/motion.genexpr), so its rate is a quarter of the dial, or a length
-// of four note values in ticks (480 = one quarter note) locked to Live's transport with [phasor~ @lock 1].
+// of four note values in ticks (480 = one quarter note) locked to Live's transport with "lock 1" (with the lock on, [phasor~] stands still when it gets Hz).
 // Inlet 0: rate <Hz> | div <index> | sync 0/1 | model n | geo v | lfo v (Geometry offset of the LFO, every 60 ms)
 //          space v | freeze 0/1 | init (send everything again)
 // Outlets: 0 to [phasor~] | 1 "active" for the LFO dial | 2 "active" for the Div menu
@@ -17,6 +17,7 @@ const CHORDS = ["octaves", "min 7", "minor", "min add9", "min add11", "fifths", 
 let hz = 0.3, div = 2, sync = 0, model = 0, geo = 0.4, off = 0, space = 0.6, freeze = 0, idx = 4, shown = null;
 
 function rateOut() {
+	outlet(0, "lock", sync);
 	if (sync) outlet(0, TICKS[Math.max(0, Math.min(TICKS.length - 1, div))] * 4, "ticks");
 	else outlet(0, hz / 4);
 	outlet(2, "active", sync);

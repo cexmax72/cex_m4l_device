@@ -85,3 +85,4 @@ Poi CMake (rigenerare `build`) e MSBuild Release x64; il file `vb.mi.rppls~.mxe6
 | 12/12/2026 | Provata in Live con Launchpad e Roto-Control: funziona. |
 | 17/12/2026 | v2: modo Moog (scala a 4 poli in gen~, `other/moog.genexpr`), mockup approvato. Simulazione in JavaScript (risposta, intonazione, autooscillazione, livelli); in Max compila e suona; display della risposta con la curva Moog; screenshot rifatti. Da provare in Live. |
 | 17/12/2026 | v2 provata in Live dall'utente (modo Moog, autooscillazione, modulazioni, Launchpad): tutto ok. Completa. |
+| 19/12/2026 | Corretto l'LFO libero: in Max `phasor~` con `@lock 1` resta fermo quando riceve Hz, quindi l'LFO girava solo con Sync. Ora `fl_lfo.js` accende il lock solo con Sync. In Max l'LFO gira alla frequenza giusta in Hz e a tempo. Provato in Live dall'utente: funziona. |

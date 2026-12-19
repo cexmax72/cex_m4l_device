@@ -78,3 +78,4 @@ Il device è largo 784 pixel: il pannello nuovo è a destra, uguale nei due layo
 | 12/12/2026 | Compilato `vb.mi.reson~`; mockup A/B approvati; v1 costruita con il generatore degli audio effect e provata in Max. |
 | 12/12/2026 | Provata in Live: funziona. |
 | 19/12/2026 | v2 (MIDI From): mockup approvato, costruita. In Max con rumore in ingresso: note, ritorno alla nota tenuta, Glide e Transp danno le altezze giuste, il Glide non fa scatti; con MIDI spento torna Freq. Snapshot della v1 caricati correttamente. Poi provata in Live dall'utente: funziona. Completo. |
+| 19/12/2026 | Corretto l'LFO libero: in Max `phasor~` con `@lock 1` resta fermo quando riceve Hz, quindi l'LFO girava solo con Sync. Ora `mf_lfo.js` accende il lock solo con Sync. In Max l'LFO gira alla frequenza giusta in Hz e a tempo. Provato in Live dall'utente: funziona. |

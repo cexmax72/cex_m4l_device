@@ -1,8 +1,9 @@
 // ad_lfosync.js - cex_instr_Additive (from cex_instr_TideOsc/other/templates/lfosync.js)
 // LFO of the voices: free rate in Hz, or a note value locked to Live's transport.
-// [phasor~ @lock 1] in the voices accepts both a float (Hz) and a tempo-relative symbol such as 8nt.
+// The [phasor~] of the voices accepts a float (Hz) or a tempo-relative symbol such as 8nt. With "lock 1" it follows
+// the position of the transport, but it stands still when it gets Hz: so the lock is on only with Sync.
 // Inlet 0: rate <Hz> | div <index> | sync 0/1 | bang (send again, when the voices are ready)
-// Outlet 0: to [s ---lfor] (float or symbol)   Outlet 1: "active" for the Rate dial
+// Outlet 0: to [s ---lfor] (lock 0/1, then float or symbol)   Outlet 1: "active" for the Rate dial
 // Outlet 2: "active" for the Div menu
 
 autowatch = 1;
@@ -13,6 +14,7 @@ const DIVS = ["1n", "2n", "4n", "8n", "16n", "32n", "2nt", "4nt", "8nt", "16nt",
 let hz = 0.3, div = 3, sync = 0;
 
 function out() {
+	outlet(0, "lock", sync);
 	if (sync) outlet(0, DIVS[Math.max(0, Math.min(DIVS.length - 1, div))]);
 	else outlet(0, hz);
 	outlet(2, "active", sync);

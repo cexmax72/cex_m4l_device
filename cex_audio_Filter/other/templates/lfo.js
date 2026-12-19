@@ -1,8 +1,9 @@
 // __P___lfo.js - __DEV__ (from cex_audio_Filter/other/templates/lfo.js)
 // LFO rate (object [v8]): free rate in Hz, or a note value locked to Live's transport.
-// [phasor~ @lock 1] accepts both a float (Hz) and a tempo-relative symbol such as 4n.
+// [phasor~] accepts a float (Hz) or a tempo-relative symbol such as 4n. With "lock 1" it follows the position of
+// the transport, but it stands still when it gets Hz: so the lock is on only with Sync.
 // Inlet 0: rate <Hz> | div <index> | sync 0/1
-// Outlet 0: to the left inlet of [phasor~] (float or symbol)
+// Outlet 0: to the left inlet of [phasor~] (lock 0/1, then float or symbol)
 
 autowatch = 1;
 inlets = 1;
@@ -12,6 +13,7 @@ const DIVS = ["1n", "2n", "4n", "8n", "16n", "32n", "2nt", "4nt", "8nt", "16nt",
 let hz = 1, div = 2, sync = 0;
 
 function out() {
+	outlet(0, "lock", sync);
 	if (sync) outlet(0, DIVS[Math.max(0, Math.min(DIVS.length - 1, div))]);
 	else outlet(0, hz);
 }

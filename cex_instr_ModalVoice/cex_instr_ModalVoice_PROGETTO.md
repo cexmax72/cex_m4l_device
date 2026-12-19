@@ -88,6 +88,7 @@ Instrument Max for Live ispirato a Elements (voce modale di Émilie Gillet, codi
 | 12/12/2026 | Provata in Live: funziona. |
 | 12/12/2026 | Segnato come completo. |
 | 19/12/2026 | v2 costruita dal mockup approvato. In Max: con i valori iniziali i quattro modelli hanno gli stessi livelli della v1 (entro 0.2 dB, salvo le code); il WAV a 0.8 suona circa come Strike a 0.8; Step a tempo ripete la stessa sequenza di accordi; Freeze tiene la coda. CPU 7–8 %, come la v1. Provata in Live dall'utente: funziona. Completo. |
+| 19/12/2026 | Corretto l'LFO libero: in Max `phasor~` con `@lock 1` resta fermo quando riceve Hz, quindi l'LFO girava solo con Sync. Ora `mo_motion.js` accende il lock solo con Sync. In Max l'LFO gira alla frequenza giusta in Hz e a tempo. Provato in Live dall'utente: funziona. |
 
 ## Note di costruzione
 
