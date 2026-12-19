@@ -1,8 +1,8 @@
-# cex_instr_Additive v1 — progetto
+# cex_instr_Additive v2 — progetto
 
 Instrument Max for Live con **sintesi additiva**: 32 armoniche il cui volume si disegna col mouse, in due spettri (A e B) tra cui si passa con Morph. Non viene da Mutable Instruments: il motore è scritto da noi in gen~, con lo stesso stile e gli stessi controller degli altri instrument. Idea dal capitolo 5 di Eric Lyon (*Designing Audio Objects for Max/MSP and Pd*, `oscil~`), con l'anti-aliasing del capitolo 9 di Wakefield e Taylor (*Generating Sound & Organizing Time*).
 
-**Stato (15/12/2026): v1 completa, provata in Live dall'utente: funziona.**
+**Stato (19/12/2026): v2 completa, provata in Live. La v1 è completa, provata in Live il 15/12/2026.**
 
 ## Motore: additive.genexpr (gen~)
 
@@ -16,6 +16,22 @@ Il codice è in `other/additive.genexpr` e il generatore lo incorpora nel `gen~`
 - **Stretch:** la frequenza dell'armonica k è f × k^(1 + 0,12 × Stretch). A 0 è armonico, positivo allarga (verso campane e corde rigide), negativo stringe.
 - **Fasi:** ogni nota le riporta a zero, così l'attacco è sempre uguale.
 - Ingressi: frequenza (Hz), gate, modulazione di Morph, modulazione di Tilt. Parametri come messaggi: `morph`, `tilt`, `oe`, `stretch`, `partials`. Uscita scalata a 0,4.
+
+### Novità della v2 nel motore
+
+- **Damp:** ogni armonica dopo la prima ha un decadimento esponenziale, con velocità proporzionale a (k − 1)^0,8. La seconda scende di 60 dB in 12 s con Damp vicino a 0 e in 0,36 s con Damp a 1; le note acute decadono un po' più in fretta, (f / 261,6)^0,35. La normalizzazione del volume non tiene conto di Damp, altrimenti la fondamentale salirebbe mentre le altre si spengono. Riparte a ogni nota, anche quando la voce viene rubata: il quinto ingresso è un contatore di note.
+- **Width:** dispari a sinistra, pari a destra, a potenza costante; la fondamentale resta al centro.
+- **Drift:** ogni armonica oscilla lentamente (0,06–0,36 Hz) fino a ±20 centesimi, con fasi diverse per voce.
+- Con i tre comandi a 0 le due uscite danno gli stessi campioni della v1 (confronto fuori da Max: differenza 0).
+
+## Dal WAV allo spettro: ad_adwav.js (v8)
+
+- Il file entra in `buffer~ ---adwav` (drop o Open); si usano al massimo 20 secondi, in mono.
+- **Nota:** autocorrelazione normalizzata (McLeod e Wyvill) su finestre da 8192 campioni nei primi 0,6 s dopo l'attacco. Se la nota non è chiara si prende la parziale più forte; sotto 0,8 di chiarezza davanti a Root compare "~".
+- **Livelli:** FFT da 16384 punti con finestra di Hann, picco più alto vicino a ogni armonica, media delle finestre, il massimo portato a 1.
+- Controllato con suoni sintetici da 27,5 a 2093 Hz: nota giusta in tutti, errore sui livelli entro 0,013 (0,08 con parziali allargate e smorzate come in un piano). Un accordo può ingannarlo.
+- Il percorso del file non si salva: si salva lo spettro. Riaprendo il set la forma d'onda è vuota ma il suono è quello.
+- `ad_adpeaks.js` disegna il profilo del file.
 
 ## Spettri: ad_adedit.js (v8ui)
 
@@ -34,6 +50,7 @@ Il codice è in `other/additive.genexpr` e il generatore lo incorpora nel `gen~`
 | Mod | Env A, Env D, LFO Rate, Env>Mor (inviluppo su Morph), Env>Tilt, LFO>Mor (LFO su Morph, ±0,5) |
 | Amp | Attack, Decay, Sustain, Release |
 | Play · Out | Transp, Glide, Bend, Velo, Voices (1–4), Level |
+| Motion (v2) | Drop WAV, Open, Root, Damp, Width, Drift |
 
 Layout B: editor grande, fader Morph, Tilt e Odd/Even, e LFO Rate, LFO>Mor, Env>Mor, Env>Tilt, Stretch, Attack, Release, Transp, Velo, Level.
 
@@ -41,9 +58,10 @@ Layout B: editor grande, fader Morph, Tilt e Odd/Even, e LFO Rate, LFO>Mor, Env>
 
 - **Launchpad Mini MK3:**
   - riga 1: pad 1–6 le forme Saw … Rand (sullo spettro in modifica), pad 7 Edit (acceso = B), pad 8 A → B;
-  - righe 2–4: fader Morph, Tilt e Odd/Even;
+  - righe 2–4: fader Morph, Tilt e Odd/Even; il tasto scena 2 li cambia in Damp, Width e Drift;
   - righe 5–8: tastiera nella scala del set, in tutti e due i layout; il tasto scena 6 la scambia con i 32 snapshot.
-- **Roto-Control:** pagina *Shape* (Morph, Tilt, Odd/Even, Stretch, Partials, Env>Mor, LFO>Mor, Level) e pagina *Mod · Amp* (Env A, Env D, Env>Tilt, LFO Rate, Attack, Decay, Release, Transp).
+- **Roto-Control:** pagina *Shape* (Morph, Tilt, Odd/Even, Stretch, Partials, Env>Mor, LFO>Mor, Level) e pagina *Mod · Amp* (Env A, Env D, Env>Tilt, LFO Rate, Attack, Decay, Release, Transp) e pagina *Motion* (Damp, Width, Drift, Morph, Stretch, Env>Tilt, Attack, Release).
+- Gli snapshot salvati con la v1 si caricano, con Damp, Width e Drift a 0.
 
 ## Generatore
 
@@ -56,3 +74,4 @@ Configurazione `ADD` in `cex_instr_TideOsc/other/genera_device.js` (`node genera
 | 15/12/2026 | Mockup A/B approvati; v1 costruita e provata in Max (suono, preset, Partials e Stretch, layout A e B). |
 | 15/12/2026 | Provato in Live dall'utente (editor, A/B e Morph, note acute, salvataggio nel set, Launchpad, Roto-Control): tutto ok. Completo. |
 | 15/12/2026 | LFO a tempo: pulsante **Sync** e menu **Div** (1/1 … 1/32, terzine T, puntate D) nell'intestazione di Mod (layout A) e in basso nel layout B; nelle voci l'LFO è una fase `phasor~ @lock 1` che riceve Hz o il valore di nota (`r ---lfor`, script `*_lfosync.js`). Provato in Live dall'utente: ok. |
+| 19/12/2026 | Mockup v2 approvati; v2 costruita: Damp, Width, Drift, spettro da WAV, numeri e valori nell'editor. Motore e analisi controllati fuori da Max, poi device provato in Max: stessi livelli della v1 con i tre comandi a 0, Damp che riparte a ogni nota, Width, WAV nello spettro A o B, file mancante e rumore, layout A e B. CPU con 4 voci: 37 % di un core (34 % la v1), compresa la grafica di Max. Provata in Live dall'utente: funziona. Completo. |

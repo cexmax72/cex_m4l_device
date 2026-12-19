@@ -27,10 +27,10 @@ function io(text) {
 		'plugout~': [2, 2, [S, S]], 'sel': [2, nargs + 1], 'pattr': [1, 3],
 		'live.thisdevice': [1, 3, ['bang', 'int', 'int']],
 		'dspstate~': [1, 4, ['int', 'float', 'int', 'int']], 'if': [2, 1], 'scale': [6, 1],
-		'phasor~': [2, 1, [S]], '+~': [2, 1, [S]], '+': [2, 1], 'zl.lookup': [2, 2], 'expr': [1, 1]
+		'phasor~': [2, 1, [S]], '+~': [2, 1, [S]], '+': [2, 1], 'zl.lookup': [2, 2], 'expr': [1, 1], 'counter': [5, 4], 'opendialog': [1, 2]
 	};
 	if (c === 'v8') {
-		const n = { _voice: [1, 3], _alloc: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _lfosync: [1, 3], _tables: [1, 2] };
+		const n = { _voice: [1, 3], _alloc: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _lfosync: [1, 3], _tables: [1, 2], _adwav: [1, 3] };
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -180,13 +180,16 @@ const XR = {
 };
 function xrects(C) {
 	const r = { panX: XR.panX, lbl_x: XR.lbl_x };
-	if (C.XP.kind === 'chord') Object.assign(r, { Chord: XR.Chord, chordname: XR.chordname, Shift: XR.Shift, Detune: d(677, 108), Width: d(729, 108) });
+	if (C.XP.kind === 'motion') Object.assign(r, { UI: [739, 4, 40, 15], wave: [669, 21, 110, 28], drop: [669, 51, 76, 16], Open: [747, 51, 32, 16],
+		Damp: d(677, 70), Width: d(729, 70), Drift: d(677, 119), lbl_root: [726, 126, 48, 16], root: [726, 140, 48, 18] });
+	else if (C.XP.kind === 'chord') Object.assign(r, { Chord: XR.Chord, chordname: XR.chordname, Shift: XR.Shift, Detune: d(677, 108), Width: d(729, 108) });
 	else Object.assign(r, { Unison: C.XP.items.length === 2 ? [732, 5, 44, 15] : XR.Unison, Detune: d(703, 40), Width: d(677, 104), Offset: d(729, 104) });
 	for (const k in r) C.R[k] = [r[k], r[k]];
 	C.R.panBG = [[0, 0, C.W, 169], [0, 0, C.W, 169]];
 }
 function xpanel(C, P, dial, ctl, place, al) {
 	P.hi = true;
+	if (C.XP.kind === 'motion') { motionPanel(C, P, ctl, place); P.hi = false; return; }
 	const chord = C.XP.kind === 'chord';
 	place(P.namebox(P.comment(chord ? 'Chord' : 'Unison', 1200, 1000, 80, { textcolor: TEAL }), 'lbl_x'), 'lbl_x');
 	if (chord) {
@@ -204,6 +207,37 @@ function xpanel(C, P, dial, ctl, place, al) {
 		else { const ex = P.obj('expr int(pow(2\\,$i1))', 400, 1030), s = P.obj('s ---unison', 400, 1060); P.link(ctl.Unison, 0, ex, 0); P.link(ex, 0, s, 0); }
 	}
 	P.hi = false;
+}
+// cex_instr_Additive v2: Damp, Width and Drift (dials), and WAV -> spectrum (drop or Open: adwav.js)
+function motionPanel(C, P, ctl, place) {
+	place(P.namebox(P.comment('Motion', 1200, 1000, 60, { textcolor: PURPLE }), 'lbl_x'), 'lbl_x');
+	place(P.namebox(P.comment('Root', 1200, 1030, 48, { textcolor: GREY_TXT, textjustification: 1 }), 'lbl_root'), 'lbl_root');
+	const root = P.comment('-', 1200, 1060, 48, { textcolor: THEME.value, fontsize: 12, textjustification: 1 });
+	place(P.namebox(root, 'root'), 'root');
+	const wb = P.add({ maxclass: 'newobj', text: 'buffer~ ---adwav 10 2', numinlets: 1, numoutlets: 2, outlettype: ['float', 'bang'],
+		patching_rect: [400, 1000, 150, 22], varname: 'adwavbuf' });
+	const js = P.obj('v8 ' + C.p + '_adwav.js', 400, 1200);
+	const toJs = (src, word, x, y) => { const p = P.obj('prepend ' + word, x, y); P.link(src, 0, p, 0); P.link(p, 0, js, 0); };
+	const fl = P.msg('fileloaded', 400, 1030); P.link(wb, 1, fl, 0); P.link(fl, 0, js, 0);
+	const td = P.obj('live.thisdevice', 560, 1000), tb = P.obj('t b b', 560, 1030), bm = P.msg('buf ---adwav', 640, 1060),
+		dl = P.obj('delay 300', 560, 1060), im = P.msg('init', 560, 1090);
+	P.link(td, 0, tb, 0); P.link(tb, 1, bm, 0); P.link(bm, 0, js, 0); P.link(tb, 0, dl, 0); P.link(dl, 0, im, 0); P.link(im, 0, js, 0);
+	toJs(ctl.Edit, 'edit', 760, 1000);
+	// in Live live.drop must be a parameter (type 4, file) to receive drops
+	const dr = P.add({ maxclass: 'live.drop', numinlets: 1, numoutlets: 2, outlettype: ['', ''], parameter_enable: 1, legend: 'Drop WAV',
+		decodemode: 0, patching_rect: [860, 1000, 76, 16], varname: 'drop',
+		saved_attribute_attributes: { valueof: { parameter_longname: 'Drop file', parameter_shortname: 'Drop', parameter_type: 4, parameter_invisible: 1, parameter_modmode: 0 } } });
+	place(dr, 'drop'); toJs(dr, 'drop', 860, 1030);
+	const op = P.add({ maxclass: 'live.text', numinlets: 1, numoutlets: 2, outlettype: ['', ''], parameter_enable: 0,
+		mode: 0, text: 'Open', patching_rect: [960, 1000, 32, 16], varname: 'Open' });
+	place(op, 'Open');
+	const ot = P.obj('t b', 960, 1030), od = P.obj('opendialog WAVE AIFF', 960, 1060);   // the button sends a bang
+	P.link(op, 0, ot, 0); P.link(ot, 0, od, 0); toJs(od, 'openfile', 960, 1090);
+	const rt = P.obj('route legend root replace', 400, 1240), pl = P.obj('prepend legend', 400, 1270), pr = P.obj('prepend set', 520, 1270), pf = P.obj('prepend replace', 640, 1270);
+	P.link(js, 0, rt, 0); P.link(rt, 0, pl, 0); P.link(pl, 0, dr, 0); P.link(rt, 1, pr, 0); P.link(pr, 0, root, 0); P.link(rt, 2, pf, 0); P.link(pf, 0, wb, 0);
+	P.link(js, 1, ctl.editor, 0);
+	const wv = P.v8ui(C.p + '_adpeaks.js', 0, 800, 1240, 110, 28); place(P.namebox(wv, 'wave'), 'wave');
+	P.link(js, 2, wv, 0);
 }
 // voice script of the devices with chordalloc.js
 function voicePlace(s) {
@@ -800,6 +834,9 @@ const GENDY = {
 // =====================================================================================
 const ADD = {
 	name: 'cex_instr_Additive', p: 'ad', dir: 'cex_instr_Additive',
+	// v2: Damp, Width, Drift, and a spectrum from a WAV file
+	XP: { kind: 'motion', voices: 4 }, W: 784,
+	NEW: [['Damp', 0], ['Width', 0], ['Drift', 0]],
 	DIALS: [
 		['Morph', 'Morph', 0, 1, 0, { color: TEAL }, 'voice'],
 		['Tilt', 'Tilt', -1, 1, 0, { color: TEAL }, 'voice'],
@@ -812,11 +849,15 @@ const ADD = {
 		['Env Morph', 'Env>Mor', -1, 1, 0, { color: PURPLE }, 'voice'],
 		['Env Tilt', 'Env>Tilt', -1, 1, 0, { color: PURPLE }, 'voice'],
 		['LFO Morph', 'LFO>Mor', 0, 1, 0, { color: PURPLE }, 'voice'],
-		...AMP, ...PLAY
+		...AMP, ...PLAY,
+		['Damp', 'Damp', 0, 1, 0, { color: PURPLE, v2: true }, 'voice'],
+		['Width', 'Width', 0, 1, 0, { color: PURPLE, v2: true }, 'voice'],
+		['Drift', 'Drift', 0, 20, 0, { unit: 9, units: '%.1f ct', color: PURPLE, v2: true }, 'voice']
 	],
 	BANKS: [
 		['Shape', ['Morph', 'Tilt', 'Odd Even', 'Stretch', 'Partials', 'Env Morph', 'LFO Morph', 'Level']],
-		['Mod · Amp', ['Env Attack', 'Env Decay', 'Env Tilt', 'LFO Rate', 'Attack', 'Decay', 'Release', 'Transp']]
+		['Mod · Amp', ['Env Attack', 'Env Decay', 'Env Tilt', 'LFO Rate', 'Attack', 'Decay', 'Release', 'Transp']],
+		['Motion', ['Damp', 'Width', 'Drift', 'Morph', 'Stretch', 'Env Tilt', 'Attack', 'Release']]
 	],
 	R: {
 		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
@@ -847,7 +888,8 @@ const ADD = {
 		['lbl_amp', 'Amp', GREY_TXT], ['lbl_play', 'Play · Out', GREY_TXT], ['lbl_mout', 'Mod · Amp · Out', GREY_TXT]],
 	lp: { top: { key: 'Wave', n: 6, width: 6, stored: false, toggle: { x: 6, key: 'Edit' }, mom: { x: 7, key: 'Copy' } },
 		faders: [['Morph', 0, 1], ['Tilt', -1, 1], ['Odd Even', -1, 1]],
-		cur: { Edit: 0, Morph: 0, Tilt: 0, 'Odd Even': 0 } },
+		cur: { Edit: 0, Morph: 0, Tilt: 0, 'Odd Even': 0 },
+		scene: { 1: { page: [['Damp', 0, 1], ['Width', 0, 1], ['Drift', 0, 20]], color: 'purple' } } },
 	tabs: ['Edit'],
 	scripts: {
 		xy: { x: 0, y: 0.5, lx: 'Morph', ly: 'Tilt', color: TEAL_UI, grid: false, orbit: false },
@@ -856,7 +898,7 @@ const ADD = {
 	},
 	voice(P, js, recv) {
 		const code = fs.readFileSync(path.join(ROOT, 'cex_instr_Additive', 'other', 'additive.genexpr'), 'utf8');
-		const g = genBox(P, code, 4, 1, 20, 420);
+		const g = genBox(P, code, 5, 2, 20, 420);
 		// the weights buffer: named at load and again when the device is ready (the buffer exists by then)
 		const lb = P.obj('loadbang', 460, 330), bm = P.msg('w ---ad', 460, 360), rb = P.obj('r ---adset', 560, 330);
 		P.link(lb, 0, bm, 0); P.link(rb, 0, bm, 0); P.link(bm, 0, g, 0);
@@ -866,16 +908,22 @@ const ADD = {
 		P.link(js, 1, amp, 0); P.link(js, 2, mod, 0);
 		// every note resets the phases of the partials
 		const gz = P.obj('> 0.', 200, 330), gs = P.obj('sig~', 200, 360); P.link(js, 1, gz, 0); P.link(gz, 0, gs, 0); P.link(gs, 0, g, 1);
-		[['Morph', 'morph'], ['Tilt', 'tilt'], ['Odd Even', 'oe'], ['Stretch', 'stretch'], ['Partials', 'partials']]
+		[['Morph', 'morph'], ['Tilt', 'tilt'], ['Odd Even', 'oe'], ['Stretch', 'stretch'], ['Partials', 'partials'],
+			['Damp', 'damp'], ['Width', 'width'], ['Drift', 'drift']]
 			.forEach(([n, m]) => P.link(recv(n, 'prepend ' + m), 0, g, 0));
+		// v2: a count of the notes, so Damp starts again also when a voice is stolen
+		const ns = P.obj('sel 1', 280, 330), nc = P.obj('counter 1 9999', 280, 355), nq = P.obj('sig~', 280, 380);
+		P.link(js, 2, ns, 0); P.link(ns, 0, nc, 0); P.link(nc, 0, nq, 0); P.link(nq, 0, g, 4);
 		// modulation: envelope x Env>Morph / Env>Tilt, LFO on Morph (0..1 -> +-0.5)
 		const [lfo] = lfoPair(P, 600, 100);
 		const lm = P.obj('*~ 0.', 600, 190); P.link(lfo, 0, lm, 0); P.link(recv('LFO Morph', '* 0.5'), 0, lm, 1);
 		const em = P.obj('*~ 0.', 360, 190), et = P.obj('*~ 0.', 440, 190);
 		P.link(mod, 0, em, 0); P.link(mod, 0, et, 0); P.link(recv('Env Morph'), 0, em, 1); P.link(recv('Env Tilt'), 0, et, 1);
 		P.link(em, 0, g, 2); P.link(lm, 0, g, 2); P.link(et, 0, g, 3);
-		const vca = P.obj('*~', 20, 560), o = P.obj('out~ 1', 20, 600);
-		P.link(g, 0, vca, 0); P.link(amp, 0, vca, 1); P.link(vca, 0, o, 0);
+		[0, 1].forEach(c => {
+			const vca = P.obj('*~', 20 + c * 100, 560), o = P.obj('out~ ' + (c + 1), 20 + c * 100, 600);
+			P.link(g, c, vca, 0); P.link(amp, 0, vca, 1); P.link(vca, 0, o, 0);
+		});
 		P.link(recv('Attack'), 0, amp, 1); P.link(recv('Decay'), 0, amp, 2);
 		P.link(recv('Sustain'), 0, amp, 3); P.link(recv('Release'), 0, amp, 4);
 		P.link(recv('Env Attack'), 0, mod, 1);
@@ -925,7 +973,7 @@ const ADD = {
 			if (fr) { P.link(dial[n], 0, fr, 0); P.link(fr, 0, p, 0); } else P.link(dial[n], 0, p, 0);
 			P.link(p, 0, mx, 0);
 		});
-		return { Edit: et, Wave: wt, Copy: lpSel };
+		return { Edit: et, Wave: wt, Copy: lpSel, editor: ed };
 	}
 };
 
@@ -1281,7 +1329,7 @@ function build(C) {
 	if (C.scripts.adsr) writeScript(C, 'adsr.js', p + '_adsr.js');
 	if (C.scripts.harmspec) writeScript(C, 'harmspec.js', p + '_harmspec.js');
 	if (C.scripts.gendyview) writeScript(C, 'gendyview.js', p + '_gendyview.js');
-	if (C.scripts.adedit) writeScript(C, 'adedit.js', p + '_adedit.js');
+	if (C.scripts.adedit) ['adedit', 'adwav', 'adpeaks'].forEach(n => writeScript(C, n + '.js', p + '_' + n + '.js'));
 	if (C.scripts.tables) { writeScript(C, 'tables.js', p + '_tables.js'); writeScript(C, 'tableview.js', p + '_tableview.js'); }
 	if (C.R['LFO Sync']) writeScript(C, 'lfosync.js', p + '_lfosync.js');
 	writeScript(C, 'launchpad.js', p + '_launchpad.js', Object.assign({ name: C.name, keys: C.KEYS },

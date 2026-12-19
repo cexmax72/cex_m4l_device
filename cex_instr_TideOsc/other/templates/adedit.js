@@ -6,6 +6,7 @@
 //           edit <0|1>        spectrum to draw (A/B)        preset <0-6>  Saw Square Tri Organ Bell Rand Clear
 //           copy              A -> B                         note <midi>   last note (greys the harmonics cut by Nyquist)
 //           sr <hz>           sample rate                    partials <n>  stretch <-1..1>
+//           spectrum <0|1> <32 values>   a whole spectrum (from __P___adwav.js)
 // Outlet 0: none (the patch reads the buffer)
 
 autowatch = 1;
@@ -19,16 +20,17 @@ const N = 32;
 const W = [[], []];
 for (let k = 1; k <= N; k++) { W[0].push(1 / k); W[1].push(k % 2 ? 1 / k : 0); }
 let slot = 0, bufname = null, note = 48, sr = 48000, partials = 32, stretch = 0, lastK = -1, lastV = 0;
+let info = -1;                         // harmonic being drawn (0..31): its values are shown
 
 function dims() {
 	const s = mgraphics.size;
 	if (s && s[0] > 0) return [s[0], s[1]];
 	return [box.rect[2] - box.rect[0], box.rect[3] - box.rect[1]];
 }
+function freq(k) { return 440 * Math.pow(2, (note - 69) / 12) * Math.pow(k, 1 + 0.12 * stretch); }
 function cut(k) {   // harmonic k (1..32) not sounding: over Partials or (for the last note) over Nyquist
 	if (k > Math.ceil(partials)) return true;
-	const f = 440 * Math.pow(2, (note - 69) / 12) * Math.pow(k, 1 + 0.12 * stretch);
-	return f > 0.45 * sr;
+	return freq(k) > 0.45 * sr;
 }
 function write() {
 	if (bufname) {
@@ -44,6 +46,12 @@ function changed() { write(); notifyclients(); }
 function buf(n) { bufname = n; write(); }
 function edit(v) { slot = v ? 1 : 0; mgraphics.redraw(); }
 function copy() { W[1] = W[0].slice(); changed(); }
+function spectrum() {
+	const a = arrayfromargs(arguments);
+	if (a.length < N + 1) return;
+	W[a[0] ? 1 : 0] = a.slice(1, N + 1).map(v => Math.max(0, Math.min(1, v)));
+	changed();
+}
 function anything() {
 	const a = arrayfromargs(arguments);
 	switch (messagename) {
@@ -90,6 +98,19 @@ function paint() {
 	g.select_font_face('Arial'); g.set_font_size(9);
 	g.set_source_rgba(0.85, 0.85, 0.85, 0.8);
 	g.move_to(4, 11); g.show_text(slot ? 'B' : 'A');
+	// harmonic numbers, over a dark edge so they can be read on the bars
+	g.set_font_size(8);
+	for (const n of [1, 2, 4, 8, 16, 32]) {
+		const t = String(n), x = 2 + (n - 0.5) * bw - g.text_measure(t)[0] / 2, y = h - 4;
+		g.set_source_rgba(0.05, 0.05, 0.05, 0.9);
+		for (const [dx, dy] of [[-0.8, 0], [0.8, 0], [0, -0.8], [0, 0.8]]) { g.move_to(x + dx, y + dy); g.show_text(t); }
+		g.set_source_rgba(0.95, 0.95, 0.95, 1); g.move_to(x, y); g.show_text(t);
+	}
+	if (info >= 0) {
+		const t = 'h ' + (info + 1) + ' · ' + cur[info].toFixed(2) + ' · ' + Math.round(freq(info + 1)) + ' Hz';
+		g.set_font_size(10);
+		g.set_source_rgba(0.95, 0.95, 0.95, 1); g.move_to(w - 5 - g.text_measure(t)[0], 12); g.show_text(t);
+	}
 }
 
 function setAt(x, y) {
@@ -101,11 +122,11 @@ function setAt(x, y) {
 		for (let j = lastK + d; j !== k; j += d) W[slot][j] = lastV + (v - lastV) * (j - lastK) / (k - lastK);
 	}
 	W[slot][k] = v < 0.02 ? 0 : v;
-	lastK = k; lastV = v;
+	lastK = k; lastV = v; info = k;
 	write();
 }
 function onclick(x, y) { lastK = -1; setAt(x, y); }
-function ondrag(x, y, but) { if (but) setAt(x, y); else { lastK = -1; notifyclients(); } }
+function ondrag(x, y, but) { if (but) setAt(x, y); else { lastK = info = -1; mgraphics.redraw(); notifyclients(); } }
 
 // ---- persistence (pattr, parameter type blob) ----
 function getvalueof() { return W[0].concat(W[1]); }

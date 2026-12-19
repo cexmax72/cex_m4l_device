@@ -17,7 +17,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 |---|---|---|---|---|
 | [`cex_instr_MacroVoice`](cex_instr_MacroVoice/) | v2 | Instrument | Plaits | completo |
 | [`cex_audio_Granular`](cex_audio_Granular/) | v2 | Audio effect | Clouds | completo |
-| [`cex_instr_Strings`](cex_instr_Strings/) | v2 | Instrument | Rings | v2 da provare in Live |
+| [`cex_instr_Strings`](cex_instr_Strings/) | v2 | Instrument | Rings | completo |
 | [`cex_audio_Resonator`](cex_audio_Resonator/) | v2 | Audio effect | Rings | completo |
 | [`cex_midi_RandomSeq`](cex_midi_RandomSeq/) | v2 | MIDI effect | Marbles e generatori di pattern | completo |
 | [`cex_midi_DrumMap`](cex_midi_DrumMap/) | v2 | MIDI effect | Grids, Euclid e Sieve | completo |
@@ -27,7 +27,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_Wavetable`](cex_instr_Wavetable/) | v2 | Instrument | Tides 1 (firmware wavetable) | completo |
 | [`cex_instr_HarmOsc`](cex_instr_HarmOsc/) | v1 | Instrument | Tides 1 "parasites" (Two Bumps) | completo |
 | [`cex_instr_Gendy`](cex_instr_Gendy/) | v2 | Instrument | GENDYN di Xenakis (motore gen~ nostro) | completo |
-| [`cex_instr_Additive`](cex_instr_Additive/) | v1 | Instrument | Additivo a 32 armoniche disegnabili (motore gen~ nostro) | completo |
+| [`cex_instr_Additive`](cex_instr_Additive/) | v2 | Instrument | Additivo a 32 armoniche disegnabili, anche prese da un WAV (motore gen~ nostro) | completo |
 | [`cex_instr_TableOsc`](cex_instr_TableOsc/) | v2 | Instrument | Oscillatore a tabella d'onda a banda limitata, banchi pronti e WAV dell'utente (motore gen~ nostro) | completo |
 | [`cex_instr_OrbitDrum`](cex_instr_OrbitDrum/) | v2 | Instrument | Drum machine circolare a 8 anelli indipendenti, con campionatore, modulazioni ed effetti (motore gen~ nostro) | completo |
 | [`cex_audio_Filter`](cex_audio_Filter/) | v2 | Audio effect | Ripples + Moog (gen~) | completo |
@@ -389,7 +389,7 @@ Dettagli: [cex_instr_Gendy_PROGETTO.md](cex_instr_Gendy/cex_instr_Gendy_PROGETTO
 
 ---
 
-### cex_instr_Additive v1
+### cex_instr_Additive v2
 
 Synth polifonico additivo: disegni col mouse il volume di 32 armoniche in due spettri, A e B, e passi dall'uno all'altro con Morph. Motore gen~ nostro, senza aliasing e senza clic, fino a 4 voci.
 
@@ -405,14 +405,20 @@ Synth polifonico additivo: disegni col mouse il volume di 32 armoniche in due sp
   - **Editor:** clicca o trascina per disegnare. Barre verdi = lo spettro che modifichi; grigie = armoniche che non suonano (oltre Partials, o oltre Nyquist per l'ultima nota); lineette viola = l'altro spettro.
   - **Wave:** forme pronte (Saw, Sqr, Tri, Organ, Bell, Rand, Clear) scritte nello spettro in modifica.
   - **Edit A/B** sceglie quale spettro disegni; **A → B** copia A in B.
+  - **Numeri** delle armoniche sotto le barre; mentre disegni leggi armonica, livello e frequenza.
   - Gli spettri si salvano con il set di Live.
+- **Motion (v2):**
+  - **Damp:** le armoniche alte si spengono prima delle basse, verso corde pizzicate e campane. A 0 è il suono della v1.
+  - **Width:** armoniche dispari a sinistra e pari a destra, la fondamentale al centro. Con spettri di sole dispari (Sqr, Tri) il suono si sposta a sinistra.
+  - **Drift:** scordatura lenta e diversa per ogni armonica, fino a 20 centesimi.
+  - **Drop WAV / Open:** lo script trova la nota del suono (**Root**), misura le 32 armoniche e le scrive nello spettro in modifica; poi si ritoccano a mano. Funziona con una nota sola e chiara: con rumori o accordi il risultato è approssimato (a volte con "~" davanti alla nota).
 - **Shape:** **Morph** (da A a B), **Tilt** (più scuro o più brillante), **Odd/Even** (peso tra armoniche dispari e pari), **Stretch** (armoniche allargate o strette, verso campane e corde rigide; a 0 è armonico), **Partials** (quante armoniche, 1–32), Fine.
 - **Volume:** gli spettri sono normalizzati, quindi una sinusoide e uno spettro pieno suonano a un livello simile.
 - **Mod:** inviluppo Env A/Env D su Morph e Tilt (Env>Mor, Env>Tilt) e un LFO su Morph (LFO>Mor). L'LFO va libero con **LFO Rate** (Hz) oppure, con **Sync** acceso, a tempo di Live con la divisione scelta in **Div** (1/1 … 1/32, terzine T e puntate D); con Sync LFO Rate si spegne. Sync e Div non entrano negli snapshot né nelle pagine del Roto-Control.
 - **Amp:** ADSR. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
 - Il layout B ha l'editor grande, i fader Morph, Tilt e Odd/Even e i controlli principali.
-- **Launchpad:** riga 1 le sei forme (Saw … Rand), Edit B e A → B; righe 2–4 fader Morph, Tilt e Odd/Even; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot.
-- **Roto-Control:** pagina *Shape* (Morph, Tilt, Odd/Even, Stretch, Partials, Env>Mor, LFO>Mor, Level) e pagina *Mod · Amp* (Env A, Env D, Env>Tilt, LFO Rate, Attack, Decay, Release, Transp).
+- **Launchpad:** riga 1 le sei forme (Saw … Rand), Edit B e A → B; righe 2–4 fader Morph, Tilt e Odd/Even (con il secondo tasto della colonna destra: Damp, Width e Drift); righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot.
+- **Roto-Control:** pagina *Shape* (Morph, Tilt, Odd/Even, Stretch, Partials, Env>Mor, LFO>Mor, Level) e pagina *Mod · Amp* (Env A, Env D, Env>Tilt, LFO Rate, Attack, Decay, Release, Transp), pagina *Motion* (Damp, Width, Drift, Morph, Stretch, Env>Tilt, Attack, Release).
 
 Dettagli: [cex_instr_Additive_PROGETTO.md](cex_instr_Additive/cex_instr_Additive_PROGETTO.md)
 
