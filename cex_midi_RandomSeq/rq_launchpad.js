@@ -5,10 +5,10 @@
 // Grid (rows from the top):
 //   row 1      T model (Coin, Divide, Pattern), T range (/4, x1, x4), Deja vu T, Deja vu X
 //   row 2      Deja vu length: 1, 2, 3, 4, 5, 6, 8, 16
-//   layout A   rows 3-7: horizontal faders (Deja vu, T bias, Spread, X bias, Steps)
+//   layout A   rows 3-7: horizontal faders (Deja vu, T bias or Fill, Spread, X bias, Steps)
 //              row 8: voices 1-3, Lock, Melody/Drums, Sync, octave down, octave up
 //   layout B   row 3: Deja vu fader; rows 4-8: 40 snapshots (tap = recall; hold Save + tap = store; hold Clear + tap = erase)
-// Right column (top to bottom): 1 layout A/B, 7 Clear (B), 8 Save (B)
+// Right column (top to bottom): 1 layout A/B, 2 next pattern model (Euclid ... Markov), 3 New, 4 and 5 Rotate - and +, 7 Clear (B), 8 Save (B)
 //
 // Inlet 0: init | enable 0/1 | layout 0/1 | param key v | snaps <list>
 // Outlets: 0 controls and recall (key v, routed to the objects; layout n to the UI tab) | 1 storage for [pattr]
@@ -19,7 +19,9 @@ outlets = 2;
 
 const KEYS = ["T_Model", "T_Range", "Sync", "Clock", "Rate", "T_Bias", "Jitter", "Gate", "Deja_T", "Deja_X", "Lock",
 	"Deja_vu", "Length", "Scale", "X_Range", "Spread", "X_Bias", "Steps", "X_Mode", "Output", "Octave", "Y_Vel",
-	"V1", "V2", "V3"];
+	"V1", "V2", "V3", "Fill", "P_Length", "P_Rotate", "Seed"];
+const V1_KEYS = 25;   // snapshots saved by v1 hold only the first 25 keys: the others take these values
+const V2_INIT = [0.4, 12, 0, 1];
 const LENGTHS = [1, 2, 3, 4, 5, 6, 8, 16];
 const FADERS_A = ["Deja_vu", "T_Bias", "Spread", "X_Bias", "Steps"];
 const NSLOT = 40, EMPTY = -99999;
@@ -29,7 +31,8 @@ const C = { off: 0, dim: 1, white: 3, amber: 9, red: 5, darkRed: 7, orange: 9, d
 let ready = 0, enabled = 0, layout = 0;
 let mat = null, scn = null, matId = 0, scnId = 0, surface = null;
 const cur = { T_Model: 0, T_Range: 1, Deja_T: 0, Deja_X: 0, Length: 8, Deja_vu: 0, T_Bias: 0.5, Spread: 0.5,
-	X_Bias: 0.5, Steps: 0.7, V1: 1, V2: 1, V3: 1, Lock: 0, Output: 0, Sync: 1, Octave: 3 };
+	X_Bias: 0.5, Steps: 0.7, V1: 1, V2: 1, V3: 1, Lock: 0, Output: 0, Sync: 1, Octave: 3,
+	Fill: 0.4, P_Length: 12, P_Rotate: 0, Seed: 1 };
 let snaps = new Array(NSLOT).fill(null), curSnap = -1;
 let holdSave = 0, holdClear = 0;
 
@@ -88,6 +91,8 @@ function release() {
 function notifydeleted() { release(); }
 
 // ---------- input ----------
+function isPattern() { return Math.round(cur.T_Model) > 2; }
+function faderKey(i) { return i === 1 && isPattern() ? "Fill" : FADERS_A[i]; }
 function onPad(args) {
 	const a = [].concat(args);
 	if (a[0] !== "value" || a.length < 4) return;
@@ -102,7 +107,7 @@ function onPad(args) {
 	}
 	if (y === 1) { outlet(0, "Length", LENGTHS[x]); return; }
 	if (layout === 0) {
-		if (y < 7) { outlet(0, FADERS_A[y - 2], x / 7); return; }
+		if (y < 7) { outlet(0, faderKey(y - 2), x / 7); return; }
 		if (x < 3) outlet(0, "V" + (x + 1), cur["V" + (x + 1)] ? 0 : 1);
 		else if (x === 3) outlet(0, "Lock", cur.Lock ? 0 : 1);
 		else if (x === 4) outlet(0, "Output", cur.Output ? 0 : 1);
@@ -118,6 +123,13 @@ function onScene(args) {
 	if (a[0] !== "value" || a.length < 4) return;
 	const vel = a[1], i = Math.max(a[2], a[3]);
 	if (i === 0 && vel > 0) { outlet(0, "layout", layout ? 0 : 1); return; }   // the UI tab sends "layout" back
+	if (i > 0 && i < 5) {
+		if (vel <= 0) return;
+		if (i === 1) outlet(0, "T_Model", isPattern() && cur.T_Model < 8 ? Math.round(cur.T_Model) + 1 : 3);
+		else if (i === 2) outlet(0, "Seed", Math.floor(Math.random() * 1000));
+		else outlet(0, "P_Rotate", Math.max(-16, Math.min(16, Math.round(cur.P_Rotate) + (i === 4 ? 1 : -1))));
+		return;
+	}
 	if (layout === 1 && i === 7) holdSave = vel > 0 ? 1 : 0;
 	if (layout === 1 && i === 6) holdClear = vel > 0 ? 1 : 0;
 	drawScenes();
@@ -143,9 +155,10 @@ function store() {
 }
 function loadSnaps(a) {
 	snaps = new Array(NSLOT).fill(null);
+	const n = a.length === NSLOT * V1_KEYS ? V1_KEYS : KEYS.length;
 	for (let i = 0; i < NSLOT; i++) {
-		const s = a.slice(i * KEYS.length, (i + 1) * KEYS.length);
-		if (s.length === KEYS.length && s[0] !== EMPTY) snaps[i] = s;
+		const s = a.slice(i * n, (i + 1) * n);
+		if (s.length === n && s[0] !== EMPTY) snaps[i] = n === V1_KEYS ? s.concat(V2_INIT) : s;
 	}
 	drawGrid();
 }
@@ -167,7 +180,7 @@ function drawGrid() {
 	const ln = LENGTHS.indexOf(Math.round(cur.Length));
 	for (let x = 0; x < 8; x++) led(x, 1, x === ln ? C.white : x < ln ? C.teal : C.tealDim);
 	if (layout === 0) {
-		FADERS_A.forEach((k, i) => fader(2 + i, cur[k], i === 0 ? C.teal : C.purple, i === 0 ? C.tealDim : C.purpleDim));
+		FADERS_A.forEach((k, i) => fader(2 + i, cur[faderKey(i)], i === 0 ? C.teal : C.purple, i === 0 ? C.tealDim : C.purpleDim));
 		for (let x = 0; x < 3; x++) led(x, 7, cur["V" + (x + 1)] ? C.green : C.greenDim);
 		led(3, 7, cur.Lock ? C.amber : C.dim);
 		led(4, 7, cur.Output ? C.orange : C.blue);
@@ -183,6 +196,8 @@ function drawScenes() {
 	for (let i = 0; i < 8; i++) {
 		let c = C.off;
 		if (i === 0) c = layout ? C.amber : C.blue;
+		if (i === 1) c = isPattern() ? C.amber : C.darkOrange;
+		if (i > 1 && i < 5 && isPattern()) c = C.purple;
 		if (layout === 1 && i === 6) c = holdClear ? C.orange : C.darkOrange;
 		if (layout === 1 && i === 7) c = holdSave ? C.red : C.darkRed;
 		sceneLed(i, c);

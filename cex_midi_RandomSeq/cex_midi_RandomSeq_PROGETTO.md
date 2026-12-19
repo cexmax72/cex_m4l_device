@@ -2,7 +2,7 @@
 
 Sequencer generativo Max for Live (**MIDI effect**) basato su Marbles: genera ritmi casuali (sezione T) e note casuali quantizzate in scala (sezione X), con la memoria "Déjà vu" che trasforma il caso in loop ripetibili. Va messo davanti a uno strumento, per esempio `cex_instr_MacroVoice` o `cex_instr_Strings`, oppure a un Drum Rack.
 
-**Stato (12/12/2026): completo.** Ultima verifica: v1 provata in Live: note, sync, scale, Launchpad e Roto-Control funzionano.
+**Stato (19/12/2026): v2 completa, provata in simulazione, in Max e in Live.** v1 provata in Live: note, sync, scale, Launchpad e Roto-Control funzionano.
 
 ## Motore: `vb.mi.mrbls~`
 
@@ -35,6 +35,16 @@ Studiato dal sorgente (`X:\Strumenti\vb.mi-dev\source\projects\vb.mi.mrbls_tilde
 - **Clock in Sync:** quattro `phasor~` agganciati al trasporto (1/4, 1/8, 1/16, 1/32); a ogni giro un impulso entra nell'ingresso clock di Marbles. Marbles impiega qualche passo ad agganciarsi al clock.
 - **Dai gate alle note:** il fronte di salita di t1, t2, t3 (`edge~`) campiona X1, X2, X3 e Y (`snapshot~`); lo script `rq_engine.js` calcola nota, velocity e durata e le manda a `makenote` → `midiformat` → `midiout`.
 
+## Modelli a pattern (v2)
+
+- **Clock:** resta Marbles. Il suo t2 (con Sync, Clock e T Range) scandisce i passi; i pattern li calcola `rq_engine.js`. Colpo = voce 1, pausa = voce 3, voce 2 a ogni passo, come nel modello Coin.
+- **Posizione:** con Sync viene dal trasporto (`transport`), quindi il pattern è sempre allineato al brano, anche dopo un salto o un loop. Senza Sync conta i passi da Play.
+- **Altezze:** t2 entra anche nell'ingresso 9 di Marbles (clock esterno di X e Y) attraverso `send~`/`receive~`; un intero sullo stesso ingresso lo accende solo con questi modelli. Così X1 e X3 cambiano a ogni passo. Scala, Spread, Steps e Déjà vu di X funzionano come prima; Déjà vu T, T Bias e Jitter no.
+- **Seed:** parametro salvato, senza posto sul pannello. New ne sceglie uno a caso; lo stesso numero dà sempre lo stesso pattern. In Euclid non cambia nulla.
+- **Necklace** e **De Bruijn** partono sempre dalla rotazione con i colpi raccolti all'inizio. **Partition** scorre tutte le partizioni di Length in tante parti quanti sono i colpi.
+- **Markov:** due stati che tendono a ripetersi; il pattern dipende da Seed e dal numero del giro. Il giro tenuto da Lock non si salva col set.
+- **Licenza:** idee da Hollos, *Creating Rhythms*. I loro programmi sono GPL 2 o successiva: non è stato copiato nulla.
+
 ## Layout
 
 - **A · Panel:** sezioni T (modello, range, Sync, Rate, Bias, Jitter, Gate), Déjà vu (T, X, Lock, Amount, Length), X (scala, estensione, Spread, Bias, Steps, modo), Output (Melody/Drums, Octave, Y→Vel, voci 1-2-3, selettore A|B).
@@ -46,23 +56,24 @@ Studiato dal sorgente (`X:\Strumenti\vb.mi-dev\source\projects\vb.mi.mrbls_tilde
 |---|---|
 | Riga 1 | T model (Coin, Divide, Pattern), T range (/4, x1, x4), Déjà vu T, Déjà vu X |
 | Riga 2 | Déjà vu Length: 1, 2, 3, 4, 5, 6, 8, 16 |
-| Righe 3–7 (layout A) | cinque "fader" orizzontali da 8 pad: Déjà vu, T bias, Spread, X bias, Steps |
+| Righe 3–7 (layout A) | cinque "fader" orizzontali da 8 pad: Déjà vu, T bias (Fill nei modelli a pattern), Spread, X bias, Steps |
 | Riga 8 (layout A) | voci 1, 2, 3 on/off; Lock; Melody/Drums; Sync; ottava −/+ |
 | Riga 3 (layout B) | fader Déjà vu |
 | Righe 4–8 (layout B) | 40 snapshot, come negli altri device |
-| Colonna destra | 1 = layout A/B; 7 = Clear; 8 = Save |
+| Colonna destra | 1 = layout A/B; 2 = modello a pattern successivo; 3 = New; 4 e 5 = Rotate −/+; 7 = Clear; 8 = Save |
 
 ## Roto-Control (Learn)
 
 - **Pagina T:** Rate, T bias, Jitter, Déjà vu, Length, Gate, T model, T range.
 - **Pagina X:** Spread, X bias, Steps, Scale, Range, X mode, Octave, Y→Vel.
+- **Pagina Pattern (v2):** Fill, Length, Rotate, Seed, Gate, T model, T range, Clock.
 
 ## File
 
 - `cex_midi_RandomSeq.amxd`: il device (MIDI effect), scritto da `other/genera_device.js` (`node genera_device.js`), che scrive anche `rq_layout.js`.
 - `rq_engine.js`: logica (messaggi a Marbles, scala, clock, note).
 - `rq_launchpad.js`: Launchpad Mini MK3 via Live API.
-- `rq_activity.js`, `rq_dist.js`: display del layout B.
+- `rq_activity.js`, `rq_dist.js`: display del layout B. `rq_pattern.js`: i punti del pattern (v2).
 
 ## Storia
 
@@ -72,3 +83,4 @@ Studiato dal sorgente (`X:\Strumenti\vb.mi-dev\source\projects\vb.mi.mrbls_tilde
 | 11/12/2026 | v1 costruita e provata in Max. Corretti in prova: X e Y escono in decimi di volt (le note erano troppo vicine), la lista della scala arrivava a Marbles come array annidato. In layout B, Length accanto a Déjà vu. |
 | 11/12/2026 | Provata in Live dall'utente. Il Launchpad all'inizio non veniva trovato tra le Control Surface di Live; dopo il controllo delle preferenze di Live e degli altri device funziona. |
 | 12/12/2026 | Segnato come completo. |
+| 19/12/2026 | v2: sei modelli a pattern, Fill, Length, Rotate, New. T Model è ora un menu. In simulazione: conteggi esatti per ogni lunghezza da 2 a 32, cicli di de Bruijn completi, 13 partizioni di 12 in 5, modelli di Marbles con le stesse note della v1, snapshot della v1 (25 valori) leggibili. In Max: passi allineati al trasporto, altezze nuove a ogni passo, nessun errore del device in console. Provata in Live dall'utente: funziona. |

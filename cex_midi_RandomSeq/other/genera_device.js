@@ -22,7 +22,7 @@ function io(text) {
 		'vb.mi.mrbls~': [10, 8, [S, S, S, S, S, S, S, '']], 'edge~': [1, 2, ['bang', 'bang']], 'snapshot~': [2, 1],
 		'phasor~': [2, 1, [S]], 'selector~': [Number(w[1]) + 1, 1, [S]], 'delta~': [1, 1, [S]], '<~': [2, 1, [S]],
 		'makenote': [3, 2], 'unpack': [1, nargs], 'pack': [nargs, 1], 'midiformat': [7, 1], 'midiout': [1, 0],
-		'midiin': [1, 1], 'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
+		'midiin': [1, 1], 'transport': [2, 9], 'send~': [1, 0], 'receive~': [1, 1, [S]], 'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
 	};
 	if (c === 'v8') {
 		const n = { _engine: [1, 4], _layout: [1, 0], _launchpad: [1, 2] };
@@ -168,11 +168,13 @@ const DIALS = [
 	['X Bias', 'X Bias', 0, 1, 0.5, { color: PURPLE }],
 	['Steps', 'Steps', 0, 1, 0.7, { color: PURPLE }],
 	['Octave', 'Octave', 1, 6, 3, { int: 1, unit: 0 }],
-	['Y Vel', 'Y>Vel', 0, 1, 0.3, {}]
+	['Y Vel', 'Y>Vel', 0, 1, 0.3, {}],
+	['Fill', 'Fill', 0, 1, 0.4, { color: PURPLE }],
+	['P Length', 'Length', 2, 32, 12, { int: 1, unit: 0, color: PURPLE }],
+	['P Rotate', 'Rotate', -16, 16, 0, { int: 1, unit: 0, color: PURPLE }]
 ];
 // tabs: [name, short, items, initial, patching w, h, lines]
 const TABS = [
-	['T Model', 'T Model', ['Coin', 'Divide', 'Pattern'], 0, 140, 16, 1],
 	['T Range', 'T Range', ['/4', 'x1', 'x4'], 1, 90, 16, 1],
 	['X Range', 'X Range', ['2 oct', '5 oct'], 0, 88, 16, 1],
 	['X Mode', 'X Mode', ['Ident', 'Bump', 'Tilt'], 0, 42, 48, 3],
@@ -184,17 +186,20 @@ const TOGGLES = [
 	['V1', 'V1', '1', 1], ['V2', 'V2', '2', 1], ['V3', 'V3', '3', 1]
 ];
 const MENUS = [
+	// 0-2 are Marbles; from 3 on, patterns computed by the engine
+	['T Model', 'T Model', ['Coin', 'Divide', 'Pattern', 'Euclid', 'Sieve', 'Necklace', 'De Bruijn', 'Partition', 'Markov'], 0],
 	['Clock', 'Clock', ['1/4', '1/8', '1/16', '1/32'], 2],
 	['Scale', 'Scale', ['Live', 'Major', 'Minor', 'Penta', 'Gamelan', 'Bhairav', 'Shree'], 0]
 ];
 const KEYS = ['T_Model', 'T_Range', 'Sync', 'Clock', 'Rate', 'T_Bias', 'Jitter', 'Gate', 'Deja_T', 'Deja_X', 'Lock',
 	'Deja_vu', 'Length', 'Scale', 'X_Range', 'Spread', 'X_Bias', 'Steps', 'X_Mode', 'Output', 'Octave', 'Y_Vel',
-	'V1', 'V2', 'V3'];
+	'V1', 'V2', 'V3', 'Fill', 'P_Length', 'P_Rotate', 'Seed'];
 const BANKS = [
 	['T', ['Rate', 'T Bias', 'Jitter', 'Deja vu', 'Length', 'Gate', 'T Model', 'T Range']],
 	['X', ['Spread', 'X Bias', 'Steps', 'Scale', 'X Range', 'X Mode', 'Octave', 'Y Vel']],
 	['Play', ['Sync', 'Clock', 'Output', 'Lock', 'Deja T', 'Deja X']],
-	['Voices', ['V1', 'V2', 'V3']]
+	['Voices', ['V1', 'V2', 'V3']],
+	['Pattern', ['Fill', 'P Length', 'P Rotate', 'Seed', 'Gate', 'T Model', 'T Range', 'Clock']]
 ];
 
 // presentation rects: [layout A, layout B] (null = hidden in that layout)
@@ -207,8 +212,10 @@ const R = {
 	lbl_t: [[8, 4, 80, 16], null], lbl_dv: [[216, 4, 60, 16], null], lbl_x: [[336, 4, 60, 16], null],
 	lbl_out: [[540, 4, 60, 16], null], lbl_act: [null, [8, 4, 120, 16]], lbl_dv2: [null, [262, 4, 60, 16]],
 	lbl_dist: [null, [386, 4, 100, 16]], lbl_macro: [null, [540, 4, 60, 16]],
-	'T Model': [[8, 22, 140, 16], null], Sync: [[152, 22, 48, 16], null],
-	'T Range': [[8, 42, 90, 16], null], Clock: [[104, 42, 96, 16], null],
+	'T Model': [[8, 22, 92, 16], null], Sync: [[158, 22, 44, 16], null],
+	'T Range': [[8, 42, 92, 16], null], Clock: [[104, 22, 50, 16], null],
+	Fill: [[8, 64, 46, 48], [590, 92, 46, 48]], 'P Length': [[56, 64, 46, 48], null], 'P Rotate': [[104, 64, 46, 48], null],
+	New: [[8, 117, 60, 16], null], pattern: [[74, 115, 128, 19], [120, 2, 128, 19]], RateN: [[104, 41, 50, 20], null], lbl_bpm: [[156, 42, 40, 16], null],
 	Rate: [[8, 64, 46, 48], [540, 22, 46, 48]], 'T Bias': [[56, 64, 46, 48], [590, 92, 46, 48]],
 	Jitter: [[104, 64, 46, 48], null], Gate: [[152, 64, 46, 48], null],
 	status: [[8, 140, 194, 16], [8, 148, 238, 16]],
@@ -225,6 +232,8 @@ const R = {
 	UI: [[618, 4, 40, 15], [618, 4, 40, 15]],
 	act: [null, [8, 22, 238, 124]], dist: [null, [386, 22, 138, 82]]
 };
+// objects that share a place: 0 = models of Marbles, 1 = pattern models, -1 = always
+const BANK = k => ['Rate', 'T Bias', 'Jitter'].includes(k) ? 0 : ['Fill', 'P Length', 'P Rotate', 'New', 'pattern', 'RateN', 'lbl_bpm'].includes(k) ? 1 : -1;
 
 // ---------- device ----------
 function device() {
@@ -235,8 +244,8 @@ function device() {
 		box.varname = box.varname || key;
 		box.presentation = 1;
 		box.presentation_rect = a || b;
-		if (!a) box.hidden = 1;
-		LAYOUT[box.varname] = [a, b, -1];
+		if (!a || BANK(key) === 1) box.hidden = 1;
+		LAYOUT[box.varname] = [a, b, BANK(key)];
 		return id;
 	};
 	const ltext = (P, name, short, label, init, x, y, vis = 0) => P.add({ maxclass: 'live.text', numinlets: 1,
@@ -257,23 +266,33 @@ function device() {
 	const td0 = P.obj('live.thisdevice', 400, 240), ini0 = P.msg('init', 400, 268);
 	P.link(td0, 0, ini0, 0); P.link(ini0, 0, en, 0);
 	// clock from Live's transport: one impulse at every wrap of the chosen phasor~ (outlet 2: clk, clock)
-	const ck = P.obj('route clk clock', 400, 360);
+	const ck = P.obj('route clk clock xyclk', 400, 360);
 	P.link(en, 2, ck, 0); P.link(ck, 0, mb, 0);
 	const sel = P.obj('selector~ 4 3', 20, 300);
 	['4n', '8n', '16n', '32n'].forEach((n, i) => { const ph = P.obj(`phasor~ ${n} @lock 1`, 20 + i * 140, 240); P.link(ph, 0, sel, i + 1); });
 	P.link(ck, 1, sel, 0);
 	const dl = P.obj('delta~', 20, 330), lt = P.obj('<~ 0.', 20, 360);
 	P.link(sel, 0, dl, 0); P.link(dl, 0, lt, 0); P.link(lt, 0, mb, 0);
+	// pattern models: t2 clocks X1-X3 (one signal vector later, so the loop is legal)
+	const sxy = P.obj('send~ ---rqxy', 20, 450), rxy = P.obj('receive~ ---rqxy', 200, 360);
+	P.link(mb, 1, sxy, 0); P.link(rxy, 0, mb, 9); P.link(ck, 2, mb, 9);
 	// gates: rising edge of t1, t2, t3 -> sample X1/X2/X3 and Y -> "trig v x y" to the engine
 	for (let v = 0; v < 3; v++) {
 		const x0 = 20 + v * 200, y0 = 480;
-		const eg = P.obj('edge~', x0, y0), tr = P.obj('t b b b', x0, y0 + 30);
+		const eg = P.obj('edge~', x0, y0), tr = P.obj(v === 1 ? 't b b b b b b' : 't b b b', x0, y0 + 30);
 		const sx = P.obj('snapshot~', x0 + 60, y0 + 60), sy = P.obj('snapshot~', x0 + 130, y0 + 60);
 		const mv = P.msg(String(v), x0, y0 + 60), pk = P.obj('pack 0 0. 0.', x0, y0 + 90), pt = P.obj('prepend trig', x0, y0 + 120);
 		P.link(mb, v, eg, 0); P.link(eg, 0, tr, 0);
 		P.link(mb, 4 + v, sx, 0); P.link(mb, 3, sy, 0);
 		P.link(tr, 2, sy, 0); P.link(tr, 1, sx, 0); P.link(tr, 0, mv, 0);
 		P.link(sy, 0, pk, 2); P.link(sx, 0, pk, 1); P.link(mv, 0, pk, 0); P.link(pk, 0, pt, 0); P.link(pt, 0, en, 0);
+		if (v === 1) {   // before the trig: where the transport is, then X1 and X3 at this step
+			const tp = P.obj('transport', 700, 480), ptk = P.obj('prepend ticks', 700, 510);
+			P.link(tr, 5, tp, 0); P.link(tp, 7, ptk, 0); P.link(ptk, 0, en, 0);
+			const s1 = P.obj('snapshot~', 700, 560), s3 = P.obj('snapshot~', 790, 560), px = P.obj('pack 0. 0.', 700, 590), pp = P.obj('prepend xs', 700, 620);
+			P.link(mb, 4, s1, 0); P.link(mb, 6, s3, 0); P.link(tr, 4, s3, 0); P.link(tr, 3, s1, 0);
+			P.link(s3, 0, px, 1); P.link(s1, 0, px, 0); P.link(px, 0, pp, 0); P.link(pp, 0, en, 0);
+		}
 	}
 	// notes out (outlet 1): note p v d | stop
 	const nr = P.obj('route note stop', 400, 660), up = P.obj('unpack 0 0 0', 400, 690), mk = P.obj('makenote 100 100', 400, 720);
@@ -309,8 +328,21 @@ function device() {
 		const id = P.menu(m[0], m[1], m[2], m[3], 900 + i * 150, 440);
 		place(P, id, m[0]); wire(m[0], id);
 	});
+	// Seed: stored with the set, changed by New (and by the Roto-Control); it has no place on the panel
+	const seed = P.numbox('Seed', 'Seed', 0, 999, 1, 1200, 360); wire('Seed', seed);
+	const bn = P.lbutton('New', 'New', 1300, 360); place(P, bn, 'New');
+	const bsel = P.obj('sel 1', 1300, 390), bms = P.msg('renew', 1300, 420);
+	P.link(bn, 0, bsel, 0); P.link(bsel, 0, bms, 0); P.link(bms, 0, en, 0);
+	// Rate as a number, for the pattern models (a copy of the dial, not a parameter)
+	const rn = P.add({ maxclass: 'number', numinlets: 1, numoutlets: 2, outlettype: ['', 'bang'], parameter_enable: 0,
+		minimum: 20, maximum: 300, triangle: 0, fontsize: 10, bgcolor: THEME.field, textcolor: THEME.value, bordercolor: THEME.ctrl,
+		patching_rect: [1400, 360, 50, 20], varname: 'RateN' }), rset = P.obj('prepend set', 1400, 330);
+	place(P, rn, 'RateN');
+	P.link(ctl.Rate, 0, rset, 0); P.link(rset, 0, rn, 0); P.link(rn, 0, ctl.Rate, 0);
 	// engine UI messages (outlet 3)
-	const ur = P.obj('route status scalename ev dist', 400, 900); P.link(en, 3, ur, 0);
+	const ur = P.obj('route status scalename ev dist seed', 400, 900);
+	P.link(ur, 4, seed, 0);
+	const pd = P.v8ui('rq_pattern.js', 0, 1120, 940, 128, 19); place(P, P.name(pd, 'pattern'), 'pattern'); P.link(ur, 5, pd, 0); P.link(en, 3, ur, 0);
 	[['status', 0], ['scalename', 1]].forEach(([k, o]) => {
 		const c = P.comment('', 400 + o * 150, 940, 190, { textcolor: GREY_TXT });
 		place(P, P.name(c, k), k);
@@ -322,12 +354,14 @@ function device() {
 	const pdi = P.obj('prepend dist', 960, 910); P.link(ur, 3, pdi, 0); P.link(pdi, 0, dist, 0);
 	// labels
 	[['lbl_t', 'T · rhythm'], ['lbl_dv', 'Deja vu'], ['lbl_x', 'X · pitch'], ['lbl_out', 'Output'], ['lbl_act', 'Activity · T1 T2 T3'],
-		['lbl_dv2', 'Deja vu'], ['lbl_dist', 'X distribution'], ['lbl_macro', 'Macro']]
+		['lbl_dv2', 'Deja vu'], ['lbl_dist', 'X distribution'], ['lbl_macro', 'Macro'], ['lbl_bpm', 'BPM']]
 		.forEach(([k, t], i) => place(P, P.name(P.comment(t, 20 + i * 90, 1060, 80, { textcolor: GREY_TXT }), k), k));
 	// UI layout
 	const ui = P.tab('UI', 'UI', ['A', 'B'], 0, 1000, 600, 40, 15, 1); place(P, ui, 'UI');
 	const lay = P.obj('v8 rq_layout.js', 1000, 660), pla = P.obj('prepend layout', 1000, 630);
 	P.link(ui, 0, pla, 0); P.link(pla, 0, lay, 0);
+	const plm = P.obj('prepend model', 1100, 630);
+	P.link(ctl['T Model'], 0, plm, 0); P.link(plm, 0, lay, 0);
 	// Launchpad Mini MK3 through the Live API
 	const lpOn = P.add({ maxclass: 'live.text', numinlets: 1, numoutlets: 2, outlettype: ['', ''], parameter_enable: 1,
 		mode: 1, text: 'Launchpad', texton: 'Launchpad', patching_rect: [1600, 20, 76, 16], varname: 'Launchpad',
@@ -385,6 +419,10 @@ function write() {
 		.replace(/__P__/g, 'rq').replace(/__DEVICE__/g, 'cex_midi_RandomSeq')
 		.replace('generated from cex_instr_Strings/other/templates/layout.js: edit the template', 'generated by cex_midi_RandomSeq/other/genera_device.js');
 	const body = Object.entries(LAYOUT).map(([k, v]) => '\t' + JSON.stringify(k) + ': ' + JSON.stringify(v)).join(',\n');
+	// the bank follows T Model: 0 = Marbles, 1 = patterns
+	s = s.replace('function loadbang()', 'function model(v) { curBank = Math.round(v) > 2 ? 1 : 0; apply(); }\nfunction loadbang()')
+		.replace('(k < 0 || k === curBank)', '(k < 0 || k === curBank || (lay && name === "Rate"))')
+		.replace('// Inlet 0: layout <0|1>', '// Inlet 0: layout <0|1> | model <0-8> (the pattern models have their own controls)');
 	s = s.replace(/\/\/ <LAYOUT>[\s\S]*\/\/ <\/LAYOUT>/, '// <LAYOUT>\nconst LAYOUT = {\n' + body + '\n};\n// </LAYOUT>');
 	fs.writeFileSync(path.join(ROOT, 'rq_layout.js'), s, 'utf8');
 	console.log('written cex_midi_RandomSeq (' + P.boxes.length + ' boxes, ' + P.lines.length + ' lines, ' + Object.keys(LAYOUT).length + ' layout objects)');

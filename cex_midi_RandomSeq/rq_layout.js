@@ -3,7 +3,7 @@
 // The controls are the same objects: the script only changes presentation_rect and hidden,
 // so values, automation and controller mappings stay the same in both layouts.
 //
-// Inlet 0: layout <0|1>
+// Inlet 0: layout <0|1> | model <0-8> (the pattern models have their own controls)
 // The LAYOUT table is written by the generator: varname -> [rect A | null, rect B | null, bank | -1]
 
 autowatch = 1;
@@ -21,9 +21,9 @@ const LAYOUT = {
 	"panB3": [null,[380,2,150,165],-1],
 	"panB4": [null,[534,2,128,165],-1],
 	"panBG": [[0,0,664,169],[0,0,664,169],-1],
-	"Rate": [[8,64,46,48],[540,22,46,48],-1],
-	"T Bias": [[56,64,46,48],[590,92,46,48],-1],
-	"Jitter": [[104,64,46,48],null,-1],
+	"Rate": [[8,64,46,48],[540,22,46,48],0],
+	"T Bias": [[56,64,46,48],[590,92,46,48],0],
+	"Jitter": [[104,64,46,48],null,0],
 	"Gate": [[152,64,46,48],null,-1],
 	"Deja vu": [[216,44,50,48],[266,26,50,48],-1],
 	"Length": [[268,44,50,48],[318,26,50,48],-1],
@@ -32,20 +32,26 @@ const LAYOUT = {
 	"Steps": [[432,44,46,48],[540,92,46,48],-1],
 	"Octave": [[540,44,46,48],null,-1],
 	"Y Vel": [[590,44,46,48],null,-1],
-	"T Model": [[8,22,140,16],null,-1],
-	"T Range": [[8,42,90,16],null,-1],
+	"Fill": [[8,64,46,48],[590,92,46,48],1],
+	"P Length": [[56,64,46,48],null,1],
+	"P Rotate": [[104,64,46,48],null,1],
+	"T Range": [[8,42,92,16],null,-1],
 	"X Range": [[436,22,88,16],null,-1],
 	"X Mode": [[482,44,42,48],null,-1],
 	"Output": [[540,22,116,16],null,-1],
-	"Sync": [[152,22,48,16],null,-1],
+	"Sync": [[158,22,44,16],null,-1],
 	"Deja T": [[216,22,30,16],[272,124,40,16],-1],
 	"Deja X": [[250,22,30,16],[320,124,40,16],-1],
 	"Lock": [[284,22,36,16],[272,100,88,18],-1],
 	"V1": [[540,100,26,16],null,-1],
 	"V2": [[570,100,26,16],null,-1],
 	"V3": [[600,100,26,16],null,-1],
-	"Clock": [[104,42,96,16],null,-1],
+	"T Model": [[8,22,92,16],null,-1],
+	"Clock": [[104,22,50,16],null,-1],
 	"Scale": [[336,22,96,16],[386,128,138,16],-1],
+	"New": [[8,117,60,16],null,1],
+	"RateN": [[104,41,50,20],null,1],
+	"pattern": [[74,115,128,19],[120,2,128,19],1],
 	"status": [[8,140,194,16],[8,148,238,16],-1],
 	"scalename": [[336,100,190,16],[386,108,138,16],-1],
 	"act": [null,[8,22,238,124],-1],
@@ -58,6 +64,7 @@ const LAYOUT = {
 	"lbl_dv2": [null,[262,4,60,16],-1],
 	"lbl_dist": [null,[386,4,100,16],-1],
 	"lbl_macro": [null,[540,4,60,16],-1],
+	"lbl_bpm": [[156,42,40,16],null,1],
 	"UI": [[618,4,40,15],[618,4,40,15],-1],
 	"Launchpad": [[540,140,116,16],[386,148,138,15],-1]
 };
@@ -72,10 +79,11 @@ function apply() {
 		if (!o) continue;
 		const [a, b, k] = LAYOUT[name];
 		const r = lay ? b : a;
-		const show = r && (k < 0 || k === curBank);
+		const show = r && (k < 0 || k === curBank || (lay && name === "Rate"));
 		if (r) o.setboxattr("presentation_rect", r);
 		o.setboxattr("hidden", show ? 0 : 1);
 	}
 }
 function layout(v) { lay = v ? 1 : 0; apply(); }
+function model(v) { curBank = Math.round(v) > 2 ? 1 : 0; apply(); }
 function loadbang() { apply(); }

@@ -19,7 +19,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_audio_Granular`](cex_audio_Granular/) | Audio effect | Clouds | completo |
 | [`cex_instr_Strings`](cex_instr_Strings/) | Instrument | Rings | completo |
 | [`cex_audio_Resonator`](cex_audio_Resonator/) | Audio effect | Rings | completo |
-| [`cex_midi_RandomSeq`](cex_midi_RandomSeq/) | MIDI effect | Marbles | completo |
+| [`cex_midi_RandomSeq`](cex_midi_RandomSeq/) | MIDI effect | Marbles e generatori di pattern | completo (v2) |
 | [`cex_midi_DrumMap`](cex_midi_DrumMap/) | MIDI effect | Grids, Euclid e Sieve | completo (v2) |
 | [`cex_instr_ShapeOsc`](cex_instr_ShapeOsc/) | Instrument | Braids | completo |
 | [`cex_instr_ModalVoice`](cex_instr_ModalVoice/) | Instrument | Elements | completo |
@@ -151,13 +151,27 @@ Sequencer generativo: tre voci di ritmi e note casuali quantizzate in scala, con
 
 ![cex_midi_RandomSeq, layout B](docs/img/cex_midi_RandomSeq_B.png)
 
+**Modelli a pattern (v2), layout A e B**
+
+![cex_midi_RandomSeq, pattern, layout A](docs/img/cex_midi_RandomSeq_Pattern_A.png)
+
+![cex_midi_RandomSeq, pattern, layout B](docs/img/cex_midi_RandomSeq_Pattern_B.png)
+
 - **T · rhythm:** modello (Coin, Divide, Pattern), range (/4, x1, x4), **Sync** al tempo di Live con divisione 1/4–1/32 (senza Sync, Rate in BPM), T Bias, Jitter, **Gate** (durata delle note in % del passo).
+- **Modelli a pattern (v2):** gli altri sei del menu. Un colpo suona la voce 1, una pausa la voce 3; la voce 2 suona a ogni passo. Per sentire solo il ritmo, spegni 2 e 3.
+  - **Euclid:** colpi distribuiti in modo uniforme.
+  - **Sieve:** due griglie scelte a caso, con una densità vicina a Fill.
+  - **Necklace:** colpi messi a caso.
+  - **De Bruijn:** un ciclo che contiene una volta ogni combinazione di colpi e pause; completo con Length 2, 4, 8, 16, 32. Fill non ha effetto.
+  - **Partition:** durate dalla più lunga alla più corta (per esempio 6+3+1+1+1).
+  - **Markov:** colpi e pause a gruppi, diversi a ogni giro; **Lock** tiene il giro in corso.
+- **Fill, Length, Rotate, New (v2):** quantità di colpi, passi del ciclo (2–32), spostamento, altro pattern dello stesso tipo. Il numero del pattern (Seed) si salva col set.
 - **Déjà vu:** T e X attivano la memoria per ritmo e note, Amount la dosa (a metà ripete il loop), Length 1–16 passi, **Lock** congela il loop.
 - **X · pitch:** scala del Live set (**Live**) o una delle 6 scale di Marbles, sempre nella tonalità del Live set; estensione 2 o 5 ottave; Spread, X Bias, Steps (sopra metà quantizza alla scala); modo Ident/Bump/Tilt.
 - **Output:** **Melody** (le tre voci suonano note) o **Drums** (C1, D1, F#1 per il Drum Rack, X diventa la velocity); Octave; Y>Vel (quanto la tensione lenta Y muove la velocity); voci 1-2-3 on/off.
 - Le note escono solo con Live in Play; il MIDI in ingresso passa attraverso.
-- **Launchpad:** riga 1 modello e range di T, Déjà vu T e X; riga 2 lunghezza del loop; layout A: cinque fader (Déjà vu, T Bias, Spread, X Bias, Steps) e riga 8 per voci, Lock, Melody/Drums, Sync e ottava; layout B: fader Déjà vu e 40 snapshot.
-- **Roto-Control:** pagina *T* (Rate, T Bias, Jitter, Déjà vu, Length, Gate, T Model, T Range) e pagina *X* (Spread, X Bias, Steps, Scale, X Range, X Mode, Octave, Y>Vel).
+- **Launchpad:** riga 1 modello e range di T, Déjà vu T e X; riga 2 lunghezza del loop; layout A: cinque fader (Déjà vu, T Bias, Spread, X Bias, Steps) e riga 8 per voci, Lock, Melody/Drums, Sync e ottava; layout B: fader Déjà vu e 40 snapshot. Nella colonna destra (v2): 2 = modello a pattern successivo, 3 = New, 4 e 5 = Rotate −/+; nei modelli a pattern il fader T Bias diventa Fill.
+- **Roto-Control:** pagina *T* (Rate, T Bias, Jitter, Déjà vu, Length, Gate, T Model, T Range) e pagina *X* (Spread, X Bias, Steps, Scale, X Range, X Mode, Octave, Y>Vel); in v2 anche *Pattern* (Fill, Length, Rotate, Seed, Gate, T Model, T Range, Clock).
 
 Dettagli: [cex_midi_RandomSeq_PROGETTO.md](cex_midi_RandomSeq/cex_midi_RandomSeq_PROGETTO.md)
 
