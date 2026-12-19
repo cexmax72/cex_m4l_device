@@ -1,8 +1,8 @@
-# cex_audio_GrainDelay v2 — progetto
+# cex_audio_GrainDelay v3 — progetto
 
 Audio effect Max for Live con il delay granulare di Beads (il successore di Clouds): l'ingresso viene registrato di continuo in un buffer stereo di 4 secondi, da cui escono fino a 32 grani insieme. È il primo device del progetto con il motore in **gen~**: non usa oggetti vb.mi, quindi non dipende da Windows.
 
-**Stato (15/12/2026): completo (v2: modo Delay, Gliss, operazioni sul buffer), provato in Max e in Live.** La v1 (13/12/2026, solo granulare) era completa e provata in Live: In Live funzionano tutti i controlli: le zone di Density (regolare, casuale, Seed a mano al centro), Freeze, Sync e Ratio, i quattro Media, Feedback e Reverb alti, Launchpad e Roto-Control. In Max, con un dente di sega in ingresso, i grani escono su tutti e due i canali (picchi intorno a 0,25–0,4 con ingresso a 0,21).
+**Stato (19/12/2026): completo (v3: T Rnd e Sh Rnd in Delay, nomi delle manopole secondo il modo), provato in Max e in Live.** La v2 (15/12/2026) è completa (v2: modo Delay, Gliss, operazioni sul buffer), provata in Max e in Live. La v1 (13/12/2026, solo granulare) era completa e provata in Live. In Live funzionano tutti i controlli: le zone di Density (regolare, casuale, Seed a mano al centro), Freeze, Sync e Ratio, i quattro Media, Feedback e Reverb alti, Launchpad e Roto-Control. In Max, con un dente di sega in ingresso, i grani escono su tutti e due i canali (picchi intorno a 0,25–0,4 con ingresso a 0,21).
 
 Device gemelli (stesso generatore): [cex_audio_Filter](../cex_audio_Filter/cex_audio_Filter_PROGETTO.md), [cex_audio_Spectral](../cex_audio_Spectral/cex_audio_Spectral_PROGETTO.md) e gli altri effect. Il generatore è in `cex_audio_Filter/other/`.
 
@@ -26,8 +26,7 @@ Cosa è portato fedelmente:
 Cosa è approssimato o tolto:
 - **Media:** il modulo cambia frequenza di campionamento del codec (24 o 32 kHz). Qui il motore gira alla frequenza di Live; le frequenze più basse sono imitate con passa-basso (Dirty 7 kHz, Clean 9 kHz, Vintage 14 kHz) e la profondità in bit è conservata (Dirty: mu-law 8 bit, Clean e Vintage: 12 bit). Il buffer dura sempre 4 secondi.
 - **Furto dei grani:** semplificato. Si prende il grano libero o quello che ha meno da suonare; quando i grani attivi sono più di 28, il prossimo candidato sfuma in 5 ms.
-- **Tolti:** il synth a wavetable senza ingresso, la modalità mono, il guadagno automatico d'ingresso, il CV.
-- Nel modo Delay i Rnd non agiscono (sul modulo T Rnd e Sh Rnd muovono anche le teste).
+- **Tolti:** il synth a wavetable senza ingresso (tolto su richiesta dell'utente: da non riproporre), la modalità mono, il guadagno automatico d'ingresso, il CV.
 - Il riverbero ha i ritardi in campioni come il modulo a 48 kHz: a 44,1 o 96 kHz il suo carattere cambia un po'.
 
 ## Modo Delay (v2)
@@ -40,6 +39,9 @@ Port di `DelayController`, `DelayClock`, `MultitapDelay` e `Tap` di Beads. Sul m
 - **Tone** (Size): il "bandwidth" di Beads, SVF passa-basso (a sinistra) o passa-alto (a destra), da −7 a −2 ottave sotto Nyquist, risonanza crescente verso gli estremi; al centro neutro.
 - **Freeze:** le teste diventano 4 + 4 (master e "slave" a metà) che suonano fette del buffer congelato: la durata viene dal clock, la fetta da Time.
 - Il feedback ha guadagno massimo 1,5 invece di 3, come sul modulo.
+
+- **T Rnd e Sh Rnd (v3):** `RandomWalkModulation` di Beads. Un punto casuale nuovo ogni 2,5 s, con passaggio morbido (smoothstep), sommato a Time (moltiplicatore, o fetta con Freeze) e a Shape. A 0 il modo Delay è identico a prima. S Rnd e P Rnd non agiscono, come sul modulo.
+- **Nomi (v3):** in Delay le manopole Time, Size, Shape e Density si chiamano Taps, Tone, Env e Time (messaggio `_parameter_shortname`); Gliss, S Rnd e P Rnd sono disattivate. I nomi lunghi dei parametri, quelli di automazione e Roto-Control, non cambiano.
 
 ## Gliss e grani sub-sample (v2)
 
@@ -107,3 +109,5 @@ Per rigenerare: `node genera_device.js graindelay` in `cex_audio_Filter/other/`.
 | 15/12/2026 | v2: mockup approvati; modo Delay (multitap di Beads con clock, Tone e slicer), Gliss, grani sub-sample, sezione Buffer (Reverse, Normalize, Fade, Shuffle, Undo; script v8 su `buffer~ ---gd`), riga 4 del Launchpad e terza pagina del Roto-Control. Logica verificata con una simulazione in JavaScript del motore e dello script. |
 | 15/12/2026 | Provata in Max: gen~ compila (dopo aver tolto un `peek` da una condizione `else if`, che gen~ non genera bene), suono in Grain e in Delay, slicer con Freeze; le operazioni del Buffer controllate sui file del buffer prima e dopo (Reverse sposta senza cambiare campioni, Undo torna identico, Normalize porta il picco a 0,891). Riga d'aiuto divisa in due, screenshot rifatti. |
 | 15/12/2026 | v2 provata in Live dall'utente (Grain/Delay, Sync, Freeze, Buffer, Gliss, Launchpad, Roto-Control): tutto ok. Completo. |
+| 19/12/2026 | v3: T Rnd e Sh Rnd nel modo Delay, nomi delle manopole secondo il modo. Con i Rnd a 0 il motore dà campioni identici alla v2 (simulazione, sei impostazioni). Il synth a wavetable del mockup è stato costruito, provato in Max e poi tolto su richiesta dell'utente. |
+| 19/12/2026 | v3 provata in Live dall'utente: funziona. Completo. |

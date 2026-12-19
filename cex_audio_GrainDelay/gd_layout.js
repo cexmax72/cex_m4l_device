@@ -50,7 +50,7 @@ const LAYOUT = {
 	"xy": [null,[8,20,188,140],-1],
 	"mix": [null,[212,22,250,138],-1],
 	"UI": [[756,4,42,15],[756,4,42,15],-1],
-	"lbl_g": [[8,4,120,16],null,-1],
+	"lbl_g": [[8,4,120,16],null,0],
 	"lbl_s": [[278,4,60,16],null,-1],
 	"lbl_m": [[416,4,60,16],null,-1],
 	"lbl_b": [[512,4,60,16],null,-1],
@@ -59,23 +59,26 @@ const LAYOUT = {
 	"lbl_hint2": [[600,116,198,16],null,-1],
 	"lbl_xy": [null,[8,4,120,14],-1],
 	"lbl_p": [null,[212,4,120,14],-1],
+	"lbl_gd": [[8,4,120,16],null,1],
 	"Launchpad": [[602,146,194,16],[470,146,326,16],-1],
 	"snapui": [null,[470,62,326,78],-1]
 };
 // </LAYOUT>
 
-let lay = 0;
+// with a fourth and fifth value: the rects when the mode tab is on 1; third value 0/1: seen only in that mode
+let lay = 0, face = 0;
 const PATCHER = this.patcher;
 
 function apply() {
 	for (const name in LAYOUT) {
 		const o = PATCHER.getnamed(name);
 		if (!o) continue;
-		const [a, b] = LAYOUT[name];
-		const r = lay ? b : a;
+		const e = LAYOUT[name], k = face && e.length > 3 ? 3 : 0;
+		const r = e[2] < 0 || e[2] === face ? e[k + lay] : null;
 		if (r) o.setboxattr("presentation_rect", r);
 		o.setboxattr("hidden", r ? 0 : 1);
 	}
 }
 function layout(v) { lay = v ? 1 : 0; apply(); }
+function mode(v) { face = v ? 1 : 0; apply(); }
 function loadbang() { apply(); }

@@ -864,6 +864,7 @@ const mus = list => list.map(musRatio);
 const GD_RATIOS = ['1/4', '1/2', '1', '2', '3', '4', '6', '8', '12', '16'];
 const GRAINDELAY = {
 	name: 'cex_audio_GrainDelay', p: 'gd', dir: 'cex_audio_GrainDelay', kind: 'own', W: 804,
+	MODE: 'Mode', FACES: { lbl_g: 0, lbl_gd: 1 },          // v3: title and dial names follow Grain / Delay
 	DIALS: [
 		['Time', 'Time', 0, 1, 0.3, { color: AMBER }],
 		['Size', 'Size', 0, 1, 0.55, { color: AMBER }],
@@ -900,6 +901,7 @@ const GRAINDELAY = {
 		panXY: [null, [2, 2, 200, 165]], panP: [null, [206, 2, 596, 165]],
 		lbl_g: [[8, 4, 120, 16], null], lbl_s: [[278, 4, 60, 16], null], lbl_m: [[416, 4, 60, 16], null], lbl_b: [[512, 4, 60, 16], null],
 		lbl_o: [[600, 4, 60, 16], null], lbl_hint: [[600, 100, 198, 16], null], lbl_hint2: [[600, 116, 198, 16], null],
+		lbl_gd: [[8, 4, 120, 16], null],
 		lbl_xy: [null, [8, 4, 120, 14]], lbl_p: [null, [212, 4, 120, 14]],
 		Time: [d(8, 24), null], Size: [d(60, 24), null], Shape: [d(112, 24), null], Pitch: [d(164, 24), null], Gliss: [d(216, 24), null],
 		'T Rnd': [d(8, 96), null], 'S Rnd': [d(60, 96), null], 'Sh Rnd': [d(112, 96), null], 'P Rnd': [d(164, 96), null],
@@ -916,8 +918,9 @@ const GRAINDELAY = {
 		Launchpad: [[602, 146, 194, 16], [470, 146, 326, 16]]
 	},
 	LABELS: [['lbl_g', 'Grains · Beads', AMBER], ['lbl_s', 'Seed', AMBER], ['lbl_m', 'Media', GREY_TXT], ['lbl_b', 'Buffer', GREY_TXT], ['lbl_o', 'Output', GREY_TXT],
-		['lbl_hint', 'Delay: Time = taps ×1–16, Size = Tone,', GREY_TXT], ['lbl_hint2', 'Density = time, Shape = envelope', GREY_TXT],
+		['lbl_hint', 'Delay: Taps = ×1–16, Env = shape of', GREY_TXT], ['lbl_hint2', 'the repeats, Time = longest at 0.5', GREY_TXT],
 		['lbl_xy', 'Time × Size', AMBER], ['lbl_p', 'Performance', GREY_TXT]],
+	LABELS2: [['lbl_gd', 'Delay · Beads', AMBER]],
 	lp: {
 		top: [{ type: 'hold', key: 'Seed', mode: '_mom', color: 'orange' }, { type: 'toggle', key: 'Freeze', color: 'red' },
 			{ type: 'toggle', key: 'Latch', color: 'orange' }, { type: 'toggle', key: 'Sync', color: 'teal' },
@@ -956,6 +959,16 @@ const GRAINDELAY = {
 		[['Freeze', 'freeze'], ['Latch', 'latch'], ['Sync', 'sync'], ['Seed', 'seed']].forEach(([n, m], i) => send(ctl[n], m, 920 + i * 100, 250));
 		send(ctl.Media, 'media', 1320, 250);
 		send(ctl.Mode, 'mode', 1420, 250);
+		// v3: names of the dials in Delay mode
+		P.hi = true;
+		const sm = P.obj('sel 0 1', 1420, 60); P.link(ctl.Mode, 0, sm, 0);
+		[['Time', 'Taps'], ['Size', 'Tone'], ['Shape', 'Env'], ['Density', 'Time']].forEach(([n, dl], j) => [n, dl].forEach((t, k) => {
+			const m = P.msg('_parameter_shortname ' + t, 1420 + k * 200, 90 + j * 25); P.link(sm, k, m, 0); P.link(m, 0, dial[n], 0);
+		}));
+		[1, 0].forEach((v, k) => {          // these three act only on the grains
+			const m = P.msg('active ' + v, 1820 + k * 80, 90); P.link(sm, k, m, 0); ['Gliss', 'S Rnd', 'P Rnd'].forEach(n => P.link(m, 0, dial[n], 0));
+		});
+		P.hi = false;
 		P.link(g, 0, po, 0); P.link(g, 1, po, 1);
 		return [];
 	},

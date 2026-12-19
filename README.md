@@ -37,7 +37,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_audio_Spectral`](cex_audio_Spectral/) | v2 | Audio effect | Clouds (phase vocoder) + Scrub (gen~) | completo |
 | [`cex_mod_TideMod`](cex_mod_TideMod/) | v2 | MIDI effect e audio effect (modulatore) | Tides 2 | completo |
 | [`cex_mod_RandomMod`](cex_mod_RandomMod/) | v2 | MIDI effect e audio effect (modulatore casuale) | Tides 1 "parasites" (Two Drunks) | completo |
-| [`cex_audio_GrainDelay`](cex_audio_GrainDelay/) | v2 | Audio effect | Beads (gen~) | completo |
+| [`cex_audio_GrainDelay`](cex_audio_GrainDelay/) | v3 | Audio effect | Beads (gen~) | completo |
 | [`cex_audio_Dynamics`](cex_audio_Dynamics/) | v2 | Audio effect | Streams (gen~) | completo |
 | [`cex_mod_Segments`](cex_mod_Segments/) | v2 | MIDI effect e audio effect (modulatore) | Stages (gen~) | completo |
 | [`cex_mod_Keyframer`](cex_mod_Keyframer/) | v2 | MIDI effect e audio effect (modulatore) | Frames (gen~) | completo |
@@ -578,20 +578,24 @@ Il phase vocoder di Clouds come effetto stereo: lo spettro dell'ingresso viene m
 
 Dettagli: [cex_audio_Spectral_PROGETTO.md](cex_audio_Spectral/cex_audio_Spectral_PROGETTO.md)
 
-### cex_audio_GrainDelay v2
+### cex_audio_GrainDelay v3
 
-Il delay granulare di Beads: l'ingresso è registrato di continuo in un buffer stereo di 4 secondi, da cui escono fino a 32 grani (modo **Grain**) oppure 8 teste di un delay multitap (modo **Delay**). È il primo device con il motore in **gen~** (port fatto da noi del codice di Beads), quindi non ha bisogno degli oggetti vb.mi. La v2 aggiunge il modo Delay, Gliss e le operazioni sul buffer congelato.
+Il delay granulare di Beads: l'ingresso è registrato di continuo in un buffer stereo di 4 secondi, da cui escono fino a 32 grani (modo **Grain**) oppure 8 teste di un delay multitap (modo **Delay**). È il primo device con il motore in **gen~** (port fatto da noi del codice di Beads), quindi non ha bisogno degli oggetti vb.mi. La v2 ha aggiunto il modo Delay, Gliss e le operazioni sul buffer congelato; la v3 fa agire T Rnd e Sh Rnd anche in Delay e cambia i nomi delle manopole secondo il modo.
 
 **Layout A – Panel**
 
 ![cex_audio_GrainDelay, layout A](docs/img/cex_audio_GrainDelay_A.png)
+
+**Layout A in modo Delay** (le manopole cambiano nome; Gliss, S Rnd e P Rnd sono spente)
+
+![cex_audio_GrainDelay, modo Delay](docs/img/cex_audio_GrainDelay_Delay_A.png)
 
 **Layout B – Performance**
 
 ![cex_audio_GrainDelay, layout B](docs/img/cex_audio_GrainDelay_B.png)
 
 - **Grains:** **Time** (da quanto indietro parte il grano), **Size** (durata; nel primo terzo i grani vanno al contrario), **Shape** (inviluppo, da clic secco a dissolvenza), **Pitch** (±24 semitoni), **Gliss** (±24 semitoni: il pitch scorre dentro ogni grano, da Pitch a Pitch + Gliss). **T/S/Sh/P Rnd:** quanto ogni parametro cambia a caso da un grano all'altro; il caso allarga anche i grani nello stereo.
-- **Grain / Delay:** con **Delay** (passaggio morbido di 1,5 s, come sul modulo) i controlli cambiano significato: **Density** = tempo del delay (al centro 4 s, verso i lati più corto; sopra il centro una seconda testa a ×0,77 che pulsa), **Time** = moltiplicatore delle teste (×1…×16), **Shape** = inviluppo delle ripetizioni (da piatto a rampe a triangolo), **Pitch** = trasposizione delle ripetizioni, **Size** = **Tone** (a sinistra passa-basso, al centro neutro, a destra passa-alto). Con **Sync** il tempo è il battito di Live e Density sceglie la divisione; con **Latch** spento Seed è il tap tempo; con **Freeze** le teste suonano fette del buffer e Time sceglie la fetta. Gliss e i Rnd valgono solo in Grain.
+- **Grain / Delay:** con **Delay** (passaggio morbido di 1,5 s, come sul modulo) i controlli cambiano significato: **Density** diventa **Time**, il tempo del delay (al centro 4 s, verso i lati più corto; sopra il centro una seconda testa a ×0,77 che pulsa), **Time** diventa **Taps**, il moltiplicatore delle teste (×1…×16), **Shape** diventa **Env**, l'inviluppo delle ripetizioni (da piatto a rampe a triangolo), **Pitch** = trasposizione delle ripetizioni, **Size** diventa **Tone** (a sinistra passa-basso, al centro neutro, a destra passa-alto). Con **Sync** il tempo è il battito di Live e Density sceglie la divisione; con **Latch** spento Seed è il tap tempo; con **Freeze** le teste suonano fette del buffer e Time sceglie la fetta. **T Rnd** e **Sh Rnd** fanno vagare lentamente a caso Taps ed Env (un nuovo punto ogni 2,5 s); Gliss, S Rnd e P Rnd valgono solo in Grain. In Live, nell'automazione e nella mappatura, i parametri tengono i nomi di Grain.
 - **Seed:** **Density** (da 0 al centro grani regolari sempre più radi, dal centro verso destra grani casuali sempre più fitti, al centro solo a mano), **Ratio** (con Sync, un grano ogni valore di nota: 1/4, 1/8T, 1/16…), **Seed** (un grano), **Freeze** (blocca il buffer), **Latch** (i grani partono da soli), **Sync** (grani a tempo con Live, a trasporto in Play).
 - **Media:** Dirty tape (mu-law 8 bit, scuro, con wow e flutter), Clean tape, Vintage (12 bit), Digital. **Output:** Feedback, Dry/Wet, Reverb (il riverbero di Beads), Level.
 - **Buffer** (sul buffer congelato; se Freeze è spento lo accendono prima): **Reverse** (rovescia i 4 secondi), **Normalize** (picco a −1 dB), **Fade** (il suono più vecchio sfuma), **Shuffle** (16 fette in ordine casuale, con dissolvenze di 5 ms), **Undo** (torna a prima dell'ultima operazione; premuto di nuovo la rifà).

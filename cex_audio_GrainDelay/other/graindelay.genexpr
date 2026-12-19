@@ -1,6 +1,7 @@
 // cex_audio_GrainDelay - gen~ engine (GenExpr), ported from Beads (pichenettes/eurorack, beads/dsp, MIT).
 // v2: granular mode (32 grains, with Gliss and sub-sample starts) and delay mode (DelayController + MultitapDelay,
 // 8 taps, tap envelopes, pitch shifting, bandwidth filter, slicer when frozen), 4 media, feedback, reverb, limiters.
+// v3: T Rnd and Sh Rnd also move the delay mode (RandomWalkModulation of beads/dsp/randomized_parameter.h).
 // in1/in2 audio, in3 phasor~ 4n @lock 1 (Live's beat, used by Sync).
 // out1/out2 = final output (dry/wet inside); out3 = write position, out4 = usable length (for the buffer script).
 // The 4 s stereo buffer is the buffer~ ---gd of the device (bound with the message "buf ---gd").
@@ -125,6 +126,12 @@ History s1l(0);
 History s2l(0);
 History s1r(0);
 History s2r(0);
+History twp(0);
+History twa(0);
+History twb(1);
+History swp(0);
+History swa(0);
+History swb(1);
 
 N = max(dim(buf), 65536);
 fs = samplerate;
@@ -425,7 +432,14 @@ for (i = 0; i < 32; i += 1) {
 }
 // ---------------- delay mode (beads/dsp/delay_controller.cc, multitap_delay.h, tap.h) ----------------
 if (dmode) {
-	dsh = dsh + 0.002 * (shape * 0.995 - dsh);
+	// T Rnd and Sh Rnd: slow random walks around Time and Shape (a new point every 2.5 s, smooth in between)
+	twp = twp + 0.4 / fs;
+	if (twp >= 1) { twp = twp - 1; twa = twb; twb = noise(); }
+	swp = swp + 0.4 / fs;
+	if (swp >= 1) { swp = swp - 1; swa = swb; swb = noise(); }
+	timew = clamp(time + trnd * (twa + (twb - twa) * twp * twp * (3 - 2 * twp)), 0, 1);
+	shapew = clamp(shape + shrnd * (swa + (swb - swa) * swp * swp * (3 - 2 * swp)), 0, 1);
+	dsh = dsh + 0.002 * (shapew * 0.995 - dsh);
 	dsp = dsp + 0.002 * (pow(2, pitch / 12) - dsp);
 	dbw = dbw + 0.002 * (size - dbw);
 	ddn = ddn + 0.0025 * (density - ddn);
@@ -506,7 +520,7 @@ if (dmode) {
 		if (retrig) {
 			for (i = 0; i < 2; i += 1) { poke(hd, 0, nii * 2 + i, 1); poke(hd, 0, nii * 2 + i + 4, 1); }
 		}
-		sis = sis + 0.0025 * (1.005 * time - sis);
+		sis = sis + 0.0025 * (1.005 * timew - sis);
 		for (i = 0; i < 4; i += 1) {
 			k = floor(i / 2);
 			rr2 = i % 2;
@@ -554,7 +568,7 @@ if (dmode) {
 		if (retrig) {
 			for (i = 0; i < 4; i += 1) { poke(dtap, 0, nii * 4 + i, 2); }
 		}
-		mlp = mlp + 0.01 * (1.005 * time - mlp);
+		mlp = mlp + 0.01 * (1.005 * timew - mlp);
 		mu = clamp(mlp * 15 + 1, 1, 16);
 		mi = floor(mu);
 		mf = clamp(0.5 + 8 * (mu - mi - 0.5), 0, 1);
