@@ -5,7 +5,13 @@
 // a "velocity" that moves the value (Xenakis's original procedure).
 // in1 frequency (Hz, signal)  in2 trigger (rise = new polygon)  in3 amp step mod  in4 dur step mod
 // out1 Line (linear interpolation)  out2 Curve (cosine)  out3 Step (held vertex)  out4 Sub (square, octave down)
-// Params: points 2..32, dist 0..5, astep 0..1, dstep 0..1, spread (semitones), order 0/1
+// out5 Saw: band-limited sawtooth (Wakefield and Taylor ch. 10: only the samples around a jump are
+// corrected). Free: at the pitch of the note. With sawsync: restarted at every cycle of the polygon,
+// its pitch (1-4 times the note) follows the first vertex.
+// v2: ddist = law of the durations (0 = same as dist, else law ddist - 1); dist 6 = Poisson;
+// wall 0.1..1 = size of the mirrors (smaller: the steps are larger against the walls, the pitch drifts less);
+// low = the durations can grow until the cycle is at 3 Hz, as in Xenakis's program
+// Params: points 2..32, dist 0..6, astep 0..1, dstep 0..1, spread (semitones), order 0/1
 
 // functions first: gen~ wants them before every other statement
 mirror(x, lo, hi) {
@@ -23,15 +29,24 @@ draw(d) {
 	else if (d < 2.5) { r = 0.25 * log(u / (1 - u)); }
 	else if (d < 3.5) { r = 0.4 * log(tan(pi * u * 0.5)); }
 	else if (d < 4.5) { r = sin(pi * (u - 0.5)); }
-	else {
+	else if (d < 5.5) {
 		if (u < 0.5) { r = 0.3 * log(u * 2); }
 		else { r = -0.3 * log(2 - u * 2); }
+	}
+	else {
+		// Poisson, mean 2: the number of events, centred on the mean
+		r = (u > 0.1353) + (u > 0.4060) + (u > 0.6767) + (u > 0.8571) + (u > 0.9473) + (u > 0.9834);
+		r = (r - 2) * 0.25;
 	}
 	return clamp(r, -1, 1);
 }
 
 Param points(12, min=2, max=32);
-Param dist(1, min=0, max=5);
+Param dist(1, min=0, max=6);
+Param ddist(0, min=0, max=7);
+Param wall(1, min=0.1, max=1);
+Param low(0, min=0, max=1);
+Param sawsync(1, min=0, max=1);
 Param astep(0.15, min=0, max=1);
 Param dstep(0.1, min=0, max=1);
 Param spread(2, min=0, max=48);
@@ -48,11 +63,19 @@ History inc(0.01);
 History subsq(1);
 History lastt(0);
 History started(0);
+History sph(0);       // sawtooth: phase, last value, correction of the last value
+History sdt(0.01);
+History slast(0);
 
 n = floor(clamp(points, 2, 32));
 t = in2;
 as = clamp(astep + in3, 0, 1);
 ds = clamp(dstep + in4, 0, 1);
+wl = clamp(wall, 0.1, 1);
+ld = dist;
+if (ddist > 0.5) { ld = ddist - 1; }
+wrapped = 0;          // 1 on the first sample of a new cycle; late = how long ago it began (samples, 0-1)
+late = 0;
 
 // new polygon on a trigger rise (note on, Reset) or at the very start
 if ((t > lastt + 0.5) || (started == 0)) {
@@ -75,26 +98,30 @@ i = si;
 p = ph;
 if (p >= 1) {
 	p = p - floor(p);
+	late = clamp(p / inc, 0, 0.999);
 	i = i + 1;
-	if (i >= n) { i = 0; subsq = 0 - subsq; }
+	if (i >= n) { i = 0; subsq = 0 - subsq; wrapped = 1; }
 	// move the vertex at the end of this segment and the duration of this segment
 	k = i + 1;
 	if (k >= n) { k = 0; }
 	ra = draw(dist) * as;
-	rd = draw(dist) * ds;
+	rd = draw(ld) * ds;
 	if (order > 0.5) {
 		va = mirror(peek(av, k) + ra * 0.5, 0 - as, as);
 		vd = mirror(peek(dv, i) + rd * 0.5, 0 - ds, ds);
 		poke(av, va, k);
 		poke(dv, vd, i);
-		poke(amp, mirror(peek(amp, k) + va, -1, 1), k);
-		poke(dur, mirror(peek(dur, i) + vd, -1, 1), i);
+		poke(amp, fold(peek(amp, k) + va / wl, -1, 1), k);
+		poke(dur, fold(peek(dur, i) + vd / wl, -1, 1), i);
 	} else {
-		poke(amp, mirror(peek(amp, k) + ra, -1, 1), k);
-		poke(dur, mirror(peek(dur, i) + rd, -1, 1), i);
+		poke(amp, fold(peek(amp, k) + ra / wl, -1, 1), k);
+		poke(dur, fold(peek(dur, i) + rd / wl, -1, 1), i);
 	}
 	f = clamp(in1, 1, samplerate * 0.25);
-	len = (samplerate / f) / n * pow(2, peek(dur, i) * spread / 12);
+	du = peek(dur, i) * wl;
+	oct = du * spread / 12;
+	if ((low > 0.5) && (du > 0)) { oct = du * max(log2(f / 3), 0); }
+	len = (samplerate / f) / n * pow(2, oct);
 	inc = 1 / max(len, 1);
 }
 si = i;
@@ -108,7 +135,51 @@ cur = a0 + (a1 - a0) * (0.5 - 0.5 * cos(pi * p));
 held = a0;
 ph = p + inc;
 
+// sawtooth, one sample late: b0 corrects this sample, b1 the one before it
+sp = sph;
+st = sdt;
+b0 = 0;
+b1 = 0;
+sf = clamp(in1, 1, samplerate * 0.25) / samplerate;
+if (sawsync > 0.5) {
+	if (wrapped > 0.5) {
+		sp = sp + st * (1 - late);
+		if (sp >= 1) {             // its own jump, just before the restart
+			sp = sp - 1;
+			w1 = clamp(late + sp / st, 0, 1);
+			b1 = b1 - w1 * w1;
+			b0 = b0 + (1 - w1) * (1 - w1);
+		}
+		b1 = b1 - sp * late * late;
+		b0 = b0 + sp * (1 - late) * (1 - late);
+		st = min(sf * pow(2, 1 + a0), 0.4);
+		sp = late * st;
+	} else {
+		sp = sp + st;
+		if (sp >= 1) {
+			sp = sp - 1;
+			w2 = clamp(sp / st, 0, 1);
+			b1 = b1 - w2 * w2;
+			b0 = b0 + (1 - w2) * (1 - w2);
+		}
+	}
+} else {
+	st = sf;
+	sp = sp + st;
+	if (sp >= 1) {
+		sp = sp - 1;
+		w3 = clamp(sp / st, 0, 1);
+		b1 = b1 - w3 * w3;
+		b0 = b0 + (1 - w3) * (1 - w3);
+	}
+}
+sawout = slast + b1;
+slast = sp * 2 - 1 + b0;
+sph = sp;
+sdt = st;
+
 out1 = dcblock(lin) * 0.6;
 out2 = dcblock(cur) * 0.6;
 out3 = dcblock(held) * 0.6;
 out4 = subsq * 0.4;
+out5 = dcblock(sawout) * 0.4;

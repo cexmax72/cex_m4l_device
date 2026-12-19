@@ -1,4 +1,4 @@
-# cex_audio_Reverb — progetto
+# cex_audio_Reverb v1 — progetto
 
 Audio effect Max for Live con il riverbero di Clouds (topologia Griesinger descritta da Dattorro: 4 diffusori all-pass in ingresso, poi un anello di 2 × (2 all-pass + 1 delay)), stereo, con Freeze, ducking e larghezza.
 

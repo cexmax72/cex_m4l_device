@@ -1,4 +1,4 @@
-# cex_instr_TableOsc — progetto
+# cex_instr_TableOsc v1 — progetto
 
 Instrument Max for Live con un **oscillatore a tabella d'onda** a banda limitata: banchi di 64 fotogrammi da 2048 campioni, Position per passare da un fotogramma all'altro, banchi pronti e file WAV dell'utente. Non viene da Mutable Instruments: il motore è scritto da noi in gen~, con lo stesso stile e gli stessi controller degli altri instrument. Idee dal capitolo 9 di Wakefield e Taylor (*Generating Sound & Organizing Time*: wavetable, morphing, mipmap) e dal capitolo 5 di Eric Lyon (*Designing Audio Objects for Max/MSP and Pd*: tabella nuova costruita mentre suona la vecchia, poi crossfade).
 

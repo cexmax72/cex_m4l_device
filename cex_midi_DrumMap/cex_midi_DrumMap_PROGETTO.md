@@ -1,4 +1,4 @@
-# cex_midi_DrumMap — progetto
+# cex_midi_DrumMap v2 — progetto
 
 Sequencer di batteria Max for Live (**MIDI effect**) basato su Grids: genera pattern di cassa, rullante e charleston leggendoli da una mappa di ritmi (X/Y), oppure in modo euclideo. Va messo davanti a un Drum Rack.
 

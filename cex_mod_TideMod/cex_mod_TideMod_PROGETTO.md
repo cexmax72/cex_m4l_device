@@ -1,4 +1,4 @@
-# cex_mod_TideMod — progetto
+# cex_mod_TideMod v2 — progetto
 
 Modulatore Max for Live basato su Tides 2 (generatore di rampe "poly slope"): 4 uscite che modulano 4 parametri qualsiasi di Live, come il device LFO di Live. Ci sono due versioni, con gli stessi controlli:
 

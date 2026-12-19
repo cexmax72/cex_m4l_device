@@ -1,4 +1,4 @@
-# cex_audio_Filter — progetto
+# cex_audio_Filter v2 — progetto
 
 Audio effect Max for Live basato su Ripples: filtro stereo con il modello analogico del modulo (passa-banda a 2 poli, passa-basso a 2 e 4 poli), un LFO e un inseguitore d'inviluppo che muovono il cutoff.
 

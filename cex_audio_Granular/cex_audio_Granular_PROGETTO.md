@@ -1,4 +1,4 @@
-# cex_audio_Granular
+# cex_audio_Granular v1
 
 Effetto audio Max for Live basato su `vb.mi.clds~` (port di Volker Böhm del codice di Clouds, licenza MIT).
 

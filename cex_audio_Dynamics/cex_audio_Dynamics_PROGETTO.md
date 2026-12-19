@@ -1,4 +1,4 @@
-# cex_audio_Dynamics — progetto
+# cex_audio_Dynamics v2 — progetto
 
 Audio effect Max for Live con Streams, il "dual dynamics gate" di Mutable Instruments: un VCA seguito da un filtro passa-basso, comandati insieme da una di sei funzioni (inviluppo, vactrol, envelope follower, compressore, controllo del filtro, attrattore di Lorenz). Il motore è in **gen~**, scritto da noi partendo dal codice di Streams; non usa gli oggetti vb.mi.
 

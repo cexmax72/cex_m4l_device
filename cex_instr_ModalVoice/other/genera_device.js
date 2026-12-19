@@ -374,6 +374,7 @@ function device() {
 }
 
 function writeAmxd(P, file) {
+	require(path.resolve(__dirname, '..', '..', 'versioni.js')).stamp(P, 'cex_instr_ModalVoice', path.resolve(__dirname, '..'));   // version in the title bar
 	const json = Buffer.from(JSON.stringify(P.toJSON(), null, '\t') + '\n\0', 'utf8');
 	const u32 = n => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
 	const buf = Buffer.concat([Buffer.from('ampf'), u32(4), Buffer.from('iiii'), Buffer.from('meta'), u32(4), u32(0),

@@ -1,4 +1,4 @@
-# cex_instr_TideOsc — progetto
+# cex_instr_TideOsc v1 — progetto
 
 Instrument Max for Live costruito sull'oscillatore di Tides 2 (generatore di rampe di Émilie Gillet, codice MIT): una forma d'onda sola, scolpita da Shape, Slope e Smooth, con un inviluppo di modulazione che la muove. Nome proprio: non usa il marchio né il nome del modulo.
 

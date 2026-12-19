@@ -1,4 +1,4 @@
-# cex_instr_ShapeOsc — progetto
+# cex_instr_ShapeOsc v1 — progetto
 
 Instrument Max for Live ispirato a Braids (macro-oscillatore di Émilie Gillet, codice MIT). Nome proprio: non usa il marchio né il nome del modulo.
 

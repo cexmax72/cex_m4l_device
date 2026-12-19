@@ -1,4 +1,4 @@
-# cex_audio_Spectral — progetto
+# cex_audio_Spectral v2 — progetto
 
 Audio effect Max for Live con il phase vocoder di Clouds (il modo "spectral" del modulo): lo spettro dell'ingresso viene scritto in alcune memorie, riletto, deformato, trasposto, quantizzato e risintetizzato. Ha Freeze e i quattro glitch spettrali del modulo.
 

@@ -1,4 +1,4 @@
-# cex_midi_RandomSeq — progetto
+# cex_midi_RandomSeq v2 — progetto
 
 Sequencer generativo Max for Live (**MIDI effect**) basato su Marbles: genera ritmi casuali (sezione T) e note casuali quantizzate in scala (sezione X), con la memoria "Déjà vu" che trasforma il caso in loop ripetibili. Va messo davanti a uno strumento, per esempio `cex_instr_MacroVoice` o `cex_instr_Strings`, oppure a un Drum Rack.
 

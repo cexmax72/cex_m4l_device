@@ -43,7 +43,8 @@ function io(text) {
 class Patcher {
 	constructor(rect, opts = {}) { this.rect = rect; this.opts = opts; this.boxes = []; this.lines = []; this.n = 0; }
 	add(box) {
-		box.id = 'obj-' + (++this.n);
+		// hi: objects added by a v2 get ids from 1001, so the v1 ones keep theirs (mappings in saved sets)
+		box.id = 'obj-' + (this.hi ? 1000 + (this.nhi = (this.nhi || 0) + 1) : ++this.n);
 		this.boxes.push({ box });
 		return box.id;
 	}
@@ -94,6 +95,12 @@ class Patcher {
 			saved_attribute_attributes: { valueof: this.valueof(name, short, 2, 0, items.length - 1, init, 9,
 				{ parameter_enum: items, parameter_invisible: vis }) } });
 	}
+	// small number with its name inside (custom unit)
+	numbox(name, short, min, max, init, x, y, w, h) {
+		return this.add({ maxclass: 'live.numbox', themed: true, numinlets: 1, numoutlets: 2, outlettype: ['', 'float'],
+			parameter_enable: 1, patching_rect: [x, y, w, h], varname: name,
+			saved_attribute_attributes: { valueof: this.valueof(name, short, 0, min, max, init, 9, { parameter_units: name + ' %.2f' }) } });
+	}
 	menu(name, short, items, init, x, y, w, h) {
 		return this.add({ maxclass: 'live.menu', numinlets: 1, numoutlets: 3, outlettype: ['', '', 'float'],
 			parameter_enable: 1, patching_rect: [x, y, w, h], varname: name,
@@ -134,8 +141,9 @@ function applyTheme(P) {
 		} else if (b.maxclass === 'live.tab' || b.maxclass === 'live.text') {
 			both('bgcolor', T.ctrl); both('bgoncolor', T.amber); both('textcolor', T.text); both('textoncolor', T.onText);
 			b.bordercolor = T.ctrl; b.focusbordercolor = T.amber;
-		} else if (b.maxclass === 'live.menu') {
+		} else if (b.maxclass === 'live.menu' || (b.maxclass === 'live.numbox' && b.themed)) {
 			both('bgcolor', T.ctrl); both('textcolor', T.text);
+			if (b.themed) { delete b.themed; both('slidercolor', TEAL); b.tricolor = T.text; b.bordercolor = T.ctrl; b.focusbordercolor = T.amber; }
 		}
 	}
 }
@@ -565,24 +573,29 @@ const GENDY = {
 	name: 'cex_instr_Gendy', p: 'gy', dir: 'cex_instr_Gendy',
 	DIALS: [
 		['Points', 'Points', 2, 32, 12, { unit: 0, int: true, color: TEAL }, 'voice'],
-		['Amp Step', 'Amp step', 0, 1, 0.15, { color: TEAL }, 'voice'],
-		['Dur Step', 'Dur step', 0, 1, 0.1, { color: TEAL }, 'voice'],
+		['Amp Step', 'Amp stp', 0, 1, 0.15, { color: TEAL }, 'voice'],
+		['Dur Step', 'Dur stp', 0, 1, 0.1, { color: TEAL }, 'voice'],
 		['Spread', 'Spread', 0, 24, 2, { unit: 7, color: TEAL }, 'voice'],
 		['Line', 'Line', 0, 1, 1, { color: TEAL }, 'voice'],
 		['Curve', 'Curve', 0, 1, 0, { color: TEAL }, 'voice'],
 		['Step', 'Step', 0, 1, 0, { color: TEAL }, 'voice'],
-		['Sub', 'Sub', 0, 1, 0, { color: TEAL }, 'voice'],
+		['Sub', 'Sub', 0, 1, 0, { num: true }, 'voice'],
 		['Env Attack', 'Env A', 0, 5000, 2, { unit: 2, exp: 3, color: PURPLE }, 'voice'],
 		['Env Decay', 'Env D', 1, 5000, 300, { unit: 2, exp: 3, color: PURPLE }, 'voice'],
 		['LFO Rate', 'LFO Rate', 0.01, 20, 0.3, { unit: 3, exp: 3, color: PURPLE }, 'voice'],
 		['Env Amp', 'Env>Amp', -1, 1, 0, { color: PURPLE }, 'voice'],
 		['Env Dur', 'Env>Dur', -1, 1, 0, { color: PURPLE }, 'voice'],
 		['Orbit', 'Orbit', 0, 1, 0, { color: PURPLE }, 'voice'],
-		...AMP, ...PLAY
+		...AMP, ...PLAY,
+		['Mirror', 'Mirror', 0.1, 1, 1, { color: TEAL, v2: true }, 'voice'],
+		['Saw', 'Saw', 0, 1, 0, { color: TEAL, v2: true }, 'voice']
 	],
+	// controls of v2: [name, value for the snapshots saved with v1]
+	NEW: [['Mirror', 1], ['Saw', 0], ['Dur Law', 0], ['Low', 0], ['Saw Sync', 1]],
 	BANKS: [
 		['Gendyn · Mix', ['Points', 'Amp Step', 'Dur Step', 'Spread', 'Dist', 'Line', 'Curve', 'Step']],
-		['Mod · Amp', ['Env Attack', 'Env Decay', 'Env Amp', 'Env Dur', 'LFO Rate', 'Attack', 'Release', 'Level']]
+		['Mod · Amp', ['Env Attack', 'Env Decay', 'Env Amp', 'Env Dur', 'LFO Rate', 'Attack', 'Release', 'Level']],
+		['Laws · Saw', ['Dist', 'Dur Law', 'Mirror', 'Low', 'Saw', 'Saw Sync', 'Sub', 'Order']]
 	],
 	R: {
 		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
@@ -592,15 +605,16 @@ const GENDY = {
 		lbl_gen: [[8, 4, 54, 16], [8, 4, 54, 14]], lbl_mix: [[226, 4, 40, 16], [208, 4, 40, 14]],
 		lbl_mod: [[322, 4, 40, 16], null], lbl_amp: [[466, 4, 40, 16], null], lbl_play: [[560, 4, 54, 16], null],
 		lbl_mout: [null, [348, 4, 140, 14]],
-		Dist: [[64, 4, 148, 16], [64, 4, 130, 14]],
+		Dist: [[58, 4, 76, 16], [52, 4, 70, 14]], 'Dur Law': [[136, 4, 76, 16], [124, 4, 70, 14]],
 		disp: [[8, 24, 202, 40], null],
-		Points: [d(4, 68), d(348, 92)], 'Amp Step': [d(46, 68), null], 'Dur Step': [d(88, 68), null],
-		Spread: [d(130, 68), d(348, 22)], Fine: [d(172, 68), null],
-		Order: [[8, 124, 202, 16], [572, 22, 84, 16]],
+		Points: [[3, 68, 34, 48], d(348, 92)], 'Amp Step': [[37, 68, 41, 48], null], 'Dur Step': [[78, 68, 39, 48], null],
+		Spread: [[117, 68, 36, 48], d(348, 22)], Mirror: [[153, 68, 34, 48], d(612, 92)], Fine: [[187, 68, 27, 48], null],
+		Order: [[8, 124, 130, 16], [572, 22, 84, 16]], Low: [[142, 124, 68, 16], [348, 146, 124, 16]],
 		Reset: [[8, 146, 202, 16], [572, 44, 84, 30]],
 		xy: [null, [8, 22, 184, 140]],
-		Line: [d(224, 22), null], Curve: [d(268, 22), null], Step: [d(224, 94), null], Sub: [d(268, 94), null],
-		mix: [null, [208, 22, 124, 138]],
+		Line: [d(224, 22), null], Curve: [d(268, 22), null], Step: [d(224, 94), null], Saw: [d(268, 94), null],
+		'Saw Sync': [[226, 146, 36, 16], [208, 146, 124, 16]], Sub: [[266, 146, 42, 16], null],
+		mix: [null, [208, 22, 124, 120]],
 		'Env Attack': [d(320, 22), null], 'Env Decay': [d(364, 22), null], 'LFO Rate': [d(408, 22), d(436, 22)],
 		'Env Amp': [d(320, 94), d(480, 22)], 'Env Dur': [d(364, 94), d(524, 22)], Orbit: [d(408, 94), d(392, 22)],
 		Attack: [d(464, 22), d(392, 92)], Decay: [d(508, 22), null], Sustain: [d(464, 94), null],
@@ -613,18 +627,19 @@ const GENDY = {
 	},
 	LABELS: [['lbl_gen', 'Gendyn', TEAL], ['lbl_mix', 'Mix', TEAL], ['lbl_mod', 'Mod', PURPLE],
 		['lbl_amp', 'Amp', GREY_TXT], ['lbl_play', 'Play · Out', GREY_TXT], ['lbl_mout', 'Mod · Amp · Out', GREY_TXT]],
-	lp: { top: { key: 'Dist', n: 6, width: 6, stored: true, toggle: { x: 6, key: 'Order' }, mom: { x: 7, key: 'Reset' } },
+	lp: { top: { key: 'Dist', n: 6, width: 6, stored: true, toggle: { x: 6, key: 'Order' }, mom: { x: 7, key: 'Reset' }, alt: { x: 5, v: 6 } },
+		scene: { 1: { key: 'Saw_Sync', color: 'teal' }, 4: { key: 'Low', color: 'blue' } },
 		faders: [['Amp Step', 0, 1], ['Dur Step', 0, 1], ['Spread', 0, 24]],
-		cur: { Dist: 1, Order: 1, 'Amp Step': 0.15, 'Dur Step': 0.1, Spread: 2 } },
+		cur: { Dist: 1, Order: 1, Saw_Sync: 1, Low: 0, 'Amp Step': 0.15, 'Dur Step': 0.1, Spread: 2 } },
 	tabs: ['Dist', 'Order'],
 	scripts: {
 		xy: { x: 0.15, y: 0.1, lx: 'Amp step', ly: 'Dur step', color: TEAL_UI, grid: false, orbit: true },
-		mix: { names: ['Line', 'Curve', 'Step', 'Sub'], labels: ['Line', 'Curve', 'Step', 'Sub'], init: [1, 0, 0, 0], color: TEAL_UI },
+		mix: { names: ['Line', 'Curve', 'Step', 'Saw', 'Sub'], labels: ['Line', 'Curve', 'Step', 'Saw', 'Sub'], init: [1, 0, 0, 0, 0], color: TEAL_UI },
 		gendyview: true
 	},
 	voice(P, js, recv) {
 		const code = fs.readFileSync(path.join(ROOT, 'cex_instr_Gendy', 'other', 'gendy.genexpr'), 'utf8');
-		const g = genBox(P, code, 4, 4, 20, 420);
+		const g = genBox(P, code, 4, 5, 20, 420);
 		const ln = P.obj('line~', 20, 130), mf = P.obj('mtof~', 20, 160);
 		P.link(js, 0, ln, 0); P.link(ln, 0, mf, 0); P.link(mf, 0, g, 0);          // pitch: MIDI note -> Hz
 		const amp = P.obj('adsr~ 2 300 0.7 400', 200, 130), mod = P.obj('adsr~ 2 300 0 300', 360, 130);
@@ -632,7 +647,8 @@ const GENDY = {
 		// trigger: every note (and Reset) draws a new polygon
 		const gz = P.obj('> 0.', 200, 330), gs = P.obj('sig~', 200, 360); P.link(js, 1, gz, 0); P.link(gz, 0, gs, 0); P.link(gs, 0, g, 1);
 		const rs = P.obj('sig~', 280, 360); P.link(recv('reset'), 0, rs, 0); P.link(rs, 0, g, 1);
-		[['Points', 'points'], ['Amp Step', 'astep'], ['Dur Step', 'dstep'], ['Spread', 'spread'], ['Dist', 'dist'], ['Order', 'order']]
+		[['Points', 'points'], ['Amp Step', 'astep'], ['Dur Step', 'dstep'], ['Spread', 'spread'], ['Dist', 'dist'], ['Order', 'order'],
+			['Dur Law', 'ddist'], ['Mirror', 'wall'], ['Low', 'low'], ['Saw Sync', 'sawsync']]
 			.forEach(([n, m]) => P.link(recv(n, 'prepend ' + m), 0, g, 0));
 		// modulation of the steps: envelope x Env>Amp / Env>Dur, LFO orbit (sine on amp step, cosine on dur step)
 		const [c1, c2] = lfoPair(P, 600, 100);
@@ -642,9 +658,9 @@ const GENDY = {
 		const ex = P.obj('*~ 0.', 360, 190), ey = P.obj('*~ 0.', 440, 190);
 		P.link(mod, 0, ex, 0); P.link(mod, 0, ey, 0); P.link(recv('Env Amp'), 0, ex, 1); P.link(recv('Env Dur'), 0, ey, 1);
 		P.link(ex, 0, g, 2); P.link(o1, 0, g, 2); P.link(ey, 0, g, 3); P.link(o2, 0, g, 3);
-		// mix of the four readings of the polygon
+		// mix of the four readings of the polygon and of the sawtooth
 		const vca = P.obj('*~', 20, 560), o = P.obj('out~ 1', 20, 600);
-		['Line', 'Curve', 'Step', 'Sub'].forEach((n, i) => {
+		['Line', 'Curve', 'Step', 'Sub', 'Saw'].forEach((n, i) => {
 			const gn = P.obj('*~ 0.', 20 + i * 100, 500); P.link(g, i, gn, 0); P.link(recv(n), 0, gn, 1); P.link(gn, 0, vca, 0);
 		});
 		P.link(amp, 0, vca, 1); P.link(vca, 0, o, 0);
@@ -654,7 +670,8 @@ const GENDY = {
 		const md = recv('Env Decay'); P.link(md, 0, mod, 2); P.link(md, 0, mod, 4);
 	},
 	extras(P, dial, place) {
-		const dt = P.tab('Dist', 'Dist', ['Uni', 'Cau', 'Log', 'Hyp', 'Asn', 'Exp'], 1, 20, 420, 148, 16);
+		const LAWS = ['Uni', 'Cau', 'Log', 'Hyp', 'Asn', 'Exp', 'Poi'];
+		const dt = P.menu('Dist', 'Amp law', LAWS.map(x => 'Amp: ' + x), 1, 20, 420, 76, 16);
 		place(dt, 'Dist');
 		const od = P.tab('Order', 'Order', ['1st', '2nd'], 1, 20, 450, 202, 16);
 		place(od, 'Order');
@@ -669,6 +686,12 @@ const GENDY = {
 		P.link(rb, 0, tb, 0); P.link(tb, 1, on, 0); P.link(tb, 0, dl, 0); P.link(dl, 0, off, 0);
 		P.link(on, 0, ss, 0); P.link(off, 0, ss, 0);
 		const lpSel = P.obj('sel 1', 260, 400); P.link(lpSel, 0, tb, 0);      // from the Launchpad pad (1 = pressed)
+		// controls of v2: law of the durations, limit at 3 Hz, hard sync of the sawtooth
+		P.hi = true;
+		const dl2 = P.menu('Dur Law', 'Dur law', ['Dur: same'].concat(LAWS.map(x => 'Dur: ' + x)), 0, 420, 420, 76, 16), lw = P.toggle('Low', 'Low', 'Low 3 Hz', 0, 420, 450, 68, 16),
+			ss2 = P.toggle('Saw Sync', 'Saw Sync', 'Sync', 1, 420, 480, 36, 16);
+		[[dl2, 'Dur Law'], [lw, 'Low'], [ss2, 'Saw Sync']].forEach(([o, n], i) => { place(o, n); const s = P.obj('s ---' + snd(n), 520, 420 + i * 30); P.link(o, 0, s, 0); });
+		P.hi = false;
 		// polygon display (simulation with the same parameters)
 		const gv = P.v8ui('gy_gendyview.js', 0, 820, 620, 202, 40); place(P.namebox(gv, 'disp'), 'disp');
 		[['Points', 'points'], ['Amp Step', 'astep'], ['Dur Step', 'dstep'], ['Spread', 'spread']].forEach(([n, m], i) => {
@@ -677,6 +700,9 @@ const GENDY = {
 		const pd = P.obj('prepend dist', 1180, 590); P.link(dt, 0, pd, 0); P.link(pd, 0, gv, 0);
 		const po = P.obj('prepend order', 1270, 590); P.link(od, 0, po, 0); P.link(po, 0, gv, 0);
 		const pr = P.msg('reset', 1360, 590); P.link(tb, 1, pr, 0); P.link(pr, 0, gv, 0);
+		P.hi = true;
+		[[dl2, 'ddist'], [dial.Mirror, 'wall'], [lw, 'low']].forEach(([o, m], i) => { const p = P.obj('prepend ' + m, 1440 + i * 90, 590); P.link(o, 0, p, 0); P.link(p, 0, gv, 0); });
+		P.hi = false;
 		// XY pad amp step x dur step, with the LFO orbit
 		const xy = P.v8ui('gy_xy.js', 1, 820, 400, 184, 140); place(P.namebox(xy, 'xy'), 'xy');
 		const xr = P.obj('route x y', 820, 560);
@@ -686,13 +712,15 @@ const GENDY = {
 		[sx, sy, so].forEach(s => P.link(s, 0, xy, 0));
 		// mix faders (layout B)
 		const mx = P.v8ui('gy_mix.js', 1, 1120, 400, 124, 138); place(P.namebox(mx, 'mix'), 'mix');
-		const mr = P.obj('route Line Curve Step Sub', 1120, 560);
+		const mr = P.obj('route Line Curve Step Sub Saw', 1120, 560);
 		P.link(mx, 0, mr, 0);
-		['Line', 'Curve', 'Step', 'Sub'].forEach((n, i) => {
+		[['Line', 0], ['Curve', 1], ['Step', 2], ['Sub', 4], ['Saw', 3]].forEach(([n, f], i) => {     // f: fader
 			P.link(mr, i, dial[n], 0);
-			const p = P.obj('prepend show ' + i, 1260, 400 + i * 30); P.link(dial[n], 0, p, 0); P.link(p, 0, mx, 0);
+			P.hi = n === 'Saw';
+			const p = P.obj('prepend show ' + f, 1260, 400 + i * 30); P.link(dial[n], 0, p, 0); P.link(p, 0, mx, 0);
+			P.hi = false;
 		});
-		return { Dist: dt, Order: od, Reset: lpSel };
+		return { Dist: dt, Order: od, Reset: lpSel, 'Dur Law': dl2, Low: lw, 'Saw Sync': ss2 };
 	}
 };
 
@@ -1026,11 +1054,13 @@ function device(C) {
 	C.DIALS.forEach((dd, i) => {
 		const [name, short, min, max, init, opts, dest] = dd;
 		const px = 400 + (i % 8) * 60, py = 20 + Math.floor(i / 8) * 80;
-		const id = P.dial(name, short, min, max, init, px, py, opts);
+		P.hi = !!opts.v2;
+		const id = opts.num ? P.numbox(name, short, min, max, init, px, py, 42, 16) : P.dial(name, short, min, max, init, px, py, opts);
 		place(id, name);
 		dial[name] = id;
 		if (dest === 'voice') { const s = P.obj('s ---' + snd(name), px, py + 52); P.link(id, 0, s, 0); }
 		if (dest === 'alloc') { const s = P.obj('prepend voices', px, py + 52); P.link(id, 0, s, 0); P.link(s, 0, al, 0); }
+		P.hi = false;
 	});
 	P.link(dial.Bend, 0, mul, 1);
 	P.link(dial.Level, 0, db, 0);
@@ -1068,7 +1098,9 @@ function device(C) {
 	const pen = P.obj('prepend enable', 1400, 60); P.link(lpOn, 0, pen, 0); P.link(pen, 0, lp, 0);
 	const play = P.obj('prepend layout', 1500, 60); P.link(ui, 0, play, 0); P.link(play, 0, lp, 0);
 	// stored parameters: their values go to the script (snapshot capture, LEDs) and come back on recall
-	const KEYS = C.tabs.concat(C.DIALS.map(dd => dd[0]));
+	// the controls added by a v2 go last, so the snapshots of v1 can be read
+	const isNew = n => !!C.NEW && C.NEW.some(x => x[0] === n);
+	const KEYS = C.tabs.concat(C.DIALS.map(dd => dd[0])).filter(n => !isNew(n)).concat((C.NEW || []).map(x => x[0]));
 	C.KEYS = KEYS.map(key);
 	const momKey = C.lp.top.mom ? [C.lp.top.mom.key] : [];
 	const routeKeys = KEYS.concat(C.lp.top.stored ? [] : [C.lp.top.key], momKey);
@@ -1077,8 +1109,10 @@ function device(C) {
 	P.link(lp, 0, rr, 0);
 	KEYS.forEach((n, i) => {
 		const id = ctl[n] || dial[n];
+		P.hi = isNew(n);
 		const pp = P.obj('prepend param ' + key(n), 1700 + (i % 6) * 140, 100 + Math.floor(i / 6) * 30);
 		P.link(id, 0, pp, 0); P.link(pp, 0, lp, 0); P.link(rr, i, id, 0);
+		P.hi = false;
 	});
 	if (!C.lp.top.stored) P.link(rr, KEYS.length, ctl[C.lp.top.key], 0);
 	if (momKey.length) P.link(rr, routeKeys.length - 1, ctl[momKey[0]], 0);
@@ -1096,6 +1130,7 @@ function device(C) {
 }
 
 function writeAmxd(C, P) {
+	require(path.resolve(__dirname, '..', '..', 'versioni.js')).stamp(P, C.name, path.join(ROOT, C.dir));   // version in the title bar
 	const json = Buffer.from(JSON.stringify(P.toJSON(), null, '\t') + '\n\0', 'utf8');
 	const u32 = n => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
 	const buf = Buffer.concat([Buffer.from('ampf'), u32(4), Buffer.from('iiii'), Buffer.from('meta'), u32(4), u32(0),
@@ -1114,7 +1149,22 @@ function writeScript(C, tpl, out, cfg) {
 		const body = Object.entries(C.LAYOUT).map(([k, v]) => '\t' + JSON.stringify(k) + ': ' + JSON.stringify(v)).join(',\n');
 		s = s.replace(/\/\/ <LAYOUT>[\s\S]*\/\/ <\/LAYOUT>/, '// <LAYOUT>\nconst LAYOUT = {\n' + body + '\n};\n// </LAYOUT>');
 	}
+	if (tpl === 'launchpad.js' && C.NEW) s = launchpadV2(s);
 	fs.writeFileSync(path.join(ROOT, C.dir, out), s, 'utf8');
+}
+
+// Launchpad script of a v2: toggles on the right column (CFG.scene), a second value on a pad of row 1
+// (CFG.top.alt = { x, v }: pressed again, the pad sends v), snapshots saved with v1 (CFG.oldKeys, CFG.newInit)
+function launchpadV2(s) {
+	const rep = (a, b) => { if (s.split(a).length !== 2) throw new Error('launchpadV2: ' + a); s = s.replace(a, () => b); };
+	rep('	if (i === 5) { if (vel > 0) { low', '	if (CFG.scene[i]) { if (vel > 0) outlet(0, CFG.scene[i].key, cur[CFG.scene[i].key] ? 0 : 1); return; }\n	if (i === 5) { if (vel > 0) { low');
+	rep('		if (i === 5) c = low', '		if (CFG.scene[i]) c = cur[CFG.scene[i].key] ? C.white : C[CFG.scene[i].color + "Dim"];\n		if (i === 5) c = low');
+	rep('FADERS.some(f => f[0] === a[0])) drawTop(); break;', 'FADERS.some(f => f[0] === a[0])) drawTop();\n			if (Object.values(CFG.scene).some(t => t.key === a[0])) drawScenes();\n			break;');
+	rep('	if (x < TOPW) { if (x < CFG.top.n)', '	const al = CFG.top.alt;\n	if (al && x === al.x && Math.round(cur[CFG.top.key]) === x) { outlet(0, CFG.top.key, al.v); return; }\n	if (x < TOPW) { if (x < CFG.top.n)');
+	rep('	if (CFG.top.toggle) led(', '	if (CFG.top.alt && m === CFG.top.alt.v) led(CFG.top.alt.x, 0, C.amber);\n	if (CFG.top.toggle) led(');
+	rep('	snaps = new Array(NSLOT).fill(null);\n	for', '	snaps = new Array(NSLOT).fill(null);\n	if (a.length === NSLOT * CFG.oldKeys) {   // saved with v1: the new values are added\n		const b = [];\n		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * CFG.oldKeys, (i + 1) * CFG.oldKeys).concat(CFG.newInit));\n		a = b;\n	}\n	for');
+	rep('6 keyboard/snapshots, 7', '2 and 5 the toggles of CFG.scene, 6 keyboard/snapshots, 7');
+	return s;
 }
 
 function build(C) {
@@ -1134,7 +1184,8 @@ function build(C) {
 	if (C.scripts.adedit) writeScript(C, 'adedit.js', p + '_adedit.js');
 	if (C.scripts.tables) { writeScript(C, 'tables.js', p + '_tables.js'); writeScript(C, 'tableview.js', p + '_tableview.js'); }
 	if (C.R['LFO Sync']) writeScript(C, 'lfosync.js', p + '_lfosync.js');
-	writeScript(C, 'launchpad.js', p + '_launchpad.js', Object.assign({ name: C.name, keys: C.KEYS }, C.lp));
+	writeScript(C, 'launchpad.js', p + '_launchpad.js', Object.assign({ name: C.name, keys: C.KEYS },
+		C.NEW ? { oldKeys: C.KEYS.length - C.NEW.length, newInit: C.NEW.map(x => x[1]) } : {}, C.lp));
 	console.log(C.name + ': scripts written, layout table ' + Object.keys(C.LAYOUT).length + ' objects');
 }
 

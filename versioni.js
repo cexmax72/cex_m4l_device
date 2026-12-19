@@ -1,0 +1,59 @@
+// versioni.js - version of every device, and the part of the patch that shows it in Live's title bar.
+// The .amxd files keep their names (a new name would break the saved sets): when the device loads,
+// cex_version.js renames it in Live, for example "cex_instr_Gendy" -> "cex_instr_Gendy v2".
+//
+// New version of a device: change the number here, run its genera_device.js, then congela_device.js.
+// Used by every other/genera_device.js:  stamp(P, name, dir)   P = main patch, dir = folder of the device
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const VERSIONS = {
+	cex_instr_MacroVoice: '2', cex_instr_Strings: '1', cex_instr_ShapeOsc: '1', cex_instr_ModalVoice: '1',
+	cex_instr_TideOsc: '1', cex_instr_Wavetable: '1', cex_instr_HarmOsc: '1', cex_instr_Gendy: '2',
+	cex_instr_Additive: '1', cex_instr_TableOsc: '1', cex_instr_OrbitDrum: '2',
+	cex_audio_Granular: '1', cex_audio_Resonator: '1', cex_audio_Filter: '2', cex_audio_Reverb: '1',
+	cex_audio_ModalFx: '1', cex_audio_CrossMod: '1.1', cex_audio_Spectral: '2', cex_audio_GrainDelay: '2',
+	cex_audio_Dynamics: '2',
+	cex_midi_RandomSeq: '2', cex_midi_DrumMap: '2',
+	cex_midi_TideMod: '2', cex_audio_TideMod: '2', cex_midi_RandomMod: '2', cex_audio_RandomMod: '2',
+	cex_midi_Segments: '2', cex_audio_Segments: '2', cex_midi_Keyframer: '2', cex_audio_Keyframer: '2'
+};
+
+// the same script in every device folder; name and version are its arguments
+const SCRIPT = `// cex_version.js - written by versioni.js (in the root of the repository): do not edit this copy
+// Shows the version in the title bar of the device in Live: "<name>" becomes "<name> v<version>".
+// A device renamed by the user keeps that name; a title with an older version is updated.
+// Arguments: <device name> <version>      Inlet 0: bang (from live.thisdevice)
+
+autowatch = 0;
+inlets = 1;
+outlets = 0;
+
+const BASE = String(jsarguments[1]), TITLE = BASE + " v" + jsarguments[2];
+
+function apply() {
+	const dev = new LiveAPI("this_device");
+	if (!dev || dev.id == 0) return;         // in Max without Live
+	const now = [].concat(dev.get("name")).join(" ").replace(/^"|"$/g, "");
+	if (now === TITLE) return;               // already right: the set is not touched
+	if (now !== BASE && !(now.indexOf(BASE + " v") === 0 && /^[0-9.]+$/.test(now.slice(BASE.length + 2)))) return;
+	dev.set("name", TITLE);
+}
+const later = new Task(apply, this);        // Live does not accept changes while the device is loading
+function bang() { later.schedule(500); }
+function notifydeleted() { later.cancel(); }
+`;
+
+function stamp(P, name, dir) {
+	const v = VERSIONS[name];
+	if (!v) throw new Error('versioni.js: no version for ' + name);
+	const box = (id, text, no, types, y) => P.boxes.push({ box: { id, maxclass: 'newobj', text, numinlets: 1, numoutlets: no,
+		outlettype: types, patching_rect: [20, y, text.length * 7 + 12, 22] } });
+	box('obj-9001', 'live.thisdevice', 3, ['bang', 'int', 'int'], 900);
+	box('obj-9002', 'v8 cex_version.js ' + name + ' ' + v, 0, [], 930);
+	P.lines.push({ patchline: { source: ['obj-9001', 0], destination: ['obj-9002', 0] } });
+	fs.writeFileSync(path.join(dir, 'cex_version.js'), SCRIPT, 'utf8');
+}
+
+module.exports = { VERSIONS, stamp };

@@ -1,4 +1,4 @@
-# cex_mod_RandomMod — progetto
+# cex_mod_RandomMod v2 — progetto
 
 Modulatore casuale Max for Live basato su Two Drunks (modo del firmware alternativo "parasites" di Matthias Puech per Tides 1): due random walk e due clock casuali, su 4 uscite che modulano 4 parametri qualsiasi di Live. Stessa struttura di `cex_mod_TideMod`, con due versioni:
 

@@ -1,4 +1,4 @@
-# cex_instr_MacroVoice — progetto
+# cex_instr_MacroVoice v2 — progetto
 
 Instrument Max for Live polifonico basato sul macro-oscillatore Plaits (Émilie Gillet, licenza MIT), tramite l'oggetto `vb.mi.plts~` di Volker Böhm.
 

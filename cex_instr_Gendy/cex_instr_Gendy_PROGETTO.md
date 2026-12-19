@@ -1,6 +1,8 @@
-# cex_instr_Gendy — progetto
+# cex_instr_Gendy v2 — progetto
 
 Instrument Max for Live con la **sintesi stocastica dinamica** di Iannis Xenakis (GENDYN, *Formalized Music*, cap. XIII–XIV). Non viene da Mutable Instruments: il motore è scritto da noi in gen~, con lo stesso stile e gli stessi controller degli altri device. Idea dal capitolo 13 di Eric Lyon (*Designing Audio Objects*), dettagli dall'originale di Xenakis.
+
+**Stato (19/12/2026): v2 costruita e provata in Max, da provare in Live.**
 
 **Stato (14/12/2026): v1 completa, provata in Live dall'utente: funziona.**
 
@@ -25,12 +27,22 @@ Il codice è in `other/gendy.genexpr` e il generatore lo incorpora nel `gen~` di
 - Ingressi: frequenza (Hz, segnale), trigger, modulazione di Amp Step, modulazione di Dur Step. Parametri come messaggi: `points`, `dist`, `astep`, `dstep`, `spread`, `order`.
 - Trappole di gen~ incontrate: le funzioni devono stare prima di ogni altra dichiarazione; niente `noise()` dentro un `for` (il poligono nuovo usa un hash dell'indice e un solo valore casuale).
 
+### Novità della v2
+
+- **Leggi separate:** `dist` per le altezze, `ddist` per le durate (0 = la stessa delle altezze, valore di partenza: i set della v1 suonano come prima).
+- **Poisson** (media 2): il passo è (numero di eventi − 2) × 0,25, quindi va a gradini fissi.
+- **Mirror** (`wall`, 0,1–1): distanza degli specchi. Nel motore i valori restano tra −1 e 1 e sono i passi a essere divisi per Mirror, così il livello non cala e non ci sono salti quando si muove il dial. Per le durate riduce anche l'escursione. Con 1 è la v1.
+- **Low 3 Hz** (`low`): le durate positive arrivano fino a un ciclo di 3 Hz (la frequenza minima di Xenakis) invece di fermarsi a Spread. Le durate negative seguono ancora Spread.
+- **Saw:** dente di sega con correzione polyBLEP dei soli campioni attorno al salto (Wakefield e Taylor, cap. 10), in ritardo di un campione. Con **Sync** riparte a ogni ciclo del poligono, calcolato alla frazione di campione, e la sua frequenza è 2^(1 + primo vertice) volte la nota (1–4 volte). Senza Sync è alla frequenza della nota.
+- **Verifica in JavaScript:** con i valori di partenza le uscite 1–4 sono identiche alla v1 campione per campione (4 regolazioni, stessi numeri casuali). Aliasing del Saw circa 22 dB sotto quello non corretto, con e senza Sync. Con Low il ciclo non scende mai sotto 3 Hz.
+- **Compatibilità:** gli snapshot della v1 (27 valori) si leggono e prendono i valori di partenza dei controlli nuovi; gli oggetti della v1 tengono il loro id, quelli nuovi partono da 1001.
+
 ## Controlli
 
 | Sezione | Controlli |
 |---|---|
-| Gendyn | Dist (Uni, Cau, Log, Hyp, Asn, Exp; parte da Cau), display del poligono, Points (12), Amp Step (0,15), Dur Step (0,1), Spread (0–24 st, parte a 2), Fine, Order (1st, 2nd; parte da 2nd), Reset |
-| Mix | Line (1), Curve, Step, Sub (0) |
+| Gendyn | Amp law (parametro Dist: Uni, Cau, Log, Hyp, Asn, Exp, Poi; parte da Cau), Dur law (same o una delle sette), display del poligono, Points (12), Amp Step (0,15), Dur Step (0,1), Spread (0–24 st, parte a 2), Mirror (1), Fine, Low 3 Hz, Order (1st, 2nd; parte da 2nd), Reset |
+| Mix | Line (1), Curve, Step, Saw, Sub (0), Sync del Saw (acceso) |
 | Mod | Env A, Env D, LFO Rate, Env>Amp, Env>Dur, Orbit |
 | Amp | Attack, Decay, Sustain, Release |
 | Play · Out | Transp, Glide, Bend, Velo, Voices (1–4), Level |
@@ -47,20 +59,22 @@ Il codice è in `other/gendy.genexpr` e il generatore lo incorpora nel `gen~` di
 ## Layout
 
 - **A · Panel:** Gendyn (Dist, display, Points, Amp Step, Dur Step, Spread, Fine, Order, Reset), Mix, Mod, Amp (con il pulsante Launchpad), Play · Out.
-- **B · Performance:** Dist e pad Amp Step × Dur Step con l'orbita, quattro fader di mix, poi Spread, Orbit, LFO Rate, Env>Amp, Env>Dur, Order, Reset, Points, Attack, Release, Transp, Velo, Level.
+- **B · Performance:** Dist e pad Amp Step × Dur Step con l'orbita, cinque fader di mix e Sync del Saw, poi Spread, Orbit, LFO Rate, Env>Amp, Env>Dur, Order, Reset, Points, Attack, Release, Transp, Velo, Level, Mirror, Low 3 Hz.
+- Rispetto al mockup della v2: c'è ancora Spread (nel disegno mancava, ma toglierlo avrebbe cambiato i set salvati), con i dial più stretti. Nel layout B Sync del Saw è sotto i fader del Mix.
 - Rispetto al mockup: Order ha le etichette corte "1st" e "2nd" (nel layout B "2nd order" non ci stava).
 
 ## Launchpad Mini MK3
 
-- **Riga 1:** pad 1–6 le sei distribuzioni; pad 7 Order (acceso = 2nd); pad 8 Reset (tenuto, rosso). Le voci non sono sul Launchpad.
+- **Riga 1:** pad 1–6 le distribuzioni delle altezze (pad 6 premuto di nuovo: da Exp a Poi, ambra); pad 7 Order (acceso = 2nd); pad 8 Reset (tenuto, rosso). Le voci non sono sul Launchpad.
 - **Righe 2–4:** fader orizzontali per Amp Step, Dur Step e Spread.
 - **Righe 5–8:** tastiera nella scala del Live set, in tutti e due i layout; con il tasto scena 6 diventano i 32 snapshot. Una nota tenuta si chiude quando alzi il dito, anche se nel frattempo cambi layout o apri gli snapshot.
-- Tasti scena: 1 = layout, 3–4 = ottava (tastiera), 6 = tastiera/snapshot, 7 = Clear, 8 = Save (snapshot).
+- Tasti scena: 1 = layout, 2 = Sync del Saw, 5 = Low 3 Hz, 3–4 = ottava (tastiera), 6 = tastiera/snapshot, 7 = Clear, 8 = Save (snapshot).
 
 ## Roto-Control (Learn)
 
 - **Pagina Gendyn · Mix:** Points, Amp Step, Dur Step, Spread, Dist, Line, Curve, Step.
 - **Pagina Mod · Amp:** Env A, Env D, Env>Amp, Env>Dur, LFO Rate, Attack, Release, Level.
+- **Pagina Laws · Saw:** Amp law, Dur law, Mirror, Low, Saw, Sync, Sub, Order.
 
 ## Note di costruzione
 
@@ -77,3 +91,4 @@ Il codice è in `other/gendy.genexpr` e il generatore lo incorpora nel `gen~` di
 | 14/12/2026 | Provato in Live dall'utente (suono, distribuzioni, Order, Spread, Reset, Mod, Launchpad, Roto-Control): tutto ok. Completo. |
 | 15/12/2026 | LFO a tempo: pulsante **Sync** e menu **Div** (1/1 … 1/32, terzine T, puntate D) nell'intestazione di Mod (layout A) e in basso nel layout B; nelle voci l'LFO è una fase `phasor~ @lock 1` che riceve Hz o il valore di nota (`r ---lfor`, script `*_lfosync.js`). Provato in Live dall'utente: ok. |
 | 19/12/2026 | Launchpad: segnalato dall'utente che nel layout B la tastiera spariva (al suo posto gli snapshot, e le note tenute si spegnevano). Ora la tastiera resta nei due layout e il tasto scena 6 apre gli snapshot. Provato in Live dall'utente: ok. |
+| 19/12/2026 | v2 (mockup approvato): leggi separate, Poisson, Mirror, Low 3 Hz, Saw con hard sync. Simulata e provata in Max; corretti nella prova il display (errore di sintassi) e le etichette dei dial. Da provare in Live. |

@@ -1,4 +1,4 @@
-# cex_audio_Resonator — progetto
+# cex_audio_Resonator v1 — progetto
 
 Audio effect Max for Live basato su Rings: il segnale della traccia eccita il risonatore (corde, modale, FM…), che "risuona" sulla nota scelta.
 

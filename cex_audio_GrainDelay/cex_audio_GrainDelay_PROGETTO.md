@@ -1,4 +1,4 @@
-# cex_audio_GrainDelay — progetto
+# cex_audio_GrainDelay v2 — progetto
 
 Audio effect Max for Live con il delay granulare di Beads (il successore di Clouds): l'ingresso viene registrato di continuo in un buffer stereo di 4 secondi, da cui escono fino a 32 grani insieme. È il primo device del progetto con il motore in **gen~**: non usa oggetti vb.mi, quindi non dipende da Windows.
 

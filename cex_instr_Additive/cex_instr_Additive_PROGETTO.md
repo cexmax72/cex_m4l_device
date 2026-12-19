@@ -1,4 +1,4 @@
-# cex_instr_Additive — progetto
+# cex_instr_Additive v1 — progetto
 
 Instrument Max for Live con **sintesi additiva**: 32 armoniche il cui volume si disegna col mouse, in due spettri (A e B) tra cui si passa con Morph. Non viene da Mutable Instruments: il motore è scritto da noi in gen~, con lo stesso stile e gli stessi controller degli altri instrument. Idea dal capitolo 5 di Eric Lyon (*Designing Audio Objects for Max/MSP and Pd*, `oscil~`), con l'anti-aliasing del capitolo 9 di Wakefield e Taylor (*Generating Sound & Organizing Time*).
 

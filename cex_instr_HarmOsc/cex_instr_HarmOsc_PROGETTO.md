@@ -1,4 +1,4 @@
-# cex_instr_HarmOsc — progetto
+# cex_instr_HarmOsc v1 — progetto
 
 Instrument Max for Live costruito su Two Bumps, un modo del firmware alternativo "parasites" di Matthias Puech per Tides 1 (codice MIT di Émilie Gillet). È un oscillatore additivo di 16 armoniche: il volume delle armoniche segue due "dossi" sullo spettro, oppure due "buche". Nome proprio: non usa il marchio né il nome del modulo.
 

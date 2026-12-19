@@ -1,4 +1,4 @@
-# cex_instr_Strings — progetto
+# cex_instr_Strings v1 — progetto
 
 Synth Max for Live (instrument) basato sul risonatore di Rings, con eccitazione interna: ogni nota MIDI "pizzica" il risonatore.
 

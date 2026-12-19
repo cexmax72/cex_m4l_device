@@ -1,4 +1,4 @@
-# cex_audio_ModalFx — progetto
+# cex_audio_ModalFx v1 — progetto
 
 Audio effect Max for Live basato sul risonatore di Elements: qualunque traccia eccita un risonatore modale (64 modi) e un banco di guide d'onda "ad arco", accordati su una nota.
 

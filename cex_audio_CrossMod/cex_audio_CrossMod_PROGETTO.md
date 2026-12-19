@@ -1,4 +1,4 @@
-# cex_audio_CrossMod — progetto
+# cex_audio_CrossMod v1.1 — progetto
 
 Audio effect Max for Live basato su Warps: cross-modulazione e vocoder tra la traccia e una portante, che arriva da un'altra traccia (sidechain) o dall'oscillatore interno. In più la modalità nascosta del modulo, un frequency shifter.
 

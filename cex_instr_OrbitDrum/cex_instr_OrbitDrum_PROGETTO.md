@@ -1,4 +1,4 @@
-# cex_instr_OrbitDrum — progetto
+# cex_instr_OrbitDrum v2 — progetto
 
 Drum machine Max for Live (**instrument**) con 8 tracce ad anello: ogni traccia ha lunghezza, velocità e rotazione proprie, un campionatore interno e valori diversi per ogni passo.
 

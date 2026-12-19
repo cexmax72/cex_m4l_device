@@ -13,34 +13,36 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 
 ## Device
 
-| Device | Tipo | Ispirato a | Stato |
-|---|---|---|---|
-| [`cex_instr_MacroVoice`](cex_instr_MacroVoice/) | Instrument | Plaits | completo |
-| [`cex_audio_Granular`](cex_audio_Granular/) | Audio effect | Clouds | completo |
-| [`cex_instr_Strings`](cex_instr_Strings/) | Instrument | Rings | completo |
-| [`cex_audio_Resonator`](cex_audio_Resonator/) | Audio effect | Rings | completo |
-| [`cex_midi_RandomSeq`](cex_midi_RandomSeq/) | MIDI effect | Marbles e generatori di pattern | completo (v2) |
-| [`cex_midi_DrumMap`](cex_midi_DrumMap/) | MIDI effect | Grids, Euclid e Sieve | completo (v2) |
-| [`cex_instr_ShapeOsc`](cex_instr_ShapeOsc/) | Instrument | Braids | completo |
-| [`cex_instr_ModalVoice`](cex_instr_ModalVoice/) | Instrument | Elements | completo |
-| [`cex_instr_TideOsc`](cex_instr_TideOsc/) | Instrument | Tides 2 (oscillatore) | completo |
-| [`cex_instr_Wavetable`](cex_instr_Wavetable/) | Instrument | Tides 1 (firmware wavetable) | completo |
-| [`cex_instr_HarmOsc`](cex_instr_HarmOsc/) | Instrument | Tides 1 "parasites" (Two Bumps) | completo |
-| [`cex_instr_Gendy`](cex_instr_Gendy/) | Instrument | GENDYN di Xenakis (motore gen~ nostro) | completo |
-| [`cex_instr_Additive`](cex_instr_Additive/) | Instrument | Additivo a 32 armoniche disegnabili (motore gen~ nostro) | completo |
-| [`cex_instr_TableOsc`](cex_instr_TableOsc/) | Instrument | Oscillatore a tabella d'onda a banda limitata, banchi pronti e WAV dell'utente (motore gen~ nostro) | completo |
-| [`cex_instr_OrbitDrum`](cex_instr_OrbitDrum/) | Instrument | Drum machine circolare a 8 anelli indipendenti, con campionatore, modulazioni ed effetti (motore gen~ nostro) | completo (v2) |
-| [`cex_audio_Filter`](cex_audio_Filter/) | Audio effect | Ripples + Moog (gen~) | completo |
-| [`cex_audio_Reverb`](cex_audio_Reverb/) | Audio effect | Clouds (riverbero) | completo |
-| [`cex_audio_ModalFx`](cex_audio_ModalFx/) | Audio effect | Elements (risonatore) | completo |
-| [`cex_audio_CrossMod`](cex_audio_CrossMod/) | Audio effect (sidechain) | Warps | completo |
-| [`cex_audio_Spectral`](cex_audio_Spectral/) | Audio effect | Clouds (phase vocoder) + Scrub (gen~) | completo |
-| [`cex_mod_TideMod`](cex_mod_TideMod/) | MIDI effect e audio effect (modulatore) | Tides 2 | completo (v2) |
-| [`cex_mod_RandomMod`](cex_mod_RandomMod/) | MIDI effect e audio effect (modulatore casuale) | Tides 1 "parasites" (Two Drunks) | completo (v2) |
-| [`cex_audio_GrainDelay`](cex_audio_GrainDelay/) | Audio effect | Beads (gen~) | completo |
-| [`cex_audio_Dynamics`](cex_audio_Dynamics/) | Audio effect | Streams (gen~) | completo |
-| [`cex_mod_Segments`](cex_mod_Segments/) | MIDI effect e audio effect (modulatore) | Stages (gen~) | completo |
-| [`cex_mod_Keyframer`](cex_mod_Keyframer/) | MIDI effect e audio effect (modulatore) | Frames (gen~) | completo (v2) |
+| Device | Versione | Tipo | Ispirato a | Stato |
+|---|---|---|---|---|
+| [`cex_instr_MacroVoice`](cex_instr_MacroVoice/) | v2 | Instrument | Plaits | completo |
+| [`cex_audio_Granular`](cex_audio_Granular/) | v1 | Audio effect | Clouds | completo |
+| [`cex_instr_Strings`](cex_instr_Strings/) | v1 | Instrument | Rings | completo |
+| [`cex_audio_Resonator`](cex_audio_Resonator/) | v1 | Audio effect | Rings | completo |
+| [`cex_midi_RandomSeq`](cex_midi_RandomSeq/) | v2 | MIDI effect | Marbles e generatori di pattern | completo |
+| [`cex_midi_DrumMap`](cex_midi_DrumMap/) | v2 | MIDI effect | Grids, Euclid e Sieve | completo |
+| [`cex_instr_ShapeOsc`](cex_instr_ShapeOsc/) | v1 | Instrument | Braids | completo |
+| [`cex_instr_ModalVoice`](cex_instr_ModalVoice/) | v1 | Instrument | Elements | completo |
+| [`cex_instr_TideOsc`](cex_instr_TideOsc/) | v1 | Instrument | Tides 2 (oscillatore) | completo |
+| [`cex_instr_Wavetable`](cex_instr_Wavetable/) | v1 | Instrument | Tides 1 (firmware wavetable) | completo |
+| [`cex_instr_HarmOsc`](cex_instr_HarmOsc/) | v1 | Instrument | Tides 1 "parasites" (Two Bumps) | completo |
+| [`cex_instr_Gendy`](cex_instr_Gendy/) | v2 | Instrument | GENDYN di Xenakis (motore gen~ nostro) | v2 da provare in Live |
+| [`cex_instr_Additive`](cex_instr_Additive/) | v1 | Instrument | Additivo a 32 armoniche disegnabili (motore gen~ nostro) | completo |
+| [`cex_instr_TableOsc`](cex_instr_TableOsc/) | v1 | Instrument | Oscillatore a tabella d'onda a banda limitata, banchi pronti e WAV dell'utente (motore gen~ nostro) | completo |
+| [`cex_instr_OrbitDrum`](cex_instr_OrbitDrum/) | v2 | Instrument | Drum machine circolare a 8 anelli indipendenti, con campionatore, modulazioni ed effetti (motore gen~ nostro) | completo |
+| [`cex_audio_Filter`](cex_audio_Filter/) | v2 | Audio effect | Ripples + Moog (gen~) | completo |
+| [`cex_audio_Reverb`](cex_audio_Reverb/) | v1 | Audio effect | Clouds (riverbero) | completo |
+| [`cex_audio_ModalFx`](cex_audio_ModalFx/) | v1 | Audio effect | Elements (risonatore) | completo |
+| [`cex_audio_CrossMod`](cex_audio_CrossMod/) | v1.1 | Audio effect (sidechain) | Warps | completo |
+| [`cex_audio_Spectral`](cex_audio_Spectral/) | v2 | Audio effect | Clouds (phase vocoder) + Scrub (gen~) | completo |
+| [`cex_mod_TideMod`](cex_mod_TideMod/) | v2 | MIDI effect e audio effect (modulatore) | Tides 2 | completo |
+| [`cex_mod_RandomMod`](cex_mod_RandomMod/) | v2 | MIDI effect e audio effect (modulatore casuale) | Tides 1 "parasites" (Two Drunks) | completo |
+| [`cex_audio_GrainDelay`](cex_audio_GrainDelay/) | v2 | Audio effect | Beads (gen~) | completo |
+| [`cex_audio_Dynamics`](cex_audio_Dynamics/) | v2 | Audio effect | Streams (gen~) | completo |
+| [`cex_mod_Segments`](cex_mod_Segments/) | v2 | MIDI effect e audio effect (modulatore) | Stages (gen~) | completo |
+| [`cex_mod_Keyframer`](cex_mod_Keyframer/) | v2 | MIDI effect e audio effect (modulatore) | Frames (gen~) | completo |
+
+La versione si vede anche in Live, nella barra del titolo del device (per esempio `cex_instr_Gendy v2`). La scrive lo script `cex_version.js` quando il device si carica: i file `.amxd` non cambiano nome, quindi i set salvati si aprono ancora, e un device che hai rinominato tu tiene il tuo nome. Alla prima apertura di un set vecchio Live può segnarlo come modificato.
 
 Il piano completo (synth, effetti, sequencer e modulatori) è nel [catalogo](cex_M4L_CATALOGO.md).
 
@@ -48,7 +50,7 @@ I nomi dicono il tipo: `cex_instr_` (instrument), `cex_audio_` (audio effect), `
 
 ---
 
-### cex_instr_MacroVoice
+### cex_instr_MacroVoice v2
 
 Synth polifonico (da 1 a 8 voci) basato sul macro-oscillatore di Plaits: **24 motori** in tre gruppi (Pitched, Noise·Drum, Bank 2), dal virtual analog alla FM a 6 operatori, dalle corde ai modelli di batteria.
 
@@ -71,7 +73,7 @@ Dettagli: [cex_instr_MacroVoice_PROGETTO.md](cex_instr_MacroVoice/cex_instr_Macr
 
 ---
 
-### cex_audio_Granular
+### cex_audio_Granular v1
 
 Effetto granulare stereo basato su Clouds, con un buffer di 4 secondi e i **4 modi** del modulo: Granular, Stretch, Looping delay, Spectral.
 
@@ -95,7 +97,7 @@ Dettagli: [cex_audio_Granular_PROGETTO.md](cex_audio_Granular/cex_audio_Granular
 
 ---
 
-### cex_instr_Strings
+### cex_instr_Strings v1
 
 Synth basato sul risonatore di Rings: ogni nota MIDI "pizzica" il risonatore con l'eccitatore interno. **6 modelli** (Modal, Sympathetic strings, Inharmonic string, FM voice, Chords, String + reverb) più il modo **Synth** (string synth con 6 effetti). Polifonia interna di Rings: 1, 2 o 4 voci.
 
@@ -118,7 +120,7 @@ Dettagli: [cex_instr_Strings_PROGETTO.md](cex_instr_Strings/cex_instr_Strings_PR
 
 ---
 
-### cex_audio_Resonator
+### cex_audio_Resonator v1
 
 Lo stesso risonatore come effetto: l'audio della traccia eccita le corde, il modale o la voce FM, che risuonano sulla nota scelta con **Freq**.
 
@@ -139,7 +141,7 @@ Dettagli: [cex_audio_Resonator_PROGETTO.md](cex_audio_Resonator/cex_audio_Resona
 
 ---
 
-### cex_midi_RandomSeq
+### cex_midi_RandomSeq v2
 
 Sequencer generativo: tre voci di ritmi e note casuali quantizzate in scala, con la memoria **Déjà vu** che trasforma il caso in loop ripetibili. È un MIDI effect: va davanti a uno strumento (per esempio cex_instr_MacroVoice o cex_instr_Strings) o a un Drum Rack.
 
@@ -177,7 +179,7 @@ Dettagli: [cex_midi_RandomSeq_PROGETTO.md](cex_midi_RandomSeq/cex_midi_RandomSeq
 
 ---
 
-### cex_midi_DrumMap
+### cex_midi_DrumMap v2
 
 Sequencer di batteria: cassa, rullante e charleston letti da una mappa di ritmi (X/Y), in modo euclideo oppure con un crivello (Sieve). È un MIDI effect: va davanti a un Drum Rack.
 
@@ -210,7 +212,7 @@ Dettagli: [cex_midi_DrumMap_PROGETTO.md](cex_midi_DrumMap/cex_midi_DrumMap_PROGE
 
 ---
 
-### cex_instr_ShapeOsc
+### cex_instr_ShapeOsc v1
 
 Macro-oscillatore polifonico con 48 modelli: analogici, sync, triple, filtri digitali, formanti, FM, modelli fisici, percussioni, wavetable e rumori. Il modulo non ha inviluppo né VCA: il device li aggiunge.
 
@@ -236,7 +238,7 @@ Dettagli: [cex_instr_ShapeOsc_PROGETTO.md](cex_instr_ShapeOsc/cex_instr_ShapeOsc
 
 ---
 
-### cex_instr_ModalVoice
+### cex_instr_ModalVoice v1
 
 Voce modale polifonica: un eccitatore (arco, soffio, colpo) fa suonare un risonatore modale o a corda, con riverbero stereo. Il motore ha una voce sola: il device ne mette fino a 4 in parallelo.
 
@@ -260,7 +262,7 @@ Dettagli: [cex_instr_ModalVoice_PROGETTO.md](cex_instr_ModalVoice/cex_instr_Moda
 
 ---
 
-### cex_instr_TideOsc
+### cex_instr_TideOsc v1
 
 Synth polifonico costruito sull'oscillatore di Tides 2: una forma d'onda sola, scolpita da tre controlli, con un inviluppo che la muove. Il motore non ha inviluppo né VCA: li aggiunge il device, fino a 4 voci.
 
@@ -284,7 +286,7 @@ Dettagli: [cex_instr_TideOsc_PROGETTO.md](cex_instr_TideOsc/cex_instr_TideOsc_PR
 
 ---
 
-### cex_instr_Wavetable
+### cex_instr_Wavetable v1
 
 Synth wavetable polifonico costruito sul firmware non ufficiale "sheep" di Tides 1: una mappa di 8×8 onde da percorrere con X e Y, in tre banchi. Inviluppi e VCA li aggiunge il device, fino a 4 voci.
 
@@ -307,7 +309,7 @@ Synth wavetable polifonico costruito sul firmware non ufficiale "sheep" di Tides
 
 Dettagli: [cex_instr_Wavetable_PROGETTO.md](cex_instr_Wavetable/cex_instr_Wavetable_PROGETTO.md)
 
-### cex_instr_HarmOsc
+### cex_instr_HarmOsc v1
 
 Synth additivo polifonico costruito su Two Bumps (firmware "parasites" di Tides 1): 16 armoniche il cui volume segue due "dossi" sullo spettro, oppure due "buche". Inviluppi e VCA li aggiunge il device, fino a 4 voci.
 
@@ -337,7 +339,7 @@ Dettagli: [cex_instr_HarmOsc_PROGETTO.md](cex_instr_HarmOsc/cex_instr_HarmOsc_PR
 
 ---
 
-### cex_instr_Gendy
+### cex_instr_Gendy v2
 
 Synth polifonico con la sintesi stocastica dinamica di Iannis Xenakis (GENDYN). Ogni periodo d'onda è un poligono i cui vertici cambiano altezza e durata a caso a ogni ciclo: da un suono quasi intonato a un rumore che deriva. Motore gen~ nostro, fino a 4 voci.
 
@@ -350,25 +352,27 @@ Synth polifonico con la sintesi stocastica dinamica di Iannis Xenakis (GENDYN). 
 ![cex_instr_Gendy, layout B](docs/img/cex_instr_Gendy_B.png)
 
 - **Gendyn:**
-  - **Dist:** da quale distribuzione vengono i passi casuali (uniforme, Cauchy, logistica, iperbolica, arcoseno, esponenziale).
+  - **Amp: …** e **Dur: …** (v2): da quale distribuzione vengono i passi casuali delle altezze e quelli delle durate (uniforme, Cauchy, logistica, iperbolica, arcoseno, esponenziale, Poisson). *Dur: same* usa la stessa delle altezze.
   - Il display mostra il poligono che si muove (una simulazione con gli stessi parametri).
   - **Points:** quanti vertici ha il poligono (2–32).
   - **Amp Step** e **Dur Step:** quanto cambiano a ogni ciclo l'altezza dei vertici e la durata dei segmenti. A zero il suono è fermo; al massimo diventa rumore.
   - **Spread:** quanto la frequenza può allontanarsi dalla nota (in semitoni). A 0 è sempre intonato.
+  - **Mirror (v2):** quanto sono distanti le pareti su cui rimbalzano i valori. Più è basso, più la forma si agita e meno la nota si allontana.
+  - **Low 3 Hz (v2):** le durate possono allungarsi fino a 3 cicli al secondo, come nel programma di Xenakis: il suono scende sotto l'udibile e diventa ritmo.
   - **Order:** 1st, il caso muove i valori; 2nd (come Xenakis), il caso muove la loro velocità e il suono deriva in modo più organico.
   - **Reset:** riparte da un poligono nuovo, come fa ogni nota.
-- **Mix:** quattro letture dello stesso poligono: **Line** (l'originale), **Curve** (più morbida e scura), **Step** (a gradini, più aspra), **Sub** (quadra un'ottava sotto).
+- **Mix:** quattro letture dello stesso poligono: **Line** (l'originale), **Curve** (più morbida e scura), **Step** (a gradini, più aspra), **Sub** (quadra un'ottava sotto, nella v2 un numero da trascinare). **Saw (v2)** aggiunge un dente di sega a banda limitata: con **Sync** riparte a ogni ciclo del poligono e il suo timbro segue il primo vertice; senza Sync resta fermo sulla nota.
 - **Mod:** inviluppo Env A/Env D su Amp Step e Dur Step (Env>Amp, Env>Dur) e un LFO con **Orbit**, che fa girare il punto in cerchio sul pad. L'LFO va libero con **LFO Rate** (Hz) oppure, con **Sync** acceso, a tempo di Live con la divisione scelta in **Div** (1/1 … 1/32, terzine T e puntate D); con Sync LFO Rate si spegne. Sync e Div non entrano negli snapshot né nelle pagine del Roto-Control.
 - **Amp:** ADSR. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
-- Il layout B ha il pad Amp Step × Dur Step con l'orbita, quattro fader per il mix e i controlli principali.
-- **Launchpad:** riga 1 le sei distribuzioni, Order e Reset (tenuto); righe 2–4 fader Amp Step, Dur Step e Spread; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot.
-- **Roto-Control:** pagina *Gendyn · Mix* (Points, Amp Step, Dur Step, Spread, Dist, Line, Curve, Step) e pagina *Mod · Amp* (Env A, Env D, Env>Amp, Env>Dur, LFO Rate, Attack, Release, Level).
+- Il layout B ha il pad Amp Step × Dur Step con l'orbita, cinque fader per il mix e i controlli principali.
+- **Launchpad:** riga 1 le distribuzioni delle altezze (il pad 6, premuto di nuovo, passa da Exp a Poisson), Order e Reset (tenuto); righe 2–4 fader Amp Step, Dur Step e Spread; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot; il secondo è Sync del Saw, il quinto Low 3 Hz.
+- **Roto-Control:** pagina *Gendyn · Mix* (Points, Amp Step, Dur Step, Spread, Dist, Line, Curve, Step) e pagina *Mod · Amp* (Env A, Env D, Env>Amp, Env>Dur, LFO Rate, Attack, Release, Level), pagina *Laws · Saw* (Amp law, Dur law, Mirror, Low, Saw, Sync, Sub, Order).
 
 Dettagli: [cex_instr_Gendy_PROGETTO.md](cex_instr_Gendy/cex_instr_Gendy_PROGETTO.md)
 
 ---
 
-### cex_instr_Additive
+### cex_instr_Additive v1
 
 Synth polifonico additivo: disegni col mouse il volume di 32 armoniche in due spettri, A e B, e passi dall'uno all'altro con Morph. Motore gen~ nostro, senza aliasing e senza clic, fino a 4 voci.
 
@@ -397,7 +401,7 @@ Dettagli: [cex_instr_Additive_PROGETTO.md](cex_instr_Additive/cex_instr_Additive
 
 ---
 
-### cex_instr_TableOsc
+### cex_instr_TableOsc v1
 
 Synth polifonico a tabella d'onda: scegli un banco di 64 forme d'onda e ti muovi tra l'una e l'altra con Position. Le tabelle sono a banda limitata (mipmap), quindi anche le note acute restano senza aliasing. Si può caricare un proprio file WAV. Motore gen~ nostro, fino a 4 voci.
 
@@ -425,7 +429,7 @@ Dettagli: [cex_instr_TableOsc_PROGETTO.md](cex_instr_TableOsc/cex_instr_TableOsc
 
 ---
 
-### cex_instr_OrbitDrum
+### cex_instr_OrbitDrum v2
 
 Drum machine con 8 tracce ad anello: ogni anello ha la sua lunghezza, velocità e rotazione, quindi polimetrie e poliritmi sono immediati. Ogni traccia suona un campione; un kit di partenza è già dentro. Motore gen~ nostro, agganciato al trasporto di Live.
 
@@ -462,7 +466,7 @@ Dettagli: [cex_instr_OrbitDrum_PROGETTO.md](cex_instr_OrbitDrum/cex_instr_OrbitD
 
 ---
 
-### cex_audio_Filter
+### cex_audio_Filter v2
 
 Filtro stereo costruito sul modello analogico di Ripples (un `vb.mi.rppls~` per canale): passa-banda a 2 poli, passa-basso a 2 o 4 poli e, dalla v2, una scala Moog a 4 poli in gen~, con un LFO e un inseguitore d'inviluppo che muovono il cutoff.
 
@@ -486,7 +490,7 @@ Dettagli: [cex_audio_Filter_PROGETTO.md](cex_audio_Filter/cex_audio_Filter_PROGE
 
 ---
 
-### cex_audio_Reverb
+### cex_audio_Reverb v1
 
 Il riverbero di Clouds (topologia Griesinger/Dattorro) come effetto stereo, con Freeze, ducking e controllo della larghezza.
 
@@ -509,7 +513,7 @@ Dettagli: [cex_audio_Reverb_PROGETTO.md](cex_audio_Reverb/cex_audio_Reverb_PROGE
 
 ---
 
-### cex_audio_ModalFx
+### cex_audio_ModalFx v1
 
 Il risonatore di Elements come effetto: la traccia eccita 64 modi risonanti e un banco di guide d'onda "ad arco", accordati su una nota.
 
@@ -532,7 +536,7 @@ Dettagli: [cex_audio_ModalFx_PROGETTO.md](cex_audio_ModalFx/cex_audio_ModalFx_PR
 
 ---
 
-### cex_audio_CrossMod
+### cex_audio_CrossMod v1.1
 
 Warps come effetto: cross-modulazione e vocoder tra la traccia e una portante che arriva da un'altra traccia (sidechain) o dall'oscillatore interno, più il frequency shifter nascosto del modulo.
 
@@ -553,7 +557,7 @@ Warps come effetto: cross-modulazione e vocoder tra la traccia e una portante ch
 
 Dettagli: [cex_audio_CrossMod_PROGETTO.md](cex_audio_CrossMod/cex_audio_CrossMod_PROGETTO.md)
 
-### cex_audio_Spectral
+### cex_audio_Spectral v2
 
 Il phase vocoder di Clouds come effetto stereo: lo spettro dell'ingresso viene memorizzato, deformato, trasposto, quantizzato e risintetizzato, con Freeze e i glitch spettrali del modulo. La v2 aggiunge lo **Scrub**: scorrere avanti e indietro, a qualsiasi velocità, gli ultimi 4 secondi di spettro.
 
@@ -574,7 +578,7 @@ Il phase vocoder di Clouds come effetto stereo: lo spettro dell'ingresso viene m
 
 Dettagli: [cex_audio_Spectral_PROGETTO.md](cex_audio_Spectral/cex_audio_Spectral_PROGETTO.md)
 
-### cex_audio_GrainDelay
+### cex_audio_GrainDelay v2
 
 Il delay granulare di Beads: l'ingresso è registrato di continuo in un buffer stereo di 4 secondi, da cui escono fino a 32 grani (modo **Grain**) oppure 8 teste di un delay multitap (modo **Delay**). È il primo device con il motore in **gen~** (port fatto da noi del codice di Beads), quindi non ha bisogno degli oggetti vb.mi. La v2 aggiunge il modo Delay, Gliss e le operazioni sul buffer congelato.
 
@@ -598,7 +602,7 @@ Il delay granulare di Beads: l'ingresso è registrato di continuo in un buffer s
 
 Dettagli: [cex_audio_GrainDelay_PROGETTO.md](cex_audio_GrainDelay/cex_audio_GrainDelay_PROGETTO.md)
 
-### cex_audio_Dynamics
+### cex_audio_Dynamics v2
 
 Streams, il "dual dynamics gate": un VCA e un filtro passa-basso comandati insieme da una di sei funzioni. Dalla v2 ha i due canali del modulo (Single, Linked, L/R, Series) e un sidechain da un'altra traccia. Come `cex_audio_GrainDelay`, ha il motore in **gen~** (port fatto da noi del codice di Streams) e non usa gli oggetti vb.mi.
 
@@ -633,7 +637,7 @@ Streams, il "dual dynamics gate": un VCA e un filtro passa-basso comandati insie
 
 Dettagli: [cex_audio_Dynamics_PROGETTO.md](cex_audio_Dynamics/cex_audio_Dynamics_PROGETTO.md)
 
-### cex_mod_TideMod
+### cex_mod_TideMod v2
 
 Tides 2 come modulatore: 4 uscite che modulano 4 parametri qualsiasi di Live (tasti **Map**, come il device LFO di Live). Due versioni con gli stessi controlli: `cex_midi_TideMod` (MIDI effect, le note fanno partire gli inviluppi) e `cex_audio_TideMod` (audio effect, li fanno partire i transienti dell'audio). L'interfaccia dice quale delle due è.
 
@@ -672,7 +676,7 @@ Tides 2 come modulatore: 4 uscite che modulano 4 parametri qualsiasi di Live (ta
 
 Dettagli: [cex_mod_TideMod_PROGETTO.md](cex_mod_TideMod/cex_mod_TideMod_PROGETTO.md)
 
-### cex_mod_RandomMod
+### cex_mod_RandomMod v2
 
 Two Drunks (firmware "parasites" di Tides 1) come modulatore casuale: due random walk e due clock casuali su 4 uscite, che modulano 4 parametri qualsiasi di Live con i tasti **Map**, come `cex_mod_TideMod`. Due versioni con gli stessi controlli: `cex_midi_RandomMod` (MIDI effect, le note fanno da Trig) e `cex_audio_RandomMod` (audio effect, i transienti fanno da Trig).
 
@@ -714,7 +718,7 @@ Two Drunks (firmware "parasites" di Tides 1) come modulatore casuale: due random
 
 Dettagli: [cex_mod_RandomMod_PROGETTO.md](cex_mod_RandomMod/cex_mod_RandomMod_PROGETTO.md)
 
-### cex_mod_Segments
+### cex_mod_Segments v2
 
 Il generatore di segmenti di Stages come modulatore: fino a 6 segmenti (Ramp, Step, Hold, con Loop) incatenati in un inviluppo o in un sequencer, su 4 uscite che modulano 4 parametri qualsiasi di Live con i tasti **Map**. Motore in **gen~** (port fatto da noi del codice di Stages). Due versioni con gli stessi controlli: `cex_midi_Segments` (le note fanno da gate) e `cex_audio_Segments` (i transienti fanno da gate).
 
@@ -739,7 +743,7 @@ Il generatore di segmenti di Stages come modulatore: fino a 6 segmenti (Ramp, St
 
 Dettagli: [cex_mod_Segments_PROGETTO.md](cex_mod_Segments/cex_mod_Segments_PROGETTO.md)
 
-### cex_mod_Keyframer
+### cex_mod_Keyframer v2
 
 Il keyframer di Frames come modulatore: salvi dei fotogrammi di 4 valori in punti diversi di **Frame** e il device li interpola, a mano, in un ciclo o un passo alla volta. Le 4 uscite (i 4 canali) modulano 4 parametri qualsiasi di Live con i tasti **Map**. Motore in **gen~** (port fatto da noi del codice di Frames). Due versioni: `cex_midi_Keyframer` e `cex_audio_Keyframer`.
 
@@ -810,6 +814,7 @@ cex_m4l_device/
 ├── cex_M4L_CATALOGO.md         piano dei device e convenzioni
 ├── docs/img/                   schermate dei device
 ├── vb.mi-win64/                oggetti vb.mi compilati per Windows, install.ps1, patch del sorgente
+├── versioni.js                 versione di ogni device e script che la mostra nel titolo in Live
 ├── congela_device.js           crea in dist/ le copie congelate dei device (dist/ è esclusa da git)
 ├── cex_externals/              external in C (per ora lo scheletro cex.bufread~), con CMake e l'SDK di Max
 ├── cex_instr_MacroVoice/
@@ -939,7 +944,7 @@ cex_m4l_device/
     └── cex_mod_Keyframer_PROGETTO.md
 ```
 
-I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_instr_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per i tre instrument Tides, `cex_instr_TideOsc`, `cex_instr_Wavetable`, `cex_instr_HarmOsc`, `cex_instr_Gendy` e `cex_instr_Additive` (in `cex_instr_TideOsc/other/`) e per gli audio effect `cex_audio_Filter`, `cex_audio_Reverb`, `cex_audio_ModalFx`, `cex_audio_CrossMod`, `cex_audio_Spectral`, `cex_mod_TideMod`, `cex_mod_RandomMod`, `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments` e `cex_mod_Keyframer` (in `cex_audio_Filter/other/`; i motori gen~ sono nei loro `other/*.genexpr`). Le modifiche si fanno nel generatore, non a mano in Max.
+I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_instr_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per i tre instrument Tides, `cex_instr_TideOsc`, `cex_instr_Wavetable`, `cex_instr_HarmOsc`, `cex_instr_Gendy` e `cex_instr_Additive` (in `cex_instr_TideOsc/other/`) e per gli audio effect `cex_audio_Filter`, `cex_audio_Reverb`, `cex_audio_ModalFx`, `cex_audio_CrossMod`, `cex_audio_Spectral`, `cex_mod_TideMod`, `cex_mod_RandomMod`, `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments` e `cex_mod_Keyframer` (in `cex_audio_Filter/other/`; i motori gen~ sono nei loro `other/*.genexpr`). Le modifiche si fanno nel generatore, non a mano in Max. Il numero di versione si cambia in `versioni.js`; il generatore lo mette nel device insieme a una copia di `cex_version.js`.
 
 ## Crediti e licenze
 

@@ -10,7 +10,7 @@
 //   rows 2-4   horizontal faders (8 steps) for CFG.faders
 //   rows 5-8   keyboard in the key and scale of the Live set (rows a fourth apart)
 //              or, with pad 6 of the right column, 32 snapshots (tap = recall; hold Save + tap = store; hold Clear + tap = erase)
-// Right column (top to bottom): 1 layout A/B, 3 octave up, 4 octave down (keyboard), 6 keyboard/snapshots, 7 Clear, 8 Save (snapshots)
+// Right column (top to bottom): 1 layout A/B, 3 octave up, 4 octave down (keyboard), 2 and 5 the toggles of CFG.scene, 6 keyboard/snapshots, 7 Clear, 8 Save (snapshots)
 //
 // Inlet 0: init | enable 0/1 | layout 0/1 | param key v | snaps <list>
 // Outlets: 0 controls and recall (key v, routed to the objects) | 1 storage for [pattr] (set <list>)
@@ -21,7 +21,7 @@ inlets = 1;
 outlets = 4;
 
 // <CONFIG> (written by other/genera_device.js)
-const CFG = {"name":"cex_instr_Gendy","keys":["Dist","Order","Points","Amp_Step","Dur_Step","Spread","Line","Curve","Step","Sub","Env_Attack","Env_Decay","LFO_Rate","Env_Amp","Env_Dur","Orbit","Attack","Decay","Sustain","Release","Fine","Transp","Glide","Bend","Velo","Voices","Level"],"top":{"key":"Dist","n":6,"width":6,"stored":true,"toggle":{"x":6,"key":"Order"},"mom":{"x":7,"key":"Reset"}},"faders":[["Amp Step",0,1],["Dur Step",0,1],["Spread",0,24]],"cur":{"Dist":1,"Order":1,"Amp Step":0.15,"Dur Step":0.1,"Spread":2}};
+const CFG = {"name":"cex_instr_Gendy","keys":["Dist","Order","Points","Amp_Step","Dur_Step","Spread","Line","Curve","Step","Sub","Env_Attack","Env_Decay","LFO_Rate","Env_Amp","Env_Dur","Orbit","Attack","Decay","Sustain","Release","Fine","Transp","Glide","Bend","Velo","Voices","Level","Mirror","Saw","Dur_Law","Low","Saw_Sync"],"oldKeys":27,"newInit":[1,0,0,0,1],"top":{"key":"Dist","n":6,"width":6,"stored":true,"toggle":{"x":6,"key":"Order"},"mom":{"x":7,"key":"Reset"},"alt":{"x":5,"v":6}},"scene":{"1":{"key":"Saw_Sync","color":"teal"},"4":{"key":"Low","color":"blue"}},"faders":[["Amp Step",0,1],["Dur Step",0,1],["Spread",0,24]],"cur":{"Dist":1,"Order":1,"Saw_Sync":1,"Low":0,"Amp Step":0.15,"Dur Step":0.1,"Spread":2}};
 // </CONFIG>
 const KEYS = CFG.keys;
 const TOPW = CFG.top.width || 4;
@@ -49,7 +49,9 @@ function anything() {
 	const a = arrayfromargs(arguments);
 	switch (messagename) {
 		case "layout": layout = a[0] ? 1 : 0; drawScenes(); break;
-		case "param": cur[a[0]] = a[1]; if (a[0] === "Voices" || a[0] === CFG.top.key || (CFG.top.toggle && a[0] === CFG.top.toggle.key) || FADERS.some(f => f[0] === a[0])) drawTop(); break;
+		case "param": cur[a[0]] = a[1]; if (a[0] === "Voices" || a[0] === CFG.top.key || (CFG.top.toggle && a[0] === CFG.top.toggle.key) || FADERS.some(f => f[0] === a[0])) drawTop();
+			if (Object.values(CFG.scene).some(t => t.key === a[0])) drawScenes();
+			break;
 		case "snaps": loadSnaps(a); break;
 	}
 }
@@ -129,6 +131,8 @@ function onPad(args) {
 function topPad(x) {
 	const tg = CFG.top.toggle;
 	if (tg && x === tg.x) { outlet(0, tg.key, cur[tg.key] ? 0 : 1); return; }
+	const al = CFG.top.alt;
+	if (al && x === al.x && Math.round(cur[CFG.top.key]) === x) { outlet(0, CFG.top.key, al.v); return; }
 	if (x < TOPW) { if (x < CFG.top.n) { lastTop = x; outlet(0, CFG.top.key, x); drawTop(); } }
 	else if (TOPW <= 4) outlet(0, "Voices", x - 3);
 }
@@ -137,6 +141,7 @@ function onScene(args) {
 	if (a[0] !== "value" || a.length < 4) return;
 	const vel = a[1], i = Math.max(a[2], a[3]);
 	if (i === 0 && vel > 0) { outlet(2, layout ? 0 : 1); return; }     // the UI tab sends "layout" back
+	if (CFG.scene[i]) { if (vel > 0) outlet(0, CFG.scene[i].key, cur[CFG.scene[i].key] ? 0 : 1); return; }
 	if (i === 5) { if (vel > 0) { low = low ? 0 : 1; holdSave = holdClear = 0; drawLower(); drawScenes(); } return; }
 	if (low === 0 && vel > 0 && (i === 2 || i === 3)) {
 		octave = Math.max(-3, Math.min(3, octave + (i === 2 ? 1 : -1)));
@@ -186,6 +191,11 @@ function store() {
 }
 function loadSnaps(a) {
 	snaps = new Array(NSLOT).fill(null);
+	if (a.length === NSLOT * CFG.oldKeys) {   // saved with v1: the new values are added
+		const b = [];
+		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * CFG.oldKeys, (i + 1) * CFG.oldKeys).concat(CFG.newInit));
+		a = b;
+	}
 	for (let i = 0; i < NSLOT; i++) {
 		const s = a.slice(i * KEYS.length, (i + 1) * KEYS.length);
 		if (s.length === KEYS.length && s[0] !== EMPTY) snaps[i] = s;
@@ -200,6 +210,7 @@ function drawTop() {
 	if (!mat) return;
 	const m = CFG.top.stored ? Math.round(cur[CFG.top.key]) : lastTop, v = Math.round(cur.Voices);
 	for (let x = 0; x < TOPW; x++) led(x, 0, x >= CFG.top.n ? C.off : x === m ? C.white : C.purpleDim);
+	if (CFG.top.alt && m === CFG.top.alt.v) led(CFG.top.alt.x, 0, C.amber);
 	if (CFG.top.toggle) led(CFG.top.toggle.x, 0, cur[CFG.top.toggle.key] ? C.amber : C.dim);
 	if (CFG.top.mom) led(CFG.top.mom.x, 0, momHeld ? C.red : C.darkRed);
 	if (TOPW <= 4) for (let x = 4; x < 8; x++) led(x, 0, x - 3 === v ? C.teal : x - 3 < v ? C.tealDim : C.dim);
@@ -229,6 +240,7 @@ function drawScenes() {
 	for (let i = 0; i < 8; i++) {
 		let c = C.off;
 		if (i === 0) c = layout ? C.amber : C.blue;
+		if (CFG.scene[i]) c = cur[CFG.scene[i].key] ? C.white : C[CFG.scene[i].color + "Dim"];
 		if (i === 5) c = low ? C.amber : C.purpleDim;
 		if (low === 0 && (i === 2 || i === 3)) c = C.octave;
 		if (low === 1 && i === 6) c = holdClear ? C.orange : C.darkOrange;

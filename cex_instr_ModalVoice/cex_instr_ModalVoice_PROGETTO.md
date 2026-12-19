@@ -1,4 +1,4 @@
-# cex_instr_ModalVoice — progetto
+# cex_instr_ModalVoice v1 — progetto
 
 Instrument Max for Live ispirato a Elements (voce modale di Émilie Gillet, codice MIT): un eccitatore (arco, soffio, colpo) che fa suonare un risonatore modale o a corda, con riverbero. Nome proprio: non usa il marchio né il nome del modulo.
 

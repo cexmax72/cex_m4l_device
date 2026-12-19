@@ -314,6 +314,7 @@ function device() {
 }
 
 function writeAmxd(P, file) {
+	require(path.resolve(__dirname, '..', '..', 'versioni.js')).stamp(P, 'cex_audio_Granular', path.resolve(__dirname, '..'));   // version in the title bar
 	const json = Buffer.from(JSON.stringify(P.toJSON(), null, '\t') + '\n\0', 'utf8');
 	const u32 = n => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
 	// 'aaaa' = audio effect

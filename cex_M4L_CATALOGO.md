@@ -72,14 +72,12 @@ Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella t
 
 - **`cex_audio_GrainDelay`** (resti di Beads non portati): T Rnd e Sh Rnd anche nel modo Delay, come sul modulo; il synth a wavetable che suona quando non c'è ingresso.
 - **`cex_audio_Dynamics`:** un LPG alla Wakefield e Taylor (cap. 6, decadimento in secondi come *half-life*) da confrontare con il Vactrol di Streams; nel monitor anche le curve del canale 2 in L/R e Series.
-- **`cex_mod_Keyframer`:** Poly LFO di Frames.
 - **`cex_mod_TideMod` / `cex_mod_RandomMod`:** opzione Quantize con quantizzazione morbida in scala (Wakefield e Taylor, cap. 5); per RandomMod anche Bernoulli gate, modello dell'urna e clock "umanizzato" con Lorenz (cap. 4) e un controllo "Complexity" che muove insieme più parametri verso il punto tra ordine e caos (Danieli).
 - **`cex_midi_DrumMap` / `cex_midi_RandomSeq`:**
   - modo Euclid con l'algoritmo di Bresenham (Wakefield e Taylor, cap. 5), anche come modulatore di gate;
   - modo Sieve con i crivelli di Xenakis (*Formalized Music*, cap. XI–XII): pattern da unioni e intersezioni di griglie periodiche;
   - generatori di Hollos per RandomSeq (*Creating Rhythms*, codice C in `X:\Documentazione\Hollos – Creating Rhythms (2014)\Creating Rhythms c program`): necklace, de Bruijn, composizioni e partizioni, Markov; facili da portare in v8;
   - polimetria in DrumMap (Hewitt; slide Euclidean Rhythms): lunghezza indipendente per traccia, se non c'è già.
-- **`cex_instr_Gendy`:** sawtooth a banda limitata con hard sync che corregge solo il campione del salto (Wakefield e Taylor, cap. 10), applicata ai segmenti; dagli originali di Xenakis restano leggi separate per ampiezze e durate, la distribuzione di Poisson, un controllo Mirror size e la frequenza minima di 3 Hz.
 
 ### Nuovi device possibili
 
@@ -166,3 +164,5 @@ Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella t
 | 19/12/2026 | `cex_mod_RandomMod` v2 (modelli Bernoulli, Urn, Lorenz; Macro e Complex) e `cex_mod_TideMod` v2; in tutti e due Quantize in scala per ogni uscita. Costruite e provate in Max (MIDI e Audio), poi in Live: funzionano. |
 | 19/12/2026 | `cex_mod_Keyframer` v2 (Poly LFO di Frames), provata in Max, poi in Live dall'utente: funziona. Completo. `cex_instr_Gendy`: sul Launchpad la tastiera resta anche nel layout B, gli snapshot si aprono con il tasto scena 6. |
 | 19/12/2026 | Launchpad: la stessa regola del Gendy su tutti gli instrument che cambiavano pad con il layout (MacroVoice, ModalVoice, Strings, ShapeOsc, TideOsc, Wavetable, HarmOsc, Additive, TableOsc) e su `cex_audio_Resonator`, che condivide lo script di Strings. Provati in Live dall'utente: ok. |
+| 19/12/2026 | `cex_instr_Gendy` v2 (leggi separate per altezze e durate, Poisson, Mirror, Low 3 Hz, Saw con hard sync), provata in Max, da provare in Live. |
+| 19/12/2026 | Versione nel titolo di tutti i 30 device (`versioni.js`, script `cex_version.js`): in Live la barra mostra per esempio `cex_instr_Gendy v2`, senza rinominare i file. Simulato e caricato in Max; da provare in Live, perché la barra del titolo c'è solo lì. |

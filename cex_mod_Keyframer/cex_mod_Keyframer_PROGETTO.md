@@ -1,4 +1,4 @@
-# cex_mod_Keyframer — progetto
+# cex_mod_Keyframer v2 — progetto
 
 Modulatore Max for Live basato sul keyframer di Frames: salvi dei fotogrammi di 4 valori in punti diversi di **Frame**, e il device li interpola muovendo Frame a mano, in un ciclo o un passo alla volta. Le 4 uscite (i 4 canali) modulano 4 parametri qualsiasi di Live con i tasti **Map**, come in `cex_mod_TideMod`. Due versioni:
 

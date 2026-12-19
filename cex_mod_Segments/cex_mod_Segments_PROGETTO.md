@@ -1,4 +1,4 @@
-# cex_mod_Segments — progetto
+# cex_mod_Segments v2 — progetto
 
 Modulatore Max for Live basato sul generatore di segmenti di Stages: fino a 6 segmenti (Ramp, Step, Hold, con Loop) incatenati in un unico inviluppo o in un sequencer, come un gruppo di canali collegati sul modulo. Le 4 uscite modulano 4 parametri qualsiasi di Live con i tasti **Map**, come in `cex_mod_TideMod`. Due versioni:
 

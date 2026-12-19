@@ -425,6 +425,7 @@ function writeDevice(K) {
 	const { P, LAYOUT } = device(K);
 	const dir = path.join(ROOT, K.dir);
 	if (checkLinks(P)) throw new Error('bad patch lines in ' + K.device);
+	require(path.resolve(__dirname, '..', '..', 'versioni.js')).stamp(P, K.device, dir);   // version in the title bar
 	const json = Buffer.from(JSON.stringify(P.toJSON(), null, '\t') + '\n\0', 'utf8');
 	const u32 = n => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
 	const buf = Buffer.concat([Buffer.from('ampf'), u32(4), Buffer.from(K.type), Buffer.from('meta'), u32(4), u32(0),

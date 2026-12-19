@@ -1875,6 +1875,7 @@ function layoutModes(C, P, ctl, lay) {
 }
 
 function writeAmxd(C, P) {
+	require(path.resolve(__dirname, '..', '..', 'versioni.js')).stamp(P, C.name, path.join(ROOT, C.dir));   // version in the title bar
 	const json = Buffer.from(JSON.stringify(P.toJSON(), null, '\t') + '\n\0', 'utf8');
 	const u32 = n => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
 	// 'aaaa' = audio effect

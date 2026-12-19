@@ -1,4 +1,4 @@
-# cex_instr_Wavetable — progetto
+# cex_instr_Wavetable v1 — progetto
 
 Instrument Max for Live costruito sul firmware non ufficiale "sheep" di Tides 1 (codice MIT di Émilie Gillet): un oscillatore wavetable con una mappa di 8×8 onde da percorrere con X e Y, in tre banchi. Nome proprio: non usa il marchio né il nome del modulo.
 
