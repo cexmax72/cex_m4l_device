@@ -9,6 +9,8 @@ Modulatore Max for Live basato sul keyframer di Frames: salvi dei fotogrammi di 
 
 Il nome della versione è scritto nell'interfaccia ("Frames · MIDI" / "Frames · Audio", "Performance · MIDI" / "Performance · Audio").
 
+**Stato (19/12/2026): v2 (Poly LFO) completa, provata in Live dall'utente.**
+
 **Stato (13/12/2026): v1 completa, provata in Max e in Live con tutte e due le versioni.**
 - In Max: con due fotogrammi (0,2/0,8 a Frame 0 e 0,9/0,1 a Frame 1) a metà di Frame l'uscita è 0,55/0,45; in Loop i valori girano; in Step ogni gate salta al fotogramma successivo.
 - Il display mostra fotogrammi, curve (con l'easing di ogni canale), Frame e posizione.
@@ -36,8 +38,19 @@ Device gemelli (stesso generatore, `cex_audio_Filter/other/genera_device.js`): `
 
 ### Approssimazioni rispetto al modulo
 
-- Niente modo Poly LFO (usa tabelle d'onda proprie) e niente uscita di trigger nella v1.
+- Il modo Poly LFO manca nella v1 e c'è dalla v2 (sotto). Niente uscita di trigger.
 - La risposta lin/exp per canale (pensata per i VCA del modulo) non c'è: le uscite sono lineari, la forma la dà l'easing.
+
+## Poly LFO (v2)
+
+- Port di `PolyLfo::Render` (`frames/poly_lfo.cc`, licenza MIT) nello stesso gen~; il tab **Mode** sceglie Frames o Poly.
+- **Onde:** lo script `*_polywaves.js` ricostruisce le 17 onde di `frames/resources/waveforms.py` e le scrive nel `buffer~ ---wt`. La 16ª, casuale, ha i valori del modulo. Scarto dalla tabella a 8 bit originale: al massimo mezzo gradino (1/510).
+- **Verifica:** confronto con un port in aritmetica intera dell'originale su 7 regolazioni: differenza media sotto 0,0015. In modo Frames l'uscita è identica alla v1, campione per campione.
+- Sh Spr, Ph Spr e Couple vanno da −1 a 1, con 0 al centro della manopola del modulo.
+- Con Sync il canale 1 segue la fase del battito di Live; se il trasporto è fermo l'LFO va con Rate.
+- Trig (solo il pulsante) azzera le fasi; note e transienti valgono per il modo Frames.
+- **Interfaccia:** `*_layout.js` ha due facce per layout (`FACES` nel generatore). In Poly il display mostra le quattro uscite; nel layout B i fader sono Rate, Shape, Ph Spr e Couple.
+- Gli snapshot della v1 si leggono ancora e gli id degli oggetti mappati non cambiano.
 
 ## Uscite
 
@@ -57,11 +70,14 @@ Le 4 uscite sono Ch 1–4 (0…1, portate a −1…1 prima di Amount e Depth). C
 - Riga 1: Manual, Loop, Step, Sync, Add, Delete e Trig (tenuti).
 - Righe 2–3: Frame in 16 passi, per scorrere i fotogrammi.
 - Righe 4–8: pad XY Ch 1 × Ch 2 (layout A) o 40 snapshot (layout B).
+- Colonna destra: 2 = Frames/Poly, 3 = Freeze.
+- In Poly: righe 2–3 = Rate, pad XY = Shape × Ph Spr.
 
 ## Roto-Control
 
 - Pagina *Frames*: Frame, Ch 1–4, Rate, Drive, Amount.
 - Pagina *Map*: Depth 1–4, Ratio, Sync, Trig, Add (Thresh nella versione Audio).
+- Pagina *Poly*: Mode, Shape, Sh Spr, Ph Spr, Couple, Rate, Freeze, Sync.
 
 ## File
 
@@ -78,3 +94,4 @@ Le 4 uscite sono Ch 1–4 (0…1, portate a −1…1 prima di Amount e Depth). C
 | 13/12/2026 | Mockup A/B approvati; v1 (MIDI e Audio) costruita con il generatore degli effect e provata in Max. |
 | 13/12/2026 | Provato in Live (MIDI e Audio): tutto ok. Completo. |
 | 18/12/2026 | Controllo dei motori gen~: Frame ora ha uno smoothing di circa 10 ms, come il filtro sul potenziometro del modulo (prima un salto del dial o di una mappatura faceva saltare le uscite). Con Frame fermo l'uscita è identica a prima (simulazione); in Max compila e funziona; provato in Live dall'utente: ok. |
+| 19/12/2026 | v2: modo Poly LFO. Simulata e provata in Max (MIDI e Audio), poi in Live dall'utente: funziona. Completo. |

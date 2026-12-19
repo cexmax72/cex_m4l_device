@@ -42,7 +42,7 @@ Layout B: editor grande, fader Morph, Tilt e Odd/Even, e LFO Rate, LFO>Mor, Env>
 - **Launchpad Mini MK3:**
   - riga 1: pad 1–6 le forme Saw … Rand (sullo spettro in modifica), pad 7 Edit (acceso = B), pad 8 A → B;
   - righe 2–4: fader Morph, Tilt e Odd/Even;
-  - righe 5–8: tastiera nella scala del set (layout A) o 32 snapshot (layout B).
+  - righe 5–8: tastiera nella scala del set, in tutti e due i layout; il tasto scena 6 la scambia con i 32 snapshot.
 - **Roto-Control:** pagina *Shape* (Morph, Tilt, Odd/Even, Stretch, Partials, Env>Mor, LFO>Mor, Level) e pagina *Mod · Amp* (Env A, Env D, Env>Tilt, LFO Rate, Attack, Decay, Release, Transp).
 
 ## Generatore

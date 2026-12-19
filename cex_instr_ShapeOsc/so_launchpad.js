@@ -5,9 +5,9 @@
 //
 // Grid (rows from the top):
 //   rows 1-6   the 48 models, one pad each, coloured by family (current model in white)
-//   rows 7-8   layout A: horizontal faders for Timbre (row 7) and Color (row 8)
-//              layout B: 16 snapshots (tap = recall; hold Save + tap = store; hold Clear + tap = erase)
-// Right column (scene buttons, top to bottom):   1 layout A/B   7 Clear (B)   8 Save (B)
+//   rows 7-8   horizontal faders for Timbre (row 7) and Color (row 8)
+//              or, with pad 6 of the right column, 16 snapshots (tap = recall; hold Save + tap = store; hold Clear + tap = erase)
+// Right column (scene buttons, top to bottom):   1 layout A/B   6 faders/snapshots   7 Clear   8 Save (snapshots)
 //
 // Inlet 0: init (from live.thisdevice) | enable 0/1 | layout 0/1 | model n | param key v | snaps <list>
 // Outlets: 0 to so_engine.js (pick n) | 1 unused | 2 recall / faders (key v)
@@ -27,6 +27,7 @@ const FAMCOL = [[9, 11], [13, 15], [21, 23], [33, 35], [45, 47], [49, 51], [5, 7
 const C = { off: 0, dim: 1, white: 3, amber: 9, red: 5, darkRed: 7, orange: 9, darkOrange: 11, snap: 37, blue: 45,
 	fader: 9, faderDim: 1 };
 
+let low = 0;                          // lower rows: 0 faders, 1 snapshots (in both layouts)
 let ready = 0, enabled = 0, layout = 0, model = 0;
 let mat = null, scn = null, matId = 0, scnId = 0, surface = null;
 const cur = {};                       // current value of every stored parameter
@@ -39,7 +40,7 @@ function enable(v) { enabled = v ? 1 : 0; update(); }
 function anything() {
 	const a = arrayfromargs(arguments);
 	switch (messagename) {
-		case "layout": layout = a[0] ? 1 : 0; drawAll(); break;
+		case "layout": layout = a[0] ? 1 : 0; drawScenes(); break;
 		case "model": model = Math.max(0, Math.min(47, a[0] | 0)); drawModels(); break;
 		case "param": cur[a[0]] = a[1]; if (a[0] === "Timbre" || a[0] === "Color") drawLower(); break;
 		case "snaps": loadSnaps(a); break;
@@ -95,7 +96,7 @@ function onPad(args) {
 	const vel = a[1], x = a[2], y = a[3];
 	if (vel <= 0) return;
 	if (y < 6) { outlet(0, "pick", y * 8 + x); return; }
-	if (layout === 0) outlet(2, y === 6 ? "Timbre" : "Color", x / 7);
+	if (low === 0) outlet(2, y === 6 ? "Timbre" : "Color", x / 7);
 	else snapPad((y - 6) * 8 + x);
 }
 function onScene(args) {
@@ -103,12 +104,13 @@ function onScene(args) {
 	if (a[0] !== "value" || a.length < 4) return;
 	const vel = a[1], i = Math.max(a[2], a[3]);
 	if (i === 0 && vel > 0) { outlet(4, layout ? 0 : 1); return; }     // the UI tab sends "layout" back
-	if (layout === 1 && i === 7) holdSave = vel > 0 ? 1 : 0;
-	if (layout === 1 && i === 6) holdClear = vel > 0 ? 1 : 0;
+	if (i === 5) { if (vel > 0) { low = low ? 0 : 1; holdSave = holdClear = 0; drawLower(); drawScenes(); } return; }
+	if (low === 1 && i === 7) holdSave = vel > 0 ? 1 : 0;
+	if (low === 1 && i === 6) holdClear = vel > 0 ? 1 : 0;
 	drawScenes();
 }
 
-// ---------- snapshots (layout B) ----------
+// ---------- snapshots ----------
 function snapPad(i) {
 	if (holdSave) {
 		snaps[i] = KEYS.map(k => (cur[k] === undefined ? 0 : cur[k]));
@@ -147,7 +149,7 @@ function drawLower() {
 	if (!mat) return;
 	for (let y = 6; y < 8; y++) for (let x = 0; x < 8; x++) {
 		let c;
-		if (layout === 0) {
+		if (low === 0) {
 			const v = cur[y === 6 ? "Timbre" : "Color"] || 0;
 			c = x <= Math.round(v * 7) ? C.fader : C.faderDim;
 		} else {
@@ -162,8 +164,9 @@ function drawScenes() {
 	for (let i = 0; i < 8; i++) {
 		let c = C.off;
 		if (i === 0) c = layout ? C.amber : C.blue;
-		if (layout === 1 && i === 6) c = holdClear ? C.orange : C.darkOrange;
-		if (layout === 1 && i === 7) c = holdSave ? C.red : C.darkRed;
+		if (i === 5) c = low ? C.amber : 51;
+		if (low === 1 && i === 6) c = holdClear ? C.orange : C.darkOrange;
+		if (low === 1 && i === 7) c = holdSave ? C.red : C.darkRed;
 		sceneLed(i, c);
 	}
 }

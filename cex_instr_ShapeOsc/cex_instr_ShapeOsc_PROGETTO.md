@@ -45,9 +45,9 @@ Instrument Max for Live ispirato a Braids (macro-oscillatore di Émilie Gillet, 
 
 - **Righe 1–6**: i 48 modelli, uno per pad, colorati per famiglia; il modello attivo è acceso pieno.
 - **Righe 7–8**:
-  - layout A: fader orizzontali per Timbre e Color;
-  - layout B: 16 snapshot.
-- Tasti scena: 1 = layout, 7 = Clear, 8 = Save (come negli altri device).
+  - fader orizzontali per Timbre e Color, in tutti e due i layout;
+  - con il tasto scena 6: 16 snapshot.
+- Tasti scena: 1 = layout, 6 = fader/snapshot, 7 = Clear, 8 = Save (come negli altri device).
 
 ## Roto-Control (Learn)
 

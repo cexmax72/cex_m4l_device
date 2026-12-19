@@ -40,7 +40,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_audio_GrainDelay`](cex_audio_GrainDelay/) | Audio effect | Beads (gen~) | completo |
 | [`cex_audio_Dynamics`](cex_audio_Dynamics/) | Audio effect | Streams (gen~) | completo |
 | [`cex_mod_Segments`](cex_mod_Segments/) | MIDI effect e audio effect (modulatore) | Stages (gen~) | completo |
-| [`cex_mod_Keyframer`](cex_mod_Keyframer/) | MIDI effect e audio effect (modulatore) | Frames (gen~) | completo |
+| [`cex_mod_Keyframer`](cex_mod_Keyframer/) | MIDI effect e audio effect (modulatore) | Frames (gen~) | completo (v2) |
 
 Il piano completo (synth, effetti, sequencer e modulatori) è nel [catalogo](cex_M4L_CATALOGO.md).
 
@@ -64,7 +64,7 @@ Synth polifonico (da 1 a 8 voci) basato sul macro-oscillatore di Plaits: **24 mo
 - **Env mod:** quanto l'inviluppo interno modula FM, Timbre e Morph; Velo per la sensibilità alla dinamica.
 - **Gate:** low pass gate con Decay e Colour; modo **Ping** (colpo, come sul modulo) o **Hold** (suona finché tieni la nota).
 - **Output:** uscita principale/ausiliaria, livello, numero di voci, **Poly/Mono** (Mono con legato e Glide), estensione del pitch bend.
-- **Launchpad:** righe 1–3 = i 24 motori; righe 4–8 = tastiera nella scala del Live set (layout A) o 40 snapshot (layout B); colonna destra = A/B, ottava, Save e Clear.
+- **Launchpad:** righe 1–3 = i 24 motori; righe 4–8 = tastiera nella scala del Live set, in tutti e due i layout, o 40 snapshot; colonna destra = A/B, ottava, tastiera/snapshot (tasto 6), Clear e Save.
 - **Roto-Control:** pagina *Voice* (Engine, Freq, Harmonics, Timbre, Morph, FM amt, Tim amt, Mor amt) e pagina *Gate/Out* (Decay, Colour, Out/Aux, Level, Glide, Velo, Voices, Bend).
 
 Dettagli: [cex_instr_MacroVoice_PROGETTO.md](cex_instr_MacroVoice/cex_instr_MacroVoice_PROGETTO.md)
@@ -111,7 +111,7 @@ Synth basato sul risonatore di Rings: ogni nota MIDI "pizzica" il risonatore con
 - **Play:** Velo (quanto la velocity apre Brightness), Bend (estensione del pitch bend), Noise (burst di rumore aggiunto al colpo).
 - **Output:** Width (stereo dalle uscite Out/Aux di Rings) e Level.
 - **Layout B:** pad XY Brightness/Damping, LED delle voci, oscilloscopio.
-- **Launchpad:** riga 1 = 6 modelli, Synth, Voices; righe 2–3 = 16 passi di Structure (gli accordi nel modello Chords); righe 4–8 = tastiera in scala (A) o 40 snapshot (B).
+- **Launchpad:** riga 1 = 6 modelli, Synth, Voices; righe 2–3 = 16 passi di Structure (gli accordi nel modello Chords); righe 4–8 = tastiera in scala, in tutti e due i layout; il sesto tasto della colonna destra la scambia con i 40 snapshot.
 - **Roto-Control:** pagina *Resonator* (Structure, Brightness, Damping, Position, Transp, Fine, Velo, Width) e pagina *Play/Out* (Model, Synth, Poly, Noise, Bend, Level).
 
 Dettagli: [cex_instr_Strings_PROGETTO.md](cex_instr_Strings/cex_instr_Strings_PROGETTO.md)
@@ -132,7 +132,7 @@ Lo stesso risonatore come effetto: l'audio della traccia eccita le corde, il mod
 
 - **Resonator:** come cex_instr_Strings, con **Freq** (nota, C0–C6) e Fine al posto di Transp.
 - **Exciter:** In (±18 dB), Dry/Wet, **Strum**: Auto (Rings rileva gli attacchi), 1/4, 1/8, 1/16 (a tempo con Live), Off (risonanza continua).
-- **Launchpad:** come cex_instr_Strings; nel layout A la tastiera imposta Freq e fa uno strum.
+- **Launchpad:** come cex_instr_Strings; la tastiera imposta Freq e fa uno strum.
 - **Roto-Control:** pagina *Resonator* (Structure, Brightness, Damping, Position, Freq, Fine, Dry/Wet, Width) e pagina *Exciter/Out* (Model, Synth, Poly, In, Strum, Level).
 
 Dettagli: [cex_audio_Resonator_PROGETTO.md](cex_audio_Resonator/cex_audio_Resonator_PROGETTO.md)
@@ -229,7 +229,7 @@ Macro-oscillatore polifonico con 48 modelli: analogici, sync, triple, filtri dig
 - **Lo-fi:** Rate (frequenza di campionamento) e Bits.
 - **Play:** Velo (quanto la velocity agisce sul volume), Bend (range del pitch bend), Voices (1–8).
 - Il layout B mostra le famiglie in colonna e i modelli della famiglia scelta in tasti grandi, con il pad XY Timbre/Color.
-- **Launchpad:** righe 1–6 i 48 modelli, un pad per modello, colorati per famiglia; layout A: fader Timbre e Color sulle righe 7–8; layout B: 16 snapshot.
+- **Launchpad:** righe 1–6 i 48 modelli, un pad per modello, colorati per famiglia; righe 7–8 fader Timbre e Color, in tutti e due i layout; il sesto tasto della colonna destra li scambia con i 16 snapshot.
 - **Roto-Control:** pagina *Tone* (Model, Timbre, Color, Env›T, Env›C, Coarse, Fine, Drift) e pagina *Env/Out* (Attack, Decay, Sustain, Release, Rate, Bits, Level, Glide).
 
 Dettagli: [cex_instr_ShapeOsc_PROGETTO.md](cex_instr_ShapeOsc/cex_instr_ShapeOsc_PROGETTO.md)
@@ -253,7 +253,7 @@ Voce modale polifonica: un eccitatore (arco, soffio, colpo) fa suonare un risona
 - **Resonator:** Geometry, Brightness, Damping (durata della coda), Position (punto di eccitazione), Space (stereo e riverbero), Fine.
 - **Play · Out:** Transp (±24 st), Glide, Bend, Velo (quanto la velocity rende il colpo più forte), Voices (1–4), Level.
 - Il layout B ha i tasti grandi dei modelli, tre fader per mescolare Bow, Blow e Strike, **Timbre** (muove insieme i tre timbri) e il pad XY Geometry/Brightness.
-- **Launchpad:** riga 1 modelli e numero di voci; righe 2–4 fader Bow, Blow e Strike; righe 5–8 tastiera nella scala del Live set (layout A) o 32 snapshot (layout B).
+- **Launchpad:** riga 1 modelli e numero di voci; righe 2–4 fader Bow, Blow e Strike; righe 5–8 tastiera nella scala del Live set, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot.
 - **Roto-Control:** pagina *Exciter* (Bow, Blow, Strike, Contour, Flow, Mallet, Bow T, Strike T) e pagina *Resonator* (Geometry, Brightness, Damping, Position, Space, Blow T, Transp, Level).
 
 Dettagli: [cex_instr_ModalVoice_PROGETTO.md](cex_instr_ModalVoice/cex_instr_ModalVoice_PROGETTO.md)
@@ -277,7 +277,7 @@ Synth polifonico costruito sull'oscillatore di Tides 2: una forma d'onda sola, s
 - **Mod env:** un inviluppo Attack/Decay che muove Shape, Slope e Smooth (> Shape, > Slope, > Smooth, bipolari); **Mod Amt** li scala tutti insieme.
 - **Amp:** ADSR con display. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
 - Il layout B ha il display grande, il pad XY Shape × Slope con il fader di Smooth, l'ADSR e Mod Amt.
-- **Launchpad:** riga 1 i quattro preset e il numero di voci; righe 2–4 fader Shape, Slope e Smooth; righe 5–8 tastiera (layout A) o 32 snapshot (layout B).
+- **Launchpad:** riga 1 i quattro preset e il numero di voci; righe 2–4 fader Shape, Slope e Smooth; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot.
 - **Roto-Control:** pagina *Wave · Mod* (Shape, Slope, Smooth, Mod Amt, Mod Attack, Mod Decay, Shape Mod, Smooth Mod) e pagina *Amp · Out* (Attack, Decay, Sustain, Release, Slope Mod, Transp, Glide, Level).
 
 Dettagli: [cex_instr_TideOsc_PROGETTO.md](cex_instr_TideOsc/cex_instr_TideOsc_PROGETTO.md)
@@ -302,7 +302,7 @@ Synth wavetable polifonico costruito sul firmware non ufficiale "sheep" di Tides
 - **Mod:** inviluppo Env A/Env D che sposta X e Y (Env>X, Env>Y) e un LFO con **Orbit**, che fa girare il punto in cerchio nella mappa (il cerchio si vede sulla griglia). L'LFO va libero con **LFO Rate** (Hz) oppure, con **Sync** acceso, a tempo di Live con la divisione scelta in **Div** (1/1 … 1/32, terzine T e puntate D); con Sync LFO Rate si spegne. Sync e Div non entrano negli snapshot né nelle pagine del Roto-Control.
 - **Amp:** ADSR. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
 - Il layout B ha i banchi grandi, il pad X × Y con l'orbita, tre fader per il mix e i controlli principali di modulazione e uscita.
-- **Launchpad:** riga 1 i tre banchi e il numero di voci; righe 2–4 fader X, Y e Smooth; righe 5–8 tastiera (layout A) o 32 snapshot (layout B).
+- **Launchpad:** riga 1 i tre banchi e il numero di voci; righe 2–4 fader X, Y e Smooth; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot.
 - **Roto-Control:** pagina *Wave · Mix* (X, Y, Smooth, Bank, Wave, Square, Bit, Orbit) e pagina *Mod · Amp* (Env Attack, Env Decay, Env X, Env Y, LFO Rate, Attack, Release, Level).
 
 Dettagli: [cex_instr_Wavetable_PROGETTO.md](cex_instr_Wavetable/cex_instr_Wavetable_PROGETTO.md)
@@ -330,7 +330,7 @@ Synth additivo polifonico costruito su Two Bumps (firmware "parasites" di Tides 
 - **Mod:** inviluppo Env A/Env D che sposta i due dossi (Env>B1, Env>B2) e un LFO con **Orbit**, che fa girare il punto in cerchio sul pad. L'LFO va libero con **LFO Rate** (Hz) oppure, con **Sync** acceso, a tempo di Live con la divisione scelta in **Div** (1/1 … 1/32, terzine T e puntate D); con Sync LFO Rate si spegne. Sync e Div non entrano negli snapshot né nelle pagine del Roto-Control.
 - **Amp:** ADSR. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
 - Il layout B ha il pad Bump 1 × Bump 2 con l'orbita, quattro fader per il mix e i controlli principali di modulazione e uscita.
-- **Launchpad:** riga 1 Odd, All, Oct, Shuffle e il numero di voci; righe 2–4 fader Bump 1, Bump 2 e Shape; righe 5–8 tastiera (layout A) o 32 snapshot (layout B).
+- **Launchpad:** riga 1 Odd, All, Oct, Shuffle e il numero di voci; righe 2–4 fader Bump 1, Bump 2 e Shape; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot.
 - **Roto-Control:** pagina *Harm · Mix* (Bump 1, Bump 2, Shape, Harmonics, Main, Perm, 1-bit, Sub) e pagina *Mod · Amp* (Env A, Env D, Env>B1, Env>B2, LFO Rate, Attack, Release, Level).
 
 Dettagli: [cex_instr_HarmOsc_PROGETTO.md](cex_instr_HarmOsc/cex_instr_HarmOsc_PROGETTO.md)
@@ -361,7 +361,7 @@ Synth polifonico con la sintesi stocastica dinamica di Iannis Xenakis (GENDYN). 
 - **Mod:** inviluppo Env A/Env D su Amp Step e Dur Step (Env>Amp, Env>Dur) e un LFO con **Orbit**, che fa girare il punto in cerchio sul pad. L'LFO va libero con **LFO Rate** (Hz) oppure, con **Sync** acceso, a tempo di Live con la divisione scelta in **Div** (1/1 … 1/32, terzine T e puntate D); con Sync LFO Rate si spegne. Sync e Div non entrano negli snapshot né nelle pagine del Roto-Control.
 - **Amp:** ADSR. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
 - Il layout B ha il pad Amp Step × Dur Step con l'orbita, quattro fader per il mix e i controlli principali.
-- **Launchpad:** riga 1 le sei distribuzioni, Order e Reset (tenuto); righe 2–4 fader Amp Step, Dur Step e Spread; righe 5–8 tastiera (layout A) o 32 snapshot (layout B).
+- **Launchpad:** riga 1 le sei distribuzioni, Order e Reset (tenuto); righe 2–4 fader Amp Step, Dur Step e Spread; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot.
 - **Roto-Control:** pagina *Gendyn · Mix* (Points, Amp Step, Dur Step, Spread, Dist, Line, Curve, Step) e pagina *Mod · Amp* (Env A, Env D, Env>Amp, Env>Dur, LFO Rate, Attack, Release, Level).
 
 Dettagli: [cex_instr_Gendy_PROGETTO.md](cex_instr_Gendy/cex_instr_Gendy_PROGETTO.md)
@@ -390,7 +390,7 @@ Synth polifonico additivo: disegni col mouse il volume di 32 armoniche in due sp
 - **Mod:** inviluppo Env A/Env D su Morph e Tilt (Env>Mor, Env>Tilt) e un LFO su Morph (LFO>Mor). L'LFO va libero con **LFO Rate** (Hz) oppure, con **Sync** acceso, a tempo di Live con la divisione scelta in **Div** (1/1 … 1/32, terzine T e puntate D); con Sync LFO Rate si spegne. Sync e Div non entrano negli snapshot né nelle pagine del Roto-Control.
 - **Amp:** ADSR. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
 - Il layout B ha l'editor grande, i fader Morph, Tilt e Odd/Even e i controlli principali.
-- **Launchpad:** riga 1 le sei forme (Saw … Rand), Edit B e A → B; righe 2–4 fader Morph, Tilt e Odd/Even; righe 5–8 tastiera (layout A) o 32 snapshot (layout B).
+- **Launchpad:** riga 1 le sei forme (Saw … Rand), Edit B e A → B; righe 2–4 fader Morph, Tilt e Odd/Even; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot.
 - **Roto-Control:** pagina *Shape* (Morph, Tilt, Odd/Even, Stretch, Partials, Env>Mor, LFO>Mor, Level) e pagina *Mod · Amp* (Env A, Env D, Env>Tilt, LFO Rate, Attack, Decay, Release, Transp).
 
 Dettagli: [cex_instr_Additive_PROGETTO.md](cex_instr_Additive/cex_instr_Additive_PROGETTO.md)
@@ -418,7 +418,7 @@ Synth polifonico a tabella d'onda: scegli un banco di 64 forme d'onda e ti muovi
 - **Mod:** inviluppo Env A/Env D e LFO su Position (Env>Pos, LFO>Pos). L'LFO va libero con **LFO Rate** oppure, con **Sync**, a tempo di Live con la divisione in **Div**.
 - **Amp:** ADSR. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
 - Il layout B ha la pila dei fotogrammi con un fader di Position (trascina nel display), i banchi grandi e i controlli principali.
-- **Launchpad:** riga 1 i cinque banchi; righe 2–4 fader Position, Env>Pos e LFO>Pos; righe 5–8 tastiera (layout A) o 32 snapshot (layout B).
+- **Launchpad:** riga 1 i cinque banchi; righe 2–4 fader Position, Env>Pos e LFO>Pos; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot.
 - **Roto-Control:** pagina *Table* (Position, Bank, Fade, Env>Pos, LFO>Pos, LFO Rate, Sub, Level) e pagina *Amp* (Attack, Decay, Sustain, Release, Env A, Env D, Glide, Velo).
 
 Dettagli: [cex_instr_TableOsc_PROGETTO.md](cex_instr_TableOsc/cex_instr_TableOsc_PROGETTO.md)
@@ -751,7 +751,19 @@ Il keyframer di Frames come modulatore: salvi dei fotogrammi di 4 valori in punt
 
 ![cex_mod_Keyframer, layout B](docs/img/cex_mod_Keyframer_B.png)
 
-- **Fotogrammi:**
+**Modo Poly (v2), layout A e B**
+
+![cex_mod_Keyframer, Poly LFO, layout A](docs/img/cex_mod_Keyframer_Poly_A.png)
+
+![cex_mod_Keyframer, Poly LFO, layout B](docs/img/cex_mod_Keyframer_Poly_B.png)
+
+- **Frames | Poly (v2):** il tab in alto sceglie tra i fotogrammi e il Poly LFO, il secondo modo di Frames: quattro LFO collegati, uno per uscita.
+  - **Rate** (o **Sync** con **Ratio**): velocità del canale 1. **Trig** fa ripartire le fasi, **Freeze** le ferma. Note e transienti non le toccano.
+  - **Shape:** scorre le 17 onde del modulo (rampe, triangolo, impulsi, seni, onde ripiegate, casuale).
+  - **Sh Spr:** sposta l'onda da un canale all'altro; 0 = tutti uguali.
+  - **Ph Spr:** sopra 0 sfasa i canali, fino a un quarto di ciclo l'uno dall'altro; sotto 0 ogni canale corre più del precedente.
+  - **Couple:** ogni LFO piega la fase del vicino: del successivo sopra 0, del precedente sotto.
+- **Fotogrammi (modo Frames):**
   - **Add** salva Ch 1–4 nel punto di Frame (o aggiorna il fotogramma che c'è già); **Delete** cancella il più vicino; **Clear** tutti;
   - se Frame è su un fotogramma, i dial Ch 1–4 lo mostrano e lo modificano, come sul modulo;
   - fino a 64 fotogrammi, salvati con il set di Live.
@@ -759,8 +771,8 @@ Il keyframer di Frames come modulatore: salvi dei fotogrammi di 4 valori in punt
 - **Drive:** **Manual** (solo il dial Frame), **Loop** (Frame scorre con **Rate**, o a tempo di Live con **Sync** e **Ratio**), **Step** (ogni gate, nota, transiente o **Trig**, salta al fotogramma successivo).
 - **Display:** fotogrammi, le 4 curve, Frame (tratteggiato) e posizione; nel layout B è grande e un clic sposta Frame.
 - **Map** e **Depth** come in `cex_mod_TideMod`; **Amount** per tutte le uscite, Thresh nella versione Audio.
-- **Launchpad:** riga 1 Manual, Loop, Step, Sync, Add, Delete e Trig; righe 2–3 Frame in 16 passi; righe 4–8 pad XY Ch 1 × Ch 2 (layout A) o 40 snapshot (layout B).
-- **Roto-Control:** pagina *Frames* (Frame, Ch 1–4, Rate, Drive, Amount) e pagina *Map* (Depth 1–4, Ratio, Sync, Trig, Add o Thresh).
+- **Launchpad:** riga 1 Manual, Loop, Step, Sync, Add, Delete e Trig; righe 2–3 Frame in 16 passi; righe 4–8 pad XY Ch 1 × Ch 2 (layout A) o 40 snapshot (layout B); colonna destra: tasto 2 = Frames/Poly, tasto 3 = Freeze. In Poly le righe 2–3 sono Rate e il pad XY è Shape × Ph Spr.
+- **Roto-Control:** pagina *Frames* (Frame, Ch 1–4, Rate, Drive, Amount) e pagina *Map* (Depth 1–4, Ratio, Sync, Trig, Add o Thresh), pagina *Poly* (Mode, Shape, Sh Spr, Ph Spr, Couple, Rate, Freeze, Sync).
 
 Dettagli: [cex_mod_Keyframer_PROGETTO.md](cex_mod_Keyframer/cex_mod_Keyframer_PROGETTO.md)
 

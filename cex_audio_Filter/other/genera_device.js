@@ -34,7 +34,7 @@ function io(text) {
 		'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
 	};
 	if (c === 'v8') {
-		const n = { _lfo: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _tidemap: [1, 4], _quantmap: [1, 1], _bufops: [1, 2] };
+		const n = { _lfo: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _tidemap: [1, 4], _quantmap: [1, 1], _polywaves: [1, 0], _bufops: [1, 2] };
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -217,9 +217,8 @@ function outStage(P, dial, pin, wet, po, x) {
 	});
 }
 // faders of layout B: names -> [scale] -> dials and back
-function faders(P, C, dial, place, x, y) {
-	const F = C.FADERS;
-	const mx = P.v8ui(C.p + '_mix.js', 1, x, y, 150, 138); place(P.namebox(mx, 'mix'), 'mix');
+function faders(P, C, dial, place, x, y, F = C.FADERS, vn = 'mix') {
+	const mx = P.v8ui(C.p + '_' + vn + '.js', 1, x, y, 150, 138); place(P.namebox(mx, vn), vn);
 	const mr = P.obj('route ' + F.map(f => key(f[0])).join(' '), x, y + 160);
 	P.link(mx, 0, mr, 0);
 	F.forEach(([n, lo, hi, ex], i) => {
@@ -1195,6 +1194,7 @@ function modQuant(C, P, dial) {
 
 // display, the 4 Map slots, XY pad and faders
 function modExtras(C, P, dial, ctl, place, xk, yk) {
+	P.hi = !!(C.NEW && C.newScope);
 	if (C.R.scope) {   // 4-lane display of the outputs (cex_mod_Keyframer draws its own)
 		const sc = P.v8ui(C.p + '_tidescope.js', 0, 1500, 300, 138, 88); place(P.namebox(sc, 'scope'), 'scope');
 		const qm = P.obj('qmetro 33', 1500, 160), lb = P.obj('loadbang', 1500, 130), on = P.msg('1', 1500, 145);
@@ -1204,6 +1204,7 @@ function modExtras(C, P, dial, ctl, place, xk, yk) {
 		C.OUTS.forEach((o, c) => { const sn = P.obj('snapshot~', 1500 + c * 80, 220); P.link(o.scaled, 0, sn, 0); P.link(tb, 3 - c, sn, 0); P.link(sn, 0, pk, c); });
 		P.link(pk, 0, pv, 0); P.link(pv, 0, sc, 0);
 	}
+	P.hi = false;
 	const mp = P.obj('v8 ' + C.p + '_tidemap.js', 1700, 500);
 	const td = P.obj('live.thisdevice', 1700, 440), ini = P.msg('init', 1700, 470); P.link(td, 0, ini, 0); P.link(ini, 0, mp, 0);
 	if (C.quantmap) P.link(ini, 0, C.quantmap, 0);
@@ -1628,6 +1629,7 @@ function keyframerMod(kind) {
 	const N4 = [1, 2, 3, 4];
 	const C = {
 		name: 'cex_' + (audio ? 'audio' : 'midi') + '_Keyframer', p: audio ? 'ka' : 'km', dir: 'cex_mod_Keyframer', kind: audio ? 'thru' : 'midi', type: audio ? 'aaaa' : 'mmmm',
+		NEW: ['Mode', 'Shape', 'Sh Spr', 'Ph Spr', 'Couple', 'Freeze'], newScope: true, MODE: 'Mode',   // v2: the Poly LFO of Frames
 		DIALS: [
 			['Frame', 'Frame', 0, 1, 0, { color: AMBER }]].concat(
 			N4.map(i => ['Ch ' + i, 'Ch ' + i, 0, 1, 0.5, { color: OUT_COLS[i - 1] }]),
@@ -1635,14 +1637,17 @@ function keyframerMod(kind) {
 			[['Rate', 'Rate', 0.01, 10, 0.25, { unit: 3, exp: 3, color: AMBER }],
 			['Ratio', 'Ratio', 0, 0, 4, { enum: mus(DRUNK_RATIOS), color: PURPLE }]],
 			audio ? [['Thresh', 'Thresh', -60, 0, -30, { unit: 4, color: RED }]] : [],
-			[['Amount', 'Amount', 0, 1, 1, { color: TEAL }]], MAP_DIALS),
-		TABS: [['Drive', ['Manual', 'Loop', 'Step'], 0]],
+			[['Amount', 'Amount', 0, 1, 1, { color: TEAL }]], MAP_DIALS,
+			[['Shape', 'Shape', 0, 1, 0.5, { color: AMBER }], ['Sh Spr', 'Sh Spr', -1, 1, 0, { color: TEAL }],
+			['Ph Spr', 'Ph Spr', -1, 1, 0.5, { color: TEAL }], ['Couple', 'Couple', -1, 1, 0, { color: PURPLE }]]),
+		TABS: [['Drive', ['Manual', 'Loop', 'Step'], 0], ['Mode', ['Frames', 'Poly'], 0]],
 		TOGGLES: [['Sync', 'Sync', 'Sync', 0], ['Trig', 'Trig', 'Trig', 0, RED],
-			['Add', 'Add', 'Add', 0], ['Delete', 'Delete', 'Delete', 0, RED], ['Clear', 'Clear', 'Clear', 0, RED]],
-		EXTRA_KEYS: ['Trig', 'Add', 'Delete', 'Clear'],
+			['Add', 'Add', 'Add', 0], ['Delete', 'Delete', 'Delete', 0, RED], ['Clear', 'Clear', 'Clear', 0, RED], ['Freeze', 'Freeze', 'Freeze', 0, BLUE]],
+		EXTRA_KEYS: ['Trig', 'Add', 'Delete', 'Clear', 'Freeze'],
 		BANKS: [
 			['Frames', ['Frame', 'Ch 1', 'Ch 2', 'Ch 3', 'Ch 4', 'Rate', 'Drive', 'Amount']],
-			['Map', ['Depth 1', 'Depth 2', 'Depth 3', 'Depth 4', 'Ratio', 'Sync', 'Trig'].concat(audio ? ['Thresh'] : ['Add'])]
+			['Map', ['Depth 1', 'Depth 2', 'Depth 3', 'Depth 4', 'Ratio', 'Sync', 'Trig'].concat(audio ? ['Thresh'] : ['Add'])],
+			['Poly', ['Mode', 'Shape', 'Sh Spr', 'Ph Spr', 'Couple', 'Rate', 'Freeze', 'Sync']]
 		],
 		FADERS: [['Frame', 0, 1], ['Rate', 0.01, 10, true], ['Amount', 0, 1]],
 		R: {
@@ -1658,24 +1663,39 @@ function keyframerMod(kind) {
 			view: [[262, 22, 138, 88], [8, 20, 278, 140]],
 			Ratio: [d(262, 114), null], Amount: [d(358, 114), null],
 			mix: [null, [302, 22, 150, 138]], snapui: [null, [550, 22, 106, 120]],
+			Mode: [[150, 4, 98, 16], [458, 122, 86, 16]], Freeze: [[136, 102, 60, 16], [458, 22, 86, 30]],
+			Shape: [d(56, 40), null], 'Sh Spr': [d(104, 40), null], 'Ph Spr': [d(152, 40), null], Couple: [d(200, 40), null],
+			scope: [[262, 22, 138, 88], [8, 20, 278, 140]], mix2: [null, [302, 22, 150, 138]],
+			lbl_t2: [[8, 4, 130, 16], null], lbl_k2: [[262, 4, 80, 16], null], lbl_v2: [null, [8, 4, 200, 14]],
+			lbl_h1: [[8, 130, 240, 16], null], lbl_h2: [[8, 144, 240, 16], null],
 			UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
 			Launchpad: [[416, 146, 240, 16], [458, 146, 198, 16]]
 		},
 		LABELS: [['lbl_t', 'Frames · ' + tag, AMBER], ['lbl_k', 'Keyframes', GREY_TXT], ['lbl_m', 'Map', GREY_TXT],
 			['lbl_v', 'Keyframes · click to set Frame', AMBER], ['lbl_p', 'Performance · ' + tag, GREY_TXT]],
+		LABELS2: [['lbl_t2', 'Poly LFO · ' + tag, AMBER], ['lbl_k2', 'Outputs', GREY_TXT], ['lbl_v2', 'Poly LFO · outputs', AMBER],
+			['lbl_h1', 'Four linked LFOs: shape and phase', GREY_TXT], ['lbl_h2', 'spread out from channel 1 to 4', GREY_TXT]],
+		FACES: Object.assign({ Rate: [d(8, 40), null], Sync: [[8, 102, 60, 16], [458, 82, 86, 16]], Trig: [[72, 102, 60, 16], [458, 56, 86, 22]] },
+			...['Frame', 'Add', 'Drive', 'Delete', 'Clear', 'view', 'mix', 'lbl_t', 'lbl_k', 'lbl_v'].concat(N4.map(i => 'Ch ' + i), N4.map(i => 'Ease ' + i)).map(n => ({ [n]: 0 })),
+			...['Freeze', 'Shape', 'Sh Spr', 'Ph Spr', 'Couple', 'scope', 'mix2', 'lbl_t2', 'lbl_k2', 'lbl_v2', 'lbl_h1', 'lbl_h2'].map(n => ({ [n]: 1 }))),
 		lp: {
+			scene: { 1: { key: 'Mode', color: 'orange' }, 2: { key: 'Freeze', color: 'blue' } },
+			alt: { key: 'Mode', fader: { key: 'Rate', min: 0.01, max: 10, exp: true },
+				xy: { x: { key: 'Shape', min: 0, max: 1 }, y: { key: 'Ph_Spr', min: -1, max: 1 } } },
 			top: [{ type: 'set', key: 'Drive', val: 0, color: 'purple' }, { type: 'set', key: 'Drive', val: 1, color: 'purple' },
 				{ type: 'set', key: 'Drive', val: 2, color: 'purple' }, { type: 'toggle', key: 'Sync', color: 'blue' }, null,
 				{ type: 'hold', key: 'Add', mode: '_mom', color: 'teal' }, { type: 'hold', key: 'Delete', mode: '_mom', color: 'red' },
 				{ type: 'hold', key: 'Trig', mode: '_mom', color: 'red' }],
 			fader: { key: 'Frame', min: 0, max: 1 },
 			xy: { x: { key: 'Ch_1', min: 0, max: 1 }, y: { key: 'Ch_2', min: 0, max: 1 } },
-			cur: { Drive: 0, Sync: 0, Add: 0, Delete: 0, Trig: 0, _mom: 1, Frame: 0, Ch_1: 0.5, Ch_2: 0.5 }
+			cur: { Drive: 0, Sync: 0, Add: 0, Delete: 0, Trig: 0, _mom: 1, Frame: 0, Ch_1: 0.5, Ch_2: 0.5, Mode: 0, Freeze: 0, Rate: 0.25, Shape: 0.5, Ph_Spr: 0.5 }
 		},
 		scripts: { xy: { x: 0.5, y: 0.5, lx: 'Ch 1', ly: 'Ch 2', color: AMBER_UI, grid: true },
 			mix: { names: ['Frame', 'Rate', 'Amount'], labels: ['Frame', 'Rate', 'Amt'],
 				init: [0, Math.log(0.25 / 0.01) / Math.log(1000), 1], color: AMBER_UI },
-			extra: ['tidemap', 'kfview'] },
+			mix2: { names: ['Rate', 'Shape', 'Ph_Spr', 'Couple'], labels: ['Rate', 'Shape', 'Ph Spr', 'Cpl'],
+				init: [Math.log(0.25 / 0.01) / Math.log(1000), 0.5, 0.75, 0.5], color: AMBER_UI },
+			extra: ['tidemap', 'kfview', 'tidescope', 'polywaves'] },
 		engine(P, dial, ctl, pin) {
 			const code = fs.readFileSync(path.join(ROOT, 'cex_mod_Keyframer', 'other', 'keyframer.genexpr'), 'utf8');
 			const g = genBox(P, code, 2, 6, 20, 400);
@@ -1689,6 +1709,16 @@ function keyframerMod(kind) {
 			const zl = P.obj('zl.lookup ' + KF_RATIO_VALUES.map(v => +v.toFixed(5)).join(' '), 420, 220); P.get(zl).patching_rect[2] = 300;
 			P.link(dial.Ratio, 0, zl, 0); send(zl, 'ratio', 420, 250);
 			N4.forEach(i => { send(dial['Ch ' + i], 'c' + i, 20 + (i - 1) * 100, 280); send(dial['Ease ' + i], 'e' + i, 20 + (i - 1) * 100, 310); });
+			// v2: Poly LFO
+			P.hi = true;
+			const wbuf = P.add({ maxclass: 'newobj', text: 'buffer~ ---wt 100 1', numinlets: 1, numoutlets: 2, outlettype: ['float', 'bang'], patching_rect: [200, 160, 140, 22] });
+			const td = P.obj('live.thisdevice', 620, 60), t2 = P.obj('t b b b', 620, 85), sz = P.msg('sizeinsamps 4369', 860, 110), wb = P.msg('buf ---wt', 740, 110),
+				wg = P.msg('wt ---wt', 620, 110), pw = P.obj('v8 ' + C.p + '_polywaves.js', 740, 140);
+			P.link(td, 0, t2, 0); P.link(t2, 2, sz, 0); P.link(sz, 0, wbuf, 0);
+			P.link(t2, 1, wb, 0); P.link(wb, 0, pw, 0); P.link(t2, 0, wg, 0); P.link(wg, 0, g, 0);
+			[[ctl.Mode, 'mode'], [dial.Shape, 'shape'], [dial['Sh Spr'], 'shspr'], [dial['Ph Spr'], 'phspr'], [dial.Couple, 'cpl'], [ctl.Freeze, 'frz'],
+				[ctl.Trig, 'rst']].forEach(([s, n], i) => send(s, n, 620 + i * 90, 310));
+			P.hi = false;
 			const am = sigOf(P, dial.Amount, 1040, 430);
 			modOuts(C, P, dial, am, (c, x) => {
 				const m = P.obj('*~ 2.', x, 490), m2 = P.obj('-~ 1.', x, 520), cl = P.obj('clip~ -1. 1.', x, 550);
@@ -1699,6 +1729,9 @@ function keyframerMod(kind) {
 		},
 		extras(P, dial, ctl, place) {
 			modExtras(C, P, dial, ctl, place, null, null);
+			P.hi = true;
+			faders(P, C, dial, place, 2000, 760, [['Rate', 0.01, 10, true], ['Shape', 0, 1], ['Ph Spr', -1, 1], ['Couple', -1, 1]], 'mix2');
+			P.hi = false;
 			const vw = P.v8ui(C.p + '_kfview.js', 1, 2400, 300, 278, 140); place(P.namebox(vw, 'view'), 'view');
 			const to = (src, pre, x, y) => { const p = P.obj('prepend ' + pre, x, y); P.link(src, 0, p, 0); P.link(p, 0, vw, 0); };
 			const td = P.obj('live.thisdevice', 2400, 200), bm = P.msg('buf ---kf', 2400, 230); P.link(td, 0, bm, 0); P.link(bm, 0, vw, 0);
@@ -1780,7 +1813,9 @@ function device(C) {
 	const ui = P.tab('UI', 'UI', ['A', 'B'], 0, 660, 20, 42, 15, 1); place(ui, 'UI');
 	const lay = P.obj('v8 ' + C.p + '_layout.js', 660, 80), pl = P.obj('prepend layout', 660, 50);
 	P.link(ui, 0, pl, 0); P.link(pl, 0, lay, 0);
-	C.LABELS.forEach(([k, t, c], i) => place(P.namebox(P.comment(t, 1200, 1300 + i * 24, 120, { textcolor: c }), k), k));
+	C.LABELS.concat(C.LABELS2 || []).forEach(([k, t, c], i) => { P.hi = i >= C.LABELS.length; place(P.namebox(P.comment(t, 1200, 1300 + i * 24, 120, { textcolor: c }), k), k); });
+	P.hi = false;
+	if (C.MODE) layoutModes(C, P, ctl, lay);
 	if (C.afterLabels) C.afterLabels(P);
 	// parameter banks (Live / Roto-Control)
 	P.opts.parameters = { parameterbanks: {}, inherited_shortname: 1 };
@@ -1825,6 +1860,20 @@ function device(C) {
 	return P;
 }
 
+// two faces of the same panel, chosen by a tab (cex_mod_Keyframer: Frames | Poly).
+// C.FACES[varname] = 0 or 1 (seen only with that mode) or [rect A, rect B] (its place with mode 1)
+function layoutModes(C, P, ctl, lay) {
+	for (const [k, v] of Object.entries(C.FACES)) {
+		const e = C.LAYOUT[k];
+		if (!e) throw new Error('layoutModes: ' + k);
+		if (Array.isArray(v)) C.LAYOUT[k] = [e[0], e[1], -1, v[0], v[1]];
+		else { e[2] = v; if (v) P.boxes.find(b => b.box.varname === k).box.hidden = 1; }
+	}
+	P.hi = true;
+	const pm = P.obj('prepend mode', 760, 50); P.link(ctl[C.MODE], 0, pm, 0); P.link(pm, 0, lay, 0);
+	P.hi = false;
+}
+
 function writeAmxd(C, P) {
 	const json = Buffer.from(JSON.stringify(P.toJSON(), null, '\t') + '\n\0', 'utf8');
 	const u32 = n => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
@@ -1853,8 +1902,16 @@ function launchpadV2(s) {
 function writeScript(C, tpl, out, cfg) {
 	let s = fs.readFileSync(path.join(TPL, tpl), 'utf8').replace(/__P__/g, C.p).replace(/__DEV__/g, C.name);
 	if (tpl === 'launchpad.js' && C.NEW) s = launchpadV2(s);
+	if (tpl === 'launchpad.js' && C.lp.alt) s = s.replace(/CFG\.fader/g, 'face().fader').replace(/CFG\.xy/g, 'face().xy').replace(/\] \|\| face\(\)\.xy/g, '] ?? face().xy')
+		.replace('let ready = 0,', '// CFG.alt: the fader and the XY pad when the tab CFG.alt.key is on 1\nfunction face() { return CFG.alt && cur[CFG.alt.key] ? CFG.alt : CFG; }\n\nlet ready = 0,');
 	if (tpl === 'tidemap.js' && C.quant) s = s.replace('s.length > 20 ? s.slice(0, 19)', 's.length > 15 ? s.slice(0, 14)').replace('d.length > 9) d = d.slice(0, 8)', 'd.length > 6) d = d.slice(0, 5)');
 	if (cfg) s = s.replace(/\/\/ <CONFIG>[\s\S]*\/\/ <\/CONFIG>/, '// <CONFIG> (written by other/genera_device.js)\nconst CFG = ' + JSON.stringify(cfg) + ';\n// </CONFIG>');
+	if (tpl === 'layout.js' && C.MODE) {
+		const rep = (a, b) => { if (s.split(a).length !== 2) throw new Error('layout.js: ' + a); s = s.replace(a, () => b); };
+		rep('let lay = 0;', '// with a fourth and fifth value: the rects when the mode tab is on 1; third value 0/1: seen only in that mode\nlet lay = 0, face = 0;');
+		rep('		const [a, b] = LAYOUT[name];\n		const r = lay ? b : a;', '		const e = LAYOUT[name], k = face && e.length > 3 ? 3 : 0;\n		const r = e[2] < 0 || e[2] === face ? e[k + lay] : null;');
+		rep('function loadbang()', 'function mode(v) { face = v ? 1 : 0; apply(); }\nfunction loadbang()');
+	}
 	if (tpl === 'layout.js') {
 		const body = Object.entries(C.LAYOUT).map(([k, v]) => '\t' + JSON.stringify(k) + ': ' + JSON.stringify(v)).join(',\n');
 		s = s.replace(/\/\/ <LAYOUT>[\s\S]*\/\/ <\/LAYOUT>/, '// <LAYOUT>\nconst LAYOUT = {\n' + body + '\n};\n// </LAYOUT>');
@@ -1875,6 +1932,7 @@ function build(C) {
 	writeScript(C, 'layout.js', p + '_layout.js');
 	writeScript(C, 'xy.js', p + '_xy.js', C.scripts.xy);
 	writeScript(C, 'mix.js', p + '_mix.js', C.scripts.mix);
+	if (C.scripts.mix2) writeScript(C, 'mix.js', p + '_mix2.js', C.scripts.mix2);
 	writeScript(C, 'snaps.js', p + '_snaps.js', { n: 8, cols: 4 });
 	C.scripts.extra.forEach(t => writeScript(C, t + '.js', p + '_' + t + '.js'));
 	writeScript(C, 'launchpad.js', p + '_launchpad.js', Object.assign({ name: C.name, keys: C.KEYS }, C.NEW ? { oldKeys: C.OLD_KEYS, newInit: newInit(C) } : {}, C.lp));

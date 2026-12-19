@@ -26,8 +26,8 @@ Model, Synth, Structure, Brightness, Damping, Position, Freq, Fine, Poly, In, Dr
 
 - Riga 1: i 6 modelli, Synth, Poly.
 - Righe 2–3: 16 passi di Structure (accordi nel modello Chords).
-- Righe 4–8: tastiera in scala che imposta **Freq** e fa uno strum (layout A) oppure 40 snapshot (layout B).
-- Colonna destra: 1 = A/B, 3–4 = ottava, 7 = Clear, 8 = Save.
+- Righe 4–8: tastiera in scala che imposta **Freq** e fa uno strum, in tutti e due i layout, oppure 40 snapshot.
+- Colonna destra: 1 = A/B, 3–4 = ottava, 6 = tastiera/snapshot, 7 = Clear, 8 = Save.
 
 ## Roto-Control (Learn)
 

@@ -60,8 +60,8 @@ Instrument Max for Live costruito su Two Bumps, un modo del firmware alternativo
 
 - **Riga 1:** pad 1–3 Odd, All, Oct; pad 4 Shuffle (tenuto, rosso); pad 5–8 Voices 1–4.
 - **Righe 2–4:** fader orizzontali (8 passi) per Bump 1, Bump 2 e Shape (−0,9…1).
-- **Righe 5–8:** layout A tastiera nella scala del Live set; layout B 32 snapshot.
-- Tasti scena: 1 = layout, 3–4 = ottava, 7 = Clear, 8 = Save.
+- **Righe 5–8:** tastiera nella scala del Live set, in tutti e due i layout; con il tasto scena 6 diventano i 32 snapshot.
+- Tasti scena: 1 = layout, 3–4 = ottava (tastiera), 6 = tastiera/snapshot, 7 = Clear, 8 = Save (snapshot).
 
 ## Roto-Control (Learn)
 

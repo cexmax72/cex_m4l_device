@@ -56,8 +56,8 @@ Verificato nel sorgente: il colpo dell'eccitatore interno ha forza fissa (`part.
 
 - Riga 1: i 6 modelli, Synth, Poly (cicla 1/2/4).
 - Righe 2–3: 16 passi di Structure; nel modello Chords corrispondono agli accordi.
-- Righe 4–8: tastiera nella scala del Live set (layout A) oppure 40 snapshot (layout B).
-- Colonna destra: 1 = A/B, 3–4 = ottava, 7 = Clear, 8 = Save.
+- Righe 4–8: tastiera nella scala del Live set, in tutti e due i layout, oppure 40 snapshot.
+- Colonna destra: 1 = A/B, 3–4 = ottava, 6 = tastiera/snapshot, 7 = Clear, 8 = Save.
 
 ## Roto-Control (Learn)
 

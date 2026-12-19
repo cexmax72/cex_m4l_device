@@ -100,17 +100,18 @@ Requisiti: in Live, Preferenze → Link, Tempo & MIDI, il Launchpad Mini MK3 dev
 | Righe | Funzione |
 |---|---|
 | 1–3 | i 24 motori, una riga per gruppo (viola, corallo, verde acqua); il motore attuale è bianco |
-| 4–8, layout A | tastiera nella tonalità e scala del Live set, righe a distanza di una quarta; tonica in blu, nota suonata in verde |
-| 4–8, layout B | 40 snapshot: tocco = richiamo; tieni **Save** + tocco = salva; tieni **Clear** + tocco = cancella. Vuoto grigio, salvato azzurro, attuale ambra |
+| 4–8 (tutti e due i layout) | tastiera nella tonalità e scala del Live set, righe a distanza di una quarta; tonica in blu, nota suonata in verde |
+| 4–8, con il tasto 6 acceso | 40 snapshot: tocco = richiamo; tieni **Save** + tocco = salva; tieni **Clear** + tocco = cancella. Vuoto grigio, salvato azzurro, attuale ambra |
 
 **Colonna destra (dall'alto)**
 
 | Tasto | Funzione |
 |---|---|
 | 1 | cambia layout A/B (blu = A, ambra = B) |
-| 3 / 4 | ottava su / giù (layout A) |
-| 7 | Clear, da tenere premuto (layout B) |
-| 8 | Save, da tenere premuto (layout B) |
+| 3 / 4 | ottava su / giù (tastiera) |
+| 6 | tastiera o snapshot (viola = tastiera, ambra = snapshot) |
+| 7 | Clear, da tenere premuto (snapshot) |
+| 8 | Save, da tenere premuto (snapshot) |
 
 Uno snapshot contiene motore, i 14 dial, Gate Mode, Voices e Poly/Mono. I 40 snapshot sono salvati con il Live set, in un `pattr` con parametro nascosto di tipo blob.
 

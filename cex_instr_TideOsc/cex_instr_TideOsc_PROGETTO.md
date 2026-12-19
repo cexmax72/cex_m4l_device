@@ -35,8 +35,8 @@ Instrument Max for Live costruito sull'oscillatore di Tides 2 (generatore di ram
 
 - **Riga 1**: pad 1–4 i preset Saw, Tri, Pulse, Fold (il pad dell'ultimo scelto è bianco); pad 5–8 Voices 1–4.
 - **Righe 2–4**: fader orizzontali (8 passi) per Shape, Slope e Smooth.
-- **Righe 5–8**: layout A tastiera nella scala del Live set; layout B 32 snapshot.
-- Tasti scena: 1 = layout, 3–4 = ottava, 7 = Clear, 8 = Save.
+- **Righe 5–8**: tastiera nella scala del Live set, in tutti e due i layout; con il tasto scena 6 diventano i 32 snapshot.
+- Tasti scena: 1 = layout, 3–4 = ottava (tastiera), 6 = tastiera/snapshot, 7 = Clear, 8 = Save (snapshot).
 
 ## Roto-Control (Learn)
 

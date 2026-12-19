@@ -6,9 +6,9 @@
 // Grid (rows from the top):
 //   row 1      the 6 models, Synth, Poly (cycles 1/2/4 voices)
 //   rows 2-3   16 Structure steps (in the Chords model they are the chords)
-//   rows 4-8   layout A: keyboard in the key and scale of the Live set (rows a fourth apart)
-//              layout B: 40 snapshots (tap = recall; hold Save + tap = store; hold Clear + tap = erase)
-// Right column (top to bottom): 1 layout A/B, 3 octave up (A), 4 octave down (A), 7 Clear (B), 8 Save (B)
+//   rows 4-8   keyboard in the key and scale of the Live set (rows a fourth apart)
+//              or, with pad 6 of the right column, 40 snapshots (tap = recall; hold Save + tap = store; hold Clear + tap = erase)
+// Right column (top to bottom): 1 layout A/B, 3 octave up, 4 octave down (keyboard), 6 keyboard/snapshots, 7 Clear, 8 Save (snapshots)
 //
 // Inlet 0: init | enable 0/1 | layout 0/1 | param key v | snaps <list>
 // Outlets: 0 controls and recall (key v, routed to the objects) | 1 storage for [pattr] (set <list>)
@@ -25,6 +25,7 @@ const C = { off: 0, dim: 1, white: 3, amber: 9, red: 5, darkRed: 7, orange: 9, d
 	snap: 37, octave: 23 };
 const POLY_LED = [C.tealDim, C.teal, C.green];
 
+let low = 0;                          // lower rows: 0 keyboard, 1 snapshots (in both layouts)
 let ready = 0, enabled = 0, layout = 0, octave = 0;
 let mat = null, scn = null, matId = 0, scnId = 0, surface = null;
 let root = 0, scale = [0, 2, 4, 5, 7, 9, 11];
@@ -40,7 +41,7 @@ function enable(v) { enabled = v ? 1 : 0; update(); }
 function anything() {
 	const a = arrayfromargs(arguments);
 	switch (messagename) {
-		case "layout": layout = a[0] ? 1 : 0; for (const k in held) delete held[k]; drawLower(); drawScenes(); break;
+		case "layout": layout = a[0] ? 1 : 0; drawScenes(); break;
 		case "param": cur[a[0]] = a[1]; if (/^(Model|Synth|Poly|Structure)$/.test(a[0])) drawTop(); break;
 		case "snaps": loadSnaps(a); break;
 	}
@@ -110,7 +111,7 @@ function onPad(args) {
 	const vel = a[1], x = a[2], y = a[3];
 	if (y === 0) { if (vel > 0) topPad(x); return; }
 	if (y < 3) { if (vel > 0) outlet(0, "Structure", ((y - 1) * 8 + x) / 15 * 0.9995); return; }
-	if (layout === 0) keyPad(x, y, vel);
+	if (low === 0 || (vel <= 0 && held[x + "," + y] !== undefined)) keyPad(x, y, vel);   // a key held while the snapshots open ends on its own release
 	else if (vel > 0) snapPad((y - 3) * 8 + x);
 }
 function topPad(x) {
@@ -123,16 +124,17 @@ function onScene(args) {
 	if (a[0] !== "value" || a.length < 4) return;
 	const vel = a[1], i = Math.max(a[2], a[3]);
 	if (i === 0 && vel > 0) { outlet(2, layout ? 0 : 1); return; }     // the UI tab sends "layout" back
-	if (layout === 0 && vel > 0 && (i === 2 || i === 3)) {
+	if (i === 5) { if (vel > 0) { low = low ? 0 : 1; holdSave = holdClear = 0; drawLower(); drawScenes(); } return; }
+	if (low === 0 && vel > 0 && (i === 2 || i === 3)) {
 		octave = Math.max(-3, Math.min(3, octave + (i === 2 ? 1 : -1)));
 		drawLower(); return;
 	}
-	if (layout === 1 && i === 7) holdSave = vel > 0 ? 1 : 0;
-	if (layout === 1 && i === 6) holdClear = vel > 0 ? 1 : 0;
+	if (low === 1 && i === 7) holdSave = vel > 0 ? 1 : 0;
+	if (low === 1 && i === 6) holdClear = vel > 0 ? 1 : 0;
 	drawScenes();
 }
 
-// ---------- keyboard (layout A) ----------
+// ---------- keyboard ----------
 function noteAt(x, y) {
 	const r = 7 - y, d = x + 3 * r, n = scale.length;
 	return __BASE__ + root + 12 * octave + 12 * Math.floor(d / n) + scale[d % n];
@@ -147,7 +149,7 @@ function keyPad(x, y, vel) {
 	drawLower();
 }
 
-// ---------- snapshots (layout B) ----------
+// ---------- snapshots ----------
 function snapPad(i) {
 	if (holdSave) {
 		snaps[i] = KEYS.map(k => (cur[k] === undefined ? 0 : cur[k]));
@@ -192,7 +194,7 @@ function drawLower() {
 	for (const k in held) down[held[k]] = 1;
 	for (let y = 3; y < 8; y++) for (let x = 0; x < 8; x++) {
 		let c;
-		if (layout === 0) {
+		if (low === 0) {
 			const p = noteAt(x, y);
 			c = (p < 0 || p > 127) ? C.off : down[p] ? C.green : ((p - root) % 12 + 12) % 12 === 0 ? C.blue : C.dim;
 		} else {
@@ -207,9 +209,10 @@ function drawScenes() {
 	for (let i = 0; i < 8; i++) {
 		let c = C.off;
 		if (i === 0) c = layout ? C.amber : C.blue;
-		if (layout === 0 && (i === 2 || i === 3)) c = C.octave;
-		if (layout === 1 && i === 6) c = holdClear ? C.orange : C.darkOrange;
-		if (layout === 1 && i === 7) c = holdSave ? C.red : C.darkRed;
+		if (i === 5) c = low ? C.amber : C.purpleDim;
+		if (low === 0 && (i === 2 || i === 3)) c = C.octave;
+		if (low === 1 && i === 6) c = holdClear ? C.orange : C.darkOrange;
+		if (low === 1 && i === 7) c = holdSave ? C.red : C.darkRed;
 		sceneLed(i, c);
 	}
 }

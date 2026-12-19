@@ -54,8 +54,8 @@ Il codice è in `other/gendy.genexpr` e il generatore lo incorpora nel `gen~` di
 
 - **Riga 1:** pad 1–6 le sei distribuzioni; pad 7 Order (acceso = 2nd); pad 8 Reset (tenuto, rosso). Le voci non sono sul Launchpad.
 - **Righe 2–4:** fader orizzontali per Amp Step, Dur Step e Spread.
-- **Righe 5–8:** layout A tastiera nella scala del Live set; layout B 32 snapshot.
-- Tasti scena: 1 = layout, 3–4 = ottava, 7 = Clear, 8 = Save.
+- **Righe 5–8:** tastiera nella scala del Live set, in tutti e due i layout; con il tasto scena 6 diventano i 32 snapshot. Una nota tenuta si chiude quando alzi il dito, anche se nel frattempo cambi layout o apri gli snapshot.
+- Tasti scena: 1 = layout, 3–4 = ottava (tastiera), 6 = tastiera/snapshot, 7 = Clear, 8 = Save (snapshot).
 
 ## Roto-Control (Learn)
 
@@ -76,3 +76,4 @@ Il codice è in `other/gendy.genexpr` e il generatore lo incorpora nel `gen~` di
 | 14/12/2026 | Prova in Max: gen~ non compilava (funzioni dopo le dichiarazioni, `noise()` nel `for`), corretto. Suona, picchi 0,55–0,8 con passi grandi; display e pad seguono i controlli; layout A e B come nei mockup. Max è andato in crash una volta mentre chiudevo le patch di prova con uno script; dopo il riavvio nessun problema. |
 | 14/12/2026 | Provato in Live dall'utente (suono, distribuzioni, Order, Spread, Reset, Mod, Launchpad, Roto-Control): tutto ok. Completo. |
 | 15/12/2026 | LFO a tempo: pulsante **Sync** e menu **Div** (1/1 … 1/32, terzine T, puntate D) nell'intestazione di Mod (layout A) e in basso nel layout B; nelle voci l'LFO è una fase `phasor~ @lock 1` che riceve Hz o il valore di nota (`r ---lfor`, script `*_lfosync.js`). Provato in Live dall'utente: ok. |
+| 19/12/2026 | Launchpad: segnalato dall'utente che nel layout B la tastiera spariva (al suo posto gli snapshot, e le note tenute si spegnevano). Ora la tastiera resta nei due layout e il tasto scena 6 apre gli snapshot. Provato in Live dall'utente: ok. |

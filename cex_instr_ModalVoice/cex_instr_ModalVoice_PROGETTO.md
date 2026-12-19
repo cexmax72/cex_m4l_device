@@ -57,9 +57,9 @@ Instrument Max for Live ispirato a Elements (voce modale di Émilie Gillet, codi
 - **Riga 1**: i 4 modelli; pad 5–8 = Voices 1–4.
 - **Righe 2–4**: fader orizzontali (8 passi) per Bow, Blow e Strike.
 - **Righe 5–8**:
-  - layout A: tastiera nella scala del Live set, come in cex_instr_Strings;
-  - layout B: 32 snapshot.
-- Tasti scena: 1 = layout, 3–4 = ottava, 7 = Clear, 8 = Save.
+  - tastiera nella scala del Live set, in tutti e due i layout, come in cex_instr_Strings;
+  - con il tasto scena 6: 32 snapshot.
+- Tasti scena: 1 = layout, 3–4 = ottava (tastiera), 6 = tastiera/snapshot, 7 = Clear, 8 = Save (snapshot).
 
 ## Roto-Control (Learn)
 

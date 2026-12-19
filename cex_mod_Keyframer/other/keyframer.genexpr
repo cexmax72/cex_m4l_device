@@ -8,6 +8,12 @@
 // in1: gate (notes / transients / Trig)   in2: phasor~ 4n (Live's beat, for Sync)
 // out1-4: channels 0..1   out5: position 0..1   out6: step index (Step drive)
 
+//
+// v2: mode 1 = the Poly LFO of Frames (frames/poly_lfo.cc): four LFOs that read the 17 waves in buffer~ wt
+// (polywaves.js). shape picks the wave of channel 1, shspr moves the next channels along the waves; phspr > 0
+// spreads the phases (up to 1/4 cycle each), < 0 makes each channel faster than the one before; cpl bends
+// each phase with the sine of the next (> 0) or of the previous channel (< 0).
+
 // ---- functions (must come before every statement) -----------------------------------------
 bounce(t) {
 	r = 0;
@@ -44,6 +50,22 @@ Param e1(1, min=0, max=5);
 Param e2(1, min=0, max=5);
 Param e3(1, min=0, max=5);
 Param e4(1, min=0, max=5);
+Buffer wt("cexwt");
+Param mode(0, min=0, max=1);
+Param shape(0, min=0, max=1);
+Param shspr(0, min=-1, max=1);
+Param phspr(0, min=-1, max=1);
+Param cpl(0, min=-1, max=1);
+Param frz(0, min=0, max=1);
+Param rst(0, min=0, max=1);
+Data phs(4);
+Data sval(4);
+Data pout(4);
+History z1(0);           // the four Poly LFO dials, smoothed like Frame
+History z2(0);
+History z3(0);
+History z4(0);
+History lastr(0);
 History lph(0);
 History sfr(0);          // Frame, smoothed (about 10 ms) as the knob ADC of Frames
 History lastgate(0);
@@ -56,6 +78,7 @@ dv = floor(drive + 0.5);
 
 // ---- beat (Sync) and gate ---------------------------------------------------------------------
 b = in2;
+dif = b - lastb;
 if (b < lastb - 0.5) bcount = bcount + 1;
 running = abs(b - lastb) > 0;
 lastb = b;
@@ -103,6 +126,49 @@ if (n > 0) {
 		o3 = a3 + (b3 - a3) * ease(x, e3);
 		o4 = a4 + (b4 - a4) * ease(x, e4);
 	}
+}
+
+// ---- Poly LFO (PolyLfo::Render) ---------------------------------------------------------------------
+if (mode > 0.5) {
+	q1 = z1 + 0.002 * (shape - z1); z1 = q1;
+	q2 = z2 + 0.002 * (shspr - z2); z2 = q2;
+	q3 = z3 + 0.002 * (phspr - z3); z3 = q3;
+	q4 = z4 + 0.002 * (cpl - z4); z4 = q4;
+	syn = sync > 0.5 && running;
+	if (dif < -0.5) dif = dif + 1;
+	if (dif < 0 || dif > 0.25) dif = 0;
+	inc = syn ? dif * ratio : lrate / samplerate;
+	if (frz > 0.5) inc = 0;
+	if (rst > 0.5 && lastr <= 0.5) {
+		for (i = 0; i < 4; i += 1) { poke(phs, 0, i); }
+	}
+	lastr = rst;
+	p0 = wrap(peek(phs, 0) + inc, 0, 1);
+	if (syn && frz <= 0.5) p0 = sph;
+	poke(phs, p0, 0);
+	spd = q3 < 0 ? (3 * q3 * q3 - q3) * 0.25 : 0;      // octaves between a channel and the next
+	for (i = 1; i < 4; i += 1) {
+		pn = q3 < 0 ? peek(phs, i) + inc * pow(2, spd * i) : p0 + q3 * 0.25 * i;
+		poke(phs, wrap(pn, 0, 1), i);
+	}
+	cc = (q4 + 3 * q4 * abs(q4)) * 0.25 * 0.15625;
+	for (i = 0; i < 4; i += 1) {
+		nb = cc > 0 ? (i + 1) % 4 : (i + 3) % 4;
+		pc = wrap(peek(phs, i) + peek(sval, nb) * abs(cc), 0, 1);
+		poke(sval, sin(2 * PI * pc), i);
+		wi = wrap(q1 * 15.9998 + q2 * 4 * i, 0, 16);
+		wa = floor(wi);
+		px = pc * 256;
+		pi0 = min(floor(px), 255);
+		pf = px - pi0;
+		ia = wa * 257 + pi0;
+		va = peek(wt, ia, 0); vb = peek(wt, ia + 1, 0);
+		vc = peek(wt, ia + 257, 0); vd = peek(wt, ia + 258, 0);
+		va = va + (vb - va) * pf;
+		vc = vc + (vd - vc) * pf;
+		poke(pout, va + (vc - va) * (wi - wa), i);
+	}
+	o1 = peek(pout, 0); o2 = peek(pout, 1); o3 = peek(pout, 2); o4 = peek(pout, 3);
 }
 
 out1 = o1;

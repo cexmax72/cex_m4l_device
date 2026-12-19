@@ -52,7 +52,7 @@ Layout B: display grande con pila e fader di Position, Bank, e Env>Pos, LFO>Pos,
 - **Launchpad Mini MK3:**
   - riga 1: pad 1–5 i banchi (Voices non c'è: la riga è occupata dai banchi);
   - righe 2–4: fader Position, Env>Pos e LFO>Pos;
-  - righe 5–8: tastiera nella scala del set (layout A) o 32 snapshot (layout B).
+  - righe 5–8: tastiera nella scala del set, in tutti e due i layout; il tasto scena 6 la scambia con i 32 snapshot.
 - **Roto-Control:** pagina *Table* (Position, Bank, Fade, Env>Pos, LFO>Pos, LFO Rate, Sub, Level) e pagina *Amp* (Attack, Decay, Sustain, Release, Env A, Env D, Glide, Velo).
 
 ## Generatore

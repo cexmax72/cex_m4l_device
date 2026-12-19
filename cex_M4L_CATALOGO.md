@@ -164,3 +164,5 @@ Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella t
 | 19/12/2026 | `cex_midi_DrumMap` v2 (Sieve, Rotate) costruita e provata in Max, poi in Live dall'utente: funziona. Completo. |
 | 19/12/2026 | `cex_midi_RandomSeq` v2 (Euclid, Sieve, Necklace, De Bruijn, Partition, Markov) costruita e provata in Max, poi in Live dall'utente: funziona. Completo. |
 | 19/12/2026 | `cex_mod_RandomMod` v2 (modelli Bernoulli, Urn, Lorenz; Macro e Complex) e `cex_mod_TideMod` v2; in tutti e due Quantize in scala per ogni uscita. Costruite e provate in Max (MIDI e Audio), poi in Live: funzionano. |
+| 19/12/2026 | `cex_mod_Keyframer` v2 (Poly LFO di Frames), provata in Max, poi in Live dall'utente: funziona. Completo. `cex_instr_Gendy`: sul Launchpad la tastiera resta anche nel layout B, gli snapshot si aprono con il tasto scena 6. |
+| 19/12/2026 | Launchpad: la stessa regola del Gendy su tutti gli instrument che cambiavano pad con il layout (MacroVoice, ModalVoice, Strings, ShapeOsc, TideOsc, Wavetable, HarmOsc, Additive, TableOsc) e su `cex_audio_Resonator`, che condivide lo script di Strings. Provati in Live dall'utente: ok. |
