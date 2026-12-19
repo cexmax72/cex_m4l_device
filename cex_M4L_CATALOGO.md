@@ -41,7 +41,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_audio_Reverb` | riverbero di Clouds; Oliverb di Parasites (v2) | vb.mi `verb~` (compilato), gen~ | **completo** |
 | `cex_audio_Resonator` | Rings come effetto | vb.mi `rngs~` | **completo** |
 | `cex_audio_ModalFx` | risonatore di Elements | vb.mi `reson~` (compilato) | **completo** |
-| `cex_audio_CrossMod` | Warps: meta-modulatore e vocoder, con sidechain | vb.mi `wrps~` (compilato) | completo |
+| `cex_audio_CrossMod` | Warps: meta-modulatore e vocoder, con sidechain; Doppler, Cheby, Bits (v2) | vb.mi `wrps~` (compilato), gen~ | completo |
 | `cex_audio_Filter` | Ripples: filtro BP2/LP2/LP4, più Moog | vb.mi `rppls~` (compilato, build Windows corretta) + gen~ | **completo** |
 | `cex_audio_GrainDelay` | Beads: delay granulare, successore di Clouds | **gen~** | completo (v3) |
 | `cex_audio_Dynamics` | Streams: inviluppi, VCA e compressore "dual dynamics gate" | **gen~** | completo (v3) |
@@ -178,3 +178,4 @@ Portare alcuni device in VST3, per usarli anche in Bitwig. Max non converte un d
 | 19/12/2026 | Mockup v2 approvati per Strings, Additive, Reverb, CrossMod, ModalVoice e HarmOsc, da costruire in quest'ordine. `cex_instr_Strings` v2 (Pluck, Mallet, Bow, Blow, cassa, Strum) costruita e provata in Max. Da provare in Live. |
 | 19/12/2026 | `cex_instr_Strings` v2 pushata (9bf58cf) e congelata. `cex_instr_Additive` v2 (Damp, Width, Drift, spettro da WAV) costruita e provata in Max. Strings e Additive provate in Live dall'utente: funzionano. Complete. |
 | 19/12/2026 | `cex_instr_Additive` v2 pushata (f74a5c2) e congelata. `cex_audio_Reverb` v2 (modello Space in gen~ con Size, Pitch, Tone e Mod Amt; pre-delay) costruita e provata in Max, poi in Live dall'utente: funziona. Completo. |
+| 19/12/2026 | `cex_audio_Reverb` v2 pushata (1f04ba2) e congelata. `cex_audio_CrossMod` v2 (modi Doppler, Cheby e Bits in gen~, Noise per il vocoder) costruita e provata in Max, poi in Live dall'utente: funziona. Completo. |

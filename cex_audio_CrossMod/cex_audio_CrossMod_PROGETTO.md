@@ -1,8 +1,10 @@
-# cex_audio_CrossMod v1.1 — progetto
+# cex_audio_CrossMod v2 — progetto
 
 Audio effect Max for Live basato su Warps: cross-modulazione e vocoder tra la traccia e una portante, che arriva da un'altra traccia (sidechain) o dall'oscillatore interno. In più la modalità nascosta del modulo, un frequency shifter.
 
-**Stato (13/12/2026): completo (v1.1, vocoder corretto), ok in Live** (sidechain, oscillatore interno e Shift provati). Nella prima prova in Live il vocoder era muto, troppo basso o distorto a seconda dei livelli: vedi "Livelli" qui sotto. Provata in Max con una voce di prova (sintesi vocale di Windows) e un dente di sega nel sidechain: l'uscita segue le parole (correlazione dell'inviluppo 0.95), circa −18 dB RMS. Provata in Max con segnali di prova (oscillatore interno, sidechain simulato, Swap, frequency shifter): suona su tutti e due i canali, nessun errore in console. Il sidechain vero da un'altra traccia si può provare solo in Live.
+**Stato (19/12/2026): v2 completa, provata in Live.** Novità: modi Doppler, Cheby e Bits, Noise per il vocoder.
+
+**v1.1 (13/12/2026): completa (v1.1, vocoder corretto), ok in Live** (sidechain, oscillatore interno e Shift provati). Nella prima prova in Live il vocoder era muto, troppo basso o distorto a seconda dei livelli: vedi "Livelli" qui sotto. Provata in Max con una voce di prova (sintesi vocale di Windows) e un dente di sega nel sidechain: l'uscita segue le parole (correlazione dell'inviluppo 0.95), circa −18 dB RMS. Provata in Max con segnali di prova (oscillatore interno, sidechain simulato, Swap, frequency shifter): suona su tutti e due i canali, nessun errore in console. Il sidechain vero da un'altra traccia si può provare solo in Live.
 
 Device gemelli (stesso generatore): [cex_audio_Filter](../cex_audio_Filter/cex_audio_Filter_PROGETTO.md), [cex_audio_Reverb](../cex_audio_Reverb/cex_audio_Reverb_PROGETTO.md), [cex_audio_ModalFx](../cex_audio_ModalFx/cex_audio_ModalFx_PROGETTO.md).
 
@@ -22,6 +24,28 @@ Device gemelli (stesso generatore): [cex_audio_Filter](../cex_audio_Filter/cex_a
   - In **Shift** i due pot sono feedback e dry/wet del frequency shifter: lì i due dial li comandano direttamente (−24 dB = 0, +12 dB = 1) e i guadagni restano a 0 dB.
   - Il ring a diodo ha una soglia di 0.667 dopo il drive: con segnali deboli alza Carrier o Modulator.
 
+## Modi nuovi (gen~)
+
+File: `other/modes.genexpr`, dopo i due `wrps~`. Le idee vengono dal firmware Parasites di Warps (`warps/dsp/modulator.cc`, Matthias Puech, da Emilie Gillet, licenza MIT), il codice è nostro. In X-Mod e Shift il motore lascia passare l'uscita di Warps; ogni cambio verso un modo nuovo o da un modo nuovo sfuma in 8 ms.
+
+| Modo | Dial 1 (Algo) | Dial 2 (Timbre) | Note |
+|---|---|---|---|
+| Doppler | X: sinistra / destra | Y: dietro / davanti | LFO in cerchio (Rate 0.02–20 Hz, Radius 0–1). Space: 12, 30 o 70 ms alla distanza massima, con attenuazione crescente. Fino a 0.7 ms di ritardo fra le orecchie; dietro la testa il suono è più scuro. La traccia è sommata in mono. |
+| Cheby | Order: 1–16, continuo | Drive: −12…+12 dB, 0.5 = 0 dB | cos(n·acos x) fra due ordini vicini, sovracampionato 4×, componente continua tolta. Traccia e portante sono sommate. |
+| Bits | Bits: da 16 a 1, continuo | Logic: 0 pulito, 0.5 AND, 1 XOR | Su numeri a 16 bit con segno. Con AND e senza portante non esce nulla. |
+
+Differenze dall'originale: in Doppler Y va anche dietro la testa (là il dial copriva solo la metà davanti); in Cheby non c'è la componente continua degli ordini pari; in Bits la riduzione è un arrotondamento invece di un OR con una maschera.
+
+Con l'oscillatore interno come portante, Cheby e Bits (con Logic verso XOR) suonano anche se la traccia tace.
+
+### Noise
+
+File: `other/sibil.genexpr`, prima di Warps. Confronta il suono sopra 3.5 kHz con il totale: quando prevale (consonanti) somma rumore bianco alla portante, al massimo 0.5. Lavora solo in X-Mod e con Algo sopra 0.675 (vocoder). Con l'oscillatore interno il rumore entra come modulazione di fase, e l'effetto è lo stesso ma più leggero.
+
+### Una trappola di gen~
+
+Nel codebox, `if (m1 < 1) s = …; else s = …;` dentro un ciclo non si compilava (messaggio generico "failed to compile genpatcher"). Scritto come formula con `min` e `max` funziona.
+
 ## Sidechain
 
 - Il device ha quattro ingressi audio (`plugin~ 1 2 3 4`, come l'esempio *fourin_fourout* di Live): 1–2 la traccia, 3–4 il sidechain.
@@ -32,10 +56,11 @@ Device gemelli (stesso generatore): [cex_audio_Filter](../cex_audio_Filter/cex_a
 
 | Sezione | Controlli |
 |---|---|
-| Algorithm | Mode (X-Mod, Shift), Algo (0–1, col nome della zona), Timbre |
+| Algorithm | Mode (X-Mod, Shift, Doppler, Cheby, Bits), Algo (0–1, col nome della zona), Timbre |
 | Carrier | Source (Side, Sine, Tri, Saw), menu del sidechain, Freq (nota), Fine (±50 cent), Swap |
 | Levels | Carrier, Modulator (−24…+12 dB, guadagno degli ingressi; in Shift: feedback e dry/wet) |
 | Output | Dry/Wet, Level (−24…+6 dB) |
+| Doppler | disegno della posizione (si trascina), Rate, Radius, Space (Small, Mid, Large): accesi solo in Doppler; Noise: acceso solo in X-Mod |
 
 ## Come funziona
 
@@ -46,27 +71,31 @@ Device gemelli (stesso generatore): [cex_audio_Filter](../cex_audio_Filter/cex_a
 
 ## Interfaccia
 
-- **A Panel:** Algorithm (col nome della zona di Algo) · Carrier (Source, menu del sidechain, Freq, Fine, Swap) · Levels · Output.
-- **B Performance:** pad XY Algo × Timbre, fader Carrier, Modulator, Mix, Level, Source, Freq, Fine, Mode, 8 snapshot sullo schermo con Clear e Save.
+- **A Panel:** Algorithm (col nome della zona di Algo) · Carrier (Source, menu del sidechain, Freq, Fine, Swap) · Levels · Output · Doppler.
+- **B Performance:** pad XY Algo × Timbre (in Doppler posizione X × Y), fader Carrier, Modulator, Mix, Level, Source, Freq, Fine, Mode, 8 snapshot sullo schermo con Clear e Save.
 
 ## Launchpad Mini MK3
 
-- Riga 1: Side, Sine, Tri, Saw, X-Mod/Shift, Swap, Algo 0.3, Algo 0.76 (vocoder).
+- Riga 1: Side, Sine, Tri, Saw, Mode (passa al modo successivo: rosso scuro X-Mod, rosso Shift, ambra Doppler, verde Cheby, blu Bits), Swap, Algo 0.3, Algo 0.76 (vocoder).
 - Righe 2–3: Dry/Wet in 16 passi.
 - Righe 4–8: pad XY 8×5 Algo × Timbre (layout A) oppure 40 snapshot (layout B).
 - Colonna destra: 1 = A/B, 7 = Clear, 8 = Save.
+- Gli snapshot della v1 si caricano ancora.
 
 ## Roto-Control (Learn)
 
 - Pagina **CrossMod:** Algo, Timbre, Mode, Source, Freq, Fine, Carrier, Modulator.
 - Pagina **Out:** Swap, Dry/Wet, Level.
+- Pagina **Doppler:** Mode, X (Algo), Y (Timbre), Rate, Radius, Space, Noise, Dry/Wet.
 
 ## File
 
 | File | Cosa |
 |---|---|
 | `cex_audio_CrossMod.amxd` | il device (audio effect con sidechain) |
-| `cm_layout.js`, `cm_xy.js`, `cm_mix.js`, `cm_snaps.js`, `cm_launchpad.js` | script generati dai modelli in `cex_audio_Filter/other/templates` |
+| `other/modes.genexpr`, `other/sibil.genexpr` | codice gen~ dei modi nuovi e di Noise |
+| `cm_modesay.js`, `cm_dopview.js` | nomi secondo il modo; disegno del Doppler |
+| `cm_layout.js`, `cm_xy.js`, `cm_xy2.js`, `cm_mix.js`, `cm_snaps.js`, `cm_launchpad.js` | script generati dai modelli in `cex_audio_Filter/other/templates` |
 | `../cex_audio_Filter/other/genera_device.js` | generatore (`node genera_device.js crossmod`) |
 
 ## Storia
@@ -76,3 +105,4 @@ Device gemelli (stesso generatore): [cex_audio_Filter](../cex_audio_Filter/cex_a
 | 12/12/2026 | Compilato `vb.mi.wrps~`; mockup A/B approvati; v1 costruita con il generatore degli audio effect e provata in Max (corretti vocoder muto e livelli). |
 | 12/12/2026 | Provata in Live: il vocoder non funziona bene; lavoro sospeso, da riprendere. |
 | 12/12/2026 | v1.1: trovata la causa (curva di drive dei livelli); Carrier e Modulator diventano guadagni in dB, livelli di Warps fissi in X-Mod, dial su feedback e dry/wet in Shift, preset vocoder del Launchpad a 0.76. Provata in Max con una voce. |
+| 19/12/2026 | v2 costruita dal mockup approvato. In Max: X-Mod e Shift hanno gli stessi livelli della v1 (entro 0.8 dB, salvo le code); nel vocoder Noise alza gli attraversamenti dello zero sulle consonanti da circa 850 a 9100 al secondo e lascia uguali le vocali; Doppler simmetrico, Cheby con residui di aliasing sotto −55 dB (ordine 16, toni di 4.4 e 6.5 kHz). CPU 2–3 % in X-Mod (come la v1), 2 % in Doppler, 3–4 % in Bits, 9–10 % in Cheby. Provata in Live dall'utente: funziona. Completo. |

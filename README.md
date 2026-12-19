@@ -33,7 +33,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_audio_Filter`](cex_audio_Filter/) | v2 | Audio effect | Ripples + Moog (gen~) | completo |
 | [`cex_audio_Reverb`](cex_audio_Reverb/) | v2 | Audio effect | Clouds (riverbero) e Oliverb di Parasites (gen~) | completo |
 | [`cex_audio_ModalFx`](cex_audio_ModalFx/) | v2 | Audio effect | Elements (risonatore) | completo |
-| [`cex_audio_CrossMod`](cex_audio_CrossMod/) | v1.1 | Audio effect (sidechain) | Warps | completo |
+| [`cex_audio_CrossMod`](cex_audio_CrossMod/) | v2 | Audio effect (sidechain) | Warps; Doppler, Cheby e Bits (gen~) da idee di Parasites | completo |
 | [`cex_audio_Spectral`](cex_audio_Spectral/) | v2 | Audio effect | Clouds (phase vocoder) + Scrub (gen~) | completo |
 | [`cex_mod_TideMod`](cex_mod_TideMod/) | v2 | MIDI effect e audio effect (modulatore) | Tides 2 | completo |
 | [`cex_mod_RandomMod`](cex_mod_RandomMod/) | v2 | MIDI effect e audio effect (modulatore casuale) | Tides 1 "parasites" (Two Drunks) | completo |
@@ -563,9 +563,9 @@ Dettagli: [cex_audio_ModalFx_PROGETTO.md](cex_audio_ModalFx/cex_audio_ModalFx_PR
 
 ---
 
-### cex_audio_CrossMod v1.1
+### cex_audio_CrossMod v2
 
-Warps come effetto: cross-modulazione e vocoder tra la traccia e una portante che arriva da un'altra traccia (sidechain) o dall'oscillatore interno, più il frequency shifter nascosto del modulo.
+Warps come effetto: cross-modulazione e vocoder tra la traccia e una portante che arriva da un'altra traccia (sidechain) o dall'oscillatore interno, più il frequency shifter nascosto del modulo. La v2 aggiunge tre modi in gen~ (Doppler, Cheby, Bits) e il rumore per le consonanti del vocoder.
 
 **Layout A – Panel**
 
@@ -575,12 +575,15 @@ Warps come effetto: cross-modulazione e vocoder tra la traccia e una portante ch
 
 ![cex_audio_CrossMod, layout B](docs/img/cex_audio_CrossMod_B.png)
 
-- **Algorithm:** **Algo** sfuma tra crossfade, fold, ring a diodo, ring digitale, XOR, comparatore e vocoder (in fondo il vocoder congela le bande); il nome della zona è accanto al dial. **Timbre** cambia il carattere di ciascuno. **Mode**: X-Mod oppure **Shift** (frequency shifter).
+- **Algorithm:** **Algo** sfuma tra crossfade, fold, ring a diodo, ring digitale, XOR, comparatore e vocoder (in fondo il vocoder congela le bande); il nome della zona è accanto al dial. **Timbre** cambia il carattere di ciascuno. **Mode**: X-Mod, **Shift** (frequency shifter) o uno dei tre modi nuovi; i due dial cambiano nome secondo il modo.
+- **Doppler:** la traccia gira intorno alla testa, con ritardo, altezza e volume che cambiano. **X** e **Y** sono il centro del cerchio (si trascina anche nel disegno), **Rate** e **Radius** la velocità e il raggio, **Space** la grandezza dello spazio. Con Source su Side, il sidechain sta dal lato opposto.
+- **Cheby:** distorsione a polinomi di Chebyshev. **Order** (1–16) dice quale armonica esce, **Drive** il guadagno (±12 dB). **Bits:** da 16 bit a 1 bit, poi **Logic** sfuma tra suono pulito, AND e XOR con la portante.
+- **Noise** (solo in X-Mod, con Algo sul vocoder): aggiunge rumore alla portante quando la voce ha consonanti, così le parole si capiscono meglio.
 - **Carrier:** **Source** Side (la traccia scelta nei due menu, come il sidechain dei device di Live) oppure Sine, Tri, Saw (oscillatore interno, accordato con **Freq** e **Fine**). **Swap** scambia i ruoli di traccia e sidechain.
 - **Levels:** **Carrier** e **Modulator** sono il guadagno in dB dei due ingressi (−24…+12); con segnali deboli alcuni algoritmi (il ring a diodo) tacciono, e basta alzarli. In Shift diventano feedback e dry/wet del frequency shifter. Il vocoder si capisce meglio con Algo tra 0.73 e 0.8. **Output:** Dry/Wet e Level.
-- Il layout B ha il pad XY Algo × Timbre, i fader Carrier, Modulator, Mix e Level, Source, Freq, Fine, Mode e 8 snapshot sullo schermo.
-- **Launchpad:** riga 1 le quattro sorgenti, X-Mod/Shift, Swap e due valori di Algo (0.3 e 0.76, vocoder); righe 2–3 Dry/Wet in 16 passi; righe 4–8 pad XY Algo × Timbre (layout A) o 40 snapshot (layout B).
-- **Roto-Control:** pagina *CrossMod* (Algo, Timbre, Mode, Source, Freq, Fine, Carrier, Modulator) e pagina *Out* (Swap, Dry/Wet, Level).
+- Il layout B ha il pad XY Algo × Timbre (in Doppler: posizione X × Y), i fader Carrier, Modulator, Mix e Level, Source, Freq, Fine, Mode e 8 snapshot sullo schermo.
+- **Launchpad:** riga 1 le quattro sorgenti, Mode (passa al modo successivo, un colore per modo), Swap e due valori di Algo (0.3 e 0.76, vocoder); righe 2–3 Dry/Wet in 16 passi; righe 4–8 pad XY Algo × Timbre (layout A) o 40 snapshot (layout B).
+- **Roto-Control:** pagina *CrossMod* (Algo, Timbre, Mode, Source, Freq, Fine, Carrier, Modulator), pagina *Out* (Swap, Dry/Wet, Level) e pagina *Doppler* (Mode, X, Y, Rate, Radius, Space, Noise, Dry/Wet).
 
 Dettagli: [cex_audio_CrossMod_PROGETTO.md](cex_audio_CrossMod/cex_audio_CrossMod_PROGETTO.md)
 
@@ -942,6 +945,7 @@ cex_m4l_device/
 ├── cex_audio_CrossMod/
 │   ├── cex_audio_CrossMod.amxd
 │   ├── cm_*.js
+│   ├── other/                  modi Doppler, Cheby, Bits e Noise (gen~)
 │   └── cex_audio_CrossMod_PROGETTO.md
 ├── cex_audio_Spectral/
 │   ├── cex_audio_Spectral.amxd
