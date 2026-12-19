@@ -2,7 +2,7 @@
 
 Effetto audio Max for Live basato su `vb.mi.clds~` (port di Volker Böhm del codice di Clouds, licenza MIT).
 
-**Stato (19/12/2026): v2 costruita e provata in Max, da provare in Live.** La v1 è completa dal 12/12/2026.
+**Stato (19/12/2026): v2 completa.** Ultima verifica: provata in Live dall'utente.
 
 ## Motore
 
@@ -92,3 +92,4 @@ Colonna destra: 1 layout A/B, 2 Peak Freeze, 7 Clear, 8 Save.
 | 11/12/2026 | Provato in Live: ok. |
 | 12/12/2026 | Segnato come completo. |
 | 19/12/2026 | v2 (pannello Buffer): mockup approvati, costruita e provata in Max. Un grano dopo salvataggio e ricarica è uguale all'originale (differenza −88 dB a sinistra, −78 dB a destra, cioè l'arrotondamento a 16 bit); il buffer resta esatto dopo cambio di modo, riavvio dell'audio e rilettura del file; gli snapshot della v1 si caricano. |
+| 19/12/2026 | Corretti i tasti ◀ ▶, Trig, Save e Open, che non rispondevano al clic. Provata in Live dall'utente: funziona. Completo. |

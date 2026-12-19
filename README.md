@@ -16,7 +16,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | Device | Versione | Tipo | Ispirato a | Stato |
 |---|---|---|---|---|
 | [`cex_instr_MacroVoice`](cex_instr_MacroVoice/) | v2 | Instrument | Plaits | completo |
-| [`cex_audio_Granular`](cex_audio_Granular/) | v2 | Audio effect | Clouds | v2 da provare in Live |
+| [`cex_audio_Granular`](cex_audio_Granular/) | v2 | Audio effect | Clouds | completo |
 | [`cex_instr_Strings`](cex_instr_Strings/) | v1 | Instrument | Rings | completo |
 | [`cex_audio_Resonator`](cex_audio_Resonator/) | v2 | Audio effect | Rings | completo |
 | [`cex_midi_RandomSeq`](cex_midi_RandomSeq/) | v2 | MIDI effect | Marbles e generatori di pattern | completo |
