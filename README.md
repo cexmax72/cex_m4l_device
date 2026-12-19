@@ -29,7 +29,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_Gendy`](cex_instr_Gendy/) | Instrument | GENDYN di Xenakis (motore gen~ nostro) | completo |
 | [`cex_instr_Additive`](cex_instr_Additive/) | Instrument | Additivo a 32 armoniche disegnabili (motore gen~ nostro) | completo |
 | [`cex_instr_TableOsc`](cex_instr_TableOsc/) | Instrument | Oscillatore a tabella d'onda a banda limitata, banchi pronti e WAV dell'utente (motore gen~ nostro) | completo |
-| [`cex_instr_OrbitDrum`](cex_instr_OrbitDrum/) | Instrument | Drum machine circolare a 8 anelli indipendenti, con campionatore (motore gen~ nostro) | completo |
+| [`cex_instr_OrbitDrum`](cex_instr_OrbitDrum/) | Instrument | Drum machine circolare a 8 anelli indipendenti, con campionatore, modulazioni ed effetti (motore gen~ nostro) | completo (v2) |
 | [`cex_audio_Filter`](cex_audio_Filter/) | Audio effect | Ripples + Moog (gen~) | completo |
 | [`cex_audio_Reverb`](cex_audio_Reverb/) | Audio effect | Clouds (riverbero) | completo |
 | [`cex_audio_ModalFx`](cex_audio_ModalFx/) | Audio effect | Elements (risonatore) | completo |
@@ -415,17 +415,26 @@ Drum machine con 8 tracce ad anello: ogni anello ha la sua lunghezza, velocità 
 
 ![cex_instr_OrbitDrum, layout B](docs/img/cex_instr_OrbitDrum_B.png)
 
+**Layout C – Modulation, effects, outputs (v2)**
+
+![cex_instr_OrbitDrum, layout C](docs/img/cex_instr_OrbitDrum_C.png)
+
 - **Anello:** un clic accende o spegne un passo. La grandezza del punto è la velocity, la trasparenza è la probabilità.
-- **Corsia dei passi:** scegli Vel, Prob, Time, Rat, Pitch, Cut o Pan e disegna i valori trascinando.
+- **Corsia dei passi:** scegli Vel, Prob, Time, Rat, Pitch, Cut, Pan o Cond e disegna i valori trascinando. **Cond** (v2) decide in quali giri suona il passo: 1st, !1st, Pre, !Pre, oppure 1:2 … 8:8 (per esempio 3:4 = il terzo giro di ogni quattro).
 - **Traccia:** Steps (1–64), Rate, Rotate, Auto Rot (rotazione a ogni giro), Swing.
 - **Suono:** trascina un WAV o AIFF in **Drop sample**, poi Tune, Start, Decay, Cutoff, Reso, Drive, Pan, Level.
 - **Meter / Divide:** passi tutti uguali con giri di durata diversa, oppure giri tutti uguali divisi in passi diversi.
 - **Pattern:** 16, il cambio avviene alla battuta successiva. **Fill** suona una seconda versione del pattern. Copy, Paste, Random, Clear.
 - **Macro:** Swing, Chance, Rotate, Cutoff, Decay su tutte le tracce, e Out.
+- **Modulazioni (v2), per traccia:** due LFO a tempo, un valore casuale per colpo e la velocity, ognuno verso un parametro a scelta con la sua quantità (da −100 a +100%).
+- **Effetti (v2):** delay a tempo e riverbero su un bus comune; **Send** è la mandata della traccia, **Duck** abbassa gli effetti sotto i colpi.
+- **Uscite separate (v2):** la griglia Outputs manda ogni traccia a 1/2, 3/4, 5/6 o 7/8. Per sentire le coppie da 3 a 8 serve una traccia audio di Live con **Audio From** sulla traccia di OrbitDrum e poi sulla coppia.
+- **Rec (v2):** con Live in Play scrive nel pattern le note suonate da MIDI o dal Launchpad, sul passo più vicino.
+- **To Clip (v2):** scrive il pattern in una clip MIDI nel primo slot vuoto della traccia (note da C1 a G1). Serve per portarlo su un Drum Rack: lanciata sulla stessa traccia raddoppia i colpi.
 - **Window:** finestra separata con le otto orbite concentriche.
 - **Note MIDI** da C1 a G1: suonano le tracce a mano.
-- **Launchpad:** riga 1 le tracce; righe 2–5 i passi; righe 6–7 i pattern; riga 8 i mute; colonna destra layout, pagina, Fill, Meter/Divide, Clear, Random.
-- **Roto-Control:** pagine *Track*, *Sound* e *Play*.
+- **Launchpad:** riga 1 le tracce; righe 2–5 i passi; righe 6–7 i pattern; riga 8 i mute oppure, con **Pads play**, le tracce da suonare; colonna destra layout, pagina, Fill, Meter/Divide, Pads, Rec, Clear, Random.
+- **Roto-Control:** pagine *Track*, *Sound*, *Play* e *FX*.
 
 Dettagli: [cex_instr_OrbitDrum_PROGETTO.md](cex_instr_OrbitDrum/cex_instr_OrbitDrum_PROGETTO.md)
 

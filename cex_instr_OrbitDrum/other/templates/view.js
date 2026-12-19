@@ -1,6 +1,6 @@
 // od_view.js - cex_instr_OrbitDrum: the circular displays and the value lane ([v8ui]).
 // mode one: ring of the selected track | eight: one ring per track | big: concentric rings (window) |
-// lane: values per step | pats: the 16 patterns (full, playing, waiting for the next bar). The views read patterns and playheads from the buffers and only send edits
+// lane: values per step | outs: output pair of each track | pats: the 16 patterns (full, playing, waiting for the next bar). The views read patterns and playheads from the buffers and only send edits
 // (toggle, edit, select, setmute, choose) to od_engine.js.
 
 autowatch = 1;
@@ -13,9 +13,11 @@ mgraphics.autofill = 0;
 const NT = 8, NS = 64, NF = 8, TP = 2 * Math.PI;
 const NAMES = ["Kick", "Snare", "Hat", "Open", "Clap", "Tom", "Rim", "Perc"];
 const COL = [[0.36, 0.79, 0.65], [0.94, 0.66, 0.12], [0.69, 0.66, 0.93], [0.94, 0.6, 0.48], [0.52, 0.72, 0.92], [0.59, 0.77, 0.35], [0.93, 0.58, 0.69], [0.75, 0.75, 0.75]];
-const LANES = [[0, 1], [0, 1], [-0.5, 0.5], [1, 8], [-24, 24], [-1, 1], [-1, 1]];
+const LANES = [[0, 1], [0, 1], [-0.5, 0.5], [1, 8], [-24, 24], [-1, 1], [-1, 1], [0, 21]];
+const CONDS = ["-", "1st", "!1st", "Pre", "!Pre", "1:2", "2:2", "1:3", "2:3", "3:3", "1:4", "2:4", "3:4", "4:4", "1:8", "2:8", "3:8", "4:8", "5:8", "6:8", "7:8", "8:8"];
 let md = "", side = -1, layoutNow = 0, bd = null, bp = null, bs = null, sel = 0, pat = 0, fil = 0, lane = 0;
-let dat = [], len = new Array(NT).fill(16), mute = new Array(NT).fill(0), st = new Array(64).fill(0), last = "", hover = null, full = null;
+let dat = [], len = new Array(NT).fill(16), mute = new Array(NT).fill(0), st = new Array(64).fill(0), last = "", hover = null, full = null, pair = new Array(NT).fill(0), rec = 0, note = "";
+const quiet = new Task(() => { note = ""; mgraphics.redraw(); });
 
 function bufs(a, b, c) { bd = new Buffer(a); bp = new Buffer(b); bs = new Buffer(c); read(); }
 function view(m, s) { md = m; side = s; }              // s = layout where it is visible (-1 always)
@@ -28,6 +30,8 @@ function anything() {
 		case "lane": lane = v; hover = null; break;
 		case "layout": layoutNow = v; break;
 		case "dirty": read(); break;
+		case "rec": rec = v; break;
+		case "say": note = String(v); quiet.cancel(); quiet.schedule(2500); break;
 		default: return;
 	}
 	mgraphics.redraw();
@@ -40,6 +44,7 @@ function read() {
 		len[t] = Math.max(1, Number(bp.peek(1, (pat * NT + t) * 8, 1)) || 1);
 	}
 	mute = [].concat(bp.peek(1, 1024, NT));
+	pair = [].concat(bp.peek(1, 1032, NT));
 	if (md === "pats") {                                   // all the patterns once, then only the edited one
 		if (!full || pat !== fullAt) { full = []; for (let p = 0; p < 16; p++) full.push(hasNotes(p)); fullAt = pat; }
 		else full[pat] = hasNotes(pat);
@@ -84,6 +89,7 @@ function paint() {
 	if (!dat.length) return;
 	if (md === "lane") { paintLane(W, H); return; }
 	if (md === "pats") { paintPats(W, H); return; }
+	if (md === "outs") { paintOuts(W, H); return; }
 	const playing = st[9] > 0.5 && st[8] === pat;
 	rings().forEach(([t, cx, cy, r, d]) => {
 		const n = len[t], dim = mute[t] ? 0.35 : 1, s = Math.min(d, Math.PI * r / n * 0.85);
@@ -104,6 +110,8 @@ function paint() {
 		text(NAMES[sel], W / 2, H / 2 - 4, 13, 0.85);
 		text(len[sel] + " steps", W / 2, H / 2 + 10, 10, 0.6);
 		text("P" + (pat + 1) + (fil ? " Fill" : "") + (mute[sel] ? " mute" : ""), W / 2, H / 2 + 23, 10, 0.6);
+		if (note) text(note, W / 2, H / 2 - 24, 10, 1);
+		else if (rec) { mgraphics.set_source_rgba(0.9, 0.25, 0.2, 1); disc(W / 2, H / 2 - 26, 4); }
 	}
 	if (md === "big") NAMES.forEach((nm, t) => {
 		const y = 40 + t * 34;
@@ -113,6 +121,7 @@ function paint() {
 	});
 }
 function paintLane(W, H) {
+	if (lane === 7) { paintConds(W, H); return; }
 	const n = len[sel], w = W / n, [a, b] = LANES[lane], zero = a < 0 ? H / 2 : H, f = lane + 1, playing = st[9] > 0.5 && st[8] === pat;
 	for (let i = 0; i < n; i++) {
 		const o = i * NF, y = H - (dat[sel][o + f] - a) / (b - a) * H;
@@ -123,6 +132,32 @@ function paintLane(W, H) {
 	if (hover) { const v = hover[1]; text("step " + (hover[0] + 1) + "  " + (f === 4 || f === 5 ? Math.round(v) : v.toFixed(2)), 40, 10, 9, 0.9); }
 }
 
+function condAt(i) { return Math.max(0, Math.round(dat[sel][i * NF]) - 1); }
+function paintConds(W, H) {
+	const n = len[sel], w = W / n, playing = st[9] > 0.5 && st[8] === pat;
+	for (let i = 0; i < n; i++) {
+		const c = condAt(i);
+		grey(i % 4 === 0 ? 0.2 : 0.16); mgraphics.rectangle(i * w + 0.5, 0, Math.max(1, w - 1), H); mgraphics.fill();
+		if (dat[sel][i * NF] < 0.5) continue;
+		rgb(sel, playing && st[sel] === i ? 1.3 : 0.85, c ? 1 : 0.4);
+		const h = 3 + (H - 3) * c / 21;
+		mgraphics.rectangle(i * w + 0.5, H - h, Math.max(1, w - 1), h); mgraphics.fill();
+		if (c && w >= 13) { const y = Math.max(22, H - h - 3); text(CONDS[c], (i + 0.5) * w, y, w >= 18 ? 9 : 7, 0.95); }
+	}
+	if (hover) text("step " + (hover[0] + 1) + "  " + CONDS[Math.round(hover[1])], 40, 10, 9, 0.9);
+}
+function paintOuts(W, H) {
+	const h = H / 9, w = (W - 36) / 4;
+	["1/2", "3/4", "5/6", "7/8"].forEach((s, k) => text(s, 36 + (k + 0.5) * w, h - 3, 9, 0.6));
+	for (let t = 0; t < NT; t++) {
+		mgraphics.select_font_face("Arial"); mgraphics.set_font_size(9); grey(t === sel ? 0.95 : 0.65);
+		mgraphics.move_to(2, (t + 2) * h - 3); mgraphics.show_text(NAMES[t]);
+		for (let k = 0; k < 4; k++) {
+			if (pair[t] === k) rgb(t, mute[t] ? 0.4 : 1); else grey(0.25);
+			mgraphics.rectangle(36 + k * w + 1, (t + 1) * h + 1, w - 2, h - 2); mgraphics.fill();
+		}
+	}
+}
 function paintPats(W, H) {
 	const w = W / 4, h = H / 4;
 	for (let p = 0; p < 16; p++) {
@@ -138,6 +173,7 @@ function paintPats(W, H) {
 function laneAt(x, y) {
 	const [W, H] = mgraphics.size, i = Math.max(0, Math.min(len[sel] - 1, Math.floor(x / W * len[sel]))), [a, b] = LANES[lane];
 	let v = a + (b - a) * Math.max(0, Math.min(1, 1 - y / H));
+	if (lane === 7) v = Math.round(v);
 	if (a < 0 && Math.abs(v) < (b - a) * 0.025) v = 0;       // snaps to the centre
 	hover = [i, v];
 	outlet(0, "edit", sel, i, lane + 1, v);
@@ -146,6 +182,11 @@ function onclick(x, y) {
 	if (md === "lane") { laneAt(x, y); return; }
 	const W = mgraphics.size[0];
 	if (md === "pats") { outlet(0, "choose", Math.min(3, Math.floor(y / mgraphics.size[1] * 4)) * 4 + Math.min(3, Math.floor(x / W * 4))); return; }
+	if (md === "outs") {
+		const t = Math.floor(y / mgraphics.size[1] * 9) - 1, k = Math.min(3, Math.floor((x - 36) / (W - 36) * 4));
+		if (t >= 0 && t < NT) { if (k < 0) outlet(0, "select", t); else outlet(0, "setpair", t, k); }
+		return;
+	}
 	if (md === "big" && x > W - 135) {                   // legend: the dot mutes, the name selects
 		const t = Math.round((y - 40) / 34);
 		if (t >= 0 && t < NT) outlet(0, x < W - 110 ? "setmute" : "select", t);

@@ -11,14 +11,19 @@ inlets = 1;
 outlets = 8;
 
 const NP = 16, NT = 8, NS = 64, NF = 8;
-const DSIZE = NP * 2 * NT * NS * NF, PSIZE = 1032, VERSION = 1;
-const DEF = [0, 0.8, 1, 0, 1, 0, 0, 0];               // on vel prob time ratchet pitch cut pan
+const DSIZE = NP * 2 * NT * NS * NF, PSIZE = 1040, VERSION = 2;
+const DEF = [0, 0.8, 1, 0, 1, 0, 0, 0];               // on vel prob time ratchet pitch cut pan (on = 1 + condition)
 const SEQ = ["Steps", "Rate", "Rotate", "Auto_Rot", "Swing"], SEQ0 = [16, 4, 0, 0, 0];
-const SND = ["Tune", "Start", "Decay", "Cutoff", "Reso", "Drive", "Pan", "Level"];
-const SNDG = ["tune", "start", "decay", "cut", "res", "drv", "pan", "lev"], SND0 = [0, 0, 2000, 20000, 0, 0, 0, 0];
+const SND = ["Tune", "Start", "Decay", "Cutoff", "Reso", "Drive", "Pan", "Level", "Send"];
+const SNDG = ["tune", "start", "decay", "cut", "res", "drv", "pan", "lev", "snd"], SND0 = [0, 0, 2000, 20000, 0, 0, 0, 0, 0];
+// modulations of a track: rate and shape of the two LFOs, then target, amount %, on for LFO 1, LFO 2, random, velocity
+const MOD = ["L1_Rate", "L1_Shape", "L2_Rate", "L2_Shape", "M1_To", "M1_Amt", "M1_On", "M2_To", "M2_Amt", "M2_On", "M3_To", "M3_Amt", "M3_On", "M4_To", "M4_Amt", "M4_On"];
+const MOD0 = [5, 0, 7, 0, 3, 0, 1, 6, 0, 1, 0, 0, 1, 2, 0, 1];
+const LBEATS = [1 / 8, 1 / 4, 1 / 3, 1 / 2, 2 / 3, 1, 2, 0, 0, 0, 0];   // 1/32 1/16 1/8T 1/8 1/4T 1/4 1/2, then 1 2 4 8 bars
 const RATES = [1 / 4, 1 / 3, 1 / 2, 2 / 3, 1, 3 / 2, 2, 3, 4];
 
-let D = new Float64Array(DSIZE), Q = [], S = [], mute = new Array(NT).fill(0);
+let D = new Float64Array(DSIZE), Q = [], S = [], M = [], pair = new Array(NT).fill(0), mute = new Array(NT).fill(0);
+let rec = 0, mac = { msw: 0, mrot: 0 };
 let sel = 0, pat = 0, fill = 0, divide = 0, barLen = 4, ready = false, restored = false;
 let bd = null, bp = null, bs = null, smp = [], clip = null, hitN = 0;
 const files = new Array(NT).fill(""), pending = new Array(NT).fill(false);
@@ -28,6 +33,8 @@ function blank() {
 	for (let i = 0; i < DSIZE; i++) D[i] = DEF[i % NF];
 	Q = []; for (let i = 0; i < NP * NT; i++) Q.push(SEQ0.slice());
 	S = []; for (let t = 0; t < NT; t++) S.push(SND0.slice());
+	M = []; for (let t = 0; t < NT; t++) M.push(MOD0.slice());
+	pair = new Array(NT).fill(0);
 }
 blank();
 // first pattern of a new device: a short groove with rings of different lengths
@@ -49,24 +56,35 @@ function pokeSeq(p, t) {
 }
 function pokeAll() {
 	for (let p = 0; p < NP; p++) for (let t = 0; t < NT; t++) { pokeTrack(p, 0, t); pokeTrack(p, 1, t); pokeSeq(p, t); }
-	if (bp) bp.poke(1, 1024, mute);
+	if (bp) bp.poke(1, 1024, mute.concat(pair));
 }
 function dirty() { outlet(4, "dirty"); }
 function showTrack() {                                 // the dials follow the selected track
 	const q = Q[pat * NT + sel];
 	SEQ.forEach((n, i) => outlet(0, n, q[i]));
 	SND.forEach((n, i) => outlet(0, n, S[sel][i]));
+	MOD.forEach((n, i) => outlet(0, n, M[sel][i]));
 	outlet(7, "track", sel);
 	outlet(4, "sel", sel);
 }
-function sendSounds() { for (let t = 0; t < NT; t++) SNDG.forEach((n, i) => outlet(1, t, n, S[t][i])); }
+function sendSounds() {
+	for (let t = 0; t < NT; t++) { SNDG.forEach((n, i) => outlet(1, t, n, S[t][i])); outlet(1, t, "pr", pair[t]); sendMod(t); }
+}
+function sendMod(t) {
+	const m = M[t], rate = r => 1 / (r < 7 ? LBEATS[r] : barLen * Math.pow(2, r - 7));
+	outlet(1, t, "lr1", rate(m[0])); outlet(1, t, "lw1", m[1]); outlet(1, t, "lr2", rate(m[2])); outlet(1, t, "lw2", m[3]);
+	for (let s = 0; s < 4; s++) { outlet(1, t, "mt" + (s + 1), m[4 + s * 3]); outlet(1, t, "ma" + (s + 1), m[6 + s * 3] ? m[5 + s * 3] / 100 : 0); }
+}
 
 // ---------- saving with the Live set: only the steps that differ from the default ----------
 // two integers per step: index, on, velocity, cut | probability, time, pan, pitch, ratchet
+// a step with a condition adds two more: index with bit 29 set | condition. Version 1 (no effects and
+// modulations, eight sounds per track) is still read.
 const q7 = (v, a, b) => Math.max(0, Math.min(126, Math.round((v - a) / (b - a) * 126)));
 const u7 = (q, a, b) => a + q / 126 * (b - a);
 function pack() {
-	const a = [VERSION].concat(mute);
+	const a = [VERSION].concat(mute, pair);
+	M.forEach(m => a.push(...m));
 	S.forEach(s => a.push(...s));
 	Q.forEach(q => a.push(...q));
 	for (let n = 0; n < DSIZE / NF; n++) {
@@ -76,18 +94,25 @@ function pack() {
 		if (same) continue;
 		a.push(n | (D[b] ? 1 << 14 : 0) | q7(D[b + 1], 0, 1) << 15 | q7(D[b + 6], -1, 1) << 22);
 		a.push(q7(D[b + 2], 0, 1) | q7(D[b + 3], -0.5, 0.5) << 7 | q7(D[b + 7], -1, 1) << 14 | (D[b + 5] + 24) << 21 | (D[b + 4] - 1) << 27);
+		if (D[b] > 1) a.push(n | 1 << 29, Math.round(D[b]) - 1);
 	}
 	return a;
 }
 function unpackAll(a) {
-	if (a[0] !== VERSION) return false;
+	const v = a[0], ns = v === 1 ? 8 : SND.length;
+	if (v !== 1 && v !== 2) return false;
 	blank();
 	let o = 1;
 	mute = a.slice(o, o + NT); o += NT;
-	for (let t = 0; t < NT; t++) { S[t] = a.slice(o, o + SND.length); o += SND.length; }
+	if (v > 1) {
+		pair = a.slice(o, o + NT); o += NT;
+		for (let t = 0; t < NT; t++) { M[t] = a.slice(o, o + MOD.length); o += MOD.length; }
+	}
+	for (let t = 0; t < NT; t++) { S[t] = a.slice(o, o + ns).concat(SND0.slice(ns)); o += ns; }
 	for (let i = 0; i < NP * NT; i++) { Q[i] = a.slice(o, o + SEQ.length); o += SEQ.length; }
 	for (; o + 1 < a.length; o += 2) {
 		const x = a[o], y = a[o + 1], b = (x & 16383) * NF;
+		if (x >> 29 & 1) { D[b] = y + 1; continue; }
 		D[b] = x >> 14 & 1; D[b + 1] = u7(x >> 15 & 127, 0, 1); D[b + 6] = u7(x >> 22 & 127, -1, 1);
 		D[b + 2] = u7(y & 127, 0, 1); D[b + 3] = u7(y >> 7 & 127, -0.5, 0.5); D[b + 7] = u7(y >> 14 & 127, -1, 1);
 		D[b + 5] = (y >> 21 & 63) - 24; D[b + 4] = (y >> 27 & 7) + 1;
@@ -119,6 +144,7 @@ function init() {
 	for (let t = 0; t < NT; t++) { if (files[t]) read(t); else builtin(t); }
 	sendSounds();
 	outlet(2, "pat", pat); outlet(2, "fill", fill); outlet(2, "bar", barLen);
+	outlet(6, "Rec", 0);                                // never left on by a saved set
 	watchLoop();
 	outlet(4, "pat", pat); outlet(4, "fill", fill);
 	showTrack(); dirty();
@@ -208,6 +234,7 @@ function dial(name, v) {                               // a dial, for the select
 		if (Q[pat * NT + sel][a] === v) return;
 		Q[pat * NT + sel][a] = v; pokeSeq(pat, sel); dirty();
 	} else if (b >= 0) { S[sel][b] = v; outlet(1, sel, SNDG[b], v); }
+	else { const m = MOD.indexOf(name); if (m < 0) return; M[sel][m] = v; sendMod(sel); }
 	store();
 }
 function track(v) { sel = v; if (ready) showTrack(); }
@@ -226,16 +253,18 @@ function mode(v) {
 	divide = v;
 	for (let p = 0; p < NP; p++) for (let t = 0; t < NT; t++) pokeSeq(p, t);
 }
-function timesig(a, b) { if (a > 0 && b > 0) { barLen = a * 4 / b; outlet(2, "bar", barLen); mode(divide); } }
+function timesig(a, b) { if (a > 0 && b > 0) { barLen = a * 4 / b; outlet(2, "bar", barLen); mode(divide); if (ready) for (let t = 0; t < NT; t++) sendMod(t); } }
 function setmute(t) { mute[t] = mute[t] ? 0 : 1; if (bp) bp.poke(1, 1024 + t, mute[t]); store(); dirty(); }
+function setpair(t, p) { pair[t] = p; if (bp) bp.poke(1, 1032 + t, p); outlet(1, t, "pr", p); store(); dirty(); }
 function select(t) { outlet(6, "Track", t); }
 function choose(p) { outlet(6, "Pattern", p); }
 function toggle(t, i) { edit(t, i, 0, D[idx(pat, fill, t, i)] ? 0 : 1); }
 function edit(t, i, f, v) {
 	const b = idx(pat, fill, t, i);
 	if (f === 4 || f === 5) v = Math.round(v);
-	D[b + f] = v;
-	if (f === 1) D[b] = v > 0.02 ? 1 : 0;              // drawing in the Vel lane also switches steps on and off
+	if (f === 8) D[b] = 1 + Math.round(v);             // condition: it also switches the step on
+	else D[b + f] = v;
+	if (f === 1) D[b] = v > 0.02 ? D[b] || 1 : 0;              // drawing in the Vel lane also switches steps on and off
 	if (f === 0 && v && D[b + 1] < 0.02) D[b + 1] = DEF[1];
 	if (bd) bd.poke(1, b, Array.from(D.subarray(b, b + NF)));
 	store(); dirty();
@@ -271,4 +300,92 @@ function note(p, v) {
 	if (t < 0 || t >= NT || !v) return;
 	hitN = hitN % 1000 + 1;
 	outlet(1, t, "hit", hitN * 2 + Math.min(0.999, v / 127));
+	if (rec) record(t, v / 127);
+}
+// Rec: the hit goes to the nearest step. A step still to come is written after it has passed, or it would sound twice
+function recording(v) { rec = v ? 1 : 0; outlet(4, "rec", rec); }
+function record(t, vel) {
+	if (!bs || !ready) return;
+	const st = bs.peek(1, 0, 64), q = Q[pat * NT + t], now = st[t], frac = st[56 + t], f = fill;
+	if (!(st[9] > 0.5) || now < 0 || st[8] !== pat) return;
+	const p = pat, late = frac > 0.5, i = late ? (now + 1) % q[0] : now;
+	const put = () => {
+		const b = idx(p, f, t, i);
+		D[b] = D[b] || 1; D[b + 1] = vel;
+		if (bd) bd.poke(1, b, Array.from(D.subarray(b, b + NF)));
+		store(); dirty();
+	};
+	if (!late) { put(); return; }
+	const spb = divide ? q[0] / barLen * RATES[q[1]] : 4 * RATES[q[1]];
+	new Task(put).schedule((1 - frac + Math.max(0, D[idx(p, f, t, i) + 3])) / spb / Math.max(0.3, st[10]) * 1000 + 40);
+}
+
+// ---------- pattern to a MIDI clip, in the first empty slot of this track ----------
+function msw(v) { mac.msw = v; }
+function mrot(v) { mac.mrot = v; }
+function met(c, cyc, prev) {                           // the same conditions as in sequencer.genexpr
+	if (c < 1) return true;
+	if (c === 1) return cyc === 0;
+	if (c === 2) return cyc !== 0;
+	if (c === 3) return prev;
+	if (c === 4) return !prev;
+	const n = c < 7 ? 2 : c < 10 ? 3 : c < 14 ? 4 : 8, a = c - (c < 7 ? 5 : c < 10 ? 7 : c < 14 ? 10 : 14);
+	return cyc % n === a;
+}
+function clipNotes(len) {
+	const notes = [];
+	for (let t = 0; t < NT; t++) {
+		if (mute[t]) continue;
+		const q = Q[pat * NT + t], L = q[0], spb = divide ? L / barLen * RATES[q[1]] : 4 * RATES[q[1]], sw = Math.min(0.75, q[4] + mac.msw);
+		let prev = true;
+		for (let k = 0; k < Math.round(len * spb); k++) {
+			const cyc = Math.floor(k / L), i = (((k - q[2] - mac.mrot - q[3] * cyc) % L) + L) % L, b = idx(pat, fill, t, i);
+			if (!D[b]) continue;
+			const c = Math.round(D[b]) - 1, ok = met(c, cyc, prev);
+			if (c > 0) prev = ok;
+			if (!ok || D[b + 2] < 0.005) continue;
+			const n = Math.max(1, D[b + 4]), te = k + Math.max(-0.5, Math.min(0.95, D[b + 3] + (k % 2) * sw));
+			for (let r = 0; r < n; r++) {
+				const at = (te + r / n) / spb;
+				if (at >= len) break;
+				notes.push({ pitch: 36 + t, start_time: Math.max(0, at), duration: 0.9 / n / spb, velocity: Math.max(1, Math.round(D[b + 1] * Math.pow(0.88, r) * 127)), probability: D[b + 2] });
+			}
+		}
+	}
+	return notes;
+}
+// the shortest length, up to 16 bars, after which every ring is back at the start
+function clipLength() {
+	for (let n = 1; n < 16; n *= 2) {
+		const ok = Q.slice(pat * NT, (pat + 1) * NT).every((q, t) => {
+			let used = false, per = 1;
+			for (let i = 0; i < q[0]; i++) { const o = D[idx(pat, fill, t, i)]; if (o) { used = true; if (o > 5) per = Math.max(per, o < 8 ? 2 : o < 11 ? 3 : o < 15 ? 4 : 8); } }
+			if (!used || mute[t]) return true;
+			const spb = divide ? q[0] / barLen * RATES[q[1]] : 4 * RATES[q[1]], cyc = n * barLen * spb / q[0];
+			return Math.abs(cyc / per - Math.round(cyc / per)) < 1e-6 && Math.abs(cyc * q[3] / q[0] - Math.round(cyc * q[3] / q[0])) < 1e-6;
+		});
+		if (ok) return n * barLen;
+	}
+	return 16 * barLen;
+}
+function say(s) { outlet(4, "say", s); }
+function toclip() {
+	const len = clipLength(), notes = clipNotes(len);
+	if (!notes.length) { say("empty pattern"); return; }
+	let tr = new LiveAPI("this_device canonical_parent");
+	for (let i = 0; i < 12 && tr.id != 0 && tr.type !== "Track"; i++) tr = new LiveAPI(tr.unquotedpath + " canonical_parent");
+	if (tr.id == 0 || tr.type !== "Track") { say("no track"); return; }
+	const n = tr.getcount("clip_slots");
+	for (let i = 0; i < n; i++) {
+		const path = tr.unquotedpath + " clip_slots " + i, slot = new LiveAPI(path);
+		if (Number(slot.get("has_clip"))) continue;
+		slot.call("create_clip", len);
+		const clip = new LiveAPI(path + " clip");
+		if (clip.id == 0) { say("no clip"); return; }
+		clip.set("name", "OrbitDrum P" + (pat + 1) + (fill ? " Fill" : ""));
+		clip.call("add_new_notes", { notes: notes });
+		say("clip in slot " + (i + 1));
+		return;
+	}
+	say("no empty slot");
 }

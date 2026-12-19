@@ -1,7 +1,7 @@
-// od_layout.js - cex_instr_OrbitDrum: switches between layouts A (Edit) and B (Performance) (object [v8]).
+// od_layout.js - cex_instr_OrbitDrum: switches between layouts A (Edit), B (Performance) and C (Modulation, effects, outputs) (object [v8]).
 // The controls are the same objects: only presentation_rect and hidden change. The eight Drop areas share
 // the same place: only the one of the selected track is visible.
-// Inlet 0: layout 0/1 | track 0-7. LAYOUT is written by other/genera_device.js.
+// Inlet 0: layout 0-2 | track 0-7. LAYOUT is written by other/genera_device.js.
 
 autowatch = 1;
 inlets = 1;
@@ -24,6 +24,6 @@ function apply(only) {
 		o.setboxattr("hidden", show ? 0 : 1);
 	}
 }
-function layout(v) { lay = v ? 1 : 0; apply(); }
+function layout(v) { lay = Math.max(0, Math.min(2, v)); apply(); }
 function track(v) { trk = v; apply("drop"); }
 function loadbang() { apply(); }

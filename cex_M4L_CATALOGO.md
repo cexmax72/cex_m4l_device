@@ -30,7 +30,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_instr_Gendy` | GENDYN di Xenakis (non Mutable Instruments): sintesi stocastica dinamica | gen~ nostro (`gendy.genexpr`) | completo |
 | `cex_instr_Additive` | Additivo a 32 armoniche disegnabili, due spettri A/B con Morph (non Mutable Instruments) | gen~ nostro (`additive.genexpr`) | completo |
 | `cex_instr_TableOsc` | Oscillatore a tabella d'onda a banda limitata (mipmap), banchi pronti e WAV dell'utente (non Mutable Instruments) | gen~ nostro (`tableosc.genexpr`) | completo |
-| `cex_instr_OrbitDrum` | Drum machine circolare: 8 anelli indipendenti, 16 pattern con Fill, campionatore (idea da Patterning 3, codice e grafica nostri) | gen~ nostro (`sequencer.genexpr`, `voice.genexpr`) | completo |
+| `cex_instr_OrbitDrum` | Drum machine circolare: 8 anelli indipendenti, 16 pattern con Fill, campionatore (idea da Patterning 3, codice e grafica nostri) | gen~ nostro (`sequencer.genexpr`, `voice.genexpr`, `fx.genexpr`) | completo (v2) |
 
 ## Effetti (audio effect)
 
@@ -160,3 +160,4 @@ Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella t
 | 19/12/2026 | `cex_instr_OrbitDrum` (drum machine circolare, gen~): mockup approvati, v1 costruita e provata in Max. Da provare in Live. v2: LFO e random assegnabili, condizioni di trigger, registrazione, traccia effetti, uscite separate, clip MIDI. |
 | 19/12/2026 | `cex_instr_OrbitDrum`: alla prima prova in Live era muto (un `live.drop` vuoto manda `none`, preso per un file); corretto. Provato in Live dall'utente: funziona. Completo. |
 | 19/12/2026 | `congela_device.js`: le copie congelate hanno il tipo del device (instrument, MIDI, audio); prima erano tutte effetti audio. |
+| 19/12/2026 | Mockup delle v2 di nove device approvati: OrbitDrum, DrumMap, RandomSeq, RandomMod, TideMod, Keyframer, Gendy, GrainDelay, Dynamics. `cex_instr_OrbitDrum` v2 costruita e provata in Max, poi in Live dall'utente: funziona. Completo. |

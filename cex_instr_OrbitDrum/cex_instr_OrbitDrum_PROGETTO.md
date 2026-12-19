@@ -2,7 +2,7 @@
 
 Drum machine Max for Live (**instrument**) con 8 tracce ad anello: ogni traccia ha lunghezza, velocità e rotazione proprie, un campionatore interno e valori diversi per ogni passo.
 
-**Stato (19/12/2026): v1 completa, provata in Max e in Live.**
+**Stato (19/12/2026): v2 completa, provata in simulazione, in Max e in Live.**
 Prima prova in Live: muto. Al caricamento un `live.drop` vuoto manda la parola `none`, presa per un file: il kit interno non veniva caricato. Corretto in `od_engine.js` (`none` = nessun file; se un file non si legge torna il suono interno).
 
 ## Da dove viene
@@ -23,10 +23,21 @@ L'idea del sequencer circolare con anelli indipendenti viene da Patterning 3 (Ol
 - **Salvataggio:** pattern, impostazioni, suoni e mute in un pattr nascosto (`od_store`), due interi per ogni passo modificato. I percorsi dei campioni li salvano gli otto `live.drop` (parametri di tipo file).
 - **Note MIDI:** da C1 a G1 (36–43) suonano le tracce, senza i valori dei passi.
 
+## v2
+
+- **Condizioni:** stanno nel campo "acceso" del passo (0 spento, 1 acceso, 1 + condizione). I rapporti a:b contano i giri dell'anello dall'inizio del set, quindi sono ripetibili. 1st è il primo giro dopo Play. Pre guarda l'ultimo passo della traccia con una condizione o una probabilità. Nel mockup c'erano Fill e !Fill: tolte, perché Fill suona già una sua versione del pattern; al loro posto Pre e !Pre.
+- **Modulazioni:** calcolate nel `gen~` della voce ogni 16 campioni e a ogni colpo. Gli LFO seguono la posizione di Live. Con quantità al 100%: Tune ±24 semitoni, Cutoff ±4 ottave, Decay da 1/4 a 4 volte, Level ±24 dB (massimo +6 dB), gli altri tutta la corsa. I controlli seguono la traccia scelta e li salva l'engine: non sono automatizzabili.
+- **Effetti:** `other/fx.genexpr`. Delay stereo con ritorno incrociato, sempre più scuro; riverbero FDN a 8 linee (matrice di Householder) con due passa-tutto per lato. La mandata è dopo Level e Pan, e parte da zero.
+- **Uscite:** `plugout~` a 8 canali. Il bus effetti esce sempre da 1/2. Out vale per tutte le coppie.
+- **Rec:** l'engine legge passo e posizione nel passo da `---ost`. Un passo ancora da venire viene scritto dopo che è passato, altrimenti suonerebbe due volte. Non si registra se il pattern mostrato non è quello che suona. Rec si spegne quando il set si riapre.
+- **To Clip:** `create_clip` e `add_new_notes` della Live API. La clip dura quanto serve perché tutti gli anelli tornino all'inizio, al massimo 16 battute. Comprende swing, Time, ratchet, rotazioni e condizioni; la probabilità diventa quella della nota. Restano fuori Pitch, Cut, Pan e la macro Chance.
+- **Salvataggio:** formato 2; i dati del formato 1 (v1) si aprono ancora.
+
 ## Layout
 
-- **A · Edit:** tracce, anello della traccia scelta (clic = passo acceso o spento), corsia dei valori (trascina), manopole della traccia e del suono, riquadro Drop, Window, Meter/Divide, Fill, Random, Clear.
+- **A · Edit:** tracce, anello della traccia scelta (clic = passo acceso o spento), corsia dei valori e delle condizioni (trascina), manopole della traccia e del suono, riquadro Drop, Window, Rec, Meter/Divide, Fill, Random, Clear, To Clip.
 - **B · Performance:** otto anelli (clic al centro = sceglie la traccia, secondo clic = mute), griglia dei pattern (numero chiaro = pieno, riga verde = in esecuzione), Fill, Copy, Paste, macro.
+- **C · Modulation, effects, outputs (v2):** tracce, quattro modulazioni della traccia scelta, bus effetti, griglia delle uscite, Rec e Pads play.
 - **Window:** finestra separata con le otto orbite concentriche; a destra il punto colorato fa mute, il nome sceglie la traccia.
 - Nei display la grandezza del punto è la velocity, la trasparenza è la probabilità.
 
@@ -37,24 +48,21 @@ L'idea del sequencer circolare con anelli indipendenti viene da Patterning 3 (Ol
 | Riga 1 | tracce |
 | Righe 2–5 | passi della traccia (32 per pagina) |
 | Righe 6–7 | pattern 1–16 |
-| Riga 8 | mute (verde = suona, rosso = muta) |
-| Colonna destra | 1 = layout A/B; 2 = pagina 1–32 / 33–64; 3 = Fill finché è premuto; 4 = Meter/Divide; 7 = Clear; 8 = Random |
+| Riga 8 | mute (verde = suona, rosso = muta); con Pads play suona le tracce |
+| Colonna destra | 1 = layout A/B/C; 2 = pagina 1–32 / 33–64; 3 = Fill finché è premuto; 4 = Meter/Divide; 5 = Pads mute/play; 6 = Rec; 7 = Clear; 8 = Random |
 
 ## Roto-Control (Learn)
 
 - **Track:** Steps, Rate, Rotate, Auto Rot, Swing, Tune, Decay, Level.
 - **Sound:** Start, Cutoff, Reso, Drive, Pan, Chance, M Cutoff, M Decay.
 - **Play:** Track, Pattern, Fill, Mode, M Swing, M Rotate, Out, Lane.
+- **FX:** Send, Time, Feedbk, Delay, Reverb, Size, Duck, Rec.
 
 ## Limiti noti
 
 - Le manopole di traccia e suono agiscono sulla traccia scelta: un'automazione su Steps o Cutoff segue quindi la selezione. Pattern, Fill, macro e Out si automatizzano senza problemi.
 - Il primo passo non può suonare in anticipo (Time negativo) quando Live parte da quel punto.
 - Con Tune molto in alto i campioni brillanti possono dare aliasing (lettura lineare).
-
-## v2 (da fare)
-
-LFO, random e velocity assegnabili ai parametri; condizioni di trigger; registrazione dai pad; traccia effetti; uscite separate; esportazione in clip MIDI.
 
 ## File
 
@@ -68,3 +76,4 @@ LFO, random e velocity assegnabili ai parametri; condizioni di trigger; registra
 |---|---|
 | 19/12/2026 | Studio delle funzioni dalla pagina pubblica, mockup A/B e Window approvati. |
 | 19/12/2026 | v1 costruita. Simulazione del sequencer: polimetria, swing, anticipo e ritardo, ratchet, rotazione, loop, cambio di pattern corretti. In Max: colpi sulla griglia, campione stereo a 32 kHz intonato giusto, CPU circa 4%, salvataggio e riapertura dei dati identici (in node). In gen~ `e` è una costante riservata. `live.tab` non fa una griglia 4×4: i pattern sono disegnati da `od_view.js`. |
+| 19/12/2026 | v2: condizioni, modulazioni, effetti, uscite separate, Rec, To Clip, layout C. Simulazione: v1 invariata, condizioni giuste, set della v1 riaperti identici, clip uguale al sequencer (errore massimo 0,0003 battiti). In Max: groove, ripetizioni del delay ogni 0,375 s a 120 BPM, pan mosso dall'LFO, tracce instradate fuori dall'uscita principale, nessun errore del device in console. Provata in Live dall'utente: funziona. |
