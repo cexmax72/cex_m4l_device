@@ -66,25 +66,18 @@ I port gen~ partono dal codice originale, che va letto prima di scrivere l'algor
 
 ## Idee da riprendere
 
-Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella tabella "Stato" qui sotto). Fonti: *Designing Audio Objects for Max/MSP and Pd* di Eric Lyon (`X:\Documentazione\Eric.Lyon.Designing.Audio.Objects.for.Max_MSP.and.Pd.PDF`, codice aggiornato in `DAOCD_Update_2016`); *Generating Sound & Organizing Time* di Wakefield e Taylor (`X:\Documentazione\Cycling.74.Generating.Sound.&.Organizing.Time…\book.pdf`, patch nel package Max "go"); gli altri libri di `X:\Documentazione` (mappa: "Biblioteca di X Documentazione — guida agli argomenti e correlazioni.pdf").
+Solo le cose ancora da fare (aggiornato il 19/12/2026; quelle fatte sono nella tabella "Stato" qui sotto). Fonti: *Designing Audio Objects for Max/MSP and Pd* di Eric Lyon (`X:\Documentazione\Eric.Lyon.Designing.Audio.Objects.for.Max_MSP.and.Pd.PDF`, codice aggiornato in `DAOCD_Update_2016`); *Generating Sound & Organizing Time* di Wakefield e Taylor (`X:\Documentazione\Cycling.74.Generating.Sound.&.Organizing.Time…\book.pdf`, patch nel package Max "go"); gli altri libri di `X:\Documentazione` (mappa: "Biblioteca di X Documentazione — guida agli argomenti e correlazioni.pdf").
 
-### v2 dei device esistenti
-
-- **`cex_mod_TideMod` / `cex_mod_RandomMod`:** opzione Quantize con quantizzazione morbida in scala (Wakefield e Taylor, cap. 5); per RandomMod anche Bernoulli gate, modello dell'urna e clock "umanizzato" con Lorenz (cap. 4) e un controllo "Complexity" che muove insieme più parametri verso il punto tra ordine e caos (Danieli).
-- **`cex_midi_DrumMap` / `cex_midi_RandomSeq`:**
-  - modo Euclid con l'algoritmo di Bresenham (Wakefield e Taylor, cap. 5), anche come modulatore di gate;
-  - modo Sieve con i crivelli di Xenakis (*Formalized Music*, cap. XI–XII): pattern da unioni e intersezioni di griglie periodiche;
-  - generatori di Hollos per RandomSeq (*Creating Rhythms*, codice C in `X:\Documentazione\Hollos – Creating Rhythms (2014)\Creating Rhythms c program`): necklace, de Bruijn, composizioni e partizioni, Markov; facili da portare in v8;
-  - polimetria in DrumMap (Hewitt; slide Euclidean Rhythms): lunghezza indipendente per traccia, se non c'è già.
-
-### Nuovi device possibili
+### Device e modelli possibili
 
 - **Wave terrain** con orbite poligonali guidate dal pad XY (Wakefield e Taylor, cap. 9).
 - **Pulsar synthesis** (Wakefield e Taylor, cap. 10; teoria completa in Roads, *Microsound*).
+- **Modulatore di gate euclideo** (Wakefield e Taylor, cap. 5): i ritmi Euclid di `cex_midi_DrumMap` e `cex_midi_RandomSeq` come modulatore di parametri di Live.
+- **Composizioni di Hollos** (*Creating Rhythms*): altro modello per `cex_midi_RandomSeq`, accanto a Partition (codice C in GPL: solo le idee).
 - **Ispirati ad AMBIENTWS** (generatore ambient per browser e Raspberry Pico, https://plantssystem.github.io/AMBIENTWS/AMBIENTWS.html; nessuna licenza indicata, quindi da riscrivere noi e non da portare):
   - **`cex_midi_Conductor`** (MIDI effect, v8, da fare per primo): il "direttore" che manda 5 parti MIDI (melodia, basso, accordi, note fantasma, percussioni) da suonare con i nostri instrument. Set di scale con progressioni di 4 accordi (Hirajoshi, Miyako, Ryukyu, Maj7), cambio d'accordo ogni 12 s, Auto Key (trasporto ogni 20–40 s, scala nuova ogni 80–120 s), Breath (silenzi di 5–8 s), arpeggi che salgono e scendono, Density, Evolve (parametri che vanno piano verso mete casuali), Sync al tempo di Live, Mute per parte.
   - **`cex_instr_Ambient`** (instrument gen~, dopo): i tre motori (grani lunghi da wavetable con Glide e Freeze sul picco; voci Karplus-Strong e modali con "cassa" a 3 risuonatori; percussioni sintetiche a pattern euclidei poliritmici con Drift), delay stereo incrociato e lo stesso direttore.
-  - **Pezzi per i device esistenti:** Drift (colpi tolti e fantasma, ritardi, rulli) e lunghezze diverse per traccia in `cex_midi_DrumMap`; Freeze sul picco dei grani e finestre Rise/Fall in `cex_audio_Granular`; la cassa a 3 risuonatori in `cex_instr_Strings`; Breath ed Evolve come modo di `cex_mod_RandomMod`.
+  - **Pezzi per i device esistenti:** Drift (colpi tolti e fantasma, ritardi, rulli) in `cex_midi_DrumMap`; Freeze sul picco dei grani e finestre Rise/Fall in `cex_audio_Granular`; la cassa a 3 risuonatori in `cex_instr_Strings`; Breath ed Evolve come modo di `cex_mod_RandomMod`.
 
 ### Note tecniche
 
@@ -166,3 +159,4 @@ Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella t
 | 19/12/2026 | Versione nel titolo di tutti i 30 device (`versioni.js`, script `cex_version.js`): in Live la barra mostra per esempio `cex_instr_Gendy v2`, senza rinominare i file. Provato in Live dall'utente: ok. |
 | 19/12/2026 | `cex_audio_GrainDelay` v3 (T Rnd e Sh Rnd nel modo Delay, nomi delle manopole secondo il modo), provata in Max, poi in Live dall'utente: funziona. Completo. Il synth a wavetable di Beads, previsto nel mockup, è stato costruito e poi tolto su richiesta dell'utente. |
 | 19/12/2026 | `cex_audio_Dynamics` v3 (carattere Half-life del Vactrol con Attack e Half, canale 2 nel monitor), provata in Max, poi in Live dall'utente: funziona. Completo. Corretti tre pad del Launchpad (Alt 2 e Function 2) che dalla v2 non facevano nulla. |
+| 19/12/2026 | "Idee da riprendere": tolta la sezione "v2 dei device esistenti", perché le v2 di TideMod, RandomMod, DrumMap e RandomSeq sono fatte. Restano fra le idee il modulatore di gate euclideo e le composizioni di Hollos. |
