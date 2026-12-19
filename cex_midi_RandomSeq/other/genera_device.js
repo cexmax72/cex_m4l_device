@@ -331,7 +331,7 @@ function device() {
 	// Seed: stored with the set, changed by New (and by the Roto-Control); it has no place on the panel
 	const seed = P.numbox('Seed', 'Seed', 0, 999, 1, 1200, 360); wire('Seed', seed);
 	const bn = P.lbutton('New', 'New', 1300, 360); place(P, bn, 'New');
-	const bsel = P.obj('sel 1', 1300, 390), bms = P.msg('renew', 1300, 420);
+	const bsel = P.obj('t b', 1300, 390), bms = P.msg('newseed', 1300, 420);   // a click on live.text (button) sends a bang, not 1
 	P.link(bn, 0, bsel, 0); P.link(bsel, 0, bms, 0); P.link(bms, 0, en, 0);
 	// Rate as a number, for the pattern models (a copy of the dial, not a parameter)
 	const rn = P.add({ maxclass: 'number', numinlets: 1, numoutlets: 2, outlettype: ['', 'bang'], parameter_enable: 0,

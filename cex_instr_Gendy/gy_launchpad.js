@@ -29,7 +29,8 @@ const NSLOT = 32, EMPTY = -99999;
 const C = { off: 0, dim: 1, white: 3, amber: 9, red: 5, darkRed: 7, orange: 9, darkOrange: 11,
 	purple: 49, purpleDim: 51, teal: 33, tealDim: 35, green: 21, greenDim: 23, blue: 45, blueDim: 47,
 	snap: 37, octave: 23 };
-const FADERS = CFG.faders;   // [key, min, max]
+let FADERS = CFG.faders;     // [key, min, max]
+let page = 0;                // 1 = the second page of faders (CFG.scene[n].page)
 
 let low = 0;                          // rows 5-8: 0 keyboard, 1 snapshots (in both layouts)
 let ready = 0, enabled = 0, layout = 0, octave = 0;
@@ -141,7 +142,13 @@ function onScene(args) {
 	if (a[0] !== "value" || a.length < 4) return;
 	const vel = a[1], i = Math.max(a[2], a[3]);
 	if (i === 0 && vel > 0) { outlet(2, layout ? 0 : 1); return; }     // the UI tab sends "layout" back
-	if (CFG.scene[i]) { if (vel > 0) outlet(0, CFG.scene[i].key, cur[CFG.scene[i].key] ? 0 : 1); return; }
+	const sc = CFG.scene[i];
+	if (sc) {
+		if (vel <= 0) return;
+		if (sc.page) { page = page ? 0 : 1; FADERS = page ? sc.page : CFG.faders; drawTop(); drawScenes(); }
+		else outlet(0, sc.key, (Math.round(cur[sc.key] || 0) + 1) % (sc.n || 2));
+		return;
+	}
 	if (i === 5) { if (vel > 0) { low = low ? 0 : 1; holdSave = holdClear = 0; drawLower(); drawScenes(); } return; }
 	if (low === 0 && vel > 0 && (i === 2 || i === 3)) {
 		octave = Math.max(-3, Math.min(3, octave + (i === 2 ? 1 : -1)));
@@ -240,7 +247,7 @@ function drawScenes() {
 	for (let i = 0; i < 8; i++) {
 		let c = C.off;
 		if (i === 0) c = layout ? C.amber : C.blue;
-		if (CFG.scene[i]) c = cur[CFG.scene[i].key] ? C.white : C[CFG.scene[i].color + "Dim"];
+		if (CFG.scene[i]) c = (CFG.scene[i].page ? page : cur[CFG.scene[i].key]) ? C.white : C[CFG.scene[i].color + "Dim"];
 		if (i === 5) c = low ? C.amber : C.purpleDim;
 		if (low === 0 && (i === 2 || i === 3)) c = C.octave;
 		if (low === 1 && i === 6) c = holdClear ? C.orange : C.darkOrange;

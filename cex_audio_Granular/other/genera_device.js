@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 
 const OUTDIR = path.resolve(__dirname, '..');
-const DEVICE_W = 664;
+const DEVICE_W = 784;
 
 // ---------- inlets/outlets of the objects used ----------
 function io(text) {
@@ -21,10 +21,12 @@ function io(text) {
 		'click~': [2, 1, [S]], '*~': [2, 1, [S]], '+~': [2, 1, [S]], '-~': [2, 1, [S]],
 		'vb.mi.clds~': [10, 2, [S, S]], 'plugin~': [2, 2, [S, S]], 'metro': [2, 1, ['bang']], 'vb.mi.plts~': [8, 3, [S, S, '']], 'poly~': [1, 1, [S]], 'midiin': [1, 1], 'midiparse': [1, 8],
 		'xbendin': [1, 2], '-': [2, 1], '/': [2, 1], '*': [2, 1], 'dbtoa': [1, 1], 'plugout~': [2, 2, [S, S]],
+		'snapshot~': [2, 1], 'peakamp~': [2, 1], 'abs~': [1, 1, [S]], 'maximum~': [2, 1, [S]], 'counter': [5, 4], 'gate': [2, 2],
+		'buffer~': [1, 2, ['float', 'bang']], 'info~': [1, 10], 'savedialog': [1, 3], 'opendialog': [1, 2],
 		'sel': [2, 2], 'delay': [2, 1], 'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
 	};
 	if (c === 'v8') {
-		const n = { gr_mode: [1, 3], gr_layout: [1, 0], gr_launchpad: [1, 3] };
+		const n = { gr_mode: [1, 3], gr_buffer: [1, 6], gr_layout: [1, 0], gr_launchpad: [1, 3] };
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -37,7 +39,7 @@ function io(text) {
 class Patcher {
 	constructor(rect, opts = {}) { this.rect = rect; this.opts = opts; this.boxes = []; this.lines = []; this.n = 0; }
 	add(box, pres) {
-		box.id = 'obj-' + (++this.n);
+		box.id = 'obj-' + (this.hi ? this.hi++ : ++this.n);   // hi: objects added by v2, from 1001 (v1 keeps its ids)
 		if (pres) { box.presentation = 1; box.presentation_rect = pres; }
 		this.boxes.push({ box });
 		return box.id;
@@ -169,12 +171,18 @@ const DIALS = [
 ];
 const BANKS = [
 	['Grains', ['Position', 'Size', 'Pitch', 'Density', 'Texture', 'Dry Wet', 'Spread', 'Feedback']],
-	['Blend/IO', ['Reverb', 'In', 'Out', 'Mode', 'Freeze', 'Trig', 'Sync', 'Lofi']]
+	['Blend/IO', ['Reverb', 'In', 'Out', 'Mode', 'Freeze', 'Trig', 'Sync', 'Lofi']],
+	['Buffer', ['Peak Freeze', 'Rnd Pos', 'Rnd Pitch', 'Scale', 'Freeze', 'Position', 'Size', 'Dry Wet']]
 ];
 
 // presentation rects: [layout A, layout B] (null = hidden in that layout)
 const R = {
-	panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+	panBG: [[0, 0, 784, 169], [0, 0, 784, 169]], panV2: [[666, 2, 116, 165], [666, 2, 116, 165]],
+	lbl_buf: [[670, 4, 60, 16], [670, 4, 60, 16]], wave: [[670, 20, 108, 30], [670, 20, 108, 30]],
+	drop: [[670, 54, 108, 16], [670, 54, 108, 16]], Save: [[670, 74, 52, 16], [670, 74, 52, 16]],
+	Open: [[726, 74, 52, 16], [726, 74, 52, 16]],
+	'Rnd Pos': [[674, 94, 44, 48], [674, 94, 44, 48]], 'Rnd Pitch': [[730, 94, 44, 48], [730, 94, 44, 48]],
+	'Peak Freeze': [[670, 147, 52, 16], [670, 147, 52, 16]], Scale: [[726, 147, 52, 16], [726, 147, 52, 16]],
 	panA1: [[2, 2, 180, 165], null], panA2: [[186, 2, 240, 165], null], panA3: [[430, 2, 108, 165], null],
 	panA4: [[542, 2, 120, 165], null],
 	panB1: [null, [2, 2, 150, 165]], panB2: [null, [156, 2, 156, 165]], panB3: [null, [316, 2, 110, 165]],
@@ -195,7 +203,7 @@ const R = {
 	Feedback: [[436, 92, 44, 48], [484, 92, 44, 48]], Reverb: [[484, 92, 44, 48], [532, 92, 44, 48]],
 	In: [[548, 20, 44, 48], [320, 92, 44, 48]], Out: [[604, 20, 44, 48], [372, 92, 44, 48]],
 	Launchpad: [[548, 140, 110, 16], [320, 70, 102, 16]],
-	UI: [[618, 4, 40, 15], [618, 4, 40, 15]],
+	UI: [[738, 4, 40, 15], [738, 4, 40, 15]],
 	xy: [null, [160, 6, 148, 156]], scope: [null, [320, 6, 102, 58]]
 };
 const LAYOUT = {};   // varname -> [rectA, rectB, bank]
@@ -217,10 +225,97 @@ function ltext(P, name, short, label, mode, x, y, vis = 0) {
 			{ parameter_enum: ['off', 'on'], parameter_invisible: vis }) } });
 }
 
+// ---------- v2: Buffer panel (files, Peak Freeze, random grains) ----------
+function genBox(P, code, nin, nout, x, y) {   // as in cex_audio_Filter/other/genera_device.js
+	const gb = [], gl = [];
+	let n = 0;
+	const add = b => { b.id = 'obj-' + (++n); gb.push({ box: b }); return b.id; };
+	const cb = add({ maxclass: 'codebox', code, fontface: 0, fontname: '<Monospaced>', fontsize: 12.0, numinlets: nin, numoutlets: nout,
+		outlettype: new Array(nout).fill(''), patching_rect: [20, 60, 700, 500] });
+	for (let i = 0; i < nin; i++) { const id = add({ maxclass: 'newobj', text: 'in ' + (i + 1), numinlets: 0, numoutlets: 1, outlettype: [''], patching_rect: [20 + i * 80, 20, 30, 22] }); gl.push({ patchline: { source: [id, 0], destination: [cb, i] } }); }
+	for (let i = 0; i < nout; i++) { const id = add({ maxclass: 'newobj', text: 'out ' + (i + 1), numinlets: 1, numoutlets: 0, patching_rect: [20 + i * 80, 580, 37, 22] }); gl.push({ patchline: { source: [cb, i], destination: [id, 0] } }); }
+	return P.add({ maxclass: 'newobj', text: 'gen~', numinlets: nin, numoutlets: nout, outlettype: new Array(nout).fill('signal'),
+		patching_rect: [x, y, 300, 22],
+		patcher: { fileversion: 1, appversion: { major: 9, minor: 0, revision: 0, architecture: 'x64', modernui: 1 }, classnamespace: 'dsp.gen',
+			rect: [100, 100, 760, 640], default_fontsize: 12.0, default_fontname: 'Arial', gridsize: [15.0, 15.0], boxes: gb, lines: gl } });
+}
+// returns the stored controls: [key, object id]
+function bufferPanel(P, o) {
+	P.hi = 1001;
+	const X = 20, Y = 960;
+	place(P, P.name(P.panel(X, 760), 'panV2'), 'panV2');
+	P.boxes.unshift(P.boxes.pop());            // in front of the background panel
+	// gen~: freeze gate, write head, random offsets -> inlets 2 (pitch), 3 (position) and 8 (freeze) of vb.mi.clds~
+	const g = genBox(P, fs.readFileSync(path.join(__dirname, 'granular.genexpr'), 'utf8'), 2, 5, X, Y);
+	P.link(o.pi, 0, g, 0); P.link(o.pi, 1, g, 1);
+	P.link(g, 0, o.cl, 8); P.link(g, 1, o.cl, 2); P.link(g, 2, o.cl, 3);
+	P.link(o.pfz, 0, g, 0);
+	const js = P.obj('v8 gr_buffer.js', X + 700, Y);
+	P.link(js, 1, g, 0);
+	const toJs = (id, k, x, y) => { const p = P.obj('prepend ' + k, x, y); P.link(id, 0, p, 0); P.link(p, 0, js, 0); return p; };
+	[['gate', 0], ['head', 3], ['run', 4]].forEach(([k, i]) => {
+		const s = P.obj('snapshot~ 50', X + i * 100, Y + 40); P.link(g, i, s, 0); toJs(s, k, X + i * 100, Y + 70);
+	});
+	P.link(o.pfz, 0, js, 0); P.link(o.pmd, 0, js, 0); P.link(o.plf, 0, js, 0);
+	[['Position', 'pos'], ['Pitch', 'pitch']].forEach(([n, k], i) => {
+		const p = P.obj('prepend ' + k, X + 340 + i * 90, Y - 60); P.link(o.dial[n], 0, p, 0); P.link(p, 0, g, 0);
+	});
+	// a triggered grain (Sync, Trig, Launchpad): new random values, then the bang; 10 ms later if they are in use
+	const t = P.obj('t b b', X + 700, Y - 120), ct = P.obj('counter 1 1000000', X + 800, Y - 90), pg = P.obj('prepend grain', X + 800, Y - 60);
+	const ga = P.obj('gate 2 1', X + 600, Y - 60), dl = P.obj('delay 10', X + 600, Y - 30), bg = P.msg('bang', X + 700, Y - 30);
+	[o.btg, o.me].forEach(id => P.link(id, 0, t, 0));
+	P.link(t, 1, ct, 0); P.link(ct, 0, pg, 0); P.link(pg, 0, g, 0); P.link(t, 0, ga, 1);
+	P.link(ga, 0, bg, 0); P.link(ga, 1, dl, 0); P.link(dl, 0, bg, 0); P.link(bg, 0, o.cl, 0);
+	// buffers: raw = the ring of Clouds, file = the file read, out = what goes to Clouds or to a file
+	P.link(js, 0, o.cl, 0);
+	P.obj('buffer~ ---grraw 10 2', X + 1000, Y);
+	const bf = P.obj('buffer~ ---grfile 10 2', X + 1000, Y + 60), bo = P.obj('buffer~ ---grout 10 2', X + 1200, Y + 60);
+	const tf = P.obj('t b b', X + 1060, Y + 90), inf = P.obj('info~ ---grfile', X + 1100, Y + 120), ok = P.msg('fileloaded', X + 1000, Y + 120);
+	P.link(bf, 1, tf, 0); P.link(tf, 1, inf, 0); toJs(inf, 'filesr', X + 1100, Y + 150); P.link(tf, 0, ok, 0); P.link(ok, 0, js, 0);
+	const rf = P.obj('route replace writewave savedialog', X + 1000, Y + 30); P.link(js, 3, rf, 0);
+	const pr = P.obj('prepend replace', X + 1000, Y + 45), pw = P.obj('prepend writewave', X + 1200, Y + 45);
+	P.link(rf, 0, pr, 0); P.link(pr, 0, bf, 0); P.link(rf, 1, pw, 0); P.link(pw, 0, bo, 0);
+	const sd = P.obj('savedialog WAVE', X + 1400, Y + 60); P.link(rf, 2, sd, 0); toJs(sd, 'saveas', X + 1400, Y + 90);
+	const ini = P.msg('buf ---grraw ---grfile ---grout, init', X + 1000, Y - 60); P.link(o.td, 0, ini, 0); P.link(ini, 0, js, 0);
+	// the file, saved with the set
+	const pa = P.add({ maxclass: 'newobj', text: 'pattr gr_file', numinlets: 1, numoutlets: 3, outlettype: ['', '', ''],
+		parameter_enable: 1, patching_rect: [X + 900, Y + 200, 100, 22], varname: 'gr_file',
+		saved_attribute_attributes: { valueof: { parameter_longname: 'Buffer file', parameter_shortname: 'BufFile',
+			parameter_type: 3, parameter_invisible: 1, parameter_modmode: 0 } } });
+	P.link(js, 4, pa, 0); toJs(pa, 'file', X + 900, Y + 230);
+	// panel
+	place(P, P.name(P.comment('Buffer', X, Y + 260, 60, { textcolor: GREY_TXT }), 'lbl_buf'), 'lbl_buf');
+	const wv = P.v8ui('gr_wave.js', 0, X, Y + 290, 108, 30); place(P, P.name(wv, 'wave'), 'wave');
+	P.link(o.tp, 0, wv, 0); P.link(o.sp, 0, wv, 0); P.link(js, 5, wv, 0); P.link(js, 5, o.xy, 0);
+	const al = P.obj('abs~', X + 200, Y + 260), ar = P.obj('abs~', X + 260, Y + 260), mx = P.obj('maximum~', X + 200, Y + 290), pk = P.obj('peakamp~ 38.5', X + 200, Y + 320), ad = P.obj('prepend add', X + 200, Y + 350);
+	P.link(o.pi, 0, al, 0); P.link(o.pi, 1, ar, 0); P.link(al, 0, mx, 0); P.link(ar, 0, mx, 1); P.link(mx, 0, pk, 0); P.link(pk, 0, ad, 0);
+	P.link(ad, 0, wv, 0); P.link(ad, 0, o.xy, 0);
+	// in Live live.drop must be a parameter (type 4, file) to receive drops; the path that counts is the one in gr_file
+	const dr = P.add({ maxclass: 'live.drop', numinlets: 1, numoutlets: 2, outlettype: ['', ''], parameter_enable: 1, legend: 'Drop WAV',
+		decodemode: 0, patching_rect: [X, Y + 340, 108, 16], varname: 'drop',
+		saved_attribute_attributes: { valueof: { parameter_longname: 'Drop file', parameter_shortname: 'Drop', parameter_type: 4, parameter_invisible: 1, parameter_modmode: 0 } } });
+	place(P, dr, 'drop'); toJs(dr, 'drop', X, Y + 370);
+	const sv = P.lbutton('Save', 'Save', X + 400, Y + 260), op = P.lbutton('Open', 'Open', X + 480, Y + 260); place(P, sv, 'Save'); place(P, op, 'Open');
+	const s1 = P.obj('t b', X + 400, Y + 290), s2 = P.obj('t b', X + 480, Y + 290), ms = P.msg('save', X + 400, Y + 320), od = P.obj('opendialog WAVE AIFF', X + 480, Y + 320);
+	P.link(sv, 0, s1, 0); P.link(s1, 0, ms, 0); P.link(ms, 0, js, 0); P.link(op, 0, s2, 0); P.link(s2, 0, od, 0); toJs(od, 'openfile', X + 480, Y + 350);
+	const rd = P.dial('Rnd Pos', 'Rnd Pos', 0, 1, 0, X + 620, Y + 260, { color: PURPLE }), rp = P.dial('Rnd Pitch', 'Rnd Pitch', 0, 24, 0, X + 690, Y + 260, { unit: 7, int: 1, color: PURPLE });
+	place(P, rd, 'Rnd Pos'); place(P, rp, 'Rnd Pitch'); toJs(rd, 'rndpos', X + 620, Y + 320); toJs(rp, 'rndpit', X + 690, Y + 320);
+	const pf = ltext(P, 'Peak Freeze', 'Peak Frz', 'Peak Frz', 1, X + 780, Y + 260), sc = ltext(P, 'Scale', 'Scale', 'Scale', 1, X + 860, Y + 260);
+	place(P, pf, 'Peak Freeze'); place(P, sc, 'Scale'); toJs(sc, 'scale', X + 860, Y + 290);
+	const pp = P.obj('prepend peak', X + 780, Y + 290); P.link(pf, 0, pp, 0); P.link(pp, 0, g, 0);
+	// from the script: Freeze (after a file), text of the drop box, Save and Open on or off, way of the grains
+	const rt = P.obj('route freeze legend active route', X + 700, Y + 100); P.link(js, 2, rt, 0);
+	const pl = P.obj('prepend legend', X + 780, Y + 130), pc = P.obj('prepend active', X + 880, Y + 130);
+	P.link(rt, 0, o.fz, 0); P.link(rt, 1, pl, 0); P.link(pl, 0, dr, 0); P.link(rt, 2, pc, 0); P.link(pc, 0, sv, 0); P.link(pc, 0, op, 0); P.link(rt, 3, ga, 0);
+	P.hi2 = P.hi;
+	P.grain = t;
+	return [['Rnd Pos', rd], ['Rnd Pitch', rp], ['Peak', pf], ['Scale', sc]];
+}
+
 // ---------- device ----------
 function device() {
 	const P = new Patcher([60, 80, 1500, 900], { openinpresentation: 1, devicewidth: DEVICE_W });
-	Object.keys(R).filter(k => k.startsWith('pan')).sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => {
+	Object.keys(R).filter(k => k.startsWith('pan') && k !== 'panV2').sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => {
 		const p = P.panel(20 + i * 70, 760);
 		if (k === 'panBG') Object.assign(P.get(p), { bgcolor: THEME.bg, rounded: 0 });
 		place(P, P.name(p, k), k);
@@ -250,21 +345,21 @@ function device() {
 	P.link(md, 0, pgm, 0); P.link(pgm, 0, gm, 0); P.link(gm, 0, md, 0);
 	const prev = P.lbutton('mode_prev', '◀', 360, 440), next = P.lbutton('mode_next', '▶', 400, 440);
 	place(P, prev, 'mode_prev'); place(P, next, 'mode_next');
-	const s1 = P.obj('sel 1', 360, 470), s2 = P.obj('sel 1', 400, 470), mp = P.msg('prev', 360, 495), mn = P.msg('next', 400, 495);
+	const s1 = P.obj('t b', 360, 470), s2 = P.obj('t b', 400, 470), mp = P.msg('prev', 360, 495), mn = P.msg('next', 400, 495);   // a click on live.text (button) sends a bang, not 1
 	P.link(prev, 0, s1, 0); P.link(next, 0, s2, 0); P.link(s1, 0, mp, 0); P.link(s2, 0, mn, 0); P.link(mp, 0, gm, 0); P.link(mn, 0, gm, 0);
 	const rt = P.obj('route name hint1 hint2 hint3', 200, 560); P.link(gm, 1, rt, 0);
 	const txt = (key, out, extra) => { const c = P.comment('', 200 + out * 150, 600, 140, extra); place(P, P.name(c, key), key); P.link(rt, out, c, 0); };
 	txt('mode_name', 0, { textcolor: LIGHT_TXT, fontsize: 13 });
 	txt('hint1', 1, { textcolor: GREY_TXT }); txt('hint2', 2, { textcolor: GREY_TXT }); txt('hint3', 3, { textcolor: GREY_TXT });
 	const fz = ltext(P, 'Freeze', 'Freeze', 'Freeze', 1, 20, 660); place(P, fz, 'Freeze');
-	const pfz = P.obj('prepend freeze', 20, 690); P.link(fz, 0, pfz, 0); P.link(pfz, 0, cl, 0);
+	const pfz = P.obj('prepend frz', 20, 690); P.link(fz, 0, pfz, 0);   // to the gen~ (v2)
 	const tg = ltext(P, 'Trig', 'Trig', 'Trig', 0, 120, 660); place(P, tg, 'Trig');
-	const stg = P.obj('sel 1', 120, 690), btg = P.msg('bang', 120, 715); P.link(tg, 0, stg, 0); P.link(stg, 0, btg, 0); P.link(btg, 0, cl, 0);
+	const stg = P.obj('t b', 120, 690), btg = P.msg('bang', 120, 715); P.link(tg, 0, stg, 0); P.link(stg, 0, btg, 0);
 	const lf = ltext(P, 'Lofi', 'Lo-fi', 'Lo-fi', 1, 220, 660); place(P, lf, 'Lofi');
 	const plf = P.obj('prepend lofi', 220, 690); P.link(lf, 0, plf, 0); P.link(plf, 0, cl, 0);
 	const sy = P.menu('Sync', 'Sync', ['Off', '1/4', '1/8', '1/16', '1/32'], 0, 320, 660); place(P, sy, 'Sync');
 	const psy = P.obj('prepend sync', 320, 690), me = P.obj('metro 8n', 320, 740);
-	P.link(sy, 0, psy, 0); P.link(psy, 0, gm, 0); P.link(gm, 2, me, 0); P.link(me, 0, cl, 0);
+	P.link(sy, 0, psy, 0); P.link(psy, 0, gm, 0); P.link(gm, 2, me, 0);
 	// section labels (layout A)
 	[['lbl_mode', 'Mode'], ['lbl_grains', 'Grains'], ['lbl_blend', 'Blend'], ['lbl_io', 'I/O']]
 		.forEach(([k, t], i) => place(P, P.name(P.comment(t, 600 + i * 70, 440, 60, { textcolor: GREY_TXT }), k), k));
@@ -294,11 +389,18 @@ function device() {
 	const key = n => n.replace(/ /g, '_');
 	const rr = P.obj('route ' + SNAP.map(([n]) => key(n)).join(' ') + ' Trig', 1300, 260);
 	P.link(lp, 0, rr, 0);
+	const v2 = bufferPanel(P, { cl, pi, dial, md, pmd, lf, plf, fz, pfz, btg, me, xy, tp, sp, td });
+	P.hi = 0;
+	SNAP.push(...v2);
+	P.get(rr).text = 'route ' + SNAP.map(([n]) => key(n)).join(' ') + ' Trig';
+	P.get(rr).numoutlets = SNAP.length + 2; P.get(rr).outlettype = new Array(SNAP.length + 2).fill('');
 	SNAP.forEach(([n, id], i) => {
+		if (i === SNAP.length - v2.length) P.hi = P.hi2;
 		const pp = P.obj('prepend param ' + key(n), 1700 + (i % 6) * 130, 100 + Math.floor(i / 6) * 30);
 		P.link(id, 0, pp, 0); P.link(pp, 0, lp, 0); P.link(rr, i, id, 0);
 	});
-	const tb = P.msg('bang', 1300, 290); P.link(rr, SNAP.length, tb, 0); P.link(tb, 0, cl, 0);
+	P.hi = 0;
+	const tb = P.msg('bang', 1300, 290); P.link(rr, SNAP.length, tb, 0); P.link(tb, 0, P.grain, 0);
 	P.link(lp, 2, ui, 0);
 	const pa = P.add({ maxclass: 'newobj', text: 'pattr gr_snaps', numinlets: 1, numoutlets: 3, outlettype: ['', '', ''],
 		parameter_enable: 1, patching_rect: [1300, 320, 100, 22], varname: 'gr_snaps',

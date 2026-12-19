@@ -11,7 +11,7 @@ outlets = 3;
 const MODES = [
 	["Granular", "Size · grain length", "Density · even ← → random", "Texture · shape → diffusion"],
 	["Stretch", "Size · window size", "Density · diffusion", "Texture · LP ← → HP filter"],
-	["Looping delay", "Size · pitch-shift window", "Density · diffusion", "Texture · LP ← → HP filter"],
+	["Looping", "Size · pitch-shift window", "Density · diffusion", "Texture · LP ← → HP filter"],
 	["Spectral", "Size · spectral warp", "Density · refresh, random", "Texture · quantization"]
 ];
 const SYNC = [null, "4n", "8n", "16n", "32n"];

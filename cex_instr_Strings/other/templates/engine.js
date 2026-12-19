@@ -69,7 +69,7 @@ function anything() {
 		case "noise": noise = v; break;
 		case "freq": freq = v; pitch(); break;
 		case "strum": strumMode = clamp(Math.round(v), 0, 4); strumSetup(); break;
-		case "tick": strum(100); break;
+		case "tick": strike(100); break;
 		case "width": width = v; mix(); break;
 		case "drywet": drywet = v; mix(); break;
 	}
@@ -100,13 +100,13 @@ function play(p, v) {
 	if (KIND === "strings") {
 		note = p; lastVel = v;
 		pitch(); brightness();
-		strum(v);
+		strike(v);
 	} else {
 		freq = p; outlet(4, "freq", p);     // the Freq dial sends "freq" back
-		strum(v);
+		strike(v);
 	}
 }
-function strum(v) {
+function strike(v) {
 	if (KIND === "strings" && noise > 0) outlet(3, "noise", noise * v / 127);
 	outlet(3, "bang");
 	active = (active + 1) % POLY[poly];

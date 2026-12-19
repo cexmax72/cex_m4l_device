@@ -350,7 +350,7 @@ function device(K) {
 	const ppl = P.obj('prepend poly', 300, 730); P.link(pl, 0, ppl, 0); P.link(ppl, 0, en, 0);
 	const prev = P.lbutton('mode_prev', '◀', 440, 700), next = P.lbutton('mode_next', '▶', 480, 700);
 	place(P, prev, 'mode_prev'); place(P, next, 'mode_next');
-	const s1 = P.obj('sel 1', 440, 730), s2 = P.obj('sel 1', 480, 730), mp = P.msg('prev', 440, 755), mn = P.msg('next', 480, 755);
+	const s1 = P.obj('t b', 440, 730), s2 = P.obj('t b', 480, 730), mp = P.msg('prev', 440, 755), mn = P.msg('next', 480, 755);   // a click on live.text (button) sends a bang, not 1
 	P.link(prev, 0, s1, 0); P.link(next, 0, s2, 0); P.link(s1, 0, mp, 0); P.link(s2, 0, mn, 0); P.link(mp, 0, en, 0); P.link(mn, 0, en, 0);
 	const ui1 = P.obj('route name hint1 hint2 hint3 voices sname', 600, 700); P.link(en, 1, ui1, 0);
 	const txt = (key, out, extra) => { const c = P.comment('', 600 + out * 150, 740, 140, extra); place(P, P.name(c, key), key); P.link(ui1, out, c, 0); };

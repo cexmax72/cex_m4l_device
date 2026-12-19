@@ -39,7 +39,7 @@ Tre pezzi servono a più device, quindi conviene farli una volta sola:
 - **Accordi da una nota:** ShapeOsc e TideOsc.
 - **Unison:** TableOsc e Wavetable.
 
-**Stato al 19/12/2026:** accordi e Unison sono nei quattro instrument (v2 complete, provate in Live). MIDI From è in Resonator e ModalFx (v2 complete, provate in Live; Comb e i materiali restano proposte). Le altre idee delle schede (LFO, Warp, Path…) restano proposte.
+**Stato al 19/12/2026:** accordi e Unison sono nei quattro instrument (v2 complete, provate in Live). MIDI From è in Resonator e ModalFx (v2 complete, provate in Live; Comb e i materiali restano proposte). `cex_audio_Granular` v2 è costruita e provata in Max, da provare in Live (Reverse e Rise/Fall restano fuori). Le altre idee delle schede (LFO, Warp, Path…) restano proposte.
 
 | Pezzo | File | Verifica |
 |---|---|---|

@@ -358,7 +358,7 @@ function device() {
 	const rst = P.add({ maxclass: 'live.text', numinlets: 1, numoutlets: 2, outlettype: ['', ''], parameter_enable: 0,
 		mode: 0, text: 'Reset', texton: 'Reset', patching_rect: [900, 420, 60, 20], varname: 'Reset' });
 	place(P, rst, 'Reset');
-	const rsel = P.obj('sel 1', 900, 450), rmsg = P.msg('reset', 900, 480);
+	const rsel = P.obj('t b', 900, 450), rmsg = P.msg('reset', 900, 480);   // a click on live.text (button) sends a bang, not 1
 	P.link(rst, 0, rsel, 0); P.link(rsel, 0, rmsg, 0); P.link(rmsg, 0, en, 0);
 	// engine UI messages (outlet 3): status -> comment; the rest -> step display
 	const ur = P.obj('route status', 400, 900); P.link(en, 3, ur, 0);

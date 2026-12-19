@@ -382,7 +382,7 @@ function device() {
 	const prev = P.lbutton('mod_prev', '◀', 20, 650), next = P.lbutton('mod_next', '▶', 60, 650);
 	place(P, prev, 'mod_prev'); place(P, next, 'mod_next');
 	const mprev = P.msg('prev', 20, 710), mnext = P.msg('next', 60, 710);
-	const s1 = P.obj('sel 1', 20, 680), s2 = P.obj('sel 1', 60, 680);   // live.text: 1 on press only
+	const s1 = P.obj('t b', 20, 680), s2 = P.obj('t b', 60, 680);   // a click on live.text (button) sends a bang, not 1
 	P.link(prev, 0, s1, 0); P.link(next, 0, s2, 0); P.link(s1, 0, mprev, 0); P.link(s2, 0, mnext, 0); P.link(mprev, 0, eng, 0); P.link(mnext, 0, eng, 0);
 	// section labels
 	[['lbl_tone', 'Tone'], ['lbl_pitch', 'Pitch'], ['lbl_env', 'Envelope'], ['lbl_lofi', 'Lo-fi'], ['lbl_play', 'Play'],

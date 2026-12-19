@@ -50,7 +50,7 @@ function anything() {
 	if (messagename === "trig") { trig(a[0], a[1], a[2]); return; }
 	if (messagename === "xs") { x13 = a; return; }
 	if (messagename === "ticks") { songTicks = a[0]; return; }
-	if (messagename === "renew") { outlet(3, "seed", Math.floor(Math.random() * 1000)); return; }
+	if (messagename === "newseed") { outlet(3, "seed", Math.floor(Math.random() * 1000)); return; }
 	if (!(messagename in S)) return;
 	S[messagename] = a[0];
 	apply(messagename);

@@ -111,8 +111,8 @@ let placed = [];         // last "place" sent to each voice
 let muted = [], silent = [];   // voices beyond BASE: muted in the poly~, and gain already at 0
 
 const clampi = (x, a, b) => Math.max(a, Math.min(b, Math.round(Number(x) || 0)));
-function size() { return chordOn ? sizeN : 1; }
-function groups() { return Math.max(1, Math.min(nVoices, Math.floor(MAXV / size()))); }
+function groupSize() { return chordOn ? sizeN : 1; }
+function groups() { return Math.max(1, Math.min(nVoices, Math.floor(MAXV / groupSize()))); }
 function reset() {
 	gList = [];
 	for (let i = 0; i < MAXV; i++) gList.push({ note: -1, on: 0, age: 0 });
@@ -139,7 +139,7 @@ function nearestDegree(p) {
 	return best;
 }
 function pitches(p) {
-	const n = size();
+	const n = groupSize();
 	if (n === 1 && !chordOn) return [p];
 	let out;
 	if (TABLE === "ji") out = RATIOS[clampi(typeIx, 0, RATIOS.length - 1)].slice(0, n).map(r => p + 12 * Math.log2(r));
@@ -157,7 +157,7 @@ function pitches(p) {
 
 // ---- pan, level and offset of the voices ----------------------------------------------------------
 function place(v) {
-	const n = size(), i = chordOn ? v % n : 0;
+	const n = groupSize(), i = chordOn ? v % n : 0;
 	const a = chordOn ? [PAN[n][i] * spreadAmt, 1 / Math.sqrt(n), PAN[n][i] * offsetAmt] : [0, 1, 0];
 	const s = a.join(" ");
 	if (placed[v] === s) return;
@@ -165,11 +165,11 @@ function place(v) {
 	silent[v] = 0;
 	send(v, ["place", ...a]);
 }
-function placeAll() { for (let v = 0; v < groups() * size(); v++) if (!silent[v]) place(v); }
+function placeAll() { for (let v = 0; v < groups() * groupSize(); v++) if (!silent[v]) place(v); }
 // only the voices beyond those of v1 are muted, when no group can use them: first the gain goes to 0
 // (a release still sounding would come back when the voice wakes up), then the voice stops.
 // The gain comes back with the next note of the voice.
-const spare = v => v >= groups() * size();
+const spare = v => v >= groups() * groupSize();
 function muteNow() {
 	for (let v = BASE; v < MAXV; v++) if (spare(v) && !muted[v]) { muted[v] = 1; outlet(0, "mute", v + 1, 1); }
 }
@@ -183,11 +183,11 @@ function mutes() {
 }
 
 function playGroup(g, p, vel) {
-	const n = size();
+	const n = groupSize();
 	pitches(p).forEach((x, i) => { place(g * n + i); send(g * n + i, ["play", x, vel]); });
 }
-function legatoGroup(g, p) { const n = size(); pitches(p).forEach((x, i) => send(g * n + i, ["legato", x])); }
-function offGroup(g) { const n = size(); for (let i = 0; i < n; i++) send(g * n + i, ["off"]); }
+function legatoGroup(g, p) { const n = groupSize(); pitches(p).forEach((x, i) => send(g * n + i, ["legato", x])); }
+function offGroup(g) { const n = groupSize(); for (let i = 0; i < n; i++) send(g * n + i, ["off"]); }
 
 // ---- notes --------------------------------------------------------------------------------------
 function noteOn(p, vel) {

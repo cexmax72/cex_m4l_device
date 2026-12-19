@@ -79,6 +79,17 @@ Solo le cose ancora da fare (aggiornato il 19/12/2026; quelle fatte sono nella t
   - **`cex_instr_Ambient`** (instrument gen~, dopo): i tre motori (grani lunghi da wavetable con Glide e Freeze sul picco; voci Karplus-Strong e modali con "cassa" a 3 risuonatori; percussioni sintetiche a pattern euclidei poliritmici con Drift), delay stereo incrociato e lo stesso direttore.
   - **Pezzi per i device esistenti:** Drift (colpi tolti e fantasma, ritardi, rulli) in `cex_midi_DrumMap`; Freeze sul picco dei grani e finestre Rise/Fall in `cex_audio_Granular`; la cassa a 3 risuonatori in `cex_instr_Strings`; Breath ed Evolve come modo di `cex_mod_RandomMod`.
 
+### Versioni VST3 (da fare più avanti)
+
+Portare alcuni device in VST3, per usarli anche in Bitwig. Max non converte un device M4L: esporta solo il motore audio, quindi pannello, voci e script vanno rifatti.
+
+- **Strada proposta:** JUCE con il codice C++ esportato da `gen~` ([progetto di esempio](https://github.com/Cycling74/gen-plugin-export)), senza comprare RNBO. Per i device con external `vb.mi` si usa direttamente il C++ di Mutable Instruments (MIT), con nomi nostri.
+- **Primo candidato:** `cex_audio_GrainDelay` (effetto, senza polifonia, tutto in `gen~`). Poi gli altri in `gen~`: Dynamics, TableOsc, Additive, Gendy, OrbitDrum.
+- **Poco adatti:** i modulatori (`cex_mod_*`), perché un VST3 non muove i parametri degli altri device.
+- **Passi:** esportare il motore; progetto JUCE (VST3, eventualmente CLAP); parametri con gli stessi nomi e intervalli; voci e MIDI in C++; pannello dai mockup; preset al posto degli snapshot; prove in Bitwig e Live contro il device M4L.
+- **Controller:** Roto-Control con i parametri del plug-in; l'integrazione del Launchpad si perde (usa le API di Live).
+- **Prima di distribuire:** controllare le licenze di JUCE, VST3 e del codice esportato da Max.
+
 ### Note tecniche
 
 - **FM nostre (regola per il futuro):** oggi le FM dei device vengono tutte da vb.mi; se un giorno ne scriviamo una in gen~, mettere un passa-alto prima dell'indice di modulazione per non stonare con il feedback (Wakefield e Taylor, cap. 8).
@@ -162,3 +173,5 @@ Solo le cose ancora da fare (aggiornato il 19/12/2026; quelle fatte sono nella t
 | 19/12/2026 | "Idee da riprendere": tolta la sezione "v2 dei device esistenti", perché le v2 di TideMod, RandomMod, DrumMap e RandomSeq sono fatte. Restano fra le idee il modulatore di gate euclideo e le composizioni di Hollos. |
 | 19/12/2026 | v2 di `cex_instr_ShapeOsc` e `cex_instr_TideOsc` (Chord: accordi da una nota) e di `cex_instr_Wavetable` e `cex_instr_TableOsc` (Unison), dai pezzi comuni di `cex_M4L_PROPOSTE_V2.md`: mockup approvati, costruite e provate in Max. Allocatore comune `chordalloc.js`. Poi provate in Live dall'utente: funzionano. Completi. |
 | 19/12/2026 | v2 di `cex_audio_Resonator` e `cex_audio_ModalFx` (MIDI From: note di un'altra traccia con `live.routing` sulla porta `midi_inputs`, pannello comune `midifrom.js`): mockup approvati, costruite e provate in Max, poi in Live dall'utente: funzionano. Completi. |
+| 19/12/2026 | `cex_audio_Granular` v2 (pannello Buffer: Save, Open e drop di un WAV, Peak Freeze, posizione e altezza casuali dei grani): mockup approvati, costruita e provata in Max. Da provare in Live. |
+| 19/12/2026 | Corretti i tasti che non rispondevano al clic: ◀ ▶ del layout B (MacroVoice, ShapeOsc, Strings, Resonator, Granular), Trig, Save e Open di Granular, Reset di DrumMap, New di RandomSeq. Un clic su `live.text` in modo pulsante manda un `bang`, non 1. Corretti anche i comandi intercettati da una funzione dello script con lo stesso nome del messaggio: Strum di Resonator, numero di note di Chord in ShapeOsc e TideOsc, New di RandomSeq. Da provare in Live. |

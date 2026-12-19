@@ -16,7 +16,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | Device | Versione | Tipo | Ispirato a | Stato |
 |---|---|---|---|---|
 | [`cex_instr_MacroVoice`](cex_instr_MacroVoice/) | v2 | Instrument | Plaits | completo |
-| [`cex_audio_Granular`](cex_audio_Granular/) | v1 | Audio effect | Clouds | completo |
+| [`cex_audio_Granular`](cex_audio_Granular/) | v2 | Audio effect | Clouds | v2 da provare in Live |
 | [`cex_instr_Strings`](cex_instr_Strings/) | v1 | Instrument | Rings | completo |
 | [`cex_audio_Resonator`](cex_audio_Resonator/) | v2 | Audio effect | Rings | completo |
 | [`cex_midi_RandomSeq`](cex_midi_RandomSeq/) | v2 | MIDI effect | Marbles e generatori di pattern | completo |
@@ -73,7 +73,7 @@ Dettagli: [cex_instr_MacroVoice_PROGETTO.md](cex_instr_MacroVoice/cex_instr_Macr
 
 ---
 
-### cex_audio_Granular v1
+### cex_audio_Granular v2
 
 Effetto granulare stereo basato su Clouds, con un buffer di 4 secondi e i **4 modi** del modulo: Granular, Stretch, Looping delay, Spectral.
 
@@ -88,10 +88,11 @@ Effetto granulare stereo basato su Clouds, con un buffer di 4 secondi e i **4 mo
 - **Grains:** Position, Size, Pitch (±24 semitoni), Density, Texture; il significato di Size, Density e Texture cambia con il modo, e l'interfaccia lo indica.
 - **Freeze** congela il buffer, **Trig** lancia un grano, **Lo-fi** attiva la qualità ridotta del modulo.
 - **Sync:** grani a tempo con Live (1/4, 1/8, 1/16, 1/32), con il trasporto in Play.
+- **Buffer (v2):** il suono congelato si salva in un WAV (**Save**) e si ricarica (**Open** o trascinando il file); il set ricorda il file. **Peak Frz** fa aspettare a Freeze il prossimo attacco (1 s al massimo). **Rnd Pos** e **Rnd Pitch** cambiano posizione e altezza a ogni grano di Sync o Trig; con **Scale** le altezze restano nella scala del set. Save e Open non funzionano in Lo-fi e in Spectral.
 - **Blend:** Dry/Wet, Spread, Feedback, Reverb. **I/O:** guadagno d'ingresso (±18 dB) e livello d'uscita.
-- **Layout B:** pad XY Position/Size, grande pulsante Freeze, oscilloscopio.
-- **Launchpad:** riga 1 = modi, Freeze, Trig, Lo-fi, Sync; righe 2–3 = 16 punti di Position; righe 4–8 = 40 snapshot.
-- **Roto-Control:** pagina *Grains* (Position, Size, Pitch, Density, Texture, Dry/Wet, Spread, Feedback) e pagina *Blend/IO* (Reverb, In, Out, Mode, Freeze, Trig, Sync, Lo-fi).
+- **Layout B:** pad XY Position/Size con il suono del buffer sullo sfondo, grande pulsante Freeze, oscilloscopio.
+- **Launchpad:** riga 1 = modi, Freeze, Trig, Lo-fi, Sync; righe 2–3 = 16 punti di Position; righe 4–8 = 40 snapshot; tasto 2 a destra = Peak Freeze.
+- **Roto-Control:** pagina *Grains* (Position, Size, Pitch, Density, Texture, Dry/Wet, Spread, Feedback) pagina *Blend/IO* (Reverb, In, Out, Mode, Freeze, Trig, Sync, Lo-fi) e pagina *Buffer* (Peak Freeze, Rnd Pos, Rnd Pitch, Scale, Freeze, Position, Size, Dry/Wet).
 
 Dettagli: [cex_audio_Granular_PROGETTO.md](cex_audio_Granular/cex_audio_Granular_PROGETTO.md)
 
