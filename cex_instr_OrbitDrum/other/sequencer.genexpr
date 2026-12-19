@@ -1,0 +1,118 @@
+// sequencer.genexpr - cex_instr_OrbitDrum: 8 independent circular tracks, sample-accurate.
+// in1 = beat phase 0..1 ([phasor~ 4n @lock 1]); bt = song position in beats from the host (a few ms old).
+// The phase gives the precision, bt only the number of the beat. One track per sample in turn (8 samples).
+// dat: ((((pattern*2 + fill)*8 + track)*64 + step)*8 + field: on vel prob time ratchet pitch cut pan
+// par: (pattern*8 + track)*8: steps, steps per beat, rotate, auto rotate, swing | 1024 + track: mute
+// st:  0-7 step playing, 8 pattern, 9 running, 16 + track*4: pitch cut pan of the hit, 48-55 rotation
+Buffer dat("cex_od_dat");
+Buffer par("cex_od_par");
+Buffer st("cex_od_st");
+Param bt(0);
+Param play(0);
+Param bar(4);
+Param pat(0);
+Param fill(0);
+Param lon(0);
+Param ls(0);
+Param ll(4);
+Param msw(0);
+Param mch(1);
+Param mrot(0);
+Data lastp(8);
+Data rleft(8);
+Data rnext(8);
+Data rdiv(8);
+Data rvel(8);
+History ct(0);
+History phz(0);
+History bps(2);
+History cpat(0);
+History lastbar(-1);
+
+ph = in1;
+dph = ph - phz;
+phz = ph;
+if (dph > 0 && dph < 0.01) { bps = dph * samplerate; }
+beats = floor(bt - ph + 0.5) + ph;
+// Live's loop: the host position arrives late, so the jump back is anticipated here
+if (lon > 0.5 && beats >= ls + ll - 0.0000001 && bt < ls + ll) { beats = beats - ll; }
+barn = floor(beats / bar + 0.0000001);
+if (play < 0.5 || barn != lastbar) { cpat = pat; lastbar = barn; }
+
+t = ct;
+ct = ct + 1;
+if (ct > 7) { ct = 0; }
+pb = (cpat * 8 + t) * 8;
+L = max(1, peek(par, pb, 0));
+spb = peek(par, pb + 1, 0);
+rot = peek(par, pb + 2, 0) + mrot;
+aro = peek(par, pb + 3, 0);
+sw = min(0.75, peek(par, pb + 4, 0) + msw);
+mute = peek(par, 1024 + t, 0);
+tr = 0;
+p = beats * spb;
+if (play < 0.5) {
+	poke(lastp, -1000000000, t, 0);
+	poke(rleft, 0, t, 0);
+	poke(st, -1, t, 0);
+	poke(st, rot, 48 + t, 0);
+} else {
+	pl = peek(lastp, t, 0);
+	dp = p - pl;
+	if (pl < -100000000) {
+		pl = p - 0.03 * spb * bps;
+	} else if (dp < 0 || dp > 0.5) {
+		pl = p - 0.003 * spb * bps;
+		poke(rleft, 0, t, 0);
+	}
+	poke(lastp, p, t, 0);
+	// ratchets of the last hit
+	rl = peek(rleft, t, 0);
+	if (rl > 0.5) {
+		rn = peek(rnext, t, 0);
+		if (p >= rn) {
+			tr = peek(rvel, t, 0);
+			poke(rvel, tr * 0.88, t, 0);
+			poke(rleft, rl - 1, t, 0);
+			poke(rnext, rn + peek(rdiv, t, 0), t, 0);
+		}
+	}
+	// the step under the playhead (on time or late) and the next one (early)
+	for (c = 0; c < 2; c += 1) {
+		k = floor(p) + c;
+		off = rot + aro * floor(k / L);
+		q = k - off;
+		i = q - L * floor(q / L);
+		b = (((cpat * 2 + fill) * 8 + t) * 64 + i) * 8;
+		odd = k - 2 * floor(k / 2);
+		o = clamp(peek(dat, b + 3, 0) + odd * sw, -0.5, 0.95);
+		te = k + o;
+		if (c < 0.5) {
+			poke(st, i, t, 0);
+			poke(st, off, 48 + t, 0);
+		}
+		if (te > pl && te <= p && peek(dat, b, 0) > 0.5 && mute < 0.5) {
+			if (abs(noise()) < peek(dat, b + 2, 0) * mch) {
+				tr = max(0.001, peek(dat, b + 1, 0));
+				n = max(1, peek(dat, b + 4, 0));
+				poke(rleft, n - 1, t, 0);
+				poke(rdiv, 1 / n, t, 0);
+				poke(rnext, te + 1 / n, t, 0);
+				poke(rvel, tr * 0.88, t, 0);
+				poke(st, peek(dat, b + 5, 0), 16 + t * 4, 0);
+				poke(st, peek(dat, b + 6, 0), 17 + t * 4, 0);
+				poke(st, peek(dat, b + 7, 0), 18 + t * 4, 0);
+			}
+		}
+	}
+}
+poke(st, cpat, 8, 0);
+poke(st, play, 9, 0);
+out1 = (t == 0) * tr;
+out2 = (t == 1) * tr;
+out3 = (t == 2) * tr;
+out4 = (t == 3) * tr;
+out5 = (t == 4) * tr;
+out6 = (t == 5) * tr;
+out7 = (t == 6) * tr;
+out8 = (t == 7) * tr;

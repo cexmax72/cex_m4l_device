@@ -29,6 +29,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_Gendy`](cex_instr_Gendy/) | Instrument | GENDYN di Xenakis (motore gen~ nostro) | completo |
 | [`cex_instr_Additive`](cex_instr_Additive/) | Instrument | Additivo a 32 armoniche disegnabili (motore gen~ nostro) | completo |
 | [`cex_instr_TableOsc`](cex_instr_TableOsc/) | Instrument | Oscillatore a tabella d'onda a banda limitata, banchi pronti e WAV dell'utente (motore gen~ nostro) | completo |
+| [`cex_instr_OrbitDrum`](cex_instr_OrbitDrum/) | Instrument | Drum machine circolare a 8 anelli indipendenti, con campionatore (motore gen~ nostro) | completo |
 | [`cex_audio_Filter`](cex_audio_Filter/) | Audio effect | Ripples + Moog (gen~) | completo |
 | [`cex_audio_Reverb`](cex_audio_Reverb/) | Audio effect | Clouds (riverbero) | completo |
 | [`cex_audio_ModalFx`](cex_audio_ModalFx/) | Audio effect | Elements (risonatore) | completo |
@@ -402,6 +403,34 @@ Dettagli: [cex_instr_TableOsc_PROGETTO.md](cex_instr_TableOsc/cex_instr_TableOsc
 
 ---
 
+### cex_instr_OrbitDrum
+
+Drum machine con 8 tracce ad anello: ogni anello ha la sua lunghezza, velocità e rotazione, quindi polimetrie e poliritmi sono immediati. Ogni traccia suona un campione; un kit di partenza è già dentro. Motore gen~ nostro, agganciato al trasporto di Live.
+
+**Layout A – Edit**
+
+![cex_instr_OrbitDrum, layout A](docs/img/cex_instr_OrbitDrum_A.png)
+
+**Layout B – Performance**
+
+![cex_instr_OrbitDrum, layout B](docs/img/cex_instr_OrbitDrum_B.png)
+
+- **Anello:** un clic accende o spegne un passo. La grandezza del punto è la velocity, la trasparenza è la probabilità.
+- **Corsia dei passi:** scegli Vel, Prob, Time, Rat, Pitch, Cut o Pan e disegna i valori trascinando.
+- **Traccia:** Steps (1–64), Rate, Rotate, Auto Rot (rotazione a ogni giro), Swing.
+- **Suono:** trascina un WAV o AIFF in **Drop sample**, poi Tune, Start, Decay, Cutoff, Reso, Drive, Pan, Level.
+- **Meter / Divide:** passi tutti uguali con giri di durata diversa, oppure giri tutti uguali divisi in passi diversi.
+- **Pattern:** 16, il cambio avviene alla battuta successiva. **Fill** suona una seconda versione del pattern. Copy, Paste, Random, Clear.
+- **Macro:** Swing, Chance, Rotate, Cutoff, Decay su tutte le tracce, e Out.
+- **Window:** finestra separata con le otto orbite concentriche.
+- **Note MIDI** da C1 a G1: suonano le tracce a mano.
+- **Launchpad:** riga 1 le tracce; righe 2–5 i passi; righe 6–7 i pattern; riga 8 i mute; colonna destra layout, pagina, Fill, Meter/Divide, Clear, Random.
+- **Roto-Control:** pagine *Track*, *Sound* e *Play*.
+
+Dettagli: [cex_instr_OrbitDrum_PROGETTO.md](cex_instr_OrbitDrum/cex_instr_OrbitDrum_PROGETTO.md)
+
+---
+
 ### cex_audio_Filter
 
 Filtro stereo costruito sul modello analogico di Ripples (un `vb.mi.rppls~` per canale): passa-banda a 2 poli, passa-basso a 2 o 4 poli e, dalla v2, una scala Moog a 4 poli in gen~, con un LFO e un inseguitore d'inviluppo che muovono il cutoff.
@@ -708,7 +737,7 @@ Dettagli: [cex_mod_Keyframer_PROGETTO.md](cex_mod_Keyframer/cex_mod_Keyframer_PR
 Per dare i device a qualcuno che non ha questo repository, si usano le copie **congelate** (come il pulsante Freeze Device di Max): ogni `.amxd` congelato contiene dentro di sé le patch delle voci, gli script e gli external vb.mi che gli servono, quindi basta trascinarlo su una traccia, senza installare `vb.mi-win64`.
 
 - Si creano con `node congela_device.js` dalla cartella del repository (oppure `node congela_device.js Spectral` per i soli device che contengono quel nome), dopo aver rigenerato i device.
-- Vanno nella cartella `dist/`, che è **esclusa da git**: si rifanno quando servono (circa 11 MB per tutti i 28 device).
+- Vanno nella cartella `dist/`, che è **esclusa da git**: si rifanno quando servono (circa 11 MB per tutti i 30 device).
 - Gli external inclusi sono le build Windows di `vb.mi-win64`: anche i device congelati funzionano solo su Windows.
 - Aperto in Max, un device congelato si "scongela": Max scrive accanto i file che contiene. Per modificare un device si lavora sempre sul generatore, non sulla copia congelata.
 
@@ -789,6 +818,11 @@ cex_m4l_device/
 │   ├── to_*.js, to_voice.maxpat
 │   ├── other/tableosc.genexpr  motore gen~ (tabella d'onda con mipmap)
 │   └── cex_instr_TableOsc_PROGETTO.md
+├── cex_instr_OrbitDrum/
+│   ├── cex_instr_OrbitDrum.amxd
+│   ├── od_*.js
+│   ├── other/                  generatore, modelli degli script, motori gen~ (sequencer e voce)
+│   └── cex_instr_OrbitDrum_PROGETTO.md
 ├── cex_audio_Filter/
 │   ├── cex_audio_Filter.amxd
 │   ├── fl_*.js

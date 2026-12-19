@@ -1,0 +1,104 @@
+// voice.genexpr - cex_instr_OrbitDrum: sample player of one track (mono or stereo file).
+// in1 = trigger (velocity, one sample); hit = trigger from MIDI (2*counter + velocity, no step values)
+Buffer smp("cex_od_s");
+Buffer st("cex_od_st");
+Param trk(0);
+Param tune(0);
+Param start(0);
+Param decay(2000);
+Param cut(20000);
+Param res(0);
+Param drv(0);
+Param pan(0);
+Param lev(0);
+Param fsr(48000);
+Param hit(0);
+Param mcut(0);
+Param mdec(0);
+History ph(1000000000);
+History pho(1000000000);
+History env(0);
+History go(0);
+History g(0);
+History inc(1);
+History inco(1);
+History fin(1);
+History lcut(0);
+History lpan(0);
+History hz(0);
+History sl(0);
+History sr(0);
+History a1(0);
+History a2(0);
+History b1(0);
+History b2(0);
+
+v = in1;
+lk = 1;
+if (hit != hz) {
+	if (hit > 0) { v = hit - 2 * floor(hit / 2); lk = 0; }
+	hz = hit;
+}
+len = dim(smp);
+if (v > 0) {
+	// the old hit fades out in a few ms under the new one
+	pho = ph;
+	inco = inc;
+	go = env * g;
+	b = 16 + trk * 4;
+	lcut = lk * peek(st, b + 1, 0);
+	lpan = lk * peek(st, b + 2, 0);
+	inc = pow(2, (tune + lk * peek(st, b, 0)) / 12) * fsr / samplerate;
+	ph = floor(start * len);
+	env = 1;
+	g = v * v;
+	fin = start > 0 ? 0 : 1;
+}
+ch = channels(smp) > 1.5 ? 1 : 0;
+x0 = 0;
+x1 = 0;
+if (ph < len - 1) {
+	am = env * g * fin;
+	x0 = peek(smp, ph, 0, interp="linear") * am;
+	x1 = peek(smp, ph, ch, interp="linear") * am;
+}
+if (pho < len - 1 && go > 0.00001) {
+	x0 = x0 + peek(smp, pho, 0, interp="linear") * go;
+	x1 = x1 + peek(smp, pho, ch, interp="linear") * go;
+}
+ph = min(ph + inc, 1000000000);
+pho = min(pho + inco, 1000000000);
+env = env * exp(-6.9 / (max(5, decay * pow(4, mdec)) * 0.001 * samplerate));
+go = go * exp(-1 / (0.0015 * samplerate));
+fin = min(1, fin + 1 / (0.0005 * samplerate));
+
+// drive
+d = 1 + drv * 15;
+mx = min(1, drv * 4);
+x0 = x0 + (tanh(x0 * d) / tanh(d) - x0) * mx;
+x1 = x1 + (tanh(x1 * d) / tanh(d) - x1) * mx;
+
+// low-pass, trapezoidal state-variable (Simper)
+fc = clamp(cut * pow(2, 4 * (lcut + mcut)), 20, min(20000, samplerate * 0.45));
+w = tan(PI * fc / samplerate);
+kk = 2 - 1.8 * res;
+c1 = 1 / (1 + w * (w + kk));
+c2 = w * c1;
+c3 = w * c2;
+u3 = x0 - a2;
+u1 = c1 * a1 + c2 * u3;
+u2 = a2 + c2 * a1 + c3 * u3;
+a1 = fixdenorm(2 * u1 - a1);
+a2 = fixdenorm(2 * u2 - a2);
+w3 = x1 - b2;
+w1 = c1 * b1 + c2 * w3;
+w2 = b2 + c2 * b1 + c3 * w3;
+b1 = fixdenorm(2 * w1 - b1);
+b2 = fixdenorm(2 * w2 - b2);
+
+pp = clamp(pan + lpan, -1, 1);
+gg = dbtoa(lev);
+sl = sl + (gg * min(1, 1 - pp) - sl) * 0.01;
+sr = sr + (gg * min(1, 1 + pp) - sr) * 0.01;
+out1 = u2 * sl;
+out2 = w2 * sr;

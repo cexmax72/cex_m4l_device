@@ -1138,10 +1138,14 @@ function build(C) {
 	console.log(C.name + ': scripts written, layout table ' + Object.keys(C.LAYOUT).length + ' objects');
 }
 
-const which = process.argv[2];
-if (!which || which === 'tide') build(TIDE);
-if (!which || which === 'wt') build(WT);
-if (!which || which === 'harm') build(HARM);
-if (!which || which === 'gendy') build(GENDY);
-if (!which || which === 'additive') build(ADD);
-if (!which || which === 'table') build(TOSC);
+// the builder is also used by cex_instr_OrbitDrum/other/genera_device.js
+module.exports = { Patcher, THEME, applyTheme, genBox, writeAmxd };
+if (require.main === module) {
+	const which = process.argv[2];
+	if (!which || which === 'tide') build(TIDE);
+	if (!which || which === 'wt') build(WT);
+	if (!which || which === 'harm') build(HARM);
+	if (!which || which === 'gendy') build(GENDY);
+	if (!which || which === 'additive') build(ADD);
+	if (!which || which === 'table') build(TOSC);
+}

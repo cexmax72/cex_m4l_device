@@ -30,6 +30,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_instr_Gendy` | GENDYN di Xenakis (non Mutable Instruments): sintesi stocastica dinamica | gen~ nostro (`gendy.genexpr`) | completo |
 | `cex_instr_Additive` | Additivo a 32 armoniche disegnabili, due spettri A/B con Morph (non Mutable Instruments) | gen~ nostro (`additive.genexpr`) | completo |
 | `cex_instr_TableOsc` | Oscillatore a tabella d'onda a banda limitata (mipmap), banchi pronti e WAV dell'utente (non Mutable Instruments) | gen~ nostro (`tableosc.genexpr`) | completo |
+| `cex_instr_OrbitDrum` | Drum machine circolare: 8 anelli indipendenti, 16 pattern con Fill, campionatore (idea da Patterning 3, codice e grafica nostri) | gen~ nostro (`sequencer.genexpr`, `voice.genexpr`) | completo |
 
 ## Effetti (audio effect)
 
@@ -156,3 +157,6 @@ Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella t
 | 18/12/2026 | `cex_instr_TableOsc` (oscillatore a tabella, gen~, dalle idee "Oscillatori a tabella": mipmap di Wakefield e Taylor cap. 9, tabella di riserva e crossfade di Lyon cap. 5; tolta dalle Idee da riprendere): mockup A/B approvati, v1 costruita e provata in Max. Cambiati due punti del piano dopo le misure: niente sinc (con livelli da 2048 campioni la lineare è già a −90 dB di aliasing, la sinc a −75) e crossfade lineare invece che a potenza costante (i due set sono correlati). |
 | 18/12/2026 | `cex_instr_TableOsc` provato in Live dall'utente: tutto ok. Completo. |
 | 18/12/2026 | `cex_instr_TableOsc`: corretto il drop del WAV in Live (`live.drop` deve essere un parametro di tipo file); stato della lettura nel display. Provato in Live: funziona. |
+| 19/12/2026 | `cex_instr_OrbitDrum` (drum machine circolare, gen~): mockup approvati, v1 costruita e provata in Max. Da provare in Live. v2: LFO e random assegnabili, condizioni di trigger, registrazione, traccia effetti, uscite separate, clip MIDI. |
+| 19/12/2026 | `cex_instr_OrbitDrum`: alla prima prova in Live era muto (un `live.drop` vuoto manda `none`, preso per un file); corretto. Provato in Live dall'utente: funziona. Completo. |
+| 19/12/2026 | `congela_device.js`: le copie congelate hanno il tipo del device (instrument, MIDI, audio); prima erano tutte effetti audio. |
