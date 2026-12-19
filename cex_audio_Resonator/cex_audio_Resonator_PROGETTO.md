@@ -1,15 +1,15 @@
-# cex_audio_Resonator v1 — progetto
+# cex_audio_Resonator v2 — progetto
 
 Audio effect Max for Live basato su Rings: il segnale della traccia eccita il risonatore (corde, modale, FM…), che "risuona" sulla nota scelta.
 
-**Stato (12/12/2026): completo.** Ultima verifica: v1 provata in Live dall'utente: funziona.
+**Stato (19/12/2026): completo.** Ultima verifica: v2 provata in Max e in Live: funziona.
 
 Device gemello: [cex_instr_Strings](../cex_instr_Strings/cex_instr_Strings_PROGETTO.md). Motore, modelli e suggerimenti sono gli stessi: vedi lì.
 
 ## Differenze rispetto a cex_instr_Strings
 
 - L'audio della traccia entra in `vb.mi.rngs~` (eccitatore esterno, `int 1` sull'ingresso 0).
-- Un audio effect in Live non riceve MIDI: la nota si imposta con **Freq** (dial in note, C-1…G8) e **Fine**, oppure dal Launchpad.
+- Un audio effect in Live non riceve MIDI dalla propria traccia: la nota si imposta con **Freq** (dial in note, C-1…G8) e **Fine**, oppure dal Launchpad. Dalla v2 può arrivare da un'altra traccia (MIDI From, sotto).
 - **Strum:** Auto = Rings rileva gli attacchi del segnale (strum interno); 1/4, 1/8, 1/16 = strum a tempo con Live; Off = risonanza continua senza nuovi strum.
 - Sezione **Exciter** al posto di Play: In (±18 dB), Dry/Wet, Strum.
 
@@ -34,6 +34,23 @@ Model, Synth, Structure, Brightness, Damping, Position, Freq, Fine, Poly, In, Dr
 - Pagina **Resonator:** Structure, Brightness, Damping, Position, Freq, Fine, Dry/Wet, Width.
 - Pagina **Exciter/Out:** Model, Synth, Poly, In, Strum, Level.
 
+## v2: MIDI From (note di un'altra traccia)
+
+Il device è largo 784 pixel: il pannello nuovo è a destra, uguale nei due layout, e il resto non si è spostato.
+
+- **Ricezione:** `live.routing` sulla porta `midi_inputs` riempie i due menu, `midiin` riceve le note. Il pannello è nel modulo comune `cex_audio_Filter/other/midifrom.js`, usato anche da cex_audio_ModalFx.
+- **Un Rings per nota:** Rings manda l'audio in ingresso a una voce sola per volta, quindi un accordo tenuto non risuonerebbe. Con MIDI acceso il Rings principale passa a una voce e gli altri tre sono `poly~ rs_voice 1`, spenti (`mute`) quando non servono. Voices = quante note insieme.
+- **Voci:** una nota nuova prende la voce lasciata libera da più tempo, altrimenti ruba la più vecchia; quando lasci un tasto torna la nota ancora tenuta che aveva perso la voce.
+- **Gate:** chiude l'ingresso del risonatore in 15 ms, la risonanza finisce secondo Damping. Senza Gate le note lasciate restano fino alla nota successiva.
+- **Livello:** l'ingresso di ogni nota è 1/√N.
+- **Strum:** con MIDI acceso ogni nota fa uno strum (serve al modo Synth); 1/4, 1/8 e 1/16 lo ripetono su tutte le note che suonano.
+- **Freq non si muove:** la nota MIDI non tocca la manopola, così non scrive automazione. Transp si somma alle note, Fine vale sempre.
+- **MIDI spento:** lo script manda a Rings gli stessi messaggi della v1 (20 sequenze casuali confrontate).
+- **Parametri nuovi:** MIDI, Gate, Transp. Negli snapshot sono in fondo: quelli della v1 si caricano con MIDI spento.
+- **Launchpad:** colonna destra 2 = MIDI, 5 = Gate; con MIDI acceso la tastiera suona le note, anche accordi.
+- **Roto-Control:** pagina *MIDI* (MIDI, Gate, Transp, Poly, Structure, Damping, Dry/Wet, Level).
+- **Rimasto fuori:** il modello Comb della proposta.
+
 ## Storia
 
 | Data | Cosa |
@@ -42,6 +59,7 @@ Model, Synth, Structure, Brightness, Damping, Position, Freq, Fine, Poly, In, Dr
 | 11/12/2026 | v1 costruita (generatore in `cex_instr_Strings/other/`); provata in Max con un segnale di prova. |
 | 12/12/2026 | Segnato come completo. |
 | 13/12/2026 | Layout B: nome del modello corto, perché quello lungo non si leggeva (correzione nel generatore condiviso). |
+| 19/12/2026 | v2 (MIDI From): mockup approvato, costruita. In Max con rumore in ingresso: un accordo di tre note dà le tre altezze giuste, Gate e nota sostituita funzionano, con MIDI spento torna il suono della v1. Snapshot della v1 caricati correttamente. Poi provata in Live dall'utente: funziona. Completo. |
 
 ## Come funziona
 
@@ -55,4 +73,5 @@ Model, Synth, Structure, Brightness, Damping, Position, Freq, Fine, Poly, In, Dr
 | File | Cosa |
 |---|---|
 | `cex_audio_Resonator.amxd` | il device (audio effect) |
-| `rs_engine.js`, `rs_layout.js`, `rs_xy.js`, `rs_voices.js`, `rs_launchpad.js` | script generati dai modelli in `cex_instr_Strings/other/templates` |
+| `rs_engine.js`, `rs_layout.js`, `rs_xy.js`, `rs_voices.js`, `rs_launchpad.js` | script generati dai modelli in `cex_instr_Strings/other/templates` (la parte MIDI è `enginemidi.js`) |
+| `rs_voice.maxpat` | un Rings in più, per le note oltre la prima (v2) |

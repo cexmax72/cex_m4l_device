@@ -10,6 +10,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
 const TPL = path.join(__dirname, 'templates');
 const DEVICE_W = 664;
+const MF = require('./midifrom.js');   // MIDI From panel
 
 // ---------- inlets/outlets of the objects used ----------
 function io(text) {
@@ -31,10 +32,10 @@ function io(text) {
 		'live.routing': [1, 5], 'delay': [2, 1, ['bang']], 'iter': [1, 1], 'zl.lookup': [2, 2],
 		'-': [2, 1], '/': [2, 1], '*': [2, 1], '+': [2, 1], 'dbtoa': [1, 1], 'abs': [1, 1],
 		'scale': [6, 1], 'pack': [nargs, 1], 'pak': [nargs, 1], 'pattr': [1, 3], 'expr': [/\$[if]2/.test(text) ? 2 : 1, 1],
-		'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
+		'line': [3, 3], 'mtof': [1, 1], 'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
 	};
 	if (c === 'v8') {
-		const n = { _lfo: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _tidemap: [1, 4], _quantmap: [1, 1], _polywaves: [1, 0], _bufops: [1, 2] };
+		const n = { _lfo: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _tidemap: [1, 4], _quantmap: [1, 1], _polywaves: [1, 0], _bufops: [1, 2], _midi: [1, 3] };
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -505,6 +506,7 @@ function freqOf(P, dial, x, y) {
 }
 const MODALFX = {
 	name: 'cex_audio_ModalFx', p: 'mf', dir: 'cex_audio_ModalFx',
+	W: MF.W, NEW: ['MIDI', 'Transp', 'Glide'],   // v2: MIDI From (mf_midi.js)
 	DIALS: [
 		['Geometry', 'Geometry', 0, 1, 0.4, { color: AMBER }],
 		['Bright', 'Bright', 0, 1, 0.55, { color: AMBER }],
@@ -520,14 +522,17 @@ const MODALFX = {
 		['Input', 'In', -24, 12, 0, { unit: 4, color: TEAL }],
 		['Env Damp', 'Env>Damp', -1, 1, 0, { color: TEAL }],
 		['Mix', 'Dry/Wet', 0, 1, 0.5, {}],
-		['Level', 'Level', -24, 6, 0, { unit: 4 }]
+		['Level', 'Level', -24, 6, 0, { unit: 4 }],
+		['Transp', 'Transp', -24, 24, 0, { unit: 7, int: true, color: PURPLE }],
+		['Glide', 'Glide', 0, 2000, 20, { unit: 2, exp: 3, color: PURPLE }]
 	],
 	TABS: [['Mode', ['Both', 'Modal', 'Bowed'], 1]],
-	TOGGLES: [['Sync', 'Sync', 'Sync', 0]],
+	TOGGLES: [['Sync', 'Sync', 'Sync', 0], ['MIDI', 'MIDI', 'On', 0]],
 	EXTRA_KEYS: [],
 	BANKS: [
 		['Resonator', ['Geometry', 'Bright', 'Damping', 'Position', 'Freq', 'Fine', 'Mode', 'Blend']],
-		['Motion · Out', ['Rate', 'Division', 'LFO Amt', 'Input', 'Env Damp', 'Width', 'Mix', 'Level']]
+		['Motion · Out', ['Rate', 'Division', 'LFO Amt', 'Input', 'Env Damp', 'Width', 'Mix', 'Level']],
+		['MIDI', ['MIDI', 'Transp', 'Glide', 'Geometry', 'Damping', 'Position', 'Mix', 'Level']]
 	],
 	FADERS: [['Bright', 0, 1], ['Damping', 0, 1], ['Blend', 0, 1], ['Mix', 0, 1]],
 	R: {
@@ -544,7 +549,8 @@ const MODALFX = {
 		Mix: [d(528, 44), null], Level: [d(580, 44), d(458, 96)],
 		xy: [null, [8, 20, 278, 140]], mix: [null, [302, 42, 150, 118]], snapui: [null, [550, 42, 106, 100]],
 		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
-		Launchpad: [[528, 146, 128, 16], [458, 146, 198, 16]]
+		Launchpad: [[528, 146, 128, 16], [458, 146, 198, 16]],
+		...MF.RECTS, Transp: MF.both([676, 104, 44, 48]), Glide: MF.both([730, 104, 44, 48]), note: MF.both([694, 74, 60, 20])
 	},
 	LABELS: [['lbl_r', 'Resonator', AMBER], ['lbl_m', 'Motion', PURPLE], ['lbl_i', 'Input', TEAL], ['lbl_o', 'Output', GREY_TXT],
 		['lbl_xy', 'Geometry × Position', AMBER], ['lbl_p', 'Performance', GREY_TXT]],
@@ -555,7 +561,8 @@ const MODALFX = {
 			{ type: 'set', key: 'Freq', val: 48, color: 'blue' }, { type: 'set', key: 'Freq', val: 60, color: 'blue' }],
 		fader: { key: 'Mix', min: 0, max: 1 },
 		xy: { x: { key: 'Geometry', min: 0, max: 1 }, y: { key: 'Position', min: 0, max: 1 } },
-		cur: { Mode: 1, Sync: 0, Freq: 36, Mix: 0.5, Geometry: 0.4, Position: 0.3 }
+		cur: { Mode: 1, Sync: 0, Freq: 36, Mix: 0.5, Geometry: 0.4, Position: 0.3 },
+		scene: { 1: { key: 'MIDI', color: 'purple' } }
 	},
 	scripts: { xy: { x: 0.4, y: 0.3, lx: 'Geometry', ly: 'Position', color: AMBER_UI, grid: true },
 		mix: { names: ['Bright', 'Damping', 'Blend', 'Mix'], labels: ['Bright', 'Damp', 'Blend', 'Mix'], init: [0.55, 0.6, 0.5, 0.5], color: AMBER_UI },
@@ -573,7 +580,16 @@ const MODALFX = {
 			const p = P.obj('prepend ' + m, 380 + i * 120, 200); P.link(dial[n], 0, p, 0); P.link(p, 0, r, 0);
 		});
 		const fq = freqOf(P, dial, 860, 170), pf = P.obj('prepend frequency', 860, 200);
-		P.link(fq, 0, pf, 0); P.link(pf, 0, r, 0);
+		P.link(pf, 0, r, 0);
+		// v2: with MIDI off the script passes the frequency on as it is, with MIDI on the notes set it
+		P.hi = true;
+		const mm = P.obj('v8 mf_midi.js', 3000, 560), ph0 = P.obj('prepend hz', 860, 230); P.link(fq, 0, ph0, 0); P.link(ph0, 0, mm, 0); P.link(mm, 0, pf, 0);
+		const ln = P.obj('line 36. 10', 3100, 600), mt = P.obj('mtof', 3100, 630); P.link(mm, 1, ln, 0); P.link(ln, 0, mt, 0); P.link(mt, 0, pf, 0);
+		[[ctl.MIDI, 'midi'], [dial.Transp, 'transp'], [dial.Glide, 'glide'], [dial.Freq, 'freq'], [dial.Fine, 'fine']].forEach(([c, m], i) => {
+			const p = P.obj('prepend ' + m, 3000 + i * 110, 500); P.link(c, 0, p, 0); P.link(p, 0, mm, 0);
+		});
+		this._mm = mm;
+		P.hi = false;
 		// position, moved by a sine LFO (free or synced)
 		const lr = P.obj('v8 mf_lfo.js', 20, 420), ph = P.obj('phasor~ 1. @lock 1', 20, 450), sn = P.obj('cycle~ 0.', 20, 480);
 		P.link(lr, 0, ph, 0); P.link(ph, 0, sn, 1);
@@ -603,6 +619,11 @@ const MODALFX = {
 		P.link(dial.Geometry, 0, sx, 0); P.link(dial.Position, 0, sy, 0); P.link(sx, 0, xy, 0); P.link(sy, 0, xy, 0);
 		const so = P.obj('prepend orbit', 1800, 760); P.link(dial['LFO Amt'], 0, so, 0); P.link(so, 0, xy, 0);
 		faders(P, this, dial, place, 2000, 400);
+		P.hi = true;
+		const notes = MF.build(P, place, 3000, 20); P.link(notes, 0, this._mm, 0);
+		const nt = P.comment('–', 3200, 600, 60, { textcolor: MF.LIGHT, fontsize: 13, textjustification: 1 });
+		place(P.namebox(nt, 'note'), 'note'); P.link(this._mm, 2, nt, 0);
+		P.hi = false;
 	}
 };
 
@@ -1835,7 +1856,9 @@ function device(C) {
 		return id;
 	};
 	Object.keys(C.R).filter(k => k.startsWith('pan')).sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => {
+		P.hi = k === 'panM2';
 		const p = P.panel(20 + i * 70, 1000);
+		P.hi = false;
 		if (k === 'panBG') Object.assign(P.get(p), { bgcolor: THEME.bg, rounded: 0 });
 		place(P.namebox(p, k), k);
 	});

@@ -18,7 +18,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_MacroVoice`](cex_instr_MacroVoice/) | v2 | Instrument | Plaits | completo |
 | [`cex_audio_Granular`](cex_audio_Granular/) | v1 | Audio effect | Clouds | completo |
 | [`cex_instr_Strings`](cex_instr_Strings/) | v1 | Instrument | Rings | completo |
-| [`cex_audio_Resonator`](cex_audio_Resonator/) | v1 | Audio effect | Rings | completo |
+| [`cex_audio_Resonator`](cex_audio_Resonator/) | v2 | Audio effect | Rings | completo |
 | [`cex_midi_RandomSeq`](cex_midi_RandomSeq/) | v2 | MIDI effect | Marbles e generatori di pattern | completo |
 | [`cex_midi_DrumMap`](cex_midi_DrumMap/) | v2 | MIDI effect | Grids, Euclid e Sieve | completo |
 | [`cex_instr_ShapeOsc`](cex_instr_ShapeOsc/) | v2 | Instrument | Braids | completo |
@@ -32,7 +32,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_OrbitDrum`](cex_instr_OrbitDrum/) | v2 | Instrument | Drum machine circolare a 8 anelli indipendenti, con campionatore, modulazioni ed effetti (motore gen~ nostro) | completo |
 | [`cex_audio_Filter`](cex_audio_Filter/) | v2 | Audio effect | Ripples + Moog (gen~) | completo |
 | [`cex_audio_Reverb`](cex_audio_Reverb/) | v1 | Audio effect | Clouds (riverbero) | completo |
-| [`cex_audio_ModalFx`](cex_audio_ModalFx/) | v1 | Audio effect | Elements (risonatore) | completo |
+| [`cex_audio_ModalFx`](cex_audio_ModalFx/) | v2 | Audio effect | Elements (risonatore) | completo |
 | [`cex_audio_CrossMod`](cex_audio_CrossMod/) | v1.1 | Audio effect (sidechain) | Warps | completo |
 | [`cex_audio_Spectral`](cex_audio_Spectral/) | v2 | Audio effect | Clouds (phase vocoder) + Scrub (gen~) | completo |
 | [`cex_mod_TideMod`](cex_mod_TideMod/) | v2 | MIDI effect e audio effect (modulatore) | Tides 2 | completo |
@@ -120,9 +120,9 @@ Dettagli: [cex_instr_Strings_PROGETTO.md](cex_instr_Strings/cex_instr_Strings_PR
 
 ---
 
-### cex_audio_Resonator v1
+### cex_audio_Resonator v2
 
-Lo stesso risonatore come effetto: l'audio della traccia eccita le corde, il modale o la voce FM, che risuonano sulla nota scelta con **Freq**.
+Lo stesso risonatore come effetto: l'audio della traccia eccita le corde, il modale o la voce FM, che risuonano sulla nota scelta con **Freq** o, dalla v2, sulle note di un'altra traccia.
 
 **Layout A – Panel**
 
@@ -134,8 +134,12 @@ Lo stesso risonatore come effetto: l'audio della traccia eccita le corde, il mod
 
 - **Resonator:** come cex_instr_Strings, con **Freq** (nota, C0–C6) e Fine al posto di Transp.
 - **Exciter:** In (±18 dB), Dry/Wet, **Strum**: Auto (Rings rileva gli attacchi), 1/4, 1/8, 1/16 (a tempo con Live), Off (risonanza continua).
-- **Launchpad:** come cex_instr_Strings; la tastiera imposta Freq e fa uno strum.
-- **Roto-Control:** pagina *Resonator* (Structure, Brightness, Damping, Position, Freq, Fine, Dry/Wet, Width) e pagina *Exciter/Out* (Model, Synth, Poly, In, Strum, Level).
+- **MIDI From** (v2, pannello a destra): con **On** le note di un'altra traccia accordano il risonatore e fanno da strum; i due menu scelgono la traccia e il punto da cui prenderle.
+  - Con **Voices** a 2 o 4 suona gli accordi: ogni nota ha un risonatore suo.
+  - **Gate:** l'audio entra nel risonatore solo mentre tieni le note, poi la risonanza si spegne da sola. Senza Gate l'ultimo accordo resta, finché non ne suoni un altro.
+  - **Transp** (±24 st) traspone le note; **Fine** vale ancora, **Freq** no. Accanto c'è il nome dell'ultima nota.
+- **Launchpad:** come cex_instr_Strings; la tastiera imposta Freq e fa uno strum, con MIDI From acceso suona le note (anche accordi). Nella v2: secondo tasto della colonna destra MIDI From acceso/spento, quinto tasto Gate.
+- **Roto-Control:** pagina *Resonator* (Structure, Brightness, Damping, Position, Freq, Fine, Dry/Wet, Width) e pagina *Exciter/Out* (Model, Synth, Poly, In, Strum, Level); pagina *MIDI* (MIDI, Gate, Transp, Poly, Structure, Damping, Dry/Wet, Level).
 
 Dettagli: [cex_audio_Resonator_PROGETTO.md](cex_audio_Resonator/cex_audio_Resonator_PROGETTO.md)
 
@@ -526,7 +530,7 @@ Dettagli: [cex_audio_Reverb_PROGETTO.md](cex_audio_Reverb/cex_audio_Reverb_PROGE
 
 ---
 
-### cex_audio_ModalFx v1
+### cex_audio_ModalFx v2
 
 Il risonatore di Elements come effetto: la traccia eccita 64 modi risonanti e un banco di guide d'onda "ad arco", accordati su una nota.
 
@@ -542,8 +546,9 @@ Il risonatore di Elements come effetto: la traccia eccita 64 modi risonanti e un
 - **Motion:** un LFO sinusoidale muove Position (**Rate** in Hz o, con **Sync**, **Div** a tempo con Live; **Amount**).
 - **Input:** **In** (guadagno) e **Env>Damp**: il volume in ingresso allunga (positivo) o accorcia (negativo) la coda. **Output:** Dry/Wet e Level.
 - Il layout B ha il pad XY Geometry × Position (il cerchio mostra la profondità dell'LFO), i fader Bright, Damp, Blend e Mix, Mode, Freq, Width, Level, Amount e 8 snapshot sullo schermo.
-- **Launchpad:** riga 1 i tre modi, Sync e quattro note (C0–C3); righe 2–3 Dry/Wet in 16 passi; righe 4–8 pad XY Geometry × Position (layout A) o 40 snapshot (layout B).
-- **Roto-Control:** pagina *Resonator* (Geometry, Bright, Damping, Position, Freq, Fine, Mode, Blend) e pagina *Motion · Out* (Rate, Div, Amount, In, Env>Damp, Width, Dry/Wet, Level).
+- **MIDI From** (v2, pannello a destra): con **On** le note di un'altra traccia accordano il risonatore, una alla volta (l'ultima suonata; quando la lasci torna quella ancora tenuta). I due menu scelgono la traccia e il punto da cui prenderle, **Transp** (±24 st) traspone, **Glide** (0–2000 ms) è il tempo per passare da una nota all'altra. Finché non arriva una nota vale Freq.
+- **Launchpad:** riga 1 i tre modi, Sync e quattro note (C0–C3); righe 2–3 Dry/Wet in 16 passi; righe 4–8 pad XY Geometry × Position (layout A) o 40 snapshot (layout B). Nella v2: secondo tasto della colonna destra MIDI From acceso/spento.
+- **Roto-Control:** pagina *Resonator* (Geometry, Bright, Damping, Position, Freq, Fine, Mode, Blend) e pagina *Motion · Out* (Rate, Div, Amount, In, Env>Damp, Width, Dry/Wet, Level); pagina *MIDI* (MIDI, Transp, Glide, Geometry, Damping, Position, Dry/Wet, Level).
 
 Dettagli: [cex_audio_ModalFx_PROGETTO.md](cex_audio_ModalFx/cex_audio_ModalFx_PROGETTO.md)
 
@@ -856,6 +861,7 @@ cex_m4l_device/
 ├── cex_audio_Resonator/
 │   ├── cex_audio_Resonator.amxd
 │   ├── rs_*.js
+│   ├── rs_voice.maxpat         un Rings in più per ogni nota di un accordo
 │   └── cex_audio_Resonator_PROGETTO.md
 ├── cex_midi_RandomSeq/
 │   ├── cex_midi_RandomSeq.amxd

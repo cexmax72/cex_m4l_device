@@ -7,16 +7,18 @@
 //   bend x (-1..1) | bendrange st | transp st | fine ct | bright v | velo v | noise v
 //   freq n | strum i (Resonator: 0 Auto, 1 1/4, 2 1/8, 3 1/16, 4 Off) | tick (Resonator metro)
 //   width v | drywet v
+//   midi 0/1 | mnote p v (notes of another track) | gate 0/1 | mtransp st (v2, MIDI From)
 // Outlets:
 //   0 messages for vb.mi.rngs~ (model, easter, polyphony, brightness, frequency)
 //   1 UI (name/sname/hint1-3 "set ...", voices n active; sname = short name for layout B)
 //   2 signal values and inlet modes: vo, fm, wa, wb, dry, wet, x0, n6, s7
 //   3 strum (bang) and noise burst level (noise v)
+//   5 MIDI From: gate, v1-v3 (the other Rings), show (note name)
 //   4 back to the controls: model n, freq n; metro: interval, active
 
 autowatch = 1;
 inlets = 1;
-outlets = 5;
+outlets = 6;
 
 const KIND = "resonator";            // "strings" (instrument) | "resonator" (audio effect)
 const MODELS = [
@@ -58,8 +60,12 @@ function anything() {
 		case "synth": synth = v ? 1 : 0; sendModel(); break;
 		case "prev": outlet(4, "model", (model + 5) % 6); break;
 		case "next": outlet(4, "model", (model + 1) % 6); break;
-		case "poly": poly = clamp(Math.round(v), 0, 2); active = 0; outlet(0, "polyphony", POLY[poly]); voices(); break;
-		case "note": if (a.length > 1 && Number(a[1]) > 0) play(v, Number(a[1])); break;
+		case "poly": poly = clamp(Math.round(v), 0, 2); active = 0; if (midi) midiSetup(); else { outlet(0, "polyphony", POLY[poly]); voices(); } break;
+		case "note": if (midi) key(v, Number(a[1])); else if (a.length > 1 && Number(a[1]) > 0) play(v, Number(a[1])); break;
+		case "mnote": if (midi) key(v, Number(a[1])); break;
+		case "midi": midi = v ? 1 : 0; midiSetup(); break;
+		case "gate": mgate = v ? 1 : 0; if (midi) midiSetup(); break;
+		case "mtransp": mtransp = v; if (midi) tuneAll(); break;
 		case "bend": bendX = v; pitch(); break;
 		case "bendrange": bendRange = v; pitch(); break;
 		case "transp": transp = v; pitch(); break;
@@ -81,6 +87,7 @@ function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
 // resonator: the note stays "internal" (needed by the onset strum): frequency pot = (n - 12) / 60,
 // clamped to 0..1, and the rest on the FM inlet (±48 st).
 function pitch() {
+	if (midi) { tuneAll(); return; }
 	if (KIND === "strings") {
 		outlet(2, "vo", note - 12);
 		outlet(2, "fm", clamp(transp + fine / 100 + bendX * bendRange, -48, 48));
@@ -108,13 +115,14 @@ function play(p, v) {
 }
 function strum(v) {
 	if (KIND === "strings" && noise > 0) outlet(3, "noise", noise * v / 127);
+	if (midi) { vox.forEach((x, i) => { if (x.on) hit(i); }); return; }   // Strum 1/4, 1/8, 1/16: all the notes
 	outlet(3, "bang");
 	active = (active + 1) % POLY[poly];
 	voices();
 }
 function strumSetup() {
 	if (KIND !== "resonator") return;
-	outlet(2, "s7", strumMode === 0 ? 0 : 1);      // 0 = Rings detects the onsets, 1 = strum from the device
+	outlet(2, "s7", strumMode === 0 && !midi ? 0 : 1);      // 0 = Rings detects the onsets, 1 = strum from the device
 	const s = SYNC[strumMode];
 	if (s) { outlet(4, "interval", s); outlet(4, "active", 1); }
 	else outlet(4, "active", 0);
@@ -133,4 +141,89 @@ function loadbang() {
 	else { outlet(2, "x0", 1); outlet(2, "n6", 0); }
 	sendModel(); outlet(0, "polyphony", POLY[poly]);
 	pitch(); brightness(); strumSetup(); mix(); voices();
+}
+
+// ---------- MIDI From (v2, written only for cex_audio_Resonator) ----------
+// With the MIDI switch on, the notes of another track tune the resonator and strum it. Rings feeds its input to
+// one voice at a time, so a held chord would not resonate: every note has a Rings of its own (outlet 5):
+//   gate g (input of the main Rings) | v1..v3 <message> (the three [poly~ rs_voice 1]) | show set <note>
+// Poly = number of notes. Gate on: the input is open only while the notes are held.
+// Gate off: the last notes stay; a new note replaces the ones already released.
+// Before the first note the main Rings stays on Freq (Gate off) or is silent (Gate on).
+const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+let midi = 0, mgate = 0, mtransp = 0, clock = 0, lastNote = -1, held = [];
+const vox = [0, 1, 2, 3].map(() => ({ note: -1, on: 0, stamp: 0 }));
+const open = [1, 0, 0, 0];                     // voices in use (the others are muted)
+const sleep = new Task(function () { for (let i = 1; i < 4; i++) if (!open[i]) outlet(5, "v" + i, "mute", 1, 1); }, this);
+
+function toVoice(i, m, v) { outlet(5, "v" + i, m, v); }
+function tune(i) {
+	const n = vox[i].note < 0 ? freq : vox[i].note + mtransp;      // the note is split between pot and FM inlet, as in pitch()
+	const pot = clamp((n - 12) / 60, 0, 1), fm = clamp(n - 12 - 60 * pot + fine / 100, -48, 48);
+	if (i === 0) { outlet(0, "frequency", pot); outlet(2, "fm", fm); }
+	else { toVoice(i, "frequency", pot); toVoice(i, "fm", fm); }
+}
+function gates() {
+	let n = 0;
+	vox.forEach(v => { n += v.on; });
+	const g = 1 / Math.sqrt(Math.max(1, n));
+	vox.forEach((v, i) => { if (i === 0) outlet(5, "gate", v.on ? g : 0); else if (open[i]) toVoice(i, "gate", v.on ? g : 0); });
+}
+function openVoices(n) {                       // n Rings in use: a voice that wakes up starts clean
+	let close = 0;
+	for (let i = 1; i < 4; i++) {
+		if (i < n && !open[i]) {
+			toVoice(i, "polyphony", 2); toVoice(i, "polyphony", 1);      // clears what was still ringing
+			outlet(5, "v" + i, "mute", 1, 0); toVoice(i, "out", 1);
+			open[i] = 1;
+		} else if (i >= n && open[i]) { toVoice(i, "gate", 0); toVoice(i, "out", 0); open[i] = 0; close = 1; }
+	}
+	if (close) sleep.schedule(80);
+}
+function hit(i) { if (i === 0) outlet(3, "bang"); else toVoice(i, "strum", 1); }
+function start(i, p, strike) {
+	const v = vox[i];
+	v.note = p; v.on = 1; v.stamp = ++clock; lastNote = p; active = i;
+	tune(i);
+	if (strike) hit(i);
+}
+function key(p, vel) {
+	const n = POLY[poly];
+	held = held.filter(x => x !== p);
+	let i = -1;
+	for (let k = 0; k < n; k++) if (vox[k].on && vox[k].note === p) i = k;
+	if (vel > 0) {
+		held.push(p);
+		if (i < 0) {                           // a released voice (the oldest), or the oldest held one
+			const age = k => (vox[k].on && held.indexOf(vox[k].note) >= 0 ? 1e9 : 0) + vox[k].stamp;
+			i = 0;
+			for (let k = 1; k < n; k++) if (age(k) < age(i)) i = k;
+		}
+		for (let k = 0; k < n; k++) if (k !== i && held.indexOf(vox[k].note) < 0) vox[k].on = 0;
+		start(i, p, 1);
+	} else {
+		if (i < 0) return;
+		const wait = held.filter(x => !vox.some(v => v.on && v.note === x));   // held, but its voice was taken
+		if (wait.length) start(i, wait[wait.length - 1], 0);
+		else if (mgate) vox[i].on = 0;
+	}
+	gates(); voices(); show();
+}
+function midiSetup() {                         // after MIDI, Gate or Poly: rebuilds the voices from the held notes
+	outlet(0, "polyphony", midi ? 1 : POLY[poly]);
+	openVoices(midi ? POLY[poly] : 1);
+	vox.forEach(v => { v.on = 0; v.note = -1; });
+	active = 0;
+	if (!midi) { held = []; lastNote = -1; vox[0].on = 1; pitch(); }
+	else {
+		const list = held.slice(-POLY[poly]);
+		if (list.length) list.forEach((p, i) => start(i, p, 0));
+		else if (!mgate) { vox[0].note = lastNote; vox[0].on = 1; tune(0); }
+	}
+	gates(); strumSetup(); voices(); show();
+}
+function tuneAll() { for (let i = 0; i < POLY[poly]; i++) if (vox[i].on || i === 0 || vox[i].note >= 0) tune(i); show(); }
+function show() {
+	const p = lastNote + mtransp;
+	outlet(5, "show", "set", midi && lastNote >= 0 ? NAMES[((p % 12) + 12) % 12] + (Math.floor(p / 12) - 2) : "–");
 }

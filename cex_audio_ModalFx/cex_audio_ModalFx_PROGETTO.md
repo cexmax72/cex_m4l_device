@@ -1,8 +1,8 @@
-# cex_audio_ModalFx v1 — progetto
+# cex_audio_ModalFx v2 — progetto
 
 Audio effect Max for Live basato sul risonatore di Elements: qualunque traccia eccita un risonatore modale (64 modi) e un banco di guide d'onda "ad arco", accordati su una nota.
 
-**Stato (12/12/2026): v1 completa, provata in Live.** Provata in Max con impulsi in ingresso: suona su tutti e due i canali, nessun errore in console.
+**Stato (19/12/2026): completo.** Ultima verifica: v2 provata in Max e in Live: funziona. La v1 in Max con impulsi in ingresso: suona su tutti e due i canali, nessun errore in console.
 
 Device gemelli (stesso generatore): [cex_audio_Filter](../cex_audio_Filter/cex_audio_Filter_PROGETTO.md), [cex_audio_Reverb](../cex_audio_Reverb/cex_audio_Reverb_PROGETTO.md), [cex_audio_CrossMod](../cex_audio_CrossMod/cex_audio_CrossMod_PROGETTO.md).
 
@@ -22,14 +22,28 @@ Device gemelli (stesso generatore): [cex_audio_Filter](../cex_audio_Filter/cex_a
 | Motion | Sync, Rate (0.02–10 Hz), Div (1/1…1/32, T, D), Amount (LFO su Position) |
 | Input | In (−24…+12 dB), Env>Damp (±1) |
 | Output | Dry/Wet, Level (−24…+6 dB) |
+| MIDI From (v2) | On, traccia e punto di uscita, Transp (±24 st), Glide (0–2000 ms) |
 
 ## Come funziona
 
 - **Ingresso:** (L + R) / 2 × In → `vb.mi.reson~`. Elements ha un solo ingresso, lo stereo viene dallo spread del risonatore (Width).
-- **Freq:** nota + Fine in cent → Hz (`440 · 2^((n + c/100 − 69)/12)`) → messaggio `frequency`. Un audio effect non riceve MIDI: la nota si sceglie con la manopola (o dal Launchpad, riga 1).
+- **Freq:** nota + Fine in cent → Hz (`440 · 2^((n + c/100 − 69)/12)`) → messaggio `frequency`. Un audio effect non riceve MIDI dalla propria traccia: la nota si sceglie con la manopola (o dal Launchpad, riga 1) oppure, dalla v2, arriva da un'altra traccia.
 - **Motion:** un LFO sinusoidale (`phasor~ @lock 1`, libero o a tempo come in cex_audio_Filter) somma ±Amount/2 a Position; il risultato è letto ogni 20 ms (`snapshot~`) e mandato come `position`. **Con Sync l'LFO segue il trasporto di Live: a trasporto fermo resta fermo.**
 - **Env>Damp:** inviluppo del segnale in ingresso (|L| + |R|, `slide~`) × Env>Damp sommato a Damping, letto ogni 30 ms. Positivo: i colpi forti allungano la coda; negativo: la accorciano.
 - **Uscita:** Dry/Wet lineare tra la traccia e il risonatore, poi Level.
+
+## v2: MIDI From (note di un'altra traccia)
+
+Il device è largo 784 pixel: il pannello nuovo è a destra, uguale nei due layout, e il resto non si è spostato.
+
+- **Ricezione:** `live.routing` sulla porta `midi_inputs` e `midiin`, nel modulo comune `cex_audio_Filter/other/midifrom.js`.
+- **Una nota alla volta:** `mf_midi.js` tiene l'ultima nota suonata; quando la lasci torna quella ancora tenuta, altrimenti l'altezza resta. Finché non arriva una nota vale Freq.
+- **Glide:** `line` in semitoni, un passo ogni 10 ms, poi `mtof` e `frequency`. Transp e Fine agiscono subito.
+- **MIDI spento:** la frequenza di Freq e Fine passa invariata, come nella v1. La nota MIDI non muove la manopola Freq.
+- **Parametri nuovi:** MIDI, Transp, Glide. Negli snapshot sono in fondo: quelli della v1 si caricano con MIDI spento.
+- **Launchpad:** colonna destra 2 = MIDI.
+- **Roto-Control:** pagina *MIDI* (MIDI, Transp, Glide, Geometry, Damping, Position, Dry/Wet, Level).
+- **Rimasti fuori:** i materiali della proposta (barra, piastra, membrana, campana, tubo).
 
 ## Interfaccia
 
@@ -54,6 +68,7 @@ Device gemelli (stesso generatore): [cex_audio_Filter](../cex_audio_Filter/cex_a
 |---|---|
 | `cex_audio_ModalFx.amxd` | il device (audio effect) |
 | `mf_layout.js`, `mf_xy.js`, `mf_mix.js`, `mf_snaps.js`, `mf_launchpad.js`, `mf_lfo.js` | script generati dai modelli in `cex_audio_Filter/other/templates` |
+| `mf_midi.js` | note di MIDI From (v2, scritto a mano: non è generato) |
 | `../cex_audio_Filter/other/genera_device.js` | generatore (`node genera_device.js modalfx`) |
 
 ## Storia
@@ -62,3 +77,4 @@ Device gemelli (stesso generatore): [cex_audio_Filter](../cex_audio_Filter/cex_a
 |---|---|
 | 12/12/2026 | Compilato `vb.mi.reson~`; mockup A/B approvati; v1 costruita con il generatore degli audio effect e provata in Max. |
 | 12/12/2026 | Provata in Live: funziona. |
+| 19/12/2026 | v2 (MIDI From): mockup approvato, costruita. In Max con rumore in ingresso: note, ritorno alla nota tenuta, Glide e Transp danno le altezze giuste, il Glide non fa scatti; con MIDI spento torna Freq. Snapshot della v1 caricati correttamente. Poi provata in Live dall'utente: funziona. Completo. |

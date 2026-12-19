@@ -10,6 +10,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const DEVICE_W = 664;
+const MF = require(path.resolve(__dirname, '..', '..', 'cex_audio_Filter', 'other', 'midifrom.js'));   // MIDI From panel (v2 of the Resonator)
 
 // ---------- inlets/outlets of the objects used ----------
 function io(text) {
@@ -23,10 +24,11 @@ function io(text) {
 		'click~': [2, 1, [S]], '*~': [2, 1, [S]], '+~': [2, 1, [S]], '-~': [2, 1, [S]],
 		'vb.mi.rngs~': [8, 2, [S, S]], 'plugin~': [2, 2, [S, S]], 'metro': [2, 1, ['bang']], 'sig~': [1, 1, [S]], 'noise~': [1, 1, [S]], 'midiin': [1, 1], 'midiparse': [1, 8],
 		'xbendin': [1, 2], '-': [2, 1], '/': [2, 1], '*': [2, 1], 'dbtoa': [1, 1], 'plugout~': [2, 2, [S, S]],
+		'poly~': [2, 2, [S, S]], 'in~': [0, 1, [S]],
 		'sel': [2, 2], 'delay': [2, 1], 'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
 	};
 	if (c === 'v8') {
-		const n = { _engine: [1, 5], _layout: [1, 0], _launchpad: [1, 4] };
+		const n = { rs_engine: [1, 6], _engine: [1, 5], _layout: [1, 0], _launchpad: [1, 4] };
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -37,9 +39,9 @@ function io(text) {
 
 // ---------- patcher builder ----------
 class Patcher {
-	constructor(rect, opts = {}) { this.rect = rect; this.opts = opts; this.boxes = []; this.lines = []; this.n = 0; }
+	constructor(rect, opts = {}) { this.rect = rect; this.opts = opts; this.boxes = []; this.lines = []; this.n = 0; this.hi = false; this.hn = 1000; }
 	add(box, pres) {
-		box.id = 'obj-' + (++this.n);
+		box.id = 'obj-' + (this.hi ? ++this.hn : ++this.n);   // hi: objects added by a v2, so those of v1 keep their ids
 		if (pres) { box.presentation = 1; box.presentation_rect = pres; }
 		this.boxes.push({ box });
 		return box.id;
@@ -206,15 +208,20 @@ const KINDS = {
 		],
 		banks: [
 			['Resonator', ['Structure', 'Brightness', 'Damping', 'Position', 'Freq', 'Fine', 'Dry Wet', 'Width']],
-			['Exciter/Out', ['Model', 'Synth', 'Poly', 'In', 'Strum', 'Level']]
+			['Exciter/Out', ['Model', 'Synth', 'Poly', 'In', 'Strum', 'Level']],
+			['MIDI', ['MIDI', 'Gate', 'Transp', 'Poly', 'Structure', 'Damping', 'Dry Wet', 'Level']]
 		],
 		keys: ['Model', 'Synth', 'Structure', 'Brightness', 'Damping', 'Position', 'Freq', 'Fine', 'Poly', 'In',
 			'Dry_Wet', 'Strum', 'Width', 'Level'],
+		// v2: MIDI From, notes of another track (templates/enginemidi.js)
+		midi: true, W: MF.W, NEW: [['MIDI', 0], ['Gate', 0], ['Transp', 0]],
 		rects: {
 			Freq: [[192, 92, 46, 48], [532, 20, 44, 48]], Fine: [[238, 92, 46, 48], [580, 20, 44, 48]],
 			In: [[436, 20, 44, 48], [320, 92, 44, 48]], 'Dry Wet': [[484, 20, 44, 48], [372, 92, 44, 48]],
 			lbl_strum: [[436, 92, 90, 14], [436, 92, 90, 14]], Strum: [[436, 108, 92, 16], [436, 108, 90, 16]],
-			Width: [[548, 20, 44, 48], [532, 92, 44, 48]], Level: [[604, 20, 44, 48], [580, 92, 44, 48]]
+			Width: [[548, 20, 44, 48], [532, 92, 44, 48]], Level: [[604, 20, 44, 48], [580, 92, 44, 48]],
+			...MF.RECTS, Gate: MF.both([672, 73, 104, 15]), Transp: MF.both([676, 104, 44, 48]),
+			lbl_note: MF.both([730, 104, 44, 16]), note: MF.both([730, 122, 44, 20])
 		}
 	}
 };
@@ -262,9 +269,11 @@ function device(K) {
 		saved_attribute_attributes: { valueof: P.valueof(name, short, 2, 0, 1, 0, 9,
 			{ parameter_enum: ['off', 'on'], parameter_invisible: vis }) } });
 	const pre = K.prefix;
-	const P = new Patcher([60, 80, 1500, 900], { openinpresentation: 1, devicewidth: DEVICE_W });
+	const P = new Patcher([60, 80, 1500, 900], { openinpresentation: 1, devicewidth: K.W || DEVICE_W });
 	Object.keys(R).filter(k => k.startsWith('pan')).sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => {
+		P.hi = k === 'panM2';                  // added by a v2
 		const p = P.panel(20 + i * 70, 860);
+		P.hi = false;
 		if (k === 'panBG') Object.assign(P.get(p), { bgcolor: THEME.bg, rounded: 0 });
 		place(P, P.name(p, k), k);
 	});
@@ -299,7 +308,8 @@ function device(K) {
 	let inDb = null;
 	if (K.prefix === 'rs') {
 		const pi = P.obj('plugin~ 1 2', 20, 300), ig = P.obj('*~ 0.5', 20, 340);
-		P.link(pi, 0, ig, 0); P.link(pi, 1, ig, 0); P.link(ig, 0, rg, 0);
+		P.link(pi, 0, ig, 0); P.link(pi, 1, ig, 0);
+		P._ig = ig;                            // -> gate of the MIDI notes -> Rings, see midiFrom()
 		inDb = P.obj('dbtoa', 120, 300); const ih = P.obj('* 0.5', 120, 325), im = P.msg('$1 20', 120, 350), il = P.obj('line~', 120, 375);
 		P.link(inDb, 0, ih, 0); P.link(ih, 0, im, 0); P.link(im, 0, il, 0); P.link(il, 0, ig, 1);
 		const wL = P.obj('*~ 1.', 20, 510), wR = P.obj('*~ 1.', 140, 510), dL = P.obj('*~ 0.', 260, 600), dR = P.obj('*~ 0.', 320, 600);
@@ -359,6 +369,7 @@ function device(K) {
 		sm = P.menu('Strum', 'Strum', ['Auto', '1/4', '1/8', '1/16', 'Off'], 0, 520, 830); place(P, sm, 'Strum');
 		const psm = P.obj('prepend strum', 520, 855); P.link(sm, 0, psm, 0); P.link(psm, 0, en, 0);
 	}
+	const midiCtl = K.midi ? midiFrom(P, place, ltext, { en, rg, dial, aL, bL, aR, bR }) : {};
 	// labels
 	const labels = [['lbl_model', 'Model'], ['lbl_res', 'Resonator'], ['lbl_play', K.playLabel], ['lbl_out', 'Output'], ['lbl_poly', 'Voices']];
 	if (K.prefix === 'rs') labels.push(['lbl_strum', 'Strum']);
@@ -387,16 +398,20 @@ function device(K) {
 	const play = P.obj('prepend layout', 1800, 60); P.link(ui, 0, play, 0); P.link(play, 0, lp, 0);
 	const ctl = { Model: md, Synth: sy, Poly: pl };
 	if (sm) ctl.Strum = sm;
+	Object.assign(ctl, midiCtl);
+	const KEYS = K.keys.concat((K.NEW || []).map(n => n[0]));   // the controls of the v2 go last (old snapshots)
 	const key = n => n.replace(/ /g, '_');
 	const idFor = k => ctl[k] || dial[k] || dial[k.replace(/_/g, ' ')];
-	const rr = P.obj('route ' + K.keys.join(' '), 1600, 260);
+	const rr = P.obj('route ' + KEYS.join(' '), 1600, 260);
 	P.link(lp, 0, rr, 0);
-	K.keys.forEach((k, i) => {
+	KEYS.forEach((k, i) => {
+		P.hi = i >= K.keys.length;
 		const id = idFor(k);
 		if (!id) throw new Error('no object for key ' + k);
 		const pp = P.obj('prepend param ' + key(k), 2000 + (i % 6) * 130, 100 + Math.floor(i / 6) * 30);
 		P.link(id, 0, pp, 0); P.link(pp, 0, lp, 0); P.link(rr, i, id, 0);
 	});
+	P.hi = false;
 	P.link(lp, 2, ui, 0); P.link(lp, 3, en, 0);
 	const pa = P.add({ maxclass: 'newobj', text: `pattr ${pre}_snaps`, numinlets: 1, numoutlets: 3, outlettype: ['', '', ''],
 		parameter_enable: 1, patching_rect: [1600, 320, 100, 22], varname: `${pre}_snaps`,
@@ -409,6 +424,83 @@ function device(K) {
 	K.banks.forEach(([n, list], i) => { P.opts.parameters.parameterbanks[String(i)] = { index: i, name: n, parameters: list }; });
 	applyTheme(P);
 	return { P, LAYOUT };
+}
+
+// ---------- MIDI From (v2 of cex_audio_Resonator) ----------
+// the main Rings plays the first note; three [poly~ rs_voice 1], muted when not needed, play the others
+function midiFrom(P, place, ltext, o) {
+	P.hi = true;
+	const { en, rg, dial } = o, X = 3000;
+	const notes = MF.build(P, (id, k) => place(P, id, k), X, 20); P.link(notes, 0, en, 0);
+	const tog = (name, label, y) => { const id = ltext(P, name, name, label, 1, X, y); place(P, id, name);
+		const p = P.obj('prepend ' + name.toLowerCase(), X, y + 30); P.link(id, 0, p, 0); P.link(p, 0, en, 0); return id; };
+	const on = tog('MIDI', 'On', 400), gt = tog('Gate', 'Gate', 480);
+	const tr = P.dial('Transp', 'Transp', -24, 24, 0, X + 100, 400, { int: 1, unit: 7, color: MF.PURPLE }); place(P, tr, 'Transp');
+	const pt = P.obj('prepend mtransp', X + 100, 460); P.link(tr, 0, pt, 0); P.link(pt, 0, en, 0);
+	const r = P.obj('route gate v1 v2 v3 show', X, 560); P.link(en, 5, r, 0);
+	const gm = P.msg('$1 15', X, 590), gl = P.obj('line~ 1.', X, 620), gx = P.obj('*~ 1.', X, 650);
+	P.link(r, 0, gm, 0); P.link(gm, 0, gl, 0); P.link(P._ig, 0, gx, 0); P.link(gl, 0, gx, 1); P.link(gx, 0, rg, 0);
+	const both = ['model', 'easter'], all = P.obj('route ' + both.join(' '), X + 200, 520);   // same model and synth
+	P.link(en, 0, all, 0);
+	const same = both.map((m, i) => { const p = P.obj('prepend ' + m, X + 200 + i * 110, 550); P.link(all, i, p, 0); return p; });
+	[1, 2, 3].forEach(i => {
+		const v = P.obj('poly~ rs_voice 1', X + i * 140, 620);
+		P.link(r, i, v, 0); P.link(P._ig, 0, v, 1);        // messages | audio
+		same.forEach(p => P.link(p, 0, v, 0));
+		['Structure', 'Brightness', 'Damping', 'Position'].forEach(n => {
+			if (i === 1) { o[n] = P.obj('prepend ' + n.toLowerCase(), X + 500, 400 + 30 * ['S', 'B', 'D', 'P'].indexOf(n[0])); P.link(dial[n], 0, o[n], 0); }
+			P.link(o[n], 0, v, 0);
+		});
+		P.link(v, 0, o.aL, 0); P.link(v, 1, o.bL, 0); P.link(v, 1, o.aR, 0); P.link(v, 0, o.bR, 0);
+	});
+	place(P, P.name(P.comment('Note', X, 700, 44, { textcolor: GREY_TXT, textjustification: 1 }), 'lbl_note'), 'lbl_note');
+	const nt = P.comment('–', X + 60, 700, 44, { textcolor: LIGHT_TXT, fontsize: 13, textjustification: 1 });
+	place(P, P.name(nt, 'note'), 'note'); P.link(r, 4, nt, 0);
+	P.hi = false;
+	return { MIDI: on, Gate: gt, Transp: tr };
+}
+// one more Rings with one voice: gate on its input, fade on its output (before the mute)
+function voicePatch() {
+	const P = new Patcher([100, 100, 640, 420]);
+	const ain = P.obj('in~ 2', 20, 20), m = P.obj('in 1', 120, 20), r = P.obj('route gate out fm strum', 120, 60), rg = P.obj('vb.mi.rngs~', 20, 220);
+	P.link(m, 0, r, 0);
+	const ramp = (out, ms, x) => { const a = P.msg('$1 ' + ms, x, 95), l = P.obj('line~', x, 125); P.link(r, out, a, 0); P.link(a, 0, l, 0); return l; };
+	const g = ramp(0, 15, 120), f = ramp(1, 30, 200), gx = P.obj('*~ 0.', 20, 170);
+	P.link(ain, 0, gx, 0); P.link(g, 0, gx, 1); P.link(gx, 0, rg, 0);
+	const fm = P.obj('sig~', 280, 95); P.link(r, 2, fm, 0); P.link(fm, 0, rg, 1);
+	const ck = P.obj('click~', 340, 125), b = P.obj('t b', 340, 95); P.link(r, 3, b, 0); P.link(b, 0, ck, 0); P.link(ck, 0, rg, 7);
+	P.link(r, 4, rg, 0);                       // structure, brightness, damping, position, frequency, model, easter, polyphony
+	const lb = P.obj('loadbang', 420, 20), t = P.obj('t b b b', 420, 50), ms = ['1', '0', '1'].map((v, i) => P.msg(v, 420 + i * 50, 95));
+	P.link(lb, 0, t, 0); ms.forEach((id, i) => { P.link(t, i, id, 0); P.link(id, 0, rg, [0, 6, 7][i]); });   // external input and strum, internal note
+	[0, 1].forEach(c => { const x = P.obj('*~ 0.', 20 + c * 100, 280), o = P.obj('out~ ' + (c + 1), 20 + c * 100, 320); P.link(rg, c, x, 0); P.link(f, 0, x, 1); P.link(x, 0, o, 0); });
+	if (checkLinks(P)) throw new Error('bad lines in rs_voice');
+	fs.writeFileSync(path.join(ROOT, 'cex_audio_Resonator', 'rs_voice.maxpat'), JSON.stringify(P.toJSON(), null, '\t') + '\n', 'utf8');
+}
+// the scripts of the Resonator: engine with the MIDI notes, Launchpad with MIDI and Gate on the right column
+function midiScript(t, s, K) {
+	const rep = (a, b) => { if (s.split(a).length !== 2) throw new Error('midiScript: ' + a); s = s.replace(a, () => b); };
+	if (t === 'engine') {
+		rep('outlets = 5;', 'outlets = 6;');
+		rep('//   width v | drywet v\n', '//   width v | drywet v\n//   midi 0/1 | mnote p v (notes of another track) | gate 0/1 | mtransp st (v2, MIDI From)\n');
+		rep('//   4 back to the controls', '//   5 MIDI From: gate, v1-v3 (the other Rings), show (note name)\n//   4 back to the controls');
+		rep('active = 0; outlet(0, "polyphony", POLY[poly]); voices(); break;', 'active = 0; if (midi) midiSetup(); else { outlet(0, "polyphony", POLY[poly]); voices(); } break;');
+		rep('case "note": if (a.length > 1', 'case "note": if (midi) key(v, Number(a[1])); else if (a.length > 1');
+		rep('		case "bend":', '		case "mnote": if (midi) key(v, Number(a[1])); break;\n		case "midi": midi = v ? 1 : 0; midiSetup(); break;\n		case "gate": mgate = v ? 1 : 0; if (midi) midiSetup(); break;\n		case "mtransp": mtransp = v; if (midi) tuneAll(); break;\n		case "bend":');
+		rep('function pitch() {\n', 'function pitch() {\n	if (midi) { tuneAll(); return; }\n');
+		rep('	outlet(3, "bang");\n	active', '	if (midi) { vox.forEach((x, i) => { if (x.on) hit(i); }); return; }   // Strum 1/4, 1/8, 1/16: all the notes\n	outlet(3, "bang");\n	active');
+		rep('strumMode === 0 ? 0 : 1', 'strumMode === 0 && !midi ? 0 : 1');
+		s += fs.readFileSync(path.join(__dirname, 'templates', 'enginemidi.js'), 'utf8');
+	}
+	if (t === 'launchpad') {
+		rep('// Right column (top to bottom): 1 layout A/B, ', '// Right column (top to bottom): 1 layout A/B, 2 MIDI From on/off, 5 its Gate, ');
+		rep('const NSLOT = 40', 'const NEW = ' + JSON.stringify(K.NEW) + ';   // controls added by the v2: the last values of a snapshot\nconst NSLOT = 40');
+		rep('drawTop(); break;\n		case "snaps"', 'drawTop(); else if (a[0] === "MIDI" || a[0] === "Gate") drawScenes(); break;\n		case "snaps"');
+		rep('	if (i === 5) { if (vel', '	if (i === 1 || i === 4) { const k = i === 1 ? "MIDI" : "Gate"; if (vel > 0) outlet(0, k, cur[k] ? 0 : 1); return; }\n	if (i === 5) { if (vel');
+		rep('	} else delete held[k];', '	} else if (held[k] !== undefined) { outlet(3, "note", held[k], 0); delete held[k]; }   // the release counts with MIDI From on');
+		rep('	snaps = new Array(NSLOT).fill(null);\n	for', '	snaps = new Array(NSLOT).fill(null);\n	const old = KEYS.length - NEW.length;\n	if (a.length === NSLOT * old) {               // saved with v1: the new values are added\n		const b = [], add = NEW.map(x => x[1]);\n		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * old, (i + 1) * old).concat(add));\n		a = b;\n	}\n	for');
+		rep('		if (i === 5) c =', '		if (i === 1) c = cur.MIDI ? C.white : C.purpleDim;\n		if (i === 4) c = cur.Gate ? C.white : C.tealDim;\n		if (i === 5) c =');
+	}
+	return s;
 }
 
 // ---------- output ----------
@@ -438,8 +530,9 @@ function writeDevice(K) {
 	for (const t of ['engine', 'layout', 'xy', 'voices', 'launchpad']) {
 		let s = fs.readFileSync(path.join(tdir, t + '.js'), 'utf8')
 			.replace(/__P__/g, K.prefix).replace(/__DEVICE__/g, K.device).replace(/__KIND__/g, kind)
-			.replace(/__KEYS__/g, JSON.stringify(K.keys.map(k => k.replace(/ /g, '_'))))
+			.replace(/__KEYS__/g, JSON.stringify(K.keys.concat((K.NEW || []).map(n => n[0])).map(k => k.replace(/ /g, '_'))))
 			.replace(/__BASE__/g, String(K.base));
+		if (K.midi) s = midiScript(t, s, K);
 		if (t === 'layout') {
 			const body = Object.entries(LAYOUT).map(([k, v]) => '\t' + JSON.stringify(k) + ': ' + JSON.stringify(v)).join(',\n');
 			s = s.replace(/\/\/ <LAYOUT>[\s\S]*\/\/ <\/LAYOUT>/, '// <LAYOUT>\nconst LAYOUT = {\n' + body + '\n};\n// </LAYOUT>');
@@ -451,3 +544,4 @@ function writeDevice(K) {
 
 writeDevice(KINDS.strings);
 writeDevice(KINDS.resonator);
+voicePatch();
