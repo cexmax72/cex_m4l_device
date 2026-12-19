@@ -50,7 +50,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 
 | Device | Modulo di riferimento | Motore | Stato oggetto |
 |---|---|---|---|
-| `cex_midi_DrumMap` | Grids: sequencer di batteria topografico (codice GPL 3) | vb.mi `grds~` (compilato) | **completo** |
+| `cex_midi_DrumMap` | Grids: sequencer di batteria topografico (codice GPL 3) | vb.mi `grds~` (compilato), Euclid e Sieve in `dm_engine.js` | completo (v2) |
 | `cex_midi_RandomSeq` | Marbles: ritmi (t) e note quantizzate (x) casuali | vb.mi `mrbls~` | **completo** |
 | `cex_mod_TideMod` | Tides: LFO, inviluppi, forme d'onda (versioni MIDI e Audio) | vb.mi `tds~` (compilato) | completo |
 | `cex_mod_RandomMod` | Two Drunks (Tides 1 "parasites"): random walk e clock casuali (versioni MIDI e Audio) | vb.mi `twodrunks~` (compilato) | completo |
@@ -161,3 +161,4 @@ Solo le cose ancora da fare (aggiornato il 15/12/2026; quelle fatte sono nella t
 | 19/12/2026 | `cex_instr_OrbitDrum`: alla prima prova in Live era muto (un `live.drop` vuoto manda `none`, preso per un file); corretto. Provato in Live dall'utente: funziona. Completo. |
 | 19/12/2026 | `congela_device.js`: le copie congelate hanno il tipo del device (instrument, MIDI, audio); prima erano tutte effetti audio. |
 | 19/12/2026 | Mockup delle v2 di nove device approvati: OrbitDrum, DrumMap, RandomSeq, RandomMod, TideMod, Keyframer, Gendy, GrainDelay, Dynamics. `cex_instr_OrbitDrum` v2 costruita e provata in Max, poi in Live dall'utente: funziona. Completo. |
+| 19/12/2026 | `cex_midi_DrumMap` v2 (Sieve, Rotate) costruita e provata in Max, poi in Live dall'utente: funziona. Completo. |

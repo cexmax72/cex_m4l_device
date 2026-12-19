@@ -20,7 +20,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_Strings`](cex_instr_Strings/) | Instrument | Rings | completo |
 | [`cex_audio_Resonator`](cex_audio_Resonator/) | Audio effect | Rings | completo |
 | [`cex_midi_RandomSeq`](cex_midi_RandomSeq/) | MIDI effect | Marbles | completo |
-| [`cex_midi_DrumMap`](cex_midi_DrumMap/) | MIDI effect | Grids | completo |
+| [`cex_midi_DrumMap`](cex_midi_DrumMap/) | MIDI effect | Grids, Euclid e Sieve | completo (v2) |
 | [`cex_instr_ShapeOsc`](cex_instr_ShapeOsc/) | Instrument | Braids | completo |
 | [`cex_instr_ModalVoice`](cex_instr_ModalVoice/) | Instrument | Elements | completo |
 | [`cex_instr_TideOsc`](cex_instr_TideOsc/) | Instrument | Tides 2 (oscillatore) | completo |
@@ -165,7 +165,7 @@ Dettagli: [cex_midi_RandomSeq_PROGETTO.md](cex_midi_RandomSeq/cex_midi_RandomSeq
 
 ### cex_midi_DrumMap
 
-Sequencer di batteria: cassa, rullante e charleston letti da una mappa di ritmi (X/Y), oppure in modo euclideo. È un MIDI effect: va davanti a un Drum Rack.
+Sequencer di batteria: cassa, rullante e charleston letti da una mappa di ritmi (X/Y), in modo euclideo oppure con un crivello (Sieve). È un MIDI effect: va davanti a un Drum Rack.
 
 **Layout A – Panel**
 
@@ -175,14 +175,22 @@ Sequencer di batteria: cassa, rullante e charleston letti da una mappa di ritmi 
 
 ![cex_midi_DrumMap, layout B](docs/img/cex_midi_DrumMap_B.png)
 
+**Modo Sieve (v2), layout A e B**
+
+![cex_midi_DrumMap, Sieve, layout A](docs/img/cex_midi_DrumMap_Sieve_A.png)
+
+![cex_midi_DrumMap, Sieve, layout B](docs/img/cex_midi_DrumMap_Sieve_B.png)
+
 - **Map:** X e Y scelgono il ritmo sulla mappa di Grids, Chaos lo varia in modo casuale; BD, SD, HH sono le densità.
 - **Euclid:** BD, SD, HH diventano il Fill, e Length (1–32) la lunghezza di ogni pattern.
+- **Sieve (v2):** ogni parte ha due griglie "ogni n passi, a partire dal passo s" (per esempio 3 · 0 = passi 0, 3, 6…). **∪** suona i passi di una o dell'altra, **∩** solo quelli comuni. Length decide dopo quanti passi si ricomincia. BD, SD, HH a 0.50 suonano il crivello com'è scritto; sotto tolgono colpi, sopra riempiono i vuoti.
+- **Rotate (v2):** sposta il pattern di ogni parte, in Euclid e in Sieve (positivo = più tardi).
 - **Clock:** con **Sync** segue il trasporto di Live e **Div** sceglie la durata del passo (1/32: una battuta = 32 passi; 1/16; 1/8); senza Sync, Rate in BPM (Div diventa grigio, e Rate quando Sync è acceso). **Swing** sposta il 2° e il 4° trentaduesimo di ogni ottavo. **Reset** riporta il pattern al passo 1 (succede anche quando Live parte).
-- **Output:** mute di BD, SD, HH; **Acc** usa gli accenti di Grids (velocity **Acc Vel**, altrimenti **Vel**); note del Drum Rack (default C1, D1, F#1).
+- **Output:** mute di BD, SD, HH; **Acc** usa gli accenti di Grids, o quelli del crivello (passi comuni alle due griglie) (velocity **Acc Vel**, altrimenti **Vel**); note del Drum Rack (default C1, D1, F#1).
 - Il layout B mostra l'ultima battuta suonata (colpi in arancione, accenti più chiari) con il passo corrente.
 - Le note escono solo con Live in Play; il MIDI in ingresso passa attraverso.
-- **Launchpad:** riga 1 Map, Euclid, Sync, Reset, mute BD/SD/HH, Accenti; layout A: fader BD, SD, HH, X, Y, Chaos, Swing; layout B: fader X e Y e 40 snapshot.
-- **Roto-Control:** pagina *Map* (X, Y, Chaos, BD, SD, HH, Swing, Mode) e pagina *Out* (BD Len, SD Len, HH Len, Vel, Acc Vel, Rate, Sync, Accents) e pagina *Notes* (BD Note, SD Note, HH Note, BD On, SD On, HH On, Div).
+- **Launchpad:** riga 1 Map, Euclid, Sync, Reset, mute BD/SD/HH, Accenti; layout A: fader BD, SD, HH, X, Y, Chaos, Swing; layout B: fader X e Y e 40 snapshot. In Euclid e Sieve i fader X, Y, Chaos diventano Rotate; il secondo tasto della colonna destra accende Sieve.
+- **Roto-Control:** pagina *Map* (X, Y, Chaos, BD, SD, HH, Swing, Mode) e pagina *Out* (BD Len, SD Len, HH Len, Vel, Acc Vel, Rate, Sync, Accents) e pagina *Notes* (BD Note, SD Note, HH Note, BD On, SD On, HH On, Div); in v2 anche *Cycle* (Length e Rotate), *Sieve 1* e *Sieve 2*.
 
 Dettagli: [cex_midi_DrumMap_PROGETTO.md](cex_midi_DrumMap/cex_midi_DrumMap_PROGETTO.md)
 

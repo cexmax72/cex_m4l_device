@@ -4,9 +4,9 @@
 //
 // Grid (rows from the top):
 //   row 1      Map, Euclid, Sync, Reset, BD on, SD on, HH on, Accents
-//   layout A   rows 2-4: faders BD, SD, HH (density, or fill in Euclid); rows 5-7: faders X, Y, Chaos; row 8: Swing
-//   layout B   rows 2-3: faders X and Y; rows 4-8: 40 snapshots (tap = recall; hold Save + tap = store; hold Clear + tap = erase)
-// Right column (top to bottom): 1 layout A/B, 7 Clear (B), 8 Save (B)
+//   layout A   rows 2-4: faders BD, SD, HH (density, or fill in Euclid); rows 5-7: faders X, Y, Chaos (Map) or Rotate BD, SD, HH (Euclid, Sieve); row 8: Swing
+//   layout B   rows 2-3: faders X and Y (Map) or Rotate BD, SD; rows 4-8: 40 snapshots (tap = recall; hold Save + tap = store; hold Clear + tap = erase)
+// Right column (top to bottom): 1 layout A/B, 2 Sieve on/off, 7 Clear (B), 8 Save (B)
 //
 // Inlet 0: init | enable 0/1 | layout 0/1 | param key v | snaps <list>
 // Outlets: 0 controls and recall (key v, routed to the objects; layout n to the UI tab; Rst to Reset) | 1 storage for [pattr]
@@ -16,7 +16,12 @@ inlets = 1;
 outlets = 2;
 
 const KEYS = ["Mode", "Sync", "Rate", "Swing", "X", "Y", "Chaos", "BD", "SD", "HH", "BD_Len", "SD_Len", "HH_Len",
-	"BD_On", "SD_On", "HH_On", "Accents", "Vel", "Acc_Vel", "BD_Note", "SD_Note", "HH_Note"];
+	"BD_On", "SD_On", "HH_On", "Accents", "Vel", "Acc_Vel", "BD_Note", "SD_Note", "HH_Note",
+	"BD_Rot", "SD_Rot", "HH_Rot", "BD_M1", "BD_S1", "BD_Op", "BD_M2", "BD_S2", "SD_M1", "SD_S1", "SD_Op", "SD_M2", "SD_S2",
+	"HH_M1", "HH_S1", "HH_Op", "HH_M2", "HH_S2"];
+const V1_KEYS = 22;   // snapshots saved by v1 hold only the first 22 keys: the others take these values
+const V2_INIT = [0, 0, 0, 3, 0, 0, 8, 6, 8, 4, 0, 16, 15, 2, 0, 1, 3, 1];
+const ROT = ["BD_Rot", "SD_Rot", "HH_Rot"];
 const FADERS_A = ["BD", "SD", "HH", "X", "Y", "Chaos", "Swing"];
 const FADERS_B = ["X", "Y"];
 const SCALE = { Swing: 100 };
@@ -99,15 +104,24 @@ function onPad(args) {
 		else outlet(0, "Accents", cur.Accents ? 0 : 1);
 		return;
 	}
+	const r = rotRow(y);
+	if (r >= 0) { outlet(0, ROT[r], x); return; }
 	if (layout === 0) { const k = FADERS_A[y - 1]; outlet(0, k, x / 7 * (SCALE[k] || 1)); return; }
 	if (y < 3) { const k = FADERS_B[y - 1]; outlet(0, k, x / 7); return; }
 	snapPad((y - 3) * 8 + x);
+}
+// row of the grid -> part whose Rotate it sets (-1: none); only Euclid and Sieve have Rotate
+function rotRow(y) {
+	if (Math.round(cur.Mode) === 0) return -1;
+	if (layout === 0) return y >= 4 && y <= 6 ? y - 4 : -1;
+	return y === 1 || y === 2 ? y - 1 : -1;
 }
 function onScene(args) {
 	const a = [].concat(args);
 	if (a[0] !== "value" || a.length < 4) return;
 	const vel = a[1], i = Math.max(a[2], a[3]);
 	if (i === 0 && vel > 0) { outlet(0, "layout", layout ? 0 : 1); return; }   // the UI tab sends "layout" back
+	if (i === 1 && vel > 0) { outlet(0, "Mode", Math.round(cur.Mode) === 2 ? 0 : 2); return; }
 	if (layout === 1 && i === 7) holdSave = vel > 0 ? 1 : 0;
 	if (layout === 1 && i === 6) holdClear = vel > 0 ? 1 : 0;
 	drawScenes();
@@ -133,9 +147,10 @@ function store() {
 }
 function loadSnaps(a) {
 	snaps = new Array(NSLOT).fill(null);
+	const n = a.length === NSLOT * V1_KEYS ? V1_KEYS : KEYS.length;
 	for (let i = 0; i < NSLOT; i++) {
-		const s = a.slice(i * KEYS.length, (i + 1) * KEYS.length);
-		if (s.length === KEYS.length && s[0] !== EMPTY) snaps[i] = s;
+		const s = a.slice(i * n, (i + 1) * n);
+		if (s.length === n && s[0] !== EMPTY) snaps[i] = n === V1_KEYS ? s.concat(V2_INIT) : s;
 	}
 	drawGrid();
 }
@@ -146,6 +161,10 @@ function sceneLed(i, c) { if (scn) scn.call("send_value", i, 0, c); }
 function fader(y, v, on, dim) {
 	const n = Math.round(v * 7);
 	for (let x = 0; x < 8; x++) led(x, y, x === n ? C.white : x < n ? on : dim);
+}
+function rotLeds(y) {
+	const v = Math.round(cur[ROT[rotRow(y)]] || 0);
+	for (let x = 0; x < 8; x++) led(x, y, x === v ? C.white : C.blueDim);
 }
 function drawGrid() {
 	if (!mat) return;
@@ -158,11 +177,12 @@ function drawGrid() {
 	led(7, 0, cur.Accents ? C.orange : C.darkOrange);
 	if (layout === 0) {
 		FADERS_A.forEach((k, i) => {
+			if (rotRow(1 + i) >= 0) { rotLeds(1 + i); return; }
 			const col = i < 3 ? [C.orange, C.darkOrange] : i < 6 ? [C.purple, C.purpleDim] : [C.teal, C.tealDim];
 			fader(1 + i, (cur[k] || 0) / (SCALE[k] || 1), col[0], col[1]);
 		});
 	} else {
-		FADERS_B.forEach((k, i) => fader(1 + i, cur[k], C.purple, C.purpleDim));
+		FADERS_B.forEach((k, i) => rotRow(1 + i) >= 0 ? rotLeds(1 + i) : fader(1 + i, cur[k], C.purple, C.purpleDim));
 		for (let i = 0; i < NSLOT; i++) led(i % 8, 3 + Math.floor(i / 8), i === curSnap ? C.amber : snaps[i] ? C.snap : C.dim);
 	}
 }
@@ -171,6 +191,7 @@ function drawScenes() {
 	for (let i = 0; i < 8; i++) {
 		let c = C.off;
 		if (i === 0) c = layout ? C.amber : C.blue;
+		if (i === 1) c = Math.round(cur.Mode) === 2 ? C.amber : C.darkOrange;
 		if (layout === 1 && i === 6) c = holdClear ? C.orange : C.darkOrange;
 		if (layout === 1 && i === 7) c = holdSave ? C.red : C.darkRed;
 		sceneLed(i, c);

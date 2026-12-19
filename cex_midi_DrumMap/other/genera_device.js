@@ -173,19 +173,32 @@ const DIALS = [
 // number boxes: [name, short, min, max, initial, unit style (0 int, 8 MIDI note)]
 const NUMS = [
 	['BD Len', 'BD Len', 1, 32, 16, 0], ['SD Len', 'SD Len', 1, 32, 12, 0], ['HH Len', 'HH Len', 1, 32, 8, 0],
-	['BD Note', 'BD Note', 0, 127, 36, 8], ['SD Note', 'SD Note', 0, 127, 38, 8], ['HH Note', 'HH Note', 0, 127, 42, 8]
+	['BD Note', 'BD Note', 0, 127, 36, 8], ['SD Note', 'SD Note', 0, 127, 38, 8], ['HH Note', 'HH Note', 0, 127, 42, 8],
+	['BD Rot', 'BD Rot', -16, 16, 0, 0], ['SD Rot', 'SD Rot', -16, 16, 0, 0], ['HH Rot', 'HH Rot', -16, 16, 0, 0]
 ];
+// sieve: two grids per part, "modulus · shift", joined by Op (0 = either grid, 1 = both)
+const SIEVE = { BD: [3, 0, 0, 8, 6], SD: [8, 4, 0, 16, 15], HH: [2, 0, 1, 3, 1] };
+for (const p in SIEVE) {
+	const v = SIEVE[p];
+	NUMS.push([p + ' M1', p + ' M1', 1, 32, v[0], 0], [p + ' S1', p + ' S1', 0, 31, v[1], 0],
+		[p + ' M2', p + ' M2', 1, 32, v[3], 0], [p + ' S2', p + ' S2', 0, 31, v[4], 0]);
+}
 // toggles: [name, short, label, initial]
 const TOGGLES = [
 	['Sync', 'Sync', 'Sync', 1], ['BD On', 'BD On', 'BD', 1], ['SD On', 'SD On', 'SD', 1], ['HH On', 'HH On', 'HH', 1],
 	['Accents', 'Accents', 'Acc', 1]
 ];
 const KEYS = ['Mode', 'Sync', 'Rate', 'Swing', 'X', 'Y', 'Chaos', 'BD', 'SD', 'HH', 'BD_Len', 'SD_Len', 'HH_Len',
-	'BD_On', 'SD_On', 'HH_On', 'Accents', 'Vel', 'Acc_Vel', 'BD_Note', 'SD_Note', 'HH_Note'];
+	'BD_On', 'SD_On', 'HH_On', 'Accents', 'Vel', 'Acc_Vel', 'BD_Note', 'SD_Note', 'HH_Note',
+	'BD_Rot', 'SD_Rot', 'HH_Rot', 'BD_M1', 'BD_S1', 'BD_Op', 'BD_M2', 'BD_S2', 'SD_M1', 'SD_S1', 'SD_Op', 'SD_M2', 'SD_S2',
+	'HH_M1', 'HH_S1', 'HH_Op', 'HH_M2', 'HH_S2'];
 const BANKS = [
 	['Map', ['X', 'Y', 'Chaos', 'BD', 'SD', 'HH', 'Swing', 'Mode']],
 	['Out', ['BD Len', 'SD Len', 'HH Len', 'Vel', 'Acc Vel', 'Rate', 'Sync', 'Accents']],
-	['Notes', ['BD Note', 'SD Note', 'HH Note', 'BD On', 'SD On', 'HH On', 'Div']]
+	['Notes', ['BD Note', 'SD Note', 'HH Note', 'BD On', 'SD On', 'HH On', 'Div']],
+	['Cycle', ['BD Len', 'SD Len', 'HH Len', 'BD Rot', 'SD Rot', 'HH Rot', 'Swing', 'Mode']],
+	['Sieve 1', ['BD M1', 'BD S1', 'BD M2', 'BD S2', 'SD M1', 'SD S1', 'SD M2', 'SD S2']],
+	['Sieve 2', ['HH M1', 'HH S1', 'HH M2', 'HH S2', 'BD Op', 'SD Op', 'HH Op', 'Mode']]
 ];
 
 // presentation rects: [layout A, layout B] (null = hidden in that layout)
@@ -195,13 +208,14 @@ const R = {
 	panA4: [[504, 2, 158, 165], null],
 	panB1: [null, [2, 2, 130, 165]], panB2: [null, [136, 2, 394, 165]], panB3: [null, [534, 2, 128, 165]],
 	lbl_map: [[8, 4, 60, 16], null], lbl_den: [[182, 4, 120, 16], null], lbl_clk: [[356, 4, 60, 16], null],
-	lbl_out: [[510, 4, 60, 16], null], lbl_len: [[182, 78, 120, 16], null], lbl_note: [[510, 64, 60, 16], null],
+	lbl_out: [[510, 4, 60, 16], null], lbl_len: [[182, 73, 120, 16], null], lbl_rot: [[182, 108, 120, 16], null], lbl_note: [[510, 64, 60, 16], null],
 	lbl_xy: [null, [8, 4, 80, 16]], lbl_pat: [null, [142, 4, 120, 16]], lbl_macro: [null, [540, 4, 60, 16]],
 	Mode: [[8, 22, 158, 16], [8, 146, 118, 16]],
 	X: [[8, 44, 50, 48], null], Y: [[62, 44, 50, 48], null], Chaos: [[116, 44, 50, 48], [540, 22, 50, 48]],
 	BD: [[182, 22, 50, 48], [536, 94, 40, 48]], SD: [[236, 22, 50, 48], [578, 94, 40, 48]],
 	HH: [[290, 22, 50, 48], [620, 94, 40, 48]],
-	'BD Len': [[186, 96, 44, 15], null], 'SD Len': [[240, 96, 44, 15], null], 'HH Len': [[294, 96, 44, 15], null],
+	'BD Len': [[186, 89, 44, 15], null], 'SD Len': [[240, 89, 44, 15], null], 'HH Len': [[294, 89, 44, 15], null],
+	'BD Rot': [[186, 125, 44, 15], null], 'SD Rot': [[240, 125, 44, 15], null], 'HH Rot': [[294, 125, 44, 15], null],
 	Sync: [[356, 22, 64, 16], [142, 124, 56, 16]], Reset: [[424, 22, 70, 16], [202, 124, 56, 16]],
 	Div: [[356, 100, 138, 16], [262, 124, 90, 16]],
 	Rate: [[356, 44, 64, 48], null], Swing: [[424, 44, 70, 48], [592, 22, 50, 48]],
@@ -212,8 +226,18 @@ const R = {
 	Vel: [[510, 100, 46, 40], null], 'Acc Vel': [[566, 100, 46, 40], null],
 	Launchpad: [[510, 146, 100, 16], [444, 146, 80, 16]],
 	UI: [[618, 4, 40, 15], [618, 4, 40, 15]],
-	xy: [null, [8, 22, 118, 118]], steps: [null, [142, 22, 382, 96]]
+	xy: [null, [8, 22, 118, 118]], steps: [null, [142, 22, 382, 96]],
+	lbl_sv: [null, [8, 4, 80, 16]], lbl_hint: [[8, 122, 160, 16], [8, 122, 120, 16]]
 };
+['BD', 'SD', 'HH'].forEach((p, i) => {
+	const ya = 46 + i * 25, yb = 30 + i * 30;
+	R['lbl_s' + p] = [[8, ya, 26, 16], [5, yb, 24, 16]];
+	[['M1', 34, 26, 26, 22], ['S1', 61, 26, 49, 22], ['Op', 89, 22, 72, 14], ['M2', 113, 26, 87, 22], ['S2', 140, 26, 110, 20]]
+		.forEach(([k, xa, wa, xb, wb]) => { R[p + ' ' + k] = [[xa, ya, wa, 15], [xb, yb, wb, 15]]; });
+});
+// objects that share a place: 0 = shown in Map and Euclid, 1 = shown in Sieve
+const BANK = k => ['X', 'Y', 'Chaos', 'xy', 'lbl_xy'].includes(k) ? 0 : /^(lbl_s(v|BD|SD|HH)|lbl_hint|(BD|SD|HH) (M1|S1|Op|M2|S2))$/.test(k) ? 1 : -1;
+// Chaos has its own place in layout B, so it stays visible there (see the layout script)
 
 // ---------- device ----------
 function device() {
@@ -224,8 +248,8 @@ function device() {
 		box.varname = box.varname || key;
 		box.presentation = 1;
 		box.presentation_rect = a || b;
-		if (!a) box.hidden = 1;
-		LAYOUT[box.varname] = [a, b, -1];
+		if (!a || BANK(key) === 1) box.hidden = 1;
+		LAYOUT[box.varname] = [a, b, BANK(key)];
 		return id;
 	};
 	const ltext = (P, name, short, label, init, x, y, vis = 0) => P.add({ maxclass: 'live.text', numinlets: 1,
@@ -311,7 +335,7 @@ function device() {
 			saved_attribute_attributes: { valueof: P.valueof(name, short, 1, min, max, init, unit) } });
 		place(P, id, name); wire(name, id);
 	});
-	const mode = P.tab('Mode', 'Mode', ['Map', 'Euclid'], 0, 900, 260, 158, 16);
+	const mode = P.tab('Mode', 'Mode', ['Map', 'Euclid', 'Sieve'], 0, 900, 260, 158, 16);
 	place(P, mode, 'Mode'); wire('Mode', mode);
 	// Div: step length when Sync is on (Rate is used only when Sync is off)
 	const div = P.tab('Div', 'Div', ['1/32', '1/16', '1/8'], 0, 900, 300, 138, 16); place(P, div, 'Div'); wire('Div', div);
@@ -319,6 +343,13 @@ function device() {
 	TOGGLES.forEach((t, i) => {
 		const id = ltext(P, t[0], t[1], t[2], t[3], 900 + i * 80, 360);
 		place(P, id, t[0]); wire(t[0], id);
+	});
+	Object.keys(SIEVE).forEach((p, i) => {
+		const id = ltext(P, p + ' Op', p + ' Op', '\u222A', SIEVE[p][2], 900 + i * 80, 390);
+		P.get(id).texton = '\u2229';
+		P.get(id).fontsize = 13;
+		P.get(id).saved_attribute_attributes.valueof.parameter_enum = ['or', 'and'];
+		place(P, id, p + ' Op'); wire(p + ' Op', id);
 	});
 	// Sync on: Div active, Rate greyed out; Sync off: the reverse
 	const sa = P.obj('t i i', 1300, 400), na = P.obj('== 0', 1360, 430), aD = P.msg('active $1', 1300, 460), aR = P.msg('active $1', 1360, 460);
@@ -343,13 +374,16 @@ function device() {
 	P.link(xy, 0, rxy, 0); P.link(rxy, 0, ctl.X, 0); P.link(rxy, 1, ctl.Y, 0);
 	// labels
 	[['lbl_map', 'Map'], ['lbl_den', 'Density · Fill'], ['lbl_clk', 'Clock'], ['lbl_out', 'Output'],
-		['lbl_len', 'Length (Euclid)'], ['lbl_note', 'Notes'], ['lbl_xy', 'X / Y map'], ['lbl_pat', 'Pattern · 32 steps'],
+		['lbl_len', 'Length (Euclid, Sieve)'], ['lbl_rot', 'Rotate (Euclid, Sieve)'], ['lbl_sv', 'Sieve'],
+		['lbl_sBD', 'BD'], ['lbl_sSD', 'SD'], ['lbl_sHH', 'HH'], ['lbl_hint', 'every n steps · from step'], ['lbl_note', 'Notes'], ['lbl_xy', 'X / Y map'], ['lbl_pat', 'Pattern · 32 steps'],
 		['lbl_macro', 'Macro']]
 		.forEach(([k, t], i) => place(P, P.name(P.comment(t, 20 + i * 90, 1060, 80, { textcolor: GREY_TXT }), k), k));
 	// UI layout
 	const ui = P.tab('UI', 'UI', ['A', 'B'], 0, 1000, 600, 40, 15, 1); place(P, ui, 'UI');
 	const lay = P.obj('v8 dm_layout.js', 1000, 660), pla = P.obj('prepend layout', 1000, 630);
 	P.link(ui, 0, pla, 0); P.link(pla, 0, lay, 0);
+	const plm = P.obj('prepend mode', 1100, 630);
+	P.link(mode, 0, plm, 0); P.link(plm, 0, lay, 0);
 	// Launchpad Mini MK3 through the Live API
 	const lpOn = P.add({ maxclass: 'live.text', numinlets: 1, numoutlets: 2, outlettype: ['', ''], parameter_enable: 1,
 		mode: 1, text: 'Launchpad', texton: 'Launchpad', patching_rect: [1600, 20, 76, 16], varname: 'Launchpad',
@@ -408,6 +442,10 @@ function write() {
 		.replace(/__P__/g, 'dm').replace(/__DEVICE__/g, 'cex_midi_DrumMap')
 		.replace('generated from cex_instr_Strings/other/templates/layout.js: edit the template', 'generated by cex_midi_DrumMap/other/genera_device.js');
 	const body = Object.entries(LAYOUT).map(([k, v]) => '\t' + JSON.stringify(k) + ': ' + JSON.stringify(v)).join(',\n');
+	// the bank follows the Mode tab: 1 = Sieve
+	s = s.replace('function loadbang()', 'function mode(v) { curBank = Math.round(v) === 2 ? 1 : 0; apply(); }\nfunction loadbang()')
+		.replace('(k < 0 || k === curBank)', '(k < 0 || k === curBank || (lay && name === "Chaos"))')
+		.replace('// Inlet 0: layout <0|1>', '// Inlet 0: layout <0|1> | mode <0-2> (Sieve takes the place of X, Y, Chaos and of the XY pad)');
 	s = s.replace(/\/\/ <LAYOUT>[\s\S]*\/\/ <\/LAYOUT>/, '// <LAYOUT>\nconst LAYOUT = {\n' + body + '\n};\n// </LAYOUT>');
 	fs.writeFileSync(path.join(ROOT, 'dm_layout.js'), s, 'utf8');
 	console.log('written cex_midi_DrumMap (' + P.boxes.length + ' boxes, ' + P.lines.length + ' lines, ' + Object.keys(LAYOUT).length + ' layout objects)');
