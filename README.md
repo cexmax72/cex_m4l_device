@@ -38,7 +38,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_mod_TideMod`](cex_mod_TideMod/) | v2 | MIDI effect e audio effect (modulatore) | Tides 2 | completo |
 | [`cex_mod_RandomMod`](cex_mod_RandomMod/) | v2 | MIDI effect e audio effect (modulatore casuale) | Tides 1 "parasites" (Two Drunks) | completo |
 | [`cex_audio_GrainDelay`](cex_audio_GrainDelay/) | v3 | Audio effect | Beads (gen~) | completo |
-| [`cex_audio_Dynamics`](cex_audio_Dynamics/) | v3 | Audio effect | Streams (gen~) | v3 da provare in Live |
+| [`cex_audio_Dynamics`](cex_audio_Dynamics/) | v3 | Audio effect | Streams (gen~) | completo |
 | [`cex_mod_Segments`](cex_mod_Segments/) | v2 | MIDI effect e audio effect (modulatore) | Stages (gen~) | completo |
 | [`cex_mod_Keyframer`](cex_mod_Keyframer/) | v2 | MIDI effect e audio effect (modulatore) | Frames (gen~) | completo |
 

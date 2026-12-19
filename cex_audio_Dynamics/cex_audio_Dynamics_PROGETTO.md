@@ -2,7 +2,7 @@
 
 Audio effect Max for Live con Streams, il "dual dynamics gate" di Mutable Instruments: un VCA seguito da un filtro passa-basso, comandati insieme da una di sei funzioni (inviluppo, vactrol, envelope follower, compressore, controllo del filtro, attrattore di Lorenz). Il motore è in **gen~**, scritto da noi partendo dal codice di Streams; non usa gli oggetti vb.mi.
 
-**Stato (19/12/2026): v3 costruita (carattere Half-life, canale 2 nel monitor), provata in Max, da provare in Live.** La v2 (15/12/2026: secondo canale e sidechain) è completa, provata in Max e in Live. In Live funzionano tutte e sei le funzioni con il loro Alt, le tre Source (Input con Sense, Trig, Sync con Ratio), il monitor, Launchpad e Roto-Control. In Max, con rumore e impulsi in ingresso: Env e Vactrol aprono e chiudono a ogni impulso, Follow segue il volume, Comp riduce un rumore a 0,8 di picco a circa 0,31 (soglia −15 dB, rapporto 25:1), Lorenz modula da solo.
+**Stato (19/12/2026): completo (v3: carattere Half-life, canale 2 nel monitor), provato in Max e in Live.** La v2 (15/12/2026: secondo canale e sidechain) è completa, provata in Max e in Live. In Live funzionano tutte e sei le funzioni con il loro Alt, le tre Source (Input con Sense, Trig, Sync con Ratio), il monitor, Launchpad e Roto-Control. In Max, con rumore e impulsi in ingresso: Env e Vactrol aprono e chiudono a ogni impulso, Follow segue il volume, Comp riduce un rumore a 0,8 di picco a circa 0,31 (soglia −15 dB, rapporto 25:1), Lorenz modula da solo.
 
 Device gemelli (stesso generatore): [cex_audio_Filter](../cex_audio_Filter/cex_audio_Filter_PROGETTO.md), [cex_audio_GrainDelay](../cex_audio_GrainDelay/cex_audio_GrainDelay_PROGETTO.md) e gli altri effect. Il generatore è in `cex_audio_Filter/other/`.
 
@@ -102,3 +102,4 @@ Si rigenera con `node genera_device.js dynamics` in `cex_audio_Filter/other/`.
 | 15/12/2026 | v2 provata in Live dall'utente (Mode, Side, snapshot vecchi, Launchpad, Roto-Control): tutto ok. Completo. |
 | 18/12/2026 | Controllo dei motori gen~: Dry/Wet, Level e Sense ora hanno uno smoothing di circa 10 ms (prima saltavano a gradini e potevano fare zipper noise). Con i parametri fermi l'uscita è identica a prima (simulazione); in Max compila e suona; provato in Live dall'utente: ok. |
 | 19/12/2026 | v3 (mockup approvato): carattere Half-life, canale 2 nel monitor, Mod tenuto accanto a Trig, pad e fader di Half-life nel layout B. Con il carattere Streams il motore dà campioni identici alla v2 (simulazione, 48 casi); Half misurato: −6,02 dB e −1 ottava per ogni Half. Corretti i pad 5, 7 e 8 della riga 4 del Launchpad: mandavano un nome con lo spazio. Provata in Max: nessun errore, CPU 8–15 %. |
+| 19/12/2026 | v3 provata in Live dall'utente: funziona. Completo. |
