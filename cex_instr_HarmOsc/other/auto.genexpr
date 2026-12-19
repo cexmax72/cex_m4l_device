@@ -1,0 +1,11 @@
+// auto.genexpr - cex_instr_HarmOsc v2 (gen~ codebox in the main patch)
+// Auto Shuffle in time with Live: a 5 ms pulse every time the phase in1 ([phasor~ @lock 1]) starts again.
+Param on(0);
+History lp(0), n(0);
+m = max(n - 1, 0);
+if (in1 < lp - 0.01) {
+	m = floor(0.005 * samplerate);
+}
+lp = in1;
+n = m;
+out1 = (m > 0) * on;

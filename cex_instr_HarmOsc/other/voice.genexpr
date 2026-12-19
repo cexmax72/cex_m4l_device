@@ -1,0 +1,38 @@
+// voice.genexpr - cex_instr_HarmOsc v2 (gen~ codebox inside every voice)
+// Shuffle without clicks: the Perm output goes to 0 in 3 ms, the harmonics are drawn again, Perm comes back in 3 ms.
+// Walk: at every cycle of the LFO each bump takes a new random target and moves to it.
+// in1 = Shuffle button (pulse), in2 = Auto Shuffle in time with Live (pulse), in3 = phase of the LFO
+// req: a count sent by the voice script at every note (Auto Shuffle = Note)
+// out1 = to the freeze inlet of the oscillator, out2 = gain of Perm, out3 and out4 = offsets of the bumps (dial units)
+Param req(0), walk(0, min=0, max=1), b1(0.25, min=0, max=1), b2(0.6, min=0, max=1);
+History lm(0), la(0), lr(0), c(-1), lp(0), a1(0), z1(0), a2(0), z2(0);
+d = floor(0.003 * samplerate);
+t = (in1 >= 0.1) * (lm < 0.1) + (in2 >= 0.1) * (la < 0.1) + (req != lr);
+lm = in1;
+la = in2;
+lr = req;
+k = c;
+if (k >= 0) {
+	k = k + 1;
+}
+if (k > 2 * d + 64) {
+	k = -1;
+}
+if (t > 0 && k < 0) {
+	k = 0;
+}
+c = k;
+g = max(1 - k / d, 0) + clamp((k - d - 64) / d, 0, 1);
+out1 = (k >= d) * (k < d + 32);
+out2 = (k < 0) ? 1 : g;
+// walk
+if (in3 < lp - 0.5) {
+	a1 = z1;
+	a2 = z2;
+	z1 = noise();
+	z2 = noise();
+}
+lp = in3;
+w = 0.5 - 0.5 * cos(in3 * pi);
+out3 = clamp(b1 + (a1 + (z1 - a1) * w) * 0.5 * walk, 0, 1) - b1;
+out4 = clamp(b2 + (a2 + (z2 - a2) * w) * 0.5 * walk, 0, 1) - b2;

@@ -25,7 +25,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_ModalVoice`](cex_instr_ModalVoice/) | v2 | Instrument | Elements | completo |
 | [`cex_instr_TideOsc`](cex_instr_TideOsc/) | v2 | Instrument | Tides 2 (oscillatore) | completo |
 | [`cex_instr_Wavetable`](cex_instr_Wavetable/) | v2 | Instrument | Tides 1 (firmware wavetable) | completo |
-| [`cex_instr_HarmOsc`](cex_instr_HarmOsc/) | v1 | Instrument | Tides 1 "parasites" (Two Bumps) | completo |
+| [`cex_instr_HarmOsc`](cex_instr_HarmOsc/) | v2 | Instrument | Tides 1 "parasites" (Two Bumps) | completo |
 | [`cex_instr_Gendy`](cex_instr_Gendy/) | v2 | Instrument | GENDYN di Xenakis (motore gen~ nostro) | completo |
 | [`cex_instr_Additive`](cex_instr_Additive/) | v2 | Instrument | Additivo a 32 armoniche disegnabili, anche prese da un WAV (motore gen~ nostro) | completo |
 | [`cex_instr_TableOsc`](cex_instr_TableOsc/) | v2 | Instrument | Oscillatore a tabella d'onda a banda limitata, banchi pronti e WAV dell'utente (motore gen~ nostro) | completo |
@@ -331,9 +331,9 @@ Synth wavetable polifonico costruito sul firmware non ufficiale "sheep" di Tides
 
 Dettagli: [cex_instr_Wavetable_PROGETTO.md](cex_instr_Wavetable/cex_instr_Wavetable_PROGETTO.md)
 
-### cex_instr_HarmOsc v1
+### cex_instr_HarmOsc v2
 
-Synth additivo polifonico costruito su Two Bumps (firmware "parasites" di Tides 1): 16 armoniche il cui volume segue due "dossi" sullo spettro, oppure due "buche". Inviluppi e VCA li aggiunge il device, fino a 4 voci.
+Synth additivo polifonico costruito su Two Bumps (firmware "parasites" di Tides 1): 16 armoniche il cui volume segue due "dossi" sullo spettro, oppure due "buche". Inviluppi e VCA li aggiunge il device, fino a 4 voci. La v2 aggiunge lo stereo, Unison, Walk e lo Shuffle automatico.
 
 **Layout A – Panel**
 
@@ -353,9 +353,14 @@ Synth additivo polifonico costruito su Two Bumps (firmware "parasites" di Tides 
 - **Mix:** **Main** (l'onda), **Perm** (le stesse armoniche con i volumi rimescolati), **1-bit** (l'onda ridotta a quadra) e **Sub** (quadra un'ottava sotto).
 - **Mod:** inviluppo Env A/Env D che sposta i due dossi (Env>B1, Env>B2) e un LFO con **Orbit**, che fa girare il punto in cerchio sul pad. L'LFO va libero con **LFO Rate** (Hz) oppure, con **Sync** acceso, a tempo di Live con la divisione scelta in **Div** (1/1 … 1/32, terzine T e puntate D); con Sync LFO Rate si spegne. Sync e Div non entrano negli snapshot né nelle pagine del Roto-Control.
 - **Amp:** ADSR. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
+- **Stereo** (in tutti e due i layout):
+  - **Width** mette Main da un lato e Perm dall'altro: servono tutti e due, e se uno è a 0 compare "raise Main" o "raise Perm".
+  - **Unison** suona ogni nota due volte, scordata di **Detune**; la seconda copia ha i lati scambiati, quindi con Unison lo stereo c'è anche con Perm da solo.
+  - **Walk** sposta a caso i due dossi: a ogni ciclo dell'LFO ognuno va verso un punto nuovo, diverso per ogni voce.
+  - **Auto Shuffle** rimescola da solo: a ogni nota (Note) o a tempo di Live (da 1/1 a 1/16). Lo Shuffle ora non fa più clic.
 - Il layout B ha il pad Bump 1 × Bump 2 con l'orbita, quattro fader per il mix e i controlli principali di modulazione e uscita.
-- **Launchpad:** riga 1 Odd, All, Oct, Shuffle e il numero di voci; righe 2–4 fader Bump 1, Bump 2 e Shape; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot.
-- **Roto-Control:** pagina *Harm · Mix* (Bump 1, Bump 2, Shape, Harmonics, Main, Perm, 1-bit, Sub) e pagina *Mod · Amp* (Env A, Env D, Env>B1, Env>B2, LFO Rate, Attack, Release, Level).
+- **Launchpad:** riga 1 Odd, All, Oct, Shuffle e il numero di voci; righe 2–4 fader Bump 1, Bump 2 e Shape; righe 5–8 tastiera, in tutti e due i layout. Nella colonna destra il secondo tasto passa alla scelta successiva di Auto Shuffle, il quinto porta i fader su Width, Walk e Detune, il sesto scambia la tastiera con i 32 snapshot.
+- **Roto-Control:** pagina *Harm · Mix* (Bump 1, Bump 2, Shape, Harmonics, Main, Perm, 1-bit, Sub), pagina *Mod · Amp* (Env A, Env D, Env>B1, Env>B2, LFO Rate, Attack, Release, Level) e pagina *Stereo · Shuffle* (Width, Auto Shuffle, Unison, Detune, Walk, Orbit, LFO Rate, Shape).
 
 Dettagli: [cex_instr_HarmOsc_PROGETTO.md](cex_instr_HarmOsc/cex_instr_HarmOsc_PROGETTO.md)
 
@@ -912,7 +917,8 @@ cex_m4l_device/
 ├── cex_instr_HarmOsc/
 │   ├── cex_instr_HarmOsc.amxd
 │   ├── ho_*.js, ho_voice.maxpat
-│   └── cex_instr_HarmOsc_PROGETTO.md
+│   ├── cex_instr_HarmOsc_PROGETTO.md
+│   └── other/                  Shuffle, Walk e Auto Shuffle (gen~)
 ├── cex_instr_Gendy/
 │   ├── cex_instr_Gendy.amxd
 │   ├── gy_*.js, gy_voice.maxpat

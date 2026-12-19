@@ -26,7 +26,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_instr_Strings` | Rings come synth: risonatore con eccitazione interna | vb.mi `rngs~` | **completo** |
 | `cex_instr_TideOsc` | Tides come oscillatore | vb.mi `tds.osc~` (compilato) | **completo** |
 | `cex_instr_Wavetable` | wavetable "easter egg" di Tides | vb.mi `sheep~` (compilato) | **completo** |
-| `cex_instr_HarmOsc` | Two Bumps (Tides 1 "parasites"): oscillatore ad armoniche, con uscita lo-fi e sub | vb.mi `twobumps~` (compilato) | completo |
+| `cex_instr_HarmOsc` | Two Bumps (Tides 1 "parasites"): oscillatore ad armoniche, con uscita lo-fi e sub; Width, Unison, Walk, Auto Shuffle (v2) | vb.mi `twobumps~` (compilato), gen~ | completo |
 | `cex_instr_Gendy` | GENDYN di Xenakis (non Mutable Instruments): sintesi stocastica dinamica | gen~ nostro (`gendy.genexpr`) | completo |
 | `cex_instr_Additive` | Additivo a 32 armoniche disegnabili, due spettri A/B con Morph (non Mutable Instruments) | gen~ nostro (`additive.genexpr`) | completo |
 | `cex_instr_TableOsc` | Oscillatore a tabella d'onda a banda limitata (mipmap), banchi pronti e WAV dell'utente (non Mutable Instruments) | gen~ nostro (`tableosc.genexpr`) | **completo** |
@@ -180,3 +180,4 @@ Portare alcuni device in VST3, per usarli anche in Bitwig. Max non converte un d
 | 19/12/2026 | `cex_instr_Additive` v2 pushata (f74a5c2) e congelata. `cex_audio_Reverb` v2 (modello Space in gen~ con Size, Pitch, Tone e Mod Amt; pre-delay) costruita e provata in Max, poi in Live dall'utente: funziona. Completo. |
 | 19/12/2026 | `cex_audio_Reverb` v2 pushata (1f04ba2) e congelata. `cex_audio_CrossMod` v2 (modi Doppler, Cheby e Bits in gen~, Noise per il vocoder) costruita e provata in Max, poi in Live dall'utente: funziona. Completo. |
 | 19/12/2026 | `cex_audio_CrossMod` v2 pushata (5eea9fc) e congelata. `cex_instr_ModalVoice` v2 (WAV come colpo, LFO con Step per sequenze di accordi, nome dell'accordo, Freeze) costruita e provata in Max, poi in Live dall'utente: funziona. Completo. |
+| 19/12/2026 | `cex_instr_ModalVoice` v2 pushata (b0b1e71) e congelata. `cex_instr_HarmOsc` v2 (Width, Unison, Walk, Auto Shuffle), ultima delle sei, costruita e provata in Max, poi in Live dall'utente: funziona. Completo. Trovato un difetto: in Max l'LFO con Sync spento (valore in Hz) resta fermo; corretto in HarmOsc, da correggere in Wavetable, Gendy, Additive, TableOsc, ModalVoice, `cex_audio_Filter` e `cex_audio_ModalFx`. |

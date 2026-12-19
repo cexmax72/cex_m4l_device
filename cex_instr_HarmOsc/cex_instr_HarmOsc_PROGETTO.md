@@ -1,8 +1,10 @@
-# cex_instr_HarmOsc v1 — progetto
+# cex_instr_HarmOsc v2 — progetto
 
 Instrument Max for Live costruito su Two Bumps, un modo del firmware alternativo "parasites" di Matthias Puech per Tides 1 (codice MIT di Émilie Gillet). È un oscillatore additivo di 16 armoniche: il volume delle armoniche segue due "dossi" sullo spettro, oppure due "buche". Nome proprio: non usa il marchio né il nome del modulo.
 
-**Stato (13/12/2026): v1 completa, provata in Live dall'utente: funziona.**
+**Stato (19/12/2026): v2 completa, provata in Live.** Novità: Width, Unison, Walk, Auto Shuffle, Shuffle senza clic.
+
+**v1 (13/12/2026): completa**, provata in Live dall'utente.
 
 ## Motore: vb.mi.twobumps~
 
@@ -50,10 +52,20 @@ Instrument Max for Live costruito su Two Bumps, un modo del firmware alternativo
 - **Amp:** `adsr~` (Attack, Decay, Sustain, Release); la velocity fissa il livello del trigger, scalata da Velo.
 - **Pad Bump 1 × Bump 2:** con il cerchio dell'orbita (raggio = Orbit).
 
+## Novità della v2
+
+- **Width** (0–1, parte a 0): guadagni √(1 ± Width) uguali e opposti per Main e Perm, 1-bit e Sub al centro. A 0 i due canali sono identici e il suono è quello della v1.
+- **Unison e Detune** (0–50 ct, parte a 12): l'allocatore `chordalloc.js` (`8 4 uni`) dà due voci per nota. La seconda copia ha i lati scambiati. Le voci in più sono mute quando Unison è spento.
+- **Walk** (`other/voice.genexpr`): a ogni ciclo dell'LFO (Hz o Sync) ogni dosso prende un punto a caso e ci arriva con una curva a coseno. A 1 lo spostamento è ±0.5, e il dosso non esce mai da 0–1. È diverso per ogni voce e si somma a Orbit.
+- **Shuffle senza clic** (stesso gen~): Perm scende a 0 in 3 ms, le armoniche si rimescolano, Perm risale in 3 ms. Vale anche per il tasto a mano.
+- **Auto Shuffle:** Note parte dallo script della voce; da 1/1 a 1/16 un `phasor~ @lock 1` nella patch principale manda un impulso di 5 ms a ogni giro (`other/auto.genexpr`). A tempo lavora solo con il transport in marcia.
+- **LFO in Hz, difetto corretto:** dal 15/12 (Sync e Div) `phasor~ @lock 1` riceveva anche i valori in Hz. In Max con il lock acceso e un valore in Hz il phasor resta fermo: Orbit non girava senza Sync. Ora `lfosync.js` accende il lock solo con Sync.
+
 ## Layout
 
 - **A · Panel:** Harmonics (Harmonics, Quality, spettro, Bump 1, Bump 2, Shape, Fine, Shuffle), Mix (Main, Perm, 1-bit, Sub), Mod, Amp (con il pulsante Launchpad), Play · Out.
 - **B · Performance:** Harmonics e pad Bump 1 × Bump 2 con l'orbita, quattro fader di mix, poi Shape, Orbit, LFO Rate, Env>B1, Env>B2, Attack, Release, Transp, Velo, Level, Quality e Shuffle.
+- **Stereo** (colonna a destra, v2, uguale in A e B): Width con il suggerimento "raise Main" / "raise Perm", Walk, Unison, Detune, Auto Shuffle.
 - Rispetto al mockup: nel layout B non ci sono gli 8 snapshot sullo schermo, come in cex_instr_Wavetable. Gli snapshot (32) sono sul Launchpad.
 
 ## Launchpad Mini MK3
@@ -61,12 +73,13 @@ Instrument Max for Live costruito su Two Bumps, un modo del firmware alternativo
 - **Riga 1:** pad 1–3 Odd, All, Oct; pad 4 Shuffle (tenuto, rosso); pad 5–8 Voices 1–4.
 - **Righe 2–4:** fader orizzontali (8 passi) per Bump 1, Bump 2 e Shape (−0,9…1).
 - **Righe 5–8:** tastiera nella scala del Live set, in tutti e due i layout; con il tasto scena 6 diventano i 32 snapshot.
-- Tasti scena: 1 = layout, 3–4 = ottava (tastiera), 6 = tastiera/snapshot, 7 = Clear, 8 = Save (snapshot).
+- Tasti scena: 1 = layout, 2 = Auto Shuffle (scelta successiva, v2), 3–4 = ottava (tastiera), 5 = fader su Width, Walk e Detune (v2), 6 = tastiera/snapshot, 7 = Clear, 8 = Save (snapshot).
 
 ## Roto-Control (Learn)
 
 - **Pagina Harm · Mix:** Bump 1, Bump 2, Shape, Harmonics, Main, Perm, 1-bit, Sub.
 - **Pagina Mod · Amp:** Env A, Env D, Env>B1, Env>B2, LFO Rate, Attack, Release, Level.
+- **Pagina Stereo · Shuffle** (v2): Width, Auto Shuffle, Unison, Detune, Walk, Orbit, LFO Rate, Shape.
 
 ## Note di costruzione
 
@@ -85,3 +98,4 @@ Instrument Max for Live costruito su Two Bumps, un modo del firmware alternativo
 | 13/12/2026 | Prova in Live con una copia di prova che mostra clic ricevuti e brillantezza sul pannello: i clic arrivano tutti e il timbro di Perm cambia (0,087 → 0,127 → 0,120). Shuffle funziona, ma con Main alto era coperto. Il mix ora parte con Main 0 e Perm 1. |
 | 13/12/2026 | Riprovato in Live dall'utente: tutto ok. Screenshot del README rifatti con i nuovi valori iniziali. |
 | 15/12/2026 | LFO a tempo: pulsante **Sync** e menu **Div** (1/1 … 1/32, terzine T, puntate D) nell'intestazione di Mod (layout A) e in basso nel layout B; nelle voci l'LFO è una fase `phasor~ @lock 1` che riceve Hz o il valore di nota (`r ---lfor`, script `*_lfosync.js`). Provato in Live dall'utente: ok. |
+| 19/12/2026 | v2 costruita dal mockup approvato. In Max: con i valori iniziali e Main i canali sono identici e il livello è quello della v1 (entro 0.2 dB); lo Shuffle passa da un salto di 0.51 a 0.008 (come il suono senza Shuffle, misura sulla quarta differenza); Width con Main e Perm, Unison e Walk danno due canali diversi a pari livello. CPU 3–5 % (v1: 3–4 %), 5–8 % con 4 note in Unison. Trovato e corretto l'LFO fermo in Hz. Provata in Live dall'utente: funziona. Completo. |

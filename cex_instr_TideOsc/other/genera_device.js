@@ -27,10 +27,10 @@ function io(text) {
 		'plugout~': [2, 2, [S, S]], 'sel': [2, nargs + 1], 'pattr': [1, 3],
 		'live.thisdevice': [1, 3, ['bang', 'int', 'int']],
 		'dspstate~': [1, 4, ['int', 'float', 'int', 'int']], 'if': [2, 1], 'scale': [6, 1],
-		'phasor~': [2, 1, [S]], '+~': [2, 1, [S]], '+': [2, 1], 'zl.lookup': [2, 2], 'expr': [1, 1], 'counter': [5, 4], 'opendialog': [1, 2]
+		'phasor~': [2, 1, [S]], '+~': [2, 1, [S]], '+': [2, 1], 'zl.lookup': [2, 2], 'expr': [1, 1], 'counter': [5, 4], 'opendialog': [1, 2], 'send~': [1, 0], 'receive~': [1, 1, [S]]
 	};
 	if (c === 'v8') {
-		const n = { _voice: [1, 3], _alloc: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _lfosync: [1, 3], _tables: [1, 2], _adwav: [1, 3] };
+		const n = { _voice: [1, 3], _alloc: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _lfosync: [1, 3], _tables: [1, 2], _adwav: [1, 3], _harmshuffle: [1, 4] };
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -159,7 +159,7 @@ function lfoPair(P, x, y) {
 	const r = P.obj('r ---lfor', x, y - 30), ph = P.obj('phasor~ 0.3 @lock 1', x, y);
 	const c1 = P.obj('cycle~ 0.', x, y + 60), q = P.obj('+~ 0.25', x + 80, y + 30), c2 = P.obj('cycle~ 0.', x + 80, y + 60);
 	P.link(r, 0, ph, 0); P.link(ph, 0, c1, 1); P.link(ph, 0, q, 0); P.link(q, 0, c2, 1);
-	return [c1, c2];
+	return [c1, c2, ph];
 }
 // v2 devices with Chord or Unison: the voice gets "place <pan> <gain> <offset>" from chordalloc.js
 // (voice script outlets 3 and 4 = left and right gain, 5 = offset) and has two outputs
@@ -182,6 +182,8 @@ function xrects(C) {
 	const r = { panX: XR.panX, lbl_x: XR.lbl_x };
 	if (C.XP.kind === 'motion') Object.assign(r, { UI: [739, 4, 40, 15], wave: [669, 21, 110, 28], drop: [669, 51, 76, 16], Open: [747, 51, 32, 16],
 		Damp: d(677, 70), Width: d(729, 70), Drift: d(677, 119), lbl_root: [726, 126, 48, 16], root: [726, 140, 48, 18] });
+	else if (C.XP.kind === 'stereo') Object.assign(r, { UI: [737, 4, 42, 15], Width: d(676, 21), widthhint: [666, 69, 62, 14], Walk: d(728, 21), Unison: [672, 87, 50, 16], Detune: d(728, 71),
+		lbl_auto: [669, 122, 110, 15], 'Auto Shuffle': [669, 138, 110, 15] });
 	else if (C.XP.kind === 'chord') Object.assign(r, { Chord: XR.Chord, chordname: XR.chordname, Shift: XR.Shift, Detune: d(677, 108), Width: d(729, 108) });
 	else Object.assign(r, { Unison: C.XP.items.length === 2 ? [732, 5, 44, 15] : XR.Unison, Detune: d(703, 40), Width: d(677, 104), Offset: d(729, 104) });
 	for (const k in r) C.R[k] = [r[k], r[k]];
@@ -190,6 +192,7 @@ function xrects(C) {
 function xpanel(C, P, dial, ctl, place, al) {
 	P.hi = true;
 	if (C.XP.kind === 'motion') { motionPanel(C, P, ctl, place); P.hi = false; return; }
+	if (C.XP.kind === 'stereo') { stereoPanel(C, P, dial, ctl, place, al); P.hi = false; return; }
 	const chord = C.XP.kind === 'chord';
 	place(P.namebox(P.comment(chord ? 'Chord' : 'Unison', 1200, 1000, 80, { textcolor: TEAL }), 'lbl_x'), 'lbl_x');
 	if (chord) {
@@ -207,6 +210,37 @@ function xpanel(C, P, dial, ctl, place, al) {
 		else { const ex = P.obj('expr int(pow(2\\,$i1))', 400, 1030), s = P.obj('s ---unison', 400, 1060); P.link(ctl.Unison, 0, ex, 0); P.link(ex, 0, s, 0); }
 	}
 	P.hi = false;
+}
+// cex_instr_HarmOsc v2: Width (Main on one side, Perm on the other), Walk, Unison, Auto Shuffle
+function stereoPanel(C, P, dial, ctl, place, al) {
+	place(P.namebox(P.comment('Stereo', 1200, 1000, 60, { textcolor: TEAL }), 'lbl_x'), 'lbl_x');
+	place(P.namebox(P.comment('Auto Shuffle', 1200, 1030, 110, { textcolor: GREY_TXT }), 'lbl_auto'), 'lbl_auto');
+	const ht = P.comment('', 1200, 1060, 62, { textcolor: AMBER, fontsize: 9, textjustification: 1 });
+	place(P.namebox(ht, 'widthhint'), 'widthhint');
+	ctl.Unison = P.toggle('Unison', 'Unison', 'Unison', 0, 400, 1000, 50, 16); place(ctl.Unison, 'Unison');
+	const pc = P.obj('prepend chord', 400, 1030); P.link(ctl.Unison, 0, pc, 0); P.link(pc, 0, al, 0);
+	// the allocator marks the two copies with pan -1 and 1: the voice mirrors the sides of the second one
+	const td = P.obj('live.thisdevice', 260, 1000), sp = P.msg('spread 1', 260, 1030); P.link(td, 0, sp, 0); P.link(sp, 0, al, 0);
+	ctl['Auto Shuffle'] = P.menu('Auto Shuffle', 'AutoShuf', ['Off', 'Note', '1/1', '1/2', '1/4', '1/8', '1/16'], 0, 500, 1000, 110, 15);
+	place(ctl['Auto Shuffle'], 'Auto Shuffle');
+	const js = P.obj('v8 ' + C.p + '_harmshuffle.js', 500, 1100);
+	[[ctl['Auto Shuffle'], 'auto'], [dial.Main, 'main'], [dial.Perm, 'perm'], [dial.Width, 'width'], [ctl.Unison, 'unison']].forEach(([o, k], i) => {
+		const p = P.obj('prepend ' + k, 500 + i * 100, 1050); P.link(o, 0, p, 0); P.link(p, 0, js, 0);
+	});
+	const ph = P.obj('phasor~ 4n @lock 1', 500, 1130), g = genBox(P, harmCode('auto'), 1, 1, 500, 1160), s = P.obj('send~ ---hoauto', 500, 1190), sn = P.obj('s ---autonote', 700, 1130);
+	P.link(js, 0, ph, 0); P.link(js, 1, g, 0); P.link(ph, 0, g, 0); P.link(g, 0, s, 0); P.link(js, 2, sn, 0); P.link(js, 3, ht, 0);
+}
+const harmCode = f => fs.readFileSync(path.join(ROOT, 'cex_instr_HarmOsc', 'other', f + '.genexpr'), 'utf8').replace(/\r/g, '');
+// voice script of cex_instr_HarmOsc v2
+function voiceHarm(s) {
+	const rep = (a, b) => { if (s.split(a).length !== 2) throw new Error('voiceHarm: ' + a); s = s.replace(a, () => b); };
+	rep('outlets = 3;', 'outlets = 7;');
+	rep('velo 0..1\n', 'velo 0..1\n//          | place <pan -1..1> <gain> <offset> | width 0..1 | autonote 0/1\n');
+	rep('2 mod trigger (1, 0 = release)\n', '2 mod trigger (1, 0 = release)\n//          3 Main left and Perm right, 4 Main right and Perm left, 5 the centre: gains, "<target> <ms>" for [line~]\n//          6 req <n>: a Shuffle at this note (Auto Shuffle = Note)\n');
+	rep('let gateOn = 0;\n', 'let gateOn = 0, side = 1, gain = 1, widthAmt = 0, autoOn = 0, req = 0;\n');
+	rep('	gateOn = 1;\n', '	if (autoOn) outlet(6, "req", ++req);\n	gateOn = 1;\n');
+	rep('function loadbang()', '// equal power: with Width 0 both gains are 1, as in v1\nfunction gains() {\n	outlet(3, gain * Math.sqrt(1 + side * widthAmt), 10);\n	outlet(4, gain * Math.sqrt(1 - side * widthAmt), 10);\n	outlet(5, gain, 10);\n}\nfunction place(p, g) { side = p > 0 ? -1 : 1; gain = g; gains(); }\nfunction width(v) { widthAmt = Math.max(0, Math.min(1, v)); gains(); }\nfunction autonote(v) { autoOn = v; }\nfunction loadbang()');
+	return s;
 }
 // cex_instr_Additive v2: Damp, Width and Drift (dials), and WAV -> spectrum (drop or Open: adwav.js)
 function motionPanel(C, P, ctl, place) {
@@ -522,6 +556,9 @@ const WT = {
 // =====================================================================================
 const HARM = {
 	name: 'cex_instr_HarmOsc', p: 'ho', dir: 'cex_instr_HarmOsc',
+	// v2: Stereo column (Width, Walk, Unison, Auto Shuffle)
+	XP: { kind: 'stereo', alloc: '8 4 uni', voices: 8, outs: 7 }, W: 784,
+	NEW: [['Width', 0], ['Walk', 0], ['Detune', 12], ['Unison', 0], ['Auto Shuffle', 0]],
 	DIALS: [
 		['Bump1', 'Bump 1', 0, 1, 0.25, { color: TEAL }, 'voice'],
 		['Bump2', 'Bump 2', 0, 1, 0.6, { color: TEAL }, 'voice'],
@@ -536,11 +573,15 @@ const HARM = {
 		['Env B1', 'Env>B1', -1, 1, 0, { color: PURPLE }, 'voice'],
 		['Env B2', 'Env>B2', -1, 1, 0, { color: PURPLE }, 'voice'],
 		['Orbit', 'Orbit', 0, 1, 0, { color: PURPLE }, 'voice'],
-		...AMP, ...PLAY
+		...AMP, ...PLAY,
+		['Width', 'Width', 0, 1, 0, { color: TEAL, v2: true }, 'voice'],
+		['Walk', 'Walk', 0, 1, 0, { color: PURPLE, v2: true }, 'voice'],
+		['Detune', 'Detune', 0, 50, 12, { unit: 9, units: '%.0f ct', color: TEAL, v2: true }, 'alloc:detune']
 	],
 	BANKS: [
 		['Harm · Mix', ['Bump1', 'Bump2', 'Shape', 'Harmonics', 'Main', 'Perm', 'Bit', 'Sub']],
-		['Mod · Amp', ['Env Attack', 'Env Decay', 'Env B1', 'Env B2', 'LFO Rate', 'Attack', 'Release', 'Level']]
+		['Mod · Amp', ['Env Attack', 'Env Decay', 'Env B1', 'Env B2', 'LFO Rate', 'Attack', 'Release', 'Level']],
+		['Stereo · Shuffle', ['Width', 'Auto Shuffle', 'Unison', 'Detune', 'Walk', 'Orbit', 'LFO Rate', 'Shape']]
 	],
 	R: {
 		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
@@ -572,12 +613,13 @@ const HARM = {
 		['lbl_amp', 'Amp', GREY_TXT], ['lbl_play', 'Play · Out', GREY_TXT], ['lbl_mout', 'Mod · Amp · Out', GREY_TXT]],
 	lp: { top: { key: 'Harmonics', n: 3, stored: true, mom: { x: 3, key: 'Shuffle' } },
 		faders: [['Bump1', 0, 1], ['Bump2', 0, 1], ['Shape', -0.9, 1]],
-		cur: { Harmonics: 1, Bump1: 0.25, Bump2: 0.6, Shape: -0.6 } },
+		cur: { Harmonics: 1, Bump1: 0.25, Bump2: 0.6, Shape: -0.6 },
+		scene: { 1: { key: 'Auto_Shuffle', color: 'teal', n: 7 }, 4: { page: [['Width', 0, 1], ['Walk', 0, 1], ['Detune', 0, 50]], color: 'teal' } } },
 	tabs: ['Harmonics', 'Quality'],
 	scripts: {
 		xy: { x: 0.25, y: 0.6, lx: 'Bump 1', ly: 'Bump 2', color: TEAL_UI, grid: false, orbit: true },
 		mix: { names: ['Main', 'Perm', 'Bit', 'Sub'], labels: ['Main', 'Perm', '1-bit', 'Sub'], init: [0, 1, 0, 0], color: TEAL_UI },
-		harmspec: true
+		harmspec: true, harmshuffle: true
 	},
 	voice(P, js, recv) {
 		const sh = P.obj('vb.mi.twobumps~', 20, 420);
@@ -600,9 +642,9 @@ const HARM = {
 		});
 		P.link(recv('Shape'), 0, sh, 3);
 		// Shuffle: a rising edge in the freeze inlet draws a new harmonic permutation (Perm output)
-		const sf = P.obj('sig~', 300, 360); P.link(recv('shuffle'), 0, sf, 0); P.link(sf, 0, sh, 4);
+		const sf = P.obj('sig~', 300, 360); P.link(recv('shuffle'), 0, sf, 0);
 		// modulation: envelope x Env B1 / Env B2, LFO orbit (sine on bump 1, cosine on bump 2); x 2 = dial units
-		const [c1, c2] = lfoPair(P, 600, 100);
+		const [c1, c2, ph] = lfoPair(P, 600, 100);
 		const orb = recv('Orbit', '* 0.5');
 		const o1 = P.obj('*~ 0.', 600, 190), o2 = P.obj('*~ 0.', 680, 190);
 		P.link(c1, 0, o1, 0); P.link(c2, 0, o2, 0); P.link(orb, 0, o1, 1); P.link(orb, 0, o2, 1);
@@ -612,14 +654,30 @@ const HARM = {
 		P.link(ex, 0, sx, 0); P.link(o1, 0, sx, 0); P.link(ey, 0, sy, 0); P.link(o2, 0, sy, 0);
 		P.link(sx, 0, sh, 1); P.link(sy, 0, sh, 2);
 		// mix: main and permuted outputs; 1-bit and sub (0/1) -> -1..1 at half level
-		const vca = P.obj('*~', 20, 560), o = P.obj('out~ 1', 20, 600);
+		const vca = P.obj('*~', 20, 640), o = P.obj('out~ 1', 20, 680);
+		// v2: Shuffle without clicks, Auto Shuffle and Walk in a gen~; two sides
+		P.hi = true;
+		const gv = genBox(P, harmCode('voice'), 3, 4, 300, 390), ra = P.obj('receive~ ---hoauto', 420, 360);
+		P.link(sf, 0, gv, 0); P.link(ra, 0, gv, 1); P.link(ph, 0, gv, 2); P.link(gv, 0, sh, 4);
+		P.link(gv, 2, sx, 0); P.link(gv, 3, sy, 0);
+		P.link(recv('Walk', 'prepend walk'), 0, gv, 0); P.link(recv('Bump1', 'prepend b1'), 0, gv, 0); P.link(recv('Bump2', 'prepend b2'), 0, gv, 0);
+		P.link(js, 6, gv, 0); P.link(recv('Width', 'prepend width'), 0, js, 0); P.link(recv('autonote', 'prepend autonote'), 0, js, 0);
+		const la = P.obj('line~ 1.', 420, 500), lb2 = P.obj('line~ 1.', 520, 500), lc = P.obj('line~ 1.', 620, 500);
+		P.link(js, 3, la, 0); P.link(js, 4, lb2, 0); P.link(js, 5, lc, 0);
+		const vcr = P.obj('*~', 120, 640), oR = P.obj('out~ 2', 120, 680), duck = P.obj('*~ 1.', 120, 470);
+		P.link(gv, 1, duck, 1); P.link(vcr, 0, oR, 0); P.link(amp, 0, vcr, 1);
+		P.hi = false;
+		// a source into the two sides, through its gains
+		const side = (src, l, r) => [[l, vca], [r, vcr]].forEach(([g, v], i) => { P.hi = true; const m = P.obj('*~', 20 + i * 100, 580); P.hi = false; P.link(src, 0, m, 0); P.link(g, 0, m, 1); P.link(m, 0, v, 0); });
 		[['Main', 0], ['Perm', 1]].forEach(([n, out], i) => {
-			const g = P.obj('*~ 0.', 20 + i * 100, 500); P.link(sh, out, g, 0); P.link(recv(n), 0, g, 1); P.link(g, 0, vca, 0);
+			const g = P.obj('*~ 0.', 20 + i * 100, 500);
+			if (i) { P.link(sh, out, duck, 0); P.link(duck, 0, g, 0); } else P.link(sh, out, g, 0);
+			P.link(recv(n), 0, g, 1); side(g, i ? lb2 : la, i ? la : lb2);
 		});
 		[['Bit', 2], ['Sub', 3]].forEach(([n, out], i) => {
 			const x = 220 + i * 120;
 			const a = P.obj('*~ 2.', x, 460), b = P.obj('-~ 1.', x, 480), g = P.obj('*~ 0.', x, 500);
-			P.link(sh, out, a, 0); P.link(a, 0, b, 0); P.link(b, 0, g, 0); P.link(g, 0, vca, 0);
+			P.link(sh, out, a, 0); P.link(a, 0, b, 0); P.link(b, 0, g, 0); side(g, lc, lc);
 			P.link(recv(n, '* 0.5'), 0, g, 1);
 		});
 		P.link(amp, 0, vca, 1); P.link(vca, 0, o, 0);
@@ -1128,7 +1186,7 @@ function voicePatch(C) {
 	const inl = P.obj('in 1', 20, 20);   // inside poly~ messages arrive only through [in], not [inlet]
 	const js = P.obj('v8 ' + C.p + '_voice.js', 20, 70);
 	P.link(inl, 0, js, 0);
-	if (C.XP && C.XP.alloc) Object.assign(P.get(js), { numoutlets: 6, outlettype: new Array(6).fill('') });
+	if (C.XP && C.XP.alloc) Object.assign(P.get(js), { numoutlets: C.XP.outs || 6, outlettype: new Array(C.XP.outs || 6).fill('') });
 	let x = 600;
 	const made = {};
 	// [r ---<name>] (+ optional object after it); one receiver per name and suffix
@@ -1295,7 +1353,7 @@ function writeScript(C, tpl, out, cfg) {
 		const body = Object.entries(C.LAYOUT).map(([k, v]) => '\t' + JSON.stringify(k) + ': ' + JSON.stringify(v)).join(',\n');
 		s = s.replace(/\/\/ <LAYOUT>[\s\S]*\/\/ <\/LAYOUT>/, '// <LAYOUT>\nconst LAYOUT = {\n' + body + '\n};\n// </LAYOUT>');
 	}
-	if (tpl === 'voice.js' && C.XP && C.XP.alloc) s = voicePlace(s);
+	if (tpl === 'voice.js' && C.XP && C.XP.alloc) s = C.XP.kind === 'stereo' ? voiceHarm(s) : voicePlace(s);
 	if (tpl === 'launchpad.js' && C.NEW) s = launchpadV2(s);
 	fs.writeFileSync(path.join(ROOT, C.dir, out), s, 'utf8');
 }
@@ -1328,6 +1386,7 @@ function build(C) {
 	if (C.scripts.wave) writeScript(C, 'wave.js', p + '_wave.js');
 	if (C.scripts.adsr) writeScript(C, 'adsr.js', p + '_adsr.js');
 	if (C.scripts.harmspec) writeScript(C, 'harmspec.js', p + '_harmspec.js');
+	if (C.scripts.harmshuffle) writeScript(C, 'harmshuffle.js', p + '_harmshuffle.js');
 	if (C.scripts.gendyview) writeScript(C, 'gendyview.js', p + '_gendyview.js');
 	if (C.scripts.adedit) ['adedit', 'adwav', 'adpeaks'].forEach(n => writeScript(C, n + '.js', p + '_' + n + '.js'));
 	if (C.scripts.tables) { writeScript(C, 'tables.js', p + '_tables.js'); writeScript(C, 'tableview.js', p + '_tableview.js'); }
