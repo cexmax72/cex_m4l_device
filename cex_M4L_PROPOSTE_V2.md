@@ -43,7 +43,7 @@ Tre pezzi servono a più device, quindi conviene farli una volta sola:
 
 | Pezzo | File | Verifica |
 |---|---|---|
-| MIDI From | `cex_audio_Filter/other/midifrom.js` (device di prova: `_prove/cex_prova_MidiFrom.amxd`) | provato in Live il 19/12/2026: un audio effect riceve le note di un'altra traccia |
+| MIDI From | `cex_audio_Filter/other/midifrom.js` | provato in Live il 19/12/2026: un audio effect riceve le note di un'altra traccia |
 | Accordi e Unison a voci | `cex_instr_TideOsc/other/templates/chordalloc.js` (ShapeOsc, TideOsc, Wavetable) | spento manda gli stessi messaggi della v1; in Max i rapporti di TideOsc sono giusti |
 | Unison di TableOsc | `cex_instr_TableOsc/other/tableosc.genexpr` | con 1 copia l'uscita è identica alla v1; in Max si compila e suona |
 
@@ -210,7 +210,7 @@ Scelte fatte costruendoli:
 
 **Come:** `live.routing` sulla porta `midi_inputs` (c'è nell'esempio di Max; `midi_inputs` esiste da Live 11) più `midiin`. **Lavoro: piccolo** per la base, **grande** con Comb.
 
-**Provato in Live il 19/12/2026:** con `_prove/cex_prova_MidiFrom.amxd` le note di un'altra traccia arrivano all'audio effect. Non serve un MIDI effect compagno.
+**Provato in Live il 19/12/2026:** con un piccolo device di prova (poi cancellato) le note di un'altra traccia arrivano all'audio effect. Non serve un MIDI effect compagno.
 
 **Fonti:** [richiesta sul forum di Ableton](https://forum.ableton.com/viewtopic.php?p=1804003) (MIDI in ingresso per Resonators), [Spectral Resonator nel manuale](https://www.ableton.com/en/manual/live-audio-effect-reference/) (MIDI From, Mono/Poly, MIDI Gate), [live.routing](https://docs.cycling74.com/reference/live.routing/), [MaxDevice nel LOM](https://docs.cycling74.com/apiref/lom/maxdevice/), [Resonestor, video dell'autore](https://www.youtube.com/watch?v=VOd5zx_WDyA).
 
