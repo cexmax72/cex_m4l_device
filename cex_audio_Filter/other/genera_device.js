@@ -34,7 +34,7 @@ function io(text) {
 		'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
 	};
 	if (c === 'v8') {
-		const n = { _lfo: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _tidemap: [1, 4], _bufops: [1, 2] };
+		const n = { _lfo: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _tidemap: [1, 4], _quantmap: [1, 1], _bufops: [1, 2] };
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -45,9 +45,9 @@ function io(text) {
 
 // ---------- patcher builder ----------
 class Patcher {
-	constructor(rect, opts = {}) { this.rect = rect; this.opts = opts; this.boxes = []; this.lines = []; this.n = 0; }
+	constructor(rect, opts = {}) { this.rect = rect; this.opts = opts; this.boxes = []; this.lines = []; this.n = 0; this.hi = false; this.hn = 1000; }
 	add(box) {
-		box.id = 'obj-' + (++this.n);
+		box.id = 'obj-' + (this.hi ? ++this.hn : ++this.n);   // hi: objects added by a v2, so those of v1 keep their ids
 		this.boxes.push({ box });
 		return box.id;
 	}
@@ -90,8 +90,10 @@ class Patcher {
 		const b = { maxclass: 'live.dial', numinlets: 1, numoutlets: 2, outlettype: ['', 'float'],
 			parameter_enable: 1, patching_rect: [x, y, 44, 48], varname: name,
 			saved_attribute_attributes: { valueof: this.valueof(name, short, type, min, max, init, unit, extra) } };
+		if (opts.units) { b.saved_attribute_attributes.valueof.parameter_unitstyle = 9; b.saved_attribute_attributes.valueof.parameter_units = opts.units; }
 		if (opts.color) { b.activedialcolor = opts.color; b.activeneedlecolor = opts.color; }
 		if (opts.numbox) { b.maxclass = 'live.numbox'; b.patching_rect = [x, y, 44, 15]; }
+		if (opts.menu) { b.maxclass = 'live.menu'; b.numoutlets = 3; b.outlettype = ['', '', 'float']; b.patching_rect = [x, y, 100, 15]; }
 		return this.add(b);
 	}
 	tab(name, short, items, init, x, y, w, h, vis = 0, lines = 1) {
@@ -177,6 +179,8 @@ function applyTheme(P) {
 			if (!b.activedialcolor) { b.activedialcolor = [0.6, 0.6, 0.62, 1]; b.activeneedlecolor = [0.6, 0.6, 0.62, 1]; }
 		} else if (b.maxclass === 'live.numbox') {
 			b.textcolor = T.value; b.activebgcolor = T.ctrl; b.bordercolor = T.ctrl; b.focusbordercolor = T.amber; b.tricolor = T.amber;
+		} else if (b.maxclass === 'live.menu') {
+			b.activebgcolor = T.ctrl; b.bgcolor = T.ctrl; b.textcolor = T.value; b.tricolor = T.text; b.bordercolor = T.ctrl;
 		} else if (b.maxclass === 'live.tab' || b.maxclass === 'live.text') {
 			both('bgcolor', b.fixedcolor || T.ctrl); both('bgoncolor', b.oncolor || T.amber); both('textcolor', b.fixedcolor ? T.onText : T.text); both('textoncolor', T.onText);
 			b.bordercolor = T.ctrl; b.focusbordercolor = T.amber;
@@ -1159,13 +1163,36 @@ function modGate(P, dial, ctl, pin, audio) {
 function modOuts(C, P, dial, am, pre) {
 	C.OUTS = [0, 1, 2, 3].map(c => {
 		const x = 20 + c * 220;
-		const cl = pre(c, x), a = P.obj('*~', x, 580);
-		P.link(cl, 0, a, 0); P.link(am, 0, a, 1);
+		const cl = pre(c, x), a = P.obj('*~', x, 580);   // pre: an object id, or { id, port }
+		P.link(cl.id || cl, cl.port || 0, a, 0); P.link(am, 0, a, 1);
 		const dp = sigOf(P, dial['Depth ' + (c + 1)], x + 100, 520, '* 0.01'), o = P.obj('*~', x, 620);
 		P.link(a, 0, o, 0); P.link(dp, 0, o, 1);
 		return { scaled: a, mod: o };
 	});
+	if (C.quant) modQuant(C, P, dial);
 }
+// v2: scale quantizer on the 4 modulations (quantmod.genexpr); with every Q off they pass untouched
+const QSCALES = ['Live scale', 'Chromatic', 'Major', 'Minor', 'Dorian', 'Harm Minor', 'Penta Maj', 'Penta Min', 'Blues', 'Whole Tone',
+	'Triad Maj', 'Triad Min', 'Fifths', 'Octaves'];
+const QUANT_DIALS = [['Scale', 'Scale', 0, 0, 0, { enum: QSCALES, menu: true }], ['Soft', 'Soft', 0, 1, 0, { units: 'Soft %.2f', numbox: true }],
+	['Oct', 'Octaves', 1, 5, 2, { int: true, units: '%d oct', numbox: true }]];
+const QUANT_KEYS = ['Q 1', 'Q 2', 'Q 3', 'Q 4', 'Scale', 'Soft', 'Oct'];
+const quantToggles = () => [1, 2, 3, 4].map(n => ['Q ' + n, 'Q ' + n, 'Q', 0, OUT_COLS[n - 1]]);
+const QUANT_RECTS = { Scale: [[416, 121, 104, 15], null], Soft: [[526, 121, 64, 15], null], Oct: [[594, 121, 62, 15], null] };
+[1, 2, 3, 4].forEach(n => { QUANT_RECTS['Q ' + n] = [[526, 23 + (n - 1) * 22, 24, 16], null]; });
+function modQuant(C, P, dial) {
+	P.hi = true;
+	const g = genBox(P, fs.readFileSync(path.join(__dirname, 'quantmod.genexpr'), 'utf8'), 4, 4, 20, 660);
+	C.OUTS.forEach((o, c) => { P.link(o.mod, 0, g, c); o.mod = g; o.port = c; });
+	const send = (src, name, i) => { const p = P.obj('prepend ' + name, 20 + i * 110, 700); P.link(src, 0, p, 0); P.link(p, 0, g, 0); };
+	[1, 2, 3, 4].forEach(n => send(C.ctl['Q ' + n], 'q' + n, n - 1));
+	send(dial.Soft, 'soft', 4); send(dial.Oct, 'oct', 5);
+	const qm = P.obj('v8 ' + C.p + '_quantmap.js', 700, 740), ps = P.obj('prepend scale', 700, 700);
+	P.link(dial.Scale, 0, ps, 0); P.link(ps, 0, qm, 0); P.link(qm, 0, g, 0);
+	C.quantmap = qm;
+	P.hi = false;
+}
+
 // display, the 4 Map slots, XY pad and faders
 function modExtras(C, P, dial, ctl, place, xk, yk) {
 	if (C.R.scope) {   // 4-lane display of the outputs (cex_mod_Keyframer draws its own)
@@ -1179,24 +1206,29 @@ function modExtras(C, P, dial, ctl, place, xk, yk) {
 	}
 	const mp = P.obj('v8 ' + C.p + '_tidemap.js', 1700, 500);
 	const td = P.obj('live.thisdevice', 1700, 440), ini = P.msg('init', 1700, 470); P.link(td, 0, ini, 0); P.link(ini, 0, mp, 0);
+	if (C.quantmap) P.link(ini, 0, C.quantmap, 0);
 	const rMap = P.obj('route 1 2 3 4', 1700, 540), rId = P.obj('route 1 2 3 4', 1900, 540), rNm = P.obj('route 1 2 3 4', 2100, 540),
 		rGet = P.obj('route 1 2 3 4', 2300, 540);
 	P.link(mp, 0, rMap, 0); P.link(mp, 1, rId, 0); P.link(mp, 2, rNm, 0); P.link(mp, 3, rGet, 0);
 	C.OUTS.forEach((o, c) => {
-		const n = c + 1, x = 1700 + c * 260, y = 600, ry = 22 + c * 24, mx = C.mapX || 0;
+		const n = c + 1, x = 1700 + c * 260, y = 600, ry = 22 + c * (C.quant ? 22 : 24), mx = C.mapX || 0;
 		const lm = P.obj('live.map', x, y), lmod = P.add({ maxclass: 'newobj', text: 'live.modulate~', numinlets: 2, numoutlets: 1, outlettype: [''],
 			patching_rect: [x, y + 120, 100, 22], saved_object_attributes: { _persistence: 1 } });
-		P.link(o.mod, 0, lmod, 0); P.link(rMap, c, lm, 0); P.link(rId, c, lmod, 1); P.link(rGet, c, lmod, 0);
+		P.link(o.mod, o.port || 0, lmod, 0); P.link(rMap, c, lm, 0); P.link(rId, c, lmod, 1); P.link(rGet, c, lmod, 0);
 		const pid = P.obj('prepend picked ' + n, x, y + 30), pmp = P.obj('prepend mapping ' + n, x + 120, y + 30), pcur = P.obj('prepend cur ' + n, x, y + 150);
 		P.link(lm, 1, pid, 0); P.link(lm, 3, pmp, 0); P.link(lmod, 0, pcur, 0);
 		[pid, pmp, pcur].forEach(p => P.link(p, 0, mp, 0));
+		if (C.quantmap) {   // the quantizer needs to know how many semitones the mapped parameter covers
+			P.hi = true; const ptg = P.obj('prepend target ' + n, x + 120, y + 150); P.hi = false;
+			P.link(lmod, 0, ptg, 0); P.link(rId, c, ptg, 0); P.link(ptg, 0, C.quantmap, 0);
+		}
 		const b = P.btn(String(n), x, y + 200, 30, 20); C.R['map' + n] = [[416 + mx, ry, 30, 20], null]; place(P.namebox(b, 'map' + n), 'map' + n);
 		P.get(b).fixedcolor = OUT_COLS[c];
 		const pc = P.obj('prepend click ' + n, x, y + 230); P.link(b, 0, pc, 0); P.link(pc, 0, mp, 0);
-		const nm = P.comment('Map', x, y + 260, 128, { textcolor: THEME.value, fontsize: 10 });
-		C.R['name' + n] = [[450 + mx, ry + 2, 128, 18], null]; place(P.namebox(nm, 'name' + n), 'name' + n);
+		const nm = P.comment('Map', x, y + 260, C.quant ? 76 : 128, { textcolor: THEME.value, fontsize: 10 });
+		C.R['name' + n] = [[450 + mx, ry + 2, C.quant ? 76 : 128, 18], null]; place(P.namebox(nm, 'name' + n), 'name' + n);
 		const ps = P.obj('prepend set', x, y + 290); P.link(rNm, c, ps, 0); P.link(ps, 0, nm, 0);
-		C.R['Depth ' + n] = [[582 + mx, ry + 2, 74, 15], null]; place(dial['Depth ' + n], 'Depth ' + n);
+		C.R['Depth ' + n] = C.quant ? [[554, ry + 2, 102, 15], null] : [[582 + mx, ry + 2, 74, 15], null]; place(dial['Depth ' + n], 'Depth ' + n);
 	});
 	if (xk) {   // on-screen XY pad (cex_mod_Segments has none)
 		const xy = P.v8ui(C.p + '_xy.js', 1, 1500, 900, 278, 140); place(P.namebox(xy, 'xy'), 'xy');
@@ -1215,6 +1247,7 @@ function tideMod(kind) {
 	const tag = audio ? 'Audio' : 'MIDI';
 	const C = {
 		name: 'cex_' + (audio ? 'audio' : 'midi') + '_TideMod', p: audio ? 'ta' : 'tm', dir: 'cex_mod_TideMod', kind: audio ? 'thru' : 'midi', type: audio ? 'aaaa' : 'mmmm',
+		quant: true, NEW: QUANT_KEYS,
 		DIALS: [
 			['Rate', 'Rate', 0.02, 40, 1, { unit: 3, exp: 3, color: AMBER }],
 			['Shape', 'Shape', 0, 1, 0.5, { color: AMBER }],
@@ -1223,13 +1256,14 @@ function tideMod(kind) {
 			['Shift', 'Shift', 0, 1, 0.3, { color: AMBER }],
 			['Ratio', 'Ratio', 0, 0, 9, { enum: mus(RATIO_LABELS), color: PURPLE }]
 		].concat(audio ? [['Thresh', 'Thresh', -60, 0, -30, { unit: 4, color: RED }]] : [], [
-			['Amount', 'Amount', 0, 1, 1, { color: TEAL }]], MAP_DIALS),
+			['Amount', 'Amount', 0, 1, 1, { color: TEAL }]], MAP_DIALS, QUANT_DIALS),
 		TABS: [['Ramp', ['AD', 'Loop', 'AR'], 1], ['Output', ['Gates', 'Ampl', 'Phase', 'Freq'], 2]],
-		TOGGLES: [['Sync', 'Sync', 'Sync', 0], ['Trig', 'Trig', 'Trig', 0, RED]],
+		TOGGLES: [['Sync', 'Sync', 'Sync', 0], ['Trig', 'Trig', 'Trig', 0, RED]].concat(quantToggles()),
 		EXTRA_KEYS: ['Trig'],
 		BANKS: [
 			['Tides', ['Rate', 'Shape', 'Slope', 'Smooth', 'Shift', 'Ramp', 'Output', 'Sync']],
-			['Map', ['Depth 1', 'Depth 2', 'Depth 3', 'Depth 4', 'Amount', 'Ratio', 'Trig'].concat(audio ? ['Thresh'] : [])]
+			['Map', ['Depth 1', 'Depth 2', 'Depth 3', 'Depth 4', 'Amount', 'Ratio', 'Trig'].concat(audio ? ['Thresh'] : [])],
+			['Quantize', QUANT_KEYS]
 		],
 		FADERS: [['Rate', 0.02, 40, true], ['Smooth', 0, 1], ['Shift', 0, 1], ['Amount', 0, 1]],
 		R: {
@@ -1250,6 +1284,7 @@ function tideMod(kind) {
 		LABELS: [['lbl_t', 'Tides · ' + tag, AMBER], ['lbl_s', 'Outputs', GREY_TXT], ['lbl_m', 'Map', GREY_TXT], ['lbl_out', 'Output', GREY_TXT],
 			['lbl_xy', 'Shape × Slope', AMBER], ['lbl_p', 'Performance · ' + tag, GREY_TXT]],
 		lp: {
+			scene: [1, 2, 3, 4].reduce((o, n) => { o[n] = { key: 'Q_' + n, color: ['orange', 'teal', 'purple', 'blue'][n - 1] }; return o; }, {}),
 			top: [{ type: 'set', key: 'Ramp', val: 0, color: 'purple' }, { type: 'set', key: 'Ramp', val: 1, color: 'purple' },
 				{ type: 'set', key: 'Ramp', val: 2, color: 'purple' },
 				{ type: 'set', key: 'Output', val: 0, color: 'blue' }, { type: 'set', key: 'Output', val: 1, color: 'blue' },
@@ -1262,7 +1297,7 @@ function tideMod(kind) {
 		scripts: { xy: { x: 0.5, y: 0.5, lx: 'Shape', ly: 'Slope', color: AMBER_UI, grid: true },
 			mix: { names: ['Rate', 'Smooth', 'Shift', 'Amount'], labels: ['Rate', 'Smth', 'Shift', 'Amt'],
 				init: [Math.log(1 / 0.02) / Math.log(2000), 0.5, 0.3, 1], color: AMBER_UI },
-			extra: ['tidescope', 'tidemap'] },
+			extra: ['tidescope', 'tidemap', 'quantmap'] },
 		engine(P, dial, ctl, pin) {
 			const t = P.obj('vb.mi.tds~', 20, 400);
 			P.get(t).patching_rect[2] = 260;
@@ -1292,6 +1327,7 @@ function tideMod(kind) {
 		},
 		extras(P, dial, ctl, place) { modExtras(C, P, dial, ctl, place, 'Shape', 'Slope'); }
 	};
+	Object.assign(C.R, QUANT_RECTS);
 	if (audio) C.R.Thresh = [d(310, 114), null];
 	mapSlots(C);
 	return C;
@@ -1312,6 +1348,7 @@ function randomMod(kind) {
 	const tag = audio ? 'Audio' : 'MIDI';
 	const C = {
 		name: 'cex_' + (audio ? 'audio' : 'midi') + '_RandomMod', p: audio ? 'ra' : 'rm', dir: 'cex_mod_RandomMod', kind: audio ? 'thru' : 'midi', type: audio ? 'aaaa' : 'mmmm',
+		quant: true, NEW: ['Model', 'Macro', 'Complex'].concat(QUANT_KEYS),
 		DIALS: [
 			['Rate', 'Rate', 0.02, 40, 1, { unit: 3, exp: 3, color: AMBER }],
 			['Interp', 'Interp', 0, 1, 0.5, { color: AMBER }],
@@ -1320,13 +1357,15 @@ function randomMod(kind) {
 			['Width', 'Width', 0, 1, 0.5, { color: AMBER }],
 			['Ratio', 'Ratio', 0, 0, 11, { enum: mus(DRUNK_RATIOS), color: PURPLE }]
 		].concat(audio ? [['Thresh', 'Thresh', -60, 0, -30, { unit: 4, color: RED }]] : [], [
-			['Amount', 'Amount', 0, 1, 1, { color: TEAL }]], MAP_DIALS),
-		TABS: [['Ramp', ['AD', 'Loop', 'AR'], 1]],
-		TOGGLES: [['Sync', 'Sync', 'Sync', 0], ['Trig', 'Trig', 'Trig', 0, RED], ['Freeze', 'Freeze', 'Freeze', 0, BLUE]],
+			['Amount', 'Amount', 0, 1, 1, { color: TEAL }]], MAP_DIALS, QUANT_DIALS, [['Complex', 'Complex', 0, 1, 0.5, { color: PURPLE }]]),
+		TABS: [['Ramp', ['AD', 'Loop', 'AR'], 1], ['Model', ['Drunks', 'Bernoulli', 'Urn', 'Lorenz'], 0]],
+		TOGGLES: [['Sync', 'Sync', 'Sync', 0], ['Trig', 'Trig', 'Trig', 0, RED], ['Freeze', 'Freeze', 'Freeze', 0, BLUE], ['Macro', 'Macro', 'Macro', 0, PURPLE]].concat(quantToggles()),
 		EXTRA_KEYS: ['Trig', 'Freeze'],
 		BANKS: [
 			['Drunks', ['Rate', 'Interp', 'Random', 'Step', 'Width', 'Ramp', 'Sync', 'Freeze']],
-			['Map', ['Depth 1', 'Depth 2', 'Depth 3', 'Depth 4', 'Amount', 'Ratio', 'Trig'].concat(audio ? ['Thresh'] : [])]
+			['Map', ['Depth 1', 'Depth 2', 'Depth 3', 'Depth 4', 'Amount', 'Ratio', 'Trig'].concat(audio ? ['Thresh'] : [])],
+			['Quantize', QUANT_KEYS],
+			['Model', ['Model', 'Macro', 'Complex']]
 		],
 		FADERS: [['Rate', 0.02, 40, true], ['Step', 0, 1], ['Width', 0, 1], ['Amount', 0, 1]],
 		R: {
@@ -1334,11 +1373,12 @@ function randomMod(kind) {
 			panT: [[2, 2, 250, 165], null], panS: [[256, 2, 150, 165], null], panM: [[410, 2, 252, 165], null],
 			panXY: [null, [2, 2, 290, 165]], panP: [null, [296, 2, 366, 165]],
 			lbl_t: [[8, 4, 120, 16], null], lbl_s: [[262, 4, 60, 16], null], lbl_m: [[416, 4, 60, 16], null],
-			lbl_o1: [[8, 112, 238, 16], null], lbl_o2: [[8, 128, 238, 16], null],
+			lbl_o1: [[104, 144, 146, 16], null], lbl_o2: [[104, 126, 146, 16], null],
+			Model: [[8, 22, 240, 16], null], Macro: [[8, 130, 44, 16], null], Complex: [d(58, 115), null],
 			lbl_xy: [null, [8, 4, 140, 14]], lbl_p: [null, [302, 4, 160, 14]],
-			Ramp: [[8, 22, 108, 16], [458, 88, 86, 16]], Sync: [[120, 22, 40, 16], [458, 110, 86, 16]],
-			Trig: [[164, 22, 40, 16], [458, 22, 86, 40]], Freeze: [[208, 22, 40, 16], [458, 66, 86, 16]],
-			Rate: [d(8, 50), null], Interp: [d(56, 50), null], Random: [d(104, 50), null], Step: [d(152, 50), null], Width: [d(200, 50), null],
+			Ramp: [[8, 42, 108, 16], [458, 88, 86, 16]], Sync: [[120, 42, 40, 16], [458, 110, 86, 16]],
+			Trig: [[164, 42, 40, 16], [458, 22, 86, 40]], Freeze: [[208, 42, 40, 16], [458, 66, 86, 16]],
+			Rate: [d(8, 64), null], Interp: [d(56, 64), null], Random: [d(104, 64), null], Step: [d(152, 64), null], Width: [d(200, 64), null],
 			scope: [[262, 22, 138, 88], null],
 			Ratio: [d(262, 114), null], Amount: [d(358, 114), null],
 			xy: [null, [8, 20, 278, 140]], mix: [null, [302, 22, 150, 138]], snapui: [null, [550, 42, 106, 100]],
@@ -1346,12 +1386,14 @@ function randomMod(kind) {
 			Launchpad: [[416, 146, 240, 16], [458, 146, 198, 16]]
 		},
 		LABELS: [['lbl_t', 'Drunks · ' + tag, AMBER], ['lbl_s', 'Outputs', GREY_TXT], ['lbl_m', 'Map', GREY_TXT],
-			['lbl_o1', '1 Walk 1 · 2 Walk 2', GREY_TXT], ['lbl_o2', '3 Clock 1 · 4 Clock 2', GREY_TXT],
+			['lbl_o1', '1 2 walks · 3 4 clocks', GREY_TXT], ['lbl_o2', 'order ↔ chaos', GREY_TXT],
 			['lbl_xy', 'Interp × Random', AMBER], ['lbl_p', 'Performance · ' + tag, GREY_TXT]],
 		lp: {
+			scene: [1, 2, 3, 4].reduce((o, n) => { o[n] = { key: 'Q_' + n, color: ['orange', 'teal', 'purple', 'blue'][n - 1] }; return o; }, {}),
 			top: [{ type: 'set', key: 'Ramp', val: 0, color: 'purple' }, { type: 'set', key: 'Ramp', val: 1, color: 'purple' },
-				{ type: 'set', key: 'Ramp', val: 2, color: 'purple' }, null,
-				{ type: 'toggle', key: 'Sync', color: 'blue' }, null,
+				{ type: 'set', key: 'Ramp', val: 2, color: 'purple' },
+				{ type: 'cycle', key: 'Model', n: 4, colors: ['amber', 'teal', 'purple', 'blue'] },
+				{ type: 'toggle', key: 'Sync', color: 'blue' }, { type: 'toggle', key: 'Macro', color: 'purple' },
 				{ type: 'hold', key: 'Freeze', mode: '_mom', color: 'blue' },
 				{ type: 'hold', key: 'Trig', mode: '_mom', color: 'red' }],
 			fader: { key: 'Rate', min: 0.02, max: 40, exp: true },
@@ -1361,14 +1403,27 @@ function randomMod(kind) {
 		scripts: { xy: { x: 0.5, y: 0.5, lx: 'Interp', ly: 'Random', color: AMBER_UI, grid: true },
 			mix: { names: ['Rate', 'Step', 'Width', 'Amount'], labels: ['Rate', 'Step', 'Width', 'Amt'],
 				init: [Math.log(1 / 0.02) / Math.log(2000), 0.5, 0.5, 1], color: AMBER_UI },
-			extra: ['tidescope', 'tidemap'] },
+			extra: ['tidescope', 'tidemap', 'quantmap'] },
 		engine(P, dial, ctl, pin) {
 			const t = P.obj('vb.mi.twodrunks~', 20, 400);
 			P.get(t).patching_rect[2] = 260;
+			// v2: with Macro on, Complex drives Random and Step together (order: regular and narrow; chaos: random and
+			// wide; for Bernoulli the most random coin is the fair one, Random 0.5). The two dials turn grey.
+			P.hi = true;
+			const eff = {};
+			[['Random', '$i1*$f2*(1.-0.5*($i4==1)) + (1-$i1)*$f3'], ['Step', '$i1*(0.1+0.9*$f2) + (1-$i1)*$f3']].forEach(([n, f], i) => {
+				const pk = P.obj('pak 0 0. 0. 0', 1200 + i * 320, 200), ex = P.obj('expr ' + f, 1200 + i * 320, 230);
+				P.link(ctl.Macro, 0, pk, 0); P.link(dial.Complex, 0, pk, 1); P.link(dial[n], 0, pk, 2); P.link(ctl.Model, 0, pk, 3);
+				P.link(pk, 0, ex, 0); eff[n] = ex;
+			});
+			const mo = P.obj('expr 1-$i1', 1200, 150), pa = P.obj('prepend active', 1200, 175), pb = P.obj('prepend active', 1340, 175);
+			P.link(ctl.Macro, 0, mo, 0); P.link(mo, 0, pa, 0); P.link(pa, 0, dial.Random, 0); P.link(pa, 0, dial.Step, 0);
+			P.link(ctl.Macro, 0, pb, 0); P.link(pb, 0, dial.Complex, 0);
+			P.hi = false;
 			// knobs: 0..1 on screen, -1..1 in the object
 			[['Interp', 'shape'], ['Random', 'slope'], ['Step', 'smooth']].forEach(([n, m], i) => {
 				const s = P.obj('scale 0. 1. -1. 1.', 300 + i * 120, 270), p = P.obj('prepend ' + m, 300 + i * 120, 300);
-				P.link(dial[n], 0, s, 0); P.link(s, 0, p, 0); P.link(p, 0, t, 0);
+				P.link(eff[n] || dial[n], 0, s, 0); P.link(s, 0, p, 0); P.link(p, 0, t, 0);
 			});
 			const pw = P.obj('prepend pw', 660, 300); P.link(dial.Width, 0, pw, 0); P.link(pw, 0, t, 0);
 			const rm = P.obj('prepend ramp_mode', 780, 300); P.link(ctl.Ramp, 0, rm, 0); P.link(rm, 0, t, 0);
@@ -1387,20 +1442,41 @@ function randomMod(kind) {
 			const ph = P.obj('phasor~ 4n @lock 1', 140, 200), ck = P.obj('<~ 0.5', 140, 230), sy = P.obj('sig~', 220, 200), cg = P.obj('*~', 140, 260);
 			P.link(ph, 0, ck, 0); P.link(ctl.Sync, 0, sy, 0); P.link(ck, 0, cg, 0); P.link(sy, 0, cg, 1); P.link(cg, 0, t, 6);
 			const fz = P.obj('sig~', 600, 200); P.link(ctl.Freeze, 0, fz, 0); P.link(fz, 0, t, 4);
-			P.link(modGate(P, dial, ctl, pin, audio), 0, t, 5);
+			const gate = modGate(P, dial, ctl, pin, audio);
+			P.link(gate, 0, t, 5);
 			// outlets: 0 walk 1 (0..1), 1 clock 1, 2 walk 2 (-1..1), 3 clock 2  ->  slots 1 walk 1, 2 walk 2, 3 clock 1, 4 clock 2
 			const am = sigOf(P, dial.Amount, 1040, 430);
 			const SRC = [0, 2, 1, 3];
+			// v2: the other models (gen~, cex_mod_RandomMod/other/models.genexpr); with Drunks the four signals pass through
+			P.hi = true;
+			const g = genBox(P, fs.readFileSync(path.join(ROOT, 'cex_mod_RandomMod', 'other', 'models.genexpr'), 'utf8'), 7, 4, 20, 440);
+			P.link(gate, 0, g, 0); P.link(ph, 0, g, 1); P.link(fz, 0, g, 2);
+			const send = (src, name, i) => { const p = P.obj('prepend ' + name, 1200 + i * 100, 300); P.link(src, 0, p, 0); P.link(p, 0, g, 0); };
+			const rz = P.obj('zl.lookup ' + DRUNK_RATIOS.map(x => { const [a, b] = x.split('/'); return +(b ? a / b : +a).toFixed(5); }).join(' '), 1200, 270);
+			P.link(dial.Ratio, 0, rz, 0);
+			[[ctl.Model, 'model'], [ctl.Ramp, 'ramp'], [ctl.Sync, 'sync'], [dial.Rate, 'rhz'], [rz, 'ratio'], [dial.Interp, 'intp'],
+				[eff.Random, 'rnd'], [eff.Step, 'stp'], [dial.Width, 'wid']].forEach(([s, n], i) => send(s, n, i));
+			// what the panel says: model in the title, meaning of outputs 3 and 4
+			this._say = [['lbl_t', ['Drunks', 'Bernoulli', 'Urn', 'Lorenz'].map(m => m + ' · ' + tag)],
+				['lbl_o1', ['1 2 walks · 3 4 clocks', '3 clock 1 · 4 clock 2', '3 each draw · 4 refill', '3 clock · 4 lobe']]].map(([lb, names], i) => {
+				const z = P.obj('zl.lookup ' + names.map(s => '"' + s + '"').join(' '), 1200 + i * 500, 340), ps = P.obj('prepend set', 1200 + i * 500, 365);
+				P.link(ctl.Model, 0, z, 0); P.link(z, 0, ps, 0);
+				return [lb, ps];
+			});
+			P.hi = false;
 			modOuts(C, P, dial, am, (c, x) => {
 				const cl = P.obj('clip~ -1. 1.', x, 550);
 				if (c === 0) { const m = P.obj('-~ 0.5', x, 490), m2 = P.obj('*~ 2.', x, 520); P.link(t, 0, m, 0); P.link(m, 0, m2, 0); P.link(m2, 0, cl, 0); }
 				else P.link(t, SRC[c], cl, 0);
-				return cl;
+				P.link(cl, 0, g, 3 + c);
+				return { id: g, port: c };
 			});
 			return [];
 		},
 		extras(P, dial, ctl, place) { modExtras(C, P, dial, ctl, place, 'Interp', 'Random'); }
 	};
+	Object.assign(C.R, QUANT_RECTS);
+	C.afterLabels = function (P) { this._say.forEach(([lb, ps]) => P.link(ps, 0, P.boxes.find(b => b.box.varname === lb).box.id, 0)); };
 	if (audio) C.R.Thresh = [d(310, 114), null];
 	mapSlots(C);
 	return C;
@@ -1680,18 +1756,22 @@ function device(C) {
 	const midi = C.kind === 'midi';
 	const pin = midi ? null : P.obj(C.pin || 'plugin~ 1 2', 20, 20), po = midi ? null : P.obj('plugout~ 1 2', 20, 940);
 	// controls
-	const dial = {}, ctl = {};
+	const dial = {}, ctl = {}, NEW = C.NEW || [];   // NEW: controls added by a v2
 	C.DIALS.forEach((dd, i) => {
 		const [name, short, min, max, init, opts] = dd;
+		P.hi = NEW.includes(name);
 		const id = P.dial(name, short, min, max, init, 1300 + (i % 8) * 60, 1000 + Math.floor(i / 8) * 70, opts);
 		place(id, name);
 		dial[name] = id;
 	});
-	C.TABS.forEach(([n, items, init, lines], i) => { ctl[n] = place(P.tab(n, n, items, init, 1300 + i * 130, 1160, 120, 16, 0, lines || 1), n); });
+	C.TABS.forEach(([n, items, init, lines], i) => { P.hi = NEW.includes(n); ctl[n] = place(P.tab(n, n, items, init, 1300 + i * 130, 1160, 120, 16, 0, lines || 1), n); });
 	C.TOGGLES.forEach(([n, short, label, init, col], i) => {
+		P.hi = NEW.includes(n);
 		ctl[n] = place(P.toggle(n, short, label, init, 1300 + i * 80, 1190, 60, 16), n);
 		if (col) P.get(ctl[n]).oncolor = col;
 	});
+	P.hi = false;
+	C.ctl = ctl;
 	const wet = C.engine(P, dial, ctl, pin, po);
 	if (C.kind === 'thru') { P.link(pin, 0, po, 0); P.link(pin, 1, po, 1); }
 	else if (!midi && C.kind !== 'own') outStage(P, dial, pin, wet, po, 900);   // 'own': the engine mixes and drives plugout~
@@ -1716,7 +1796,8 @@ function device(C) {
 	// stored parameters: their values go to the script (snapshots, LEDs) and come back on recall
 	const NOSNAP = C.NOSNAP || [];
 	const SNAP = C.TABS.map(t => t[0]).concat(C.TOGGLES.map(t => t[0]).filter(n => !C.EXTRA_KEYS.includes(n)), C.DIALS.map(x => x[0]))
-		.filter(n => !NOSNAP.includes(n));
+		.filter(n => !NOSNAP.includes(n)).sort((a, b) => NEW.includes(a) - NEW.includes(b));   // v2 controls last
+	C.OLD_KEYS = SNAP.length - SNAP.filter(n => NEW.includes(n)).length;
 	const ALL = SNAP.concat(C.EXTRA_KEYS, NOSNAP);
 	C.KEYS = SNAP.map(key);
 	const rr = P.obj('route ' + ALL.map(key).join(' '), 2600, 260);
@@ -1724,9 +1805,11 @@ function device(C) {
 	P.link(lp, 0, rr, 0);
 	ALL.forEach((n, i) => {
 		const id = ctl[n] || dial[n];
+		P.hi = NEW.includes(n);
 		const pp = P.obj('prepend param ' + key(n), 2600 + (i % 6) * 150, 320 + Math.floor(i / 6) * 30);
 		P.link(id, 0, pp, 0); P.link(pp, 0, lp, 0); P.link(rr, i, id, 0);
 	});
+	P.hi = false;
 	P.link(lp, 2, ui, 0);
 	// on-screen snapshot pads (layout B)
 	const su = P.v8ui(C.p + '_snaps.js', 1, 2600, 600, 104, 100); place(P.namebox(su, 'snapui'), 'snapui');
@@ -1753,14 +1836,36 @@ function writeAmxd(C, P) {
 	console.log(C.name + ': written ' + C.name + '.amxd (' + P.boxes.length + ' boxes, ' + P.lines.length + ' lines)');
 }
 
+// Launchpad script of the v2 modulators: CFG.scene = toggles on the right column, pads of type "cycle",
+// and snapshots saved with v1 (CFG.oldKeys values each, the new ones start from CFG.newInit)
+function launchpadV2(s) {
+	const rep = (a, b) => { if (s.split(a).length !== 2) throw new Error('launchpadV2: ' + a); s = s.replace(a, () => b); };
+	rep('// Right column (top to bottom): 1 layout A/B, 7 Clear (B), 8 Save (B)', '// Right column (top to bottom): 1 layout A/B, 2-6 the toggles of CFG.scene, 7 Clear (B), 8 Save (B)');
+	rep('	if (layout === 1 && i === 7) holdSave', '	if (CFG.scene[i]) { if (vel > 0) outlet(0, CFG.scene[i].key, cur[CFG.scene[i].key] ? 0 : 1); return; }\n	if (layout === 1 && i === 7) holdSave');
+	rep('		if (layout === 1 && i === 6) c = holdClear', '		if (CFG.scene[i]) c = cur[CFG.scene[i].key] ? C.white : C[CFG.scene[i].color + "Dim"];\n		if (layout === 1 && i === 6) c = holdClear');
+	rep('drawTop(); drawFader(); if (layout === 0) drawLower(); break;', 'drawTop(); drawFader(); drawScenes(); if (layout === 0) drawLower(); break;');
+	rep('	else if (t.type === "press")', '	else if (t.type === "cycle") { if (vel > 0) outlet(0, t.key, ((cur[t.key] || 0) + 1) % t.n); }\n	else if (t.type === "press")');
+	rep('		if (t) {\n', '		if (t && t.type === "cycle") c = C[t.colors[cur[t.key] || 0]];\n		else if (t) {\n');
+	rep('	snaps = new Array(NSLOT).fill(null);\n	for', '	snaps = new Array(NSLOT).fill(null);\n	if (a.length === NSLOT * CFG.oldKeys) {   // saved with v1: the new values are added\n		const b = [];\n		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * CFG.oldKeys, (i + 1) * CFG.oldKeys).concat(CFG.newInit));\n		a = b;\n	}\n	for');
+	return s;
+}
+
 function writeScript(C, tpl, out, cfg) {
 	let s = fs.readFileSync(path.join(TPL, tpl), 'utf8').replace(/__P__/g, C.p).replace(/__DEV__/g, C.name);
+	if (tpl === 'launchpad.js' && C.NEW) s = launchpadV2(s);
+	if (tpl === 'tidemap.js' && C.quant) s = s.replace('s.length > 20 ? s.slice(0, 19)', 's.length > 15 ? s.slice(0, 14)').replace('d.length > 9) d = d.slice(0, 8)', 'd.length > 6) d = d.slice(0, 5)');
 	if (cfg) s = s.replace(/\/\/ <CONFIG>[\s\S]*\/\/ <\/CONFIG>/, '// <CONFIG> (written by other/genera_device.js)\nconst CFG = ' + JSON.stringify(cfg) + ';\n// </CONFIG>');
 	if (tpl === 'layout.js') {
 		const body = Object.entries(C.LAYOUT).map(([k, v]) => '\t' + JSON.stringify(k) + ': ' + JSON.stringify(v)).join(',\n');
 		s = s.replace(/\/\/ <LAYOUT>[\s\S]*\/\/ <\/LAYOUT>/, '// <LAYOUT>\nconst LAYOUT = {\n' + body + '\n};\n// </LAYOUT>');
 	}
 	fs.writeFileSync(path.join(ROOT, C.dir, out), s, 'utf8');
+}
+
+// starting values of the new controls, in the order of the snapshot list
+function newInit(C) {
+	const all = [].concat(C.TABS.map(t => [t[0], t[2]]), C.TOGGLES.map(t => [t[0], t[3]]), C.DIALS.map(d => [d[0], d[4]]));
+	return C.KEYS.slice(C.OLD_KEYS).map(k => all.find(a => key(a[0]) === k)[1]);
 }
 
 function build(C) {
@@ -1772,7 +1877,7 @@ function build(C) {
 	writeScript(C, 'mix.js', p + '_mix.js', C.scripts.mix);
 	writeScript(C, 'snaps.js', p + '_snaps.js', { n: 8, cols: 4 });
 	C.scripts.extra.forEach(t => writeScript(C, t + '.js', p + '_' + t + '.js'));
-	writeScript(C, 'launchpad.js', p + '_launchpad.js', Object.assign({ name: C.name, keys: C.KEYS }, C.lp));
+	writeScript(C, 'launchpad.js', p + '_launchpad.js', Object.assign({ name: C.name, keys: C.KEYS }, C.NEW ? { oldKeys: C.OLD_KEYS, newInit: newInit(C) } : {}, C.lp));
 	console.log(C.name + ': scripts written, layout table ' + Object.keys(C.LAYOUT).length + ' objects');
 }
 

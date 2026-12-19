@@ -35,8 +35,8 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_audio_ModalFx`](cex_audio_ModalFx/) | Audio effect | Elements (risonatore) | completo |
 | [`cex_audio_CrossMod`](cex_audio_CrossMod/) | Audio effect (sidechain) | Warps | completo |
 | [`cex_audio_Spectral`](cex_audio_Spectral/) | Audio effect | Clouds (phase vocoder) + Scrub (gen~) | completo |
-| [`cex_mod_TideMod`](cex_mod_TideMod/) | MIDI effect e audio effect (modulatore) | Tides 2 | completo |
-| [`cex_mod_RandomMod`](cex_mod_RandomMod/) | MIDI effect e audio effect (modulatore casuale) | Tides 1 "parasites" (Two Drunks) | completo |
+| [`cex_mod_TideMod`](cex_mod_TideMod/) | MIDI effect e audio effect (modulatore) | Tides 2 | completo (v2) |
+| [`cex_mod_RandomMod`](cex_mod_RandomMod/) | MIDI effect e audio effect (modulatore casuale) | Tides 1 "parasites" (Two Drunks) | completo (v2) |
 | [`cex_audio_GrainDelay`](cex_audio_GrainDelay/) | Audio effect | Beads (gen~) | completo |
 | [`cex_audio_Dynamics`](cex_audio_Dynamics/) | Audio effect | Streams (gen~) | completo |
 | [`cex_mod_Segments`](cex_mod_Segments/) | MIDI effect e audio effect (modulatore) | Stages (gen~) | completo |
@@ -657,12 +657,18 @@ Tides 2 come modulatore: 4 uscite che modulano 4 parametri qualsiasi di Live (ta
     - Freq: 4 rapporti di frequenza.
 - **Outputs:** le 4 uscite in tempo reale, **Amount** (su tutte e 4) e, nella versione Audio, **Thresh** (soglia dei transienti).
 - **Map:** clicca un tasto colorato, poi il parametro di Live da modulare; il nome compare accanto. Un altro clic toglie la mappatura. **Depth** (−100…+100 %) per ciascuna uscita. Le mappature si salvano con il set.
+- **Quantize (v2), per ogni uscita:** il tasto **Q** accanto al nome porta la modulazione sulle note di una scala.
+  - **Menu della scala:** Live scale (segue la scala del set), Chromatic, Major, Minor, Dorian, Harm Minor, Penta Maj, Penta Min, Blues, Whole Tone, Triad Maj, Triad Min, Fifths, Octaves.
+  - **Soft:** 0 = solo note esatte; salendo, il passaggio da una nota all'altra diventa un glissato; 1 = nessuna quantizzazione.
+  - **oct:** quante ottave copre la modulazione sopra e sotto il valore del parametro, con Depth al 100 %.
+  - La tonica è il valore a cui sta il parametro mappato. Gli intervalli sono giusti per i parametri in semitoni, a note o in Hz logaritmici; sugli altri le ottave si distribuiscono su tutto il parametro.
 - Il layout B ha il pad XY Shape × Slope, i fader Rate, Smooth, Shift e Amount, il tasto Trig grande, Ramp, Sync e 8 snapshot sullo schermo.
 - **Launchpad:**
   - riga 1: AD, Loop, AR, i quattro modi di Output e Trig;
   - righe 2–3: Rate in 16 passi;
-  - righe 4–8: pad XY Shape × Slope (layout A) o 40 snapshot (layout B).
-- **Roto-Control:** pagina *Tides* (Rate, Shape, Slope, Smooth, Shift, Ramp, Output, Sync) e pagina *Map* (Depth 1–4, Amount, Ratio, Trig, Thresh).
+  - righe 4–8: pad XY Shape × Slope (layout A) o 40 snapshot (layout B);
+  - colonna destra: tasti 2–5 = Q 1–4.
+- **Roto-Control:** pagina *Tides* (Rate, Shape, Slope, Smooth, Shift, Ramp, Output, Sync) e pagina *Map* (Depth 1–4, Amount, Ratio, Trig, Thresh), pagina *Quantize* (Q 1–4, Scale, Soft, Oct).
 
 Dettagli: [cex_mod_TideMod_PROGETTO.md](cex_mod_TideMod/cex_mod_TideMod_PROGETTO.md)
 
@@ -678,8 +684,14 @@ Two Drunks (firmware "parasites" di Tides 1) come modulatore casuale: due random
 
 ![cex_mod_RandomMod, layout B](docs/img/cex_mod_RandomMod_B.png)
 
+- **Modello (v2)**, scelto con il tab in alto; i dial restano gli stessi:
+  - **Drunks**: i due random walk della v1 (di partenza).
+  - **Bernoulli**: a ogni clock una moneta decide chi fa il passo, Walk 1 o Walk 2. **Random** è la probabilità del secondo, **Step** la grandezza dei passi.
+  - **Urn**: Walk 1 pesca livelli da un'urna senza rimetterli, quindi nessun valore si ripete finché l'urna non è vuota. **Step** sceglie quanti livelli (2–16), **Random** la probabilità di rimettere il valore nell'urna. Walk 2 cambia a ogni urna nuova, segnata dal Clock 2.
+  - **Lorenz**: due assi dell'attrattore caotico. **Random** "umanizza" il clock con ritardi decisi dall'attrattore, **Interp** va da gradini a curva continua, **Step** è l'ampiezza. Il Clock 2 dice in quale lobo si trova l'orbita.
+- **Macro (v2):** con il tasto acceso, **Complex** guida insieme Random e Step, da ordine a caos; i due dial diventano grigi e ritrovano il loro valore quando lo spegni.
 - **Uscite:** 1 Walk 1, 2 Walk 2, 3 Clock 1, 4 Clock 2.
-  - Walk 1 fa un passo a ogni impulso di un clock ritardato a caso.
+  - Con il modello Drunks: Walk 1 fa un passo a ogni impulso di un clock ritardato a caso.
   - Walk 2 fa un passo a ogni impulso di un clock diviso, che salta battiti a caso.
 - **Drunks:**
   - **Ramp**: AD (un ciclo dopo il Trig), Loop (sempre), AR (finché il gate è aperto).
@@ -687,12 +699,18 @@ Two Drunks (firmware "parasites" di Tides 1) come modulatore casuale: due random
   - **Trig** riparte e rilancia la moneta; **Freeze** ferma i clock.
   - **Rate** (0.02–40 Hz), **Interp** (da gradini a curve), **Random** (quanto sono casuali i clock), **Step** (grandezza dei passi), **Width** (durata dei gate).
 - **Outputs** e **Map:** come in `cex_mod_TideMod` (display, Amount, Thresh nella versione Audio; Map e Depth per ogni uscita, mappature salvate con il set).
+- **Quantize (v2), come in `cex_mod_TideMod`, per ogni uscita:** il tasto **Q** accanto al nome porta la modulazione sulle note di una scala.
+  - **Menu della scala:** Live scale (segue la scala del set), Chromatic, Major, Minor, Dorian, Harm Minor, Penta Maj, Penta Min, Blues, Whole Tone, Triad Maj, Triad Min, Fifths, Octaves.
+  - **Soft:** 0 = solo note esatte; salendo, il passaggio da una nota all'altra diventa un glissato; 1 = nessuna quantizzazione.
+  - **oct:** quante ottave copre la modulazione sopra e sotto il valore del parametro, con Depth al 100 %.
+  - La tonica è il valore a cui sta il parametro mappato. Gli intervalli sono giusti per i parametri in semitoni, a note o in Hz logaritmici; sugli altri le ottave si distribuiscono su tutto il parametro.
 - Il layout B ha il pad XY Interp × Random, i fader Rate, Step, Width e Amount, i tasti Trig e Freeze, Ramp, Sync e 8 snapshot sullo schermo.
 - **Launchpad:**
-  - riga 1: AD, Loop, AR, Sync, Freeze e Trig (tenuti);
+  - riga 1: AD, Loop, AR, modello (passa al successivo), Sync, Macro, Freeze e Trig (tenuti);
   - righe 2–3: Rate in 16 passi;
-  - righe 4–8: pad XY Interp × Random (layout A) o 40 snapshot (layout B).
-- **Roto-Control:** pagina *Drunks* (Rate, Interp, Random, Step, Width, Ramp, Sync, Freeze) e pagina *Map* (Depth 1–4, Amount, Ratio, Trig, Thresh).
+  - righe 4–8: pad XY Interp × Random (layout A) o 40 snapshot (layout B);
+  - colonna destra: tasti 2–5 = Q 1–4.
+- **Roto-Control:** pagina *Drunks* (Rate, Interp, Random, Step, Width, Ramp, Sync, Freeze) e pagina *Map* (Depth 1–4, Amount, Ratio, Trig, Thresh), pagine *Quantize* (Q 1–4, Scale, Soft, Oct) e *Model* (Model, Macro, Complex).
 
 Dettagli: [cex_mod_RandomMod_PROGETTO.md](cex_mod_RandomMod/cex_mod_RandomMod_PROGETTO.md)
 

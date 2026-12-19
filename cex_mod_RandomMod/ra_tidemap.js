@@ -27,9 +27,9 @@ function paramName(x) {
 		let n = String(p.get("name"));
 		const parent = new LiveAPI(p.get("canonical_parent"));
 		let d = parent && parent.id != 0 ? String(parent.get("name")) : "";
-		if (d.length > 9) d = d.slice(0, 8) + ".";
+		if (d.length > 6) d = d.slice(0, 5) + ".";
 		const s = d ? d + " · " + n : n;
-		return s.length > 20 ? s.slice(0, 19) + "." : s;
+		return s.length > 15 ? s.slice(0, 14) + "." : s;
 	} catch (e) { return "Mapped"; }
 }
 function show(i) {

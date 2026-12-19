@@ -9,6 +9,8 @@ Modulatore Max for Live basato su Tides 2 (generatore di rampe "poly slope"): 4 
 
 Il nome della versione è scritto nell'interfaccia ("Tides · MIDI" / "Tides · Audio", "Performance · MIDI" / "Performance · Audio").
 
+**Stato (19/12/2026): v2 completa, provata in Max e in Live.**
+
 **Stato (13/12/2026): v1 completa, provata in Live con tutte e due le versioni (Map e mappature salvate, note, transienti, Sync, Launchpad, Roto-Control).**
 - In Max le 4 uscite girano in modo Loop/Phase e il display le mostra.
 - La console non ha errori.
@@ -65,6 +67,18 @@ Device gemelli (stesso generatore): `cex_mod_RandomMod`, che condivide gate, usc
   All'avvio chiede ai `live.modulate~` il parametro salvato e ne mostra il nome (device · parametro).
 - **Display:** 4 `snapshot~` 30 volte al secondo, rullo di circa 4.6 secondi per uscita.
 
+## Quantize (v2)
+
+- Motore: `cex_audio_Filter/other/quantmod.genexpr` (gen~, codice nostro, condiviso da TideMod e RandomMod), tra Depth e `live.modulate~`. Con tutti i Q spenti il segnale passa identico.
+- Con Q acceso −1…1 vale −oct…+oct ottave. Il motore trova la nota della scala sotto e quella sopra; **Soft** è la parte di strada tra le due usata per il glissato.
+- Lo script `*_quantmap.js` manda al motore:
+  - la maschera della scala (dal menu o da `scale_intervals` del set di Live);
+  - la larghezza in semitoni del parametro mappato, letta da come Live ne scrive i valori: "st", note, oppure Hz se la manopola è logaritmica (il punto di mezzo è la media geometrica). Negli altri casi manda 0 e le ottave riempiono tutto il parametro.
+- Parametri: Q 1–4, Scale, Soft, Oct (valori di partenza: spenti, Live scale, 0.00, 2).
+- Gli oggetti aggiunti dalla v2 hanno id da `obj-1001` in su: quelli della v1, comprese le quattro `live.modulate~`, tengono il loro.
+- Gli snapshot salvati con la v1 si leggono ancora (i valori nuovi vanno in fondo alla lista).
+- Launchpad: colonna destra, tasti 2–5 = Q 1–4. Roto-Control: pagina *Quantize*.
+
 ## Interfaccia
 
 - **A Panel:** Tides · Outputs (display, Ratio, Amount, Thresh) · Map.
@@ -98,4 +112,5 @@ Device gemelli (stesso generatore): `cex_mod_RandomMod`, che condivide gate, usc
 | 13/12/2026 | Compilato `vb.mi.tds~`; mockup A/B approvati; scelte due versioni, MIDI e Audio. |
 | 13/12/2026 | v1 costruita con il generatore degli audio effect (esteso per MIDI effect e modulatori) e provata in Max. |
 | 13/12/2026 | Provato in Live: tutto ok. |
+| 19/12/2026 | v2 costruita: Quantize per uscita. Simulata e provata in Max (MIDI e Audio); poi in Live: funziona. |
 | 13/12/2026 | Le parti comuni con `cex_mod_RandomMod` spostate in funzioni condivise del generatore; il device rigenerato è uguale. |

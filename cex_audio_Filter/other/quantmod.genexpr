@@ -1,0 +1,60 @@
+// quantmod.genexpr - scale quantizer of the modulators (own code), between Depth and live.modulate~
+// (cex_mod_TideMod, cex_mod_RandomMod). Idea of the "soft" quantizer: Wakefield & Taylor, chapter 5.
+// in1-4: modulations -1..1 (after Amount and Depth)   out1-4: the same, with Q on moved to the scale
+// With Q on, -1..1 means -oct..+oct octaves around the value of the mapped parameter, which is the root.
+// soft: part of the way between two notes used to glide (0 = steps, 1 = no quantizing)
+// sp1-4: width of the mapped parameter in semitones (0 = unknown: the octaves fill the whole parameter)
+// mask: the notes of the scale, one bit per semitone
+Param q1(0, min=0, max=1);
+Param q2(0, min=0, max=1);
+Param q3(0, min=0, max=1);
+Param q4(0, min=0, max=1);
+Param sp1(0, min=0, max=10000);
+Param sp2(0, min=0, max=10000);
+Param sp3(0, min=0, max=10000);
+Param sp4(0, min=0, max=10000);
+Param oct(2, min=1, max=5);
+Param soft(0, min=0, max=1);
+Param mask(4095, min=1, max=4095);
+Data qon(4);
+Data qsp(4);
+Data qx(4);
+Data nts(12);
+History lastmask(0);
+
+poke(qx, in1, 0); poke(qx, in2, 1); poke(qx, in3, 2); poke(qx, in4, 3);
+if (q1 + q2 + q3 + q4 > 0.5) {
+	poke(qon, q1, 0); poke(qon, q2, 1); poke(qon, q3, 2); poke(qon, q4, 3);
+	poke(qsp, sp1, 0); poke(qsp, sp2, 1); poke(qsp, sp3, 2); poke(qsp, sp4, 3);
+	if (mask != lastmask) {
+		lastmask = mask;
+		mr = floor(mask + 0.5);
+		for (i = 0; i < 12; i += 1) { poke(nts, mr % 2, i); mr = floor(mr / 2); }
+		poke(nts, 1, 0);                        // the root is always there
+	}
+	rg = floor(oct + 0.5) * 12;
+	for (c = 0; c < 4; c += 1) {
+		on = peek(qon, c);
+		if (on > 0.5) {
+			xr = peek(qx, c);
+			sem = clamp(xr, -1, 1) * rg;
+			kk = floor(sem);
+			lo = kk - 12; hi = kk + 13; fl = 0; fh = 0;
+			for (i = 0; i < 12; i += 1) {
+				na = peek(nts, wrap(kk - i, 0, 12));
+				nb = peek(nts, wrap(kk + 1 + i, 0, 12));
+				if (!fl && na > 0.5) { lo = kk - i; fl = 1; }
+				if (!fh && nb > 0.5) { hi = kk + 1 + i; fh = 1; }
+			}
+			tt = (sem - lo) / (hi - lo);
+			tt = soft < 0.001 ? (tt >= 0.5 ? 1 : 0) : clamp((tt - 0.5) / soft + 0.5, 0, 1);
+			sw = peek(qsp, c);
+			res = (lo + (hi - lo) * tt) / (sw > 0.5 ? sw : rg);
+			poke(qx, clamp(res, -1, 1), c);
+		}
+	}
+}
+out1 = peek(qx, 0);
+out2 = peek(qx, 1);
+out3 = peek(qx, 2);
+out4 = peek(qx, 3);

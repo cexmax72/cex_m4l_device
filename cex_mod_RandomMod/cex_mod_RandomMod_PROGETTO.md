@@ -9,6 +9,8 @@ Modulatore casuale Max for Live basato su Two Drunks (modo del firmware alternat
 
 Il nome della versione è scritto nell'interfaccia ("Drunks · MIDI" / "Drunks · Audio", "Performance · MIDI" / "Performance · Audio").
 
+**Stato (19/12/2026): v2 completa, provata in Max e in Live.**
+
 **Stato (13/12/2026): v1 completa, provata in Live con tutte e due le versioni.**
 - In Max le 4 uscite girano e il display le mostra; con Rate a 2 Hz escono circa 2 impulsi al secondo.
 - La console non ha errori; i layout A e B sono come nei mockup.
@@ -67,6 +69,27 @@ Uscite: **1** Walk 1, **2** Walk 2, **3** Clock 1, **4** Clock 2 (scritto anche 
 - **Uscite:** walk 1 portata a −1…1 (× 2 − 1), walk 2 così com'è, clock 0/1; `clip~ −1 1`, × Amount, × Depth della slot, poi `live.modulate~` con mappatura persistente.
 - **Map e display:** gli stessi script di `cex_mod_TideMod` (`*_tidemap.js`, `*_tidescope.js`).
 
+## Modelli (v2)
+
+- Motore: `other/models.genexpr` (gen~, codice nostro). Riceve anche le quattro uscite di Two Drunks: con il modello Drunks le lascia passare identiche.
+- Il clock è Rate, oppure il battito di Live × Ratio con Sync; Ramp, Trig e Freeze valgono per tutti i modelli.
+- **Bernoulli:** Random = probabilità che il passo tocchi a Walk 2 (0.5 = moneta equa). Passi casuali fino a ±2 × Step, ripiegati dentro −1…1.
+- **Urn:** 2 + Step × 14 livelli equidistanti. Estrazione senza ripetizioni; Random = probabilità di rimettere il livello. Walk 2 ha un'urna sua e pesca quando la prima si riempie.
+- **Lorenz:** σ 10, ρ 28, β 8/3; 0.35 unità di tempo per ciclo. Uscite x e z, Random = ritardo del clock fino al 45 % del ciclo secondo x: il clock non perde mai il tempo.
+- **Macro:** Random = Complex (metà in Bernoulli, perché la moneta più imprevedibile è quella equa), Step = 0.1 + 0.9 × Complex. I valori dei due dial non cambiano.
+
+## Quantize (v2)
+
+- Motore: `cex_audio_Filter/other/quantmod.genexpr` (gen~, codice nostro, condiviso da TideMod e RandomMod), tra Depth e `live.modulate~`. Con tutti i Q spenti il segnale passa identico.
+- Con Q acceso −1…1 vale −oct…+oct ottave. Il motore trova la nota della scala sotto e quella sopra; **Soft** è la parte di strada tra le due usata per il glissato.
+- Lo script `*_quantmap.js` manda al motore:
+  - la maschera della scala (dal menu o da `scale_intervals` del set di Live);
+  - la larghezza in semitoni del parametro mappato, letta da come Live ne scrive i valori: "st", note, oppure Hz se la manopola è logaritmica (il punto di mezzo è la media geometrica). Negli altri casi manda 0 e le ottave riempiono tutto il parametro.
+- Parametri: Q 1–4, Scale, Soft, Oct (valori di partenza: spenti, Live scale, 0.00, 2).
+- Gli oggetti aggiunti dalla v2 hanno id da `obj-1001` in su: quelli della v1, comprese le quattro `live.modulate~`, tengono il loro.
+- Gli snapshot salvati con la v1 si leggono ancora (i valori nuovi vanno in fondo alla lista).
+- Launchpad: colonna destra, tasti 2–5 = Q 1–4. Roto-Control: pagina *Quantize*.
+
 ## Interfaccia
 
 - **A Panel:** Drunks · Outputs (display, Ratio, Amount, Thresh) · Map.
@@ -100,3 +123,4 @@ Uscite: **1** Walk 1, **2** Walk 2, **3** Clock 1, **4** Clock 2 (scritto anche 
 | 13/12/2026 | Compilati `vb.mi.twodrunks~` e `vb.mi.twobumps~`; Two Bumps è un oscillatore e va in un instrument a parte. Mockup A/B approvati. |
 | 13/12/2026 | v1 costruita con il generatore di `cex_mod_TideMod` (parti comuni dei modulatori spostate in funzioni condivise) e provata in Max. |
 | 13/12/2026 | Provato in Live: tutto ok. |
+| 19/12/2026 | v2 costruita: modelli Bernoulli, Urn e Lorenz, Macro e Complex, Quantize per uscita. Simulata e provata in Max (MIDI e Audio); poi in Live: funziona. |
