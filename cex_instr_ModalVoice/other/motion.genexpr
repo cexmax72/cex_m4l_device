@@ -1,0 +1,21 @@
+// motion.genexpr - cex_instr_ModalVoice v2 (gen~ codebox in the main patch)
+// LFO of the Motion panel, the same for every voice.
+// in1 = phase of FOUR cycles (0..1, [phasor~ @lock 1]): the four steps of Step stay locked to the transport.
+// shape: 0 sine, 1 triangle, 2 rising saw, 3 square, 4 Step (0, +1, -1, +0.5: one step per cycle), 5 random (one value per cycle)
+// out1 = -1..1
+Param shape(0, min=0, max=5);
+History y(0), rnd(0), last(-1);
+p = in1 * 4;
+idx = floor(p);
+ph = p - idx;
+if (idx != last) {
+	rnd = noise();
+	last = idx;
+}
+tri = 1 - 4 * abs(wrap(ph + 0.25, 0, 1) - 0.5);
+stp = (idx == 1) - (idx == 2) + 0.5 * (idx == 3);
+v = selector(shape + 1, sin(ph * twopi), tri, 2 * ph - 1, 1 - 2 * (ph >= 0.5), stp, rnd);
+k = 1 - exp(-1 / (0.002 * samplerate));
+n = y + (v - y) * k;
+y = n;
+out1 = n;

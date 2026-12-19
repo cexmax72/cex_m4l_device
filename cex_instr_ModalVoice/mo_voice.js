@@ -7,10 +7,11 @@
 //
 // Inlet 0: play p v | legato p | off | transp st | fine ct | bend st | glide ms | velo 0..1
 // Outlets: 0 pitch "<target> <ms>" for [line] | 1 gate (play 0/1) | 2 strength -1..1 for [sig~]
+//          3 level of the WAV strike | 4 bang = play the WAV (v2)
 
 autowatch = 1;
 inlets = 1;
-outlets = 3;
+outlets = 5;
 
 let curNote = 60, transpSt = 0, fineCt = 0, bendSt = 0, glideMs = 0, veloAmt = 0.5;
 let gateOn = 0;
@@ -28,6 +29,8 @@ function play(p, v) {
 	if (gateOn) { outlet(1, "play", 0); retrig.cancel(); retrig.schedule(4); }
 	else outlet(1, "play", 1);
 	gateOn = 1;
+	outlet(3, s * s);
+	outlet(4, "bang");
 }
 function legato(p) { curNote = p; pitch(glideMs); }
 function off() { gateOn = 0; retrig.cancel(); outlet(1, "play", 0); }

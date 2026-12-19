@@ -1,8 +1,10 @@
-# cex_instr_ModalVoice v1 — progetto
+# cex_instr_ModalVoice v2 — progetto
 
 Instrument Max for Live ispirato a Elements (voce modale di Émilie Gillet, codice MIT): un eccitatore (arco, soffio, colpo) che fa suonare un risonatore modale o a corda, con riverbero. Nome proprio: non usa il marchio né il nome del modulo.
 
-**Stato (12/12/2026): completo.** Ultima verifica: v1 provata in Max e in Live: funziona.
+**Stato (19/12/2026): v2 completa, provata in Live.** Novità: WAV come colpo, LFO, nome dell'accordo, Freeze.
+
+**v1 (12/12/2026): completa**, provata in Max e in Live.
 
 ## Motore: vb.mi.elmnts~
 
@@ -38,6 +40,14 @@ Instrument Max for Live ispirato a Elements (voce modale di Émilie Gillet, codi
 - **Voices**: da 1 a 4 (default 2), con l'allocatore di cex_instr_MacroVoice.
 - Nessun inviluppo aggiunto: lo fanno Contour e Damping.
 
+## Novità della v2
+
+- **WAV come colpo** (`mo_wav.js`): il file va in `buffer~ ---mowav`, poi lo script lo prepara: mono, senza il silenzio iniziale, picco a 1, 4 secondi al massimo. In ogni voce un `play~` lo suona a ogni nota nell'ingresso Strike esterno di Elements (inlet 1), che non passa dal livello Strike. Il volume è WAV × strength² (la velocity). Suona sempre alla sua altezza: l'intonazione la dà il risonatore. Il percorso si salva con il set (`pattr mo_file`) e il file si rilegge all'apertura; se il file manca, lo riporta il riquadro ("Cannot read").
+- **LFO** (`other/motion.genexpr`, uno per tutte le voci): `phasor~ @lock 1` fa un giro ogni **quattro** cicli, così i quattro gradini di Step restano agganciati al transport. Forme: Sine, Tri, Saw, Square, Step (0, +1, −1, +0.5: un gradino per ciclo), Random (un valore nuovo per ciclo). >Geo, >Pos e >Bright a ±1 spostano il controllo di ±0.5. Con Sync l'LFO si muove solo se il transport è in marcia.
+- **Ingressi CV:** l'oggetto somma 0.5 × attenuverter × segnale, e l'attenuverter a 1 vale 3.3. Per uno spostamento *d* il segnale è *d* / 1.65.
+- **Accordi del modello Strings** (Geometry da 0 a 1, undici posizioni): octaves, min 7, minor, min add9, min add11, fifths, maj add11, maj add9, major, maj 7, sus 4. Il nome (`mo_motion.js`) usa lo stesso arrotondamento dell'oggetto e segue l'LFO.
+- **Freeze:** manda Space oltre la soglia di 1.1 dell'oggetto; si aggancia in circa 0.2 secondi, quindi va premuto mentre il suono c'è ancora. Ogni voce ha il suo riverbero: si congelano le code di quelle che stanno suonando. Freeze non è negli snapshot, così si può cambiare suono sopra una coda congelata.
+
 ## Layout
 
 - **A · Panel**:
@@ -50,7 +60,8 @@ Instrument Max for Live ispirato a Elements (voce modale di Émilie Gillet, codi
   - Exciter mix: 3 fader verticali Bow, Blow, Strike, più Contour e **Timbre** (una macro che muove insieme Bow T, Blow T e Strike T);
   - pad XY Geometry (x) × Brightness (y);
   - Damping, Position, Space, Transp, Velo, Level.
-- Selettore A/B e pulsante Launchpad nella barra in alto, come negli altri device.
+- **Motion** (colonna a destra, v2, uguale in A e B): riquadro Drop WAV con la forma d'onda, Open, WAV, LFO, forma, Sync, divisione, >Geo, >Pos, >Bright, Freeze.
+- Il selettore A/B è in alto nella colonna Motion; il pulsante Launchpad è in basso a destra del pannello Play · Out.
 
 ## Launchpad Mini MK3
 
@@ -59,12 +70,14 @@ Instrument Max for Live ispirato a Elements (voce modale di Émilie Gillet, codi
 - **Righe 5–8**:
   - tastiera nella scala del Live set, in tutti e due i layout, come in cex_instr_Strings;
   - con il tasto scena 6: 32 snapshot.
-- Tasti scena: 1 = layout, 3–4 = ottava (tastiera), 6 = tastiera/snapshot, 7 = Clear, 8 = Save (snapshot).
+- Tasti scena: 1 = layout, 2 = Freeze (v2), 3–4 = ottava (tastiera), 6 = tastiera/snapshot, 7 = Clear, 8 = Save (snapshot).
+- Gli snapshot della v1 si caricano ancora: i controlli nuovi prendono il valore iniziale.
 
 ## Roto-Control (Learn)
 
 - **Pagina Exciter**: Bow, Blow, Strike, Contour, Flow, Mallet, Bow T, Strike T.
 - **Pagina Resonator**: Geometry, Brightness, Damping, Position, Space, Blow T, Transp, Level.
+- **Pagina Motion** (v2): LFO Rate, LFO Shape, LFO Geo, LFO Pos, LFO Bright, Freeze, WAV, Space.
 
 ## Storia
 
@@ -74,6 +87,7 @@ Instrument Max for Live ispirato a Elements (voce modale di Émilie Gillet, codi
 | 12/12/2026 | Mockup approvati; v1 costruita e provata in Max: picchi 0,4–0,5 con Modal e String, layout A e B come nei mockup. |
 | 12/12/2026 | Provata in Live: funziona. |
 | 12/12/2026 | Segnato come completo. |
+| 19/12/2026 | v2 costruita dal mockup approvato. In Max: con i valori iniziali i quattro modelli hanno gli stessi livelli della v1 (entro 0.2 dB, salvo le code); il WAV a 0.8 suona circa come Strike a 0.8; Step a tempo ripete la stessa sequenza di accordi; Freeze tiene la coda. CPU 7–8 %, come la v1. Provata in Live dall'utente: funziona. Completo. |
 
 ## Note di costruzione
 

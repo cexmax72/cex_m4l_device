@@ -8,7 +8,7 @@
 //   rows 2-4   horizontal faders (8 steps) for Bow, Blow and Strike
 //   rows 5-8   keyboard in the key and scale of the Live set (rows a fourth apart)
 //              or, with pad 6 of the right column, 32 snapshots (tap = recall; hold Save + tap = store; hold Clear + tap = erase)
-// Right column (top to bottom): 1 layout A/B, 3 octave up, 4 octave down (keyboard), 6 keyboard/snapshots, 7 Clear, 8 Save (snapshots)
+// Right column (top to bottom): 1 layout A/B, 2 Freeze (v2), 3 octave up, 4 octave down (keyboard), 6 keyboard/snapshots, 7 Clear, 8 Save (snapshots)
 //
 // Inlet 0: init | enable 0/1 | layout 0/1 | param key v | snaps <list>
 // Outlets: 0 controls and recall (key v, routed to the objects) | 1 storage for [pattr] (set <list>)
@@ -18,7 +18,9 @@ autowatch = 1;
 inlets = 1;
 outlets = 4;
 
-const KEYS = ["Model","Bow","Blow","Strike","Contour","Flow","Mallet","Bow_T","Blow_T","Strike_T","Geometry","Brightness","Damping","Position","Space","Fine","Transp","Glide","Bend","Velo","Voices","Level"];
+const KEYS = ["Model","Bow","Blow","Strike","Contour","Flow","Mallet","Bow_T","Blow_T","Strike_T","Geometry","Brightness","Damping","Position","Space","Fine","Transp","Glide","Bend","Velo","Voices","Level",
+	"WAV","LFO_Rate","LFO_Geo","LFO_Pos","LFO_Bright","LFO_Shape","LFO_Sync","LFO_Div"];
+const OLDKEYS = 22, NEWINIT = [0.8, 0.3, 0, 0, 0, 0, 0, 2];   // v1 had the first 22 values
 const NSLOT = 32, EMPTY = -99999;
 const C = { off: 0, dim: 1, white: 3, amber: 9, red: 5, darkRed: 7, orange: 9, darkOrange: 11,
 	purple: 49, purpleDim: 51, teal: 33, tealDim: 35, green: 21, greenDim: 23, blue: 45, blueDim: 47,
@@ -30,7 +32,7 @@ let ready = 0, enabled = 0, layout = 0, octave = 0;
 let mat = null, scn = null, matId = 0, scnId = 0, surface = null;
 let root = 0, scale = [0, 2, 4, 5, 7, 9, 11];
 let liveSet = null, obsRoot = null, obsScale = null;
-const cur = { Model: 0, Voices: 2, Bow: 0, Blow: 0, Strike: 0.8 };
+const cur = { Model: 0, Voices: 2, Bow: 0, Blow: 0, Strike: 0.8, Freeze: 0 };
 let snaps = new Array(NSLOT).fill(null), curSnap = -1;
 let holdSave = 0, holdClear = 0;
 const held = {};                      // pad "x,y" -> note played on the keyboard (lit while held)
@@ -42,7 +44,7 @@ function anything() {
 	const a = arrayfromargs(arguments);
 	switch (messagename) {
 		case "layout": layout = a[0] ? 1 : 0; drawScenes(); break;
-		case "param": cur[a[0]] = a[1]; if (/^(Model|Voices|Bow|Blow|Strike)$/.test(a[0])) drawTop(); break;
+		case "param": cur[a[0]] = a[1]; if (/^(Model|Voices|Bow|Blow|Strike)$/.test(a[0])) drawTop(); else if (a[0] === "Freeze") drawScenes(); break;
 		case "snaps": loadSnaps(a); break;
 	}
 }
@@ -124,6 +126,7 @@ function onScene(args) {
 	if (a[0] !== "value" || a.length < 4) return;
 	const vel = a[1], i = Math.max(a[2], a[3]);
 	if (i === 0 && vel > 0) { outlet(2, layout ? 0 : 1); return; }     // the UI tab sends "layout" back
+	if (i === 1) { if (vel > 0) outlet(0, "Freeze", cur.Freeze ? 0 : 1); return; }
 	if (i === 5) { if (vel > 0) { low = low ? 0 : 1; holdSave = holdClear = 0; drawLower(); drawScenes(); } return; }
 	if (low === 0 && vel > 0 && (i === 2 || i === 3)) {
 		octave = Math.max(-3, Math.min(3, octave + (i === 2 ? 1 : -1)));
@@ -172,6 +175,11 @@ function store() {
 	outlet(1, ["set"].concat(flat));
 }
 function loadSnaps(a) {
+	if (a.length === NSLOT * OLDKEYS) {        // saved with v1: the new values are added
+		const b = [];
+		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * OLDKEYS, (i + 1) * OLDKEYS).concat(NEWINIT));
+		a = b;
+	}
 	snaps = new Array(NSLOT).fill(null);
 	for (let i = 0; i < NSLOT; i++) {
 		const s = a.slice(i * KEYS.length, (i + 1) * KEYS.length);
@@ -214,6 +222,7 @@ function drawScenes() {
 	for (let i = 0; i < 8; i++) {
 		let c = C.off;
 		if (i === 0) c = layout ? C.amber : C.blue;
+		if (i === 1) c = cur.Freeze ? C.white : C.blueDim;
 		if (i === 5) c = low ? C.amber : C.purpleDim;
 		if (low === 0 && (i === 2 || i === 3)) c = C.octave;
 		if (low === 1 && i === 6) c = holdClear ? C.orange : C.darkOrange;

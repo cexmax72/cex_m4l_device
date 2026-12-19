@@ -22,7 +22,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 |---|---|---|---|
 | `cex_instr_MacroVoice` | Plaits: macro-oscillatore a 24 motori | vb.mi `plts~` | **completo** (Live, Launchpad, Roto-Control) |
 | `cex_instr_ShapeOsc` | Braids: macro-oscillatore, oltre 40 modelli | vb.mi `brds~` (compilato) | **completo** |
-| `cex_instr_ModalVoice` | Elements: voce modale con exciter (arco, soffio, colpo) | vb.mi `elmnts~` (compilato) | **completo** |
+| `cex_instr_ModalVoice` | Elements: voce modale con exciter (arco, soffio, colpo); WAV come colpo, LFO, Freeze (v2) | vb.mi `elmnts~` (compilato), gen~ | **completo** |
 | `cex_instr_Strings` | Rings come synth: risonatore con eccitazione interna | vb.mi `rngs~` | **completo** |
 | `cex_instr_TideOsc` | Tides come oscillatore | vb.mi `tds.osc~` (compilato) | **completo** |
 | `cex_instr_Wavetable` | wavetable "easter egg" di Tides | vb.mi `sheep~` (compilato) | **completo** |
@@ -179,3 +179,4 @@ Portare alcuni device in VST3, per usarli anche in Bitwig. Max non converte un d
 | 19/12/2026 | `cex_instr_Strings` v2 pushata (9bf58cf) e congelata. `cex_instr_Additive` v2 (Damp, Width, Drift, spettro da WAV) costruita e provata in Max. Strings e Additive provate in Live dall'utente: funzionano. Complete. |
 | 19/12/2026 | `cex_instr_Additive` v2 pushata (f74a5c2) e congelata. `cex_audio_Reverb` v2 (modello Space in gen~ con Size, Pitch, Tone e Mod Amt; pre-delay) costruita e provata in Max, poi in Live dall'utente: funziona. Completo. |
 | 19/12/2026 | `cex_audio_Reverb` v2 pushata (1f04ba2) e congelata. `cex_audio_CrossMod` v2 (modi Doppler, Cheby e Bits in gen~, Noise per il vocoder) costruita e provata in Max, poi in Live dall'utente: funziona. Completo. |
+| 19/12/2026 | `cex_audio_CrossMod` v2 pushata (5eea9fc) e congelata. `cex_instr_ModalVoice` v2 (WAV come colpo, LFO con Step per sequenze di accordi, nome dell'accordo, Freeze) costruita e provata in Max, poi in Live dall'utente: funziona. Completo. |

@@ -1,6 +1,6 @@
 // mo_xy.js - cex_instr_ModalVoice (from cex_instr_Strings/other/templates/xy.js)
 // XY pad of layout B (object [v8ui]): X = Geometry, Y = Brightness (bottom = 0).
-// Inlet 0: setx v | sety v (display only, from the dials)
+// Inlet 0: setx v | sety v (display only, from the dials) | chord <name> (Strings model, from mo_motion.js)
 // Outlet 0: x v | y v (to the dials, which are the real parameters)
 
 autowatch = 1;
@@ -10,7 +10,7 @@ mgraphics.init();
 mgraphics.relative_coords = 0;
 mgraphics.autofill = 0;
 
-let tx = 0.4, ty = 0.6;
+let tx = 0.4, ty = 0.6, name = "";
 const PURPLE = [0.69, 0.66, 0.93];
 
 function paint() {
@@ -29,6 +29,10 @@ function paint() {
 	g.set_font_size(10);
 	g.move_to(4, h - 4); g.show_text("Geometry");
 	g.move_to(4, 12); g.show_text("Brightness");
+	if (name) {
+		g.set_source_rgba(0.92, 0.92, 0.92, 1);
+		g.move_to(w - 6 - g.text_measure(name)[0], 13); g.show_text(name);
+	}
 	g.set_source_rgba(PURPLE[0], PURPLE[1], PURPLE[2], 1);
 	g.ellipse(x - 5, y - 5, 10, 10);
 	g.fill();
@@ -45,5 +49,6 @@ function drag(x, y) {
 function onclick(x, y) { drag(x, y); }
 function ondrag(x, y) { drag(x, y); }
 
+function chord() { name = arrayfromargs(arguments).join(" "); mgraphics.redraw(); }
 function setx(v) { tx = v; mgraphics.redraw(); }
 function sety(v) { ty = v; mgraphics.redraw(); }

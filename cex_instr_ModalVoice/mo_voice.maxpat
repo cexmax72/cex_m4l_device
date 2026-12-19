@@ -45,8 +45,10 @@
 					"maxclass": "newobj",
 					"text": "v8 mo_voice.js",
 					"numinlets": 1,
-					"numoutlets": 3,
+					"numoutlets": 5,
 					"outlettype": [
+						"",
+						"",
 						"",
 						"",
 						""
@@ -977,6 +979,223 @@
 					],
 					"id": "obj-53"
 				}
+			},
+			{
+				"box": {
+					"maxclass": "newobj",
+					"text": "loadbang",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						460,
+						300,
+						68,
+						22
+					],
+					"id": "obj-1001"
+				}
+			},
+			{
+				"box": {
+					"maxclass": "message",
+					"text": "1.",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						530,
+						300,
+						30,
+						22
+					],
+					"id": "obj-1002"
+				}
+			},
+			{
+				"box": {
+					"maxclass": "newobj",
+					"text": "receive~ ---mogeo",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						620,
+						300,
+						131,
+						22
+					],
+					"id": "obj-1003"
+				}
+			},
+			{
+				"box": {
+					"maxclass": "newobj",
+					"text": "receive~ ---mopos",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						780,
+						300,
+						131,
+						22
+					],
+					"id": "obj-1004"
+				}
+			},
+			{
+				"box": {
+					"maxclass": "newobj",
+					"text": "receive~ ---mobri",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						940,
+						300,
+						131,
+						22
+					],
+					"id": "obj-1005"
+				}
+			},
+			{
+				"box": {
+					"maxclass": "newobj",
+					"text": "play~ ---mowav",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"signal",
+						"bang"
+					],
+					"patching_rect": [
+						260,
+						200,
+						110,
+						22
+					],
+					"id": "obj-1006"
+				}
+			},
+			{
+				"box": {
+					"maxclass": "newobj",
+					"text": "*~ 0.",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						260,
+						230,
+						47,
+						22
+					],
+					"id": "obj-1007"
+				}
+			},
+			{
+				"box": {
+					"maxclass": "newobj",
+					"text": "*~ 0.",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						260,
+						260,
+						47,
+						22
+					],
+					"id": "obj-1008"
+				}
+			},
+			{
+				"box": {
+					"maxclass": "message",
+					"text": "start",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						260,
+						170,
+						49,
+						22
+					],
+					"id": "obj-1009"
+				}
+			},
+			{
+				"box": {
+					"maxclass": "newobj",
+					"text": "r ---wavlevel",
+					"numinlets": 0,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						340,
+						230,
+						103,
+						22
+					],
+					"id": "obj-1010"
+				}
+			},
+			{
+				"box": {
+					"maxclass": "newobj",
+					"text": "r ---mowset",
+					"numinlets": 0,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						340,
+						140,
+						89,
+						22
+					],
+					"id": "obj-1011"
+				}
+			},
+			{
+				"box": {
+					"maxclass": "message",
+					"text": "set ---mowav",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						340,
+						170,
+						98,
+						22
+					],
+					"id": "obj-1012"
+				}
 			}
 		],
 		"lines": [
@@ -1624,6 +1843,198 @@
 					],
 					"destination": [
 						"obj-2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-1001",
+						0
+					],
+					"destination": [
+						"obj-1002",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-1003",
+						0
+					],
+					"destination": [
+						"obj-3",
+						11
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-1002",
+						0
+					],
+					"destination": [
+						"obj-3",
+						11
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-1004",
+						0
+					],
+					"destination": [
+						"obj-3",
+						12
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-1002",
+						0
+					],
+					"destination": [
+						"obj-3",
+						12
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-1005",
+						0
+					],
+					"destination": [
+						"obj-3",
+						13
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-1002",
+						0
+					],
+					"destination": [
+						"obj-3",
+						13
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-2",
+						3
+					],
+					"destination": [
+						"obj-1007",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-2",
+						4
+					],
+					"destination": [
+						"obj-1009",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-1009",
+						0
+					],
+					"destination": [
+						"obj-1006",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-1006",
+						0
+					],
+					"destination": [
+						"obj-1007",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-1007",
+						0
+					],
+					"destination": [
+						"obj-1008",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-1008",
+						0
+					],
+					"destination": [
+						"obj-3",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-1010",
+						0
+					],
+					"destination": [
+						"obj-1008",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-1011",
+						0
+					],
+					"destination": [
+						"obj-1012",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-1012",
+						0
+					],
+					"destination": [
+						"obj-1006",
 						0
 					]
 				}

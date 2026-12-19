@@ -22,7 +22,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_midi_RandomSeq`](cex_midi_RandomSeq/) | v2 | MIDI effect | Marbles e generatori di pattern | completo |
 | [`cex_midi_DrumMap`](cex_midi_DrumMap/) | v2 | MIDI effect | Grids, Euclid e Sieve | completo |
 | [`cex_instr_ShapeOsc`](cex_instr_ShapeOsc/) | v2 | Instrument | Braids | completo |
-| [`cex_instr_ModalVoice`](cex_instr_ModalVoice/) | v1 | Instrument | Elements | completo |
+| [`cex_instr_ModalVoice`](cex_instr_ModalVoice/) | v2 | Instrument | Elements | completo |
 | [`cex_instr_TideOsc`](cex_instr_TideOsc/) | v2 | Instrument | Tides 2 (oscillatore) | completo |
 | [`cex_instr_Wavetable`](cex_instr_Wavetable/) | v2 | Instrument | Tides 1 (firmware wavetable) | completo |
 | [`cex_instr_HarmOsc`](cex_instr_HarmOsc/) | v1 | Instrument | Tides 1 "parasites" (Two Bumps) | completo |
@@ -249,9 +249,9 @@ Dettagli: [cex_instr_ShapeOsc_PROGETTO.md](cex_instr_ShapeOsc/cex_instr_ShapeOsc
 
 ---
 
-### cex_instr_ModalVoice v1
+### cex_instr_ModalVoice v2
 
-Voce modale polifonica: un eccitatore (arco, soffio, colpo) fa suonare un risonatore modale o a corda, con riverbero stereo. Il motore ha una voce sola: il device ne mette fino a 4 in parallelo.
+Voce modale polifonica: un eccitatore (arco, soffio, colpo) fa suonare un risonatore modale o a corda, con riverbero stereo. Il motore ha una voce sola: il device ne mette fino a 4 in parallelo. La v2 aggiunge un WAV come colpo, un LFO, il nome dell'accordo e Freeze.
 
 **Layout A – Panel**
 
@@ -265,9 +265,14 @@ Voce modale polifonica: un eccitatore (arco, soffio, colpo) fa suonare un risona
 - **Exciter:** tre sorgenti da mescolare. **Bow** (arco, suona finché la nota è tenuta) con Bow T; **Blow** (soffio) con **Flow** e Blow T; **Strike** (colpo) con **Mallet** e Strike T. **Contour** è la forma dell'inviluppo dell'eccitatore, da percussivo a lento.
 - **Resonator:** Geometry, Brightness, Damping (durata della coda), Position (punto di eccitazione), Space (stereo e riverbero), Fine.
 - **Play · Out:** Transp (±24 st), Glide, Bend, Velo (quanto la velocity rende il colpo più forte), Voices (1–4), Level.
+- **Motion** (in tutti e due i layout):
+  - **Drop WAV / Open** caricano un suono breve (al massimo 4 secondi) che ogni nota usa come colpo, al livello **WAV**. Si somma a Strike: per sentire solo il WAV, Strike va a 0.
+  - **LFO** con sei forme (Sine, Tri, Saw, Square, Step, Random), in Hz o con **Sync** e un valore di nota. **>Geo**, **>Pos** e **>Bright** dicono quanto muove Geometry, Position e Brightness.
+  - **Freeze** tiene la coda del riverbero delle voci che stanno suonando; le note nuove suonano sopra.
+- Con il modello **Strings** Geometry sceglie uno fra 11 accordi, e il nome si legge sotto i modelli (nel layout B, sul pad). Con l'LFO su **Step** e >Geo a 0.4 esce una sequenza di quattro accordi a tempo.
 - Il layout B ha i tasti grandi dei modelli, tre fader per mescolare Bow, Blow e Strike, **Timbre** (muove insieme i tre timbri) e il pad XY Geometry/Brightness.
-- **Launchpad:** riga 1 modelli e numero di voci; righe 2–4 fader Bow, Blow e Strike; righe 5–8 tastiera nella scala del Live set, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot.
-- **Roto-Control:** pagina *Exciter* (Bow, Blow, Strike, Contour, Flow, Mallet, Bow T, Strike T) e pagina *Resonator* (Geometry, Brightness, Damping, Position, Space, Blow T, Transp, Level).
+- **Launchpad:** riga 1 modelli e numero di voci; righe 2–4 fader Bow, Blow e Strike; righe 5–8 tastiera nella scala del Live set, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot, il secondo è Freeze.
+- **Roto-Control:** pagina *Exciter* (Bow, Blow, Strike, Contour, Flow, Mallet, Bow T, Strike T), pagina *Resonator* (Geometry, Brightness, Damping, Position, Space, Blow T, Transp, Level) e pagina *Motion* (LFO Rate, LFO Shape, >Geo, >Pos, >Bright, Freeze, WAV, Space).
 
 Dettagli: [cex_instr_ModalVoice_PROGETTO.md](cex_instr_ModalVoice/cex_instr_ModalVoice_PROGETTO.md)
 
@@ -894,7 +899,7 @@ cex_m4l_device/
 │   ├── cex_instr_ModalVoice.amxd
 │   ├── mo_*.js, mo_voice.maxpat
 │   ├── cex_instr_ModalVoice_PROGETTO.md
-│   └── other/genera_device.js
+│   └── other/                  generatore e LFO (gen~)
 ├── cex_instr_TideOsc/
 │   ├── cex_instr_TideOsc.amxd
 │   ├── to_*.js, to_voice.maxpat
