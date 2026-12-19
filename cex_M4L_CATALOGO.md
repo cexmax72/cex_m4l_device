@@ -38,7 +38,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 |---|---|---|---|
 | `cex_audio_Granular` | Clouds: granulare, stretch, looping, spettrale | vb.mi `clds~` | **completo** (Live, Launchpad, Roto-Control) |
 | `cex_audio_Spectral` | Clouds, phase vocoder, più Scrub | vb.mi `pvoc~` (compilato) + gen~ in `pfft~` | **completo** |
-| `cex_audio_Reverb` | riverbero di Clouds | vb.mi `verb~` (compilato) | **completo** |
+| `cex_audio_Reverb` | riverbero di Clouds; Oliverb di Parasites (v2) | vb.mi `verb~` (compilato), gen~ | **completo** |
 | `cex_audio_Resonator` | Rings come effetto | vb.mi `rngs~` | **completo** |
 | `cex_audio_ModalFx` | risonatore di Elements | vb.mi `reson~` (compilato) | **completo** |
 | `cex_audio_CrossMod` | Warps: meta-modulatore e vocoder, con sidechain | vb.mi `wrps~` (compilato) | completo |
@@ -177,3 +177,4 @@ Portare alcuni device in VST3, per usarli anche in Bitwig. Max non converte un d
 | 19/12/2026 | Corretti i tasti che non rispondevano al clic: ◀ ▶ del layout B (MacroVoice, ShapeOsc, Strings, Resonator, Granular), Trig, Save e Open di Granular, Reset di DrumMap, New di RandomSeq. Un clic su `live.text` in modo pulsante manda un `bang`, non 1. Corretti anche i comandi intercettati da una funzione dello script con lo stesso nome del messaggio: Strum di Resonator, numero di note di Chord in ShapeOsc e TideOsc, New di RandomSeq. Provati in Live dall'utente: ok. |
 | 19/12/2026 | Mockup v2 approvati per Strings, Additive, Reverb, CrossMod, ModalVoice e HarmOsc, da costruire in quest'ordine. `cex_instr_Strings` v2 (Pluck, Mallet, Bow, Blow, cassa, Strum) costruita e provata in Max. Da provare in Live. |
 | 19/12/2026 | `cex_instr_Strings` v2 pushata (9bf58cf) e congelata. `cex_instr_Additive` v2 (Damp, Width, Drift, spettro da WAV) costruita e provata in Max. Strings e Additive provate in Live dall'utente: funzionano. Complete. |
+| 19/12/2026 | `cex_instr_Additive` v2 pushata (f74a5c2) e congelata. `cex_audio_Reverb` v2 (modello Space in gen~ con Size, Pitch, Tone e Mod Amt; pre-delay) costruita e provata in Max, poi in Live dall'utente: funziona. Completo. |

@@ -5,12 +5,12 @@
 //
 // Grid (rows from the top):
 //   row 1      CFG.top: 8 pads (set a value, toggle, or hold/latch for Freeze)
-//   rows 2-3   16-step fader for CFG.fader (left to right, row 2 then row 3)
-//   rows 4-8   layout A: XY pad 8x5 for CFG.xy (x = columns, y = rows, bottom = minimum)
+//   rows 2-3   16-step fader for face().fader (left to right, row 2 then row 3)
+//   rows 4-8   layout A: XY pad 8x5 for face().xy (x = columns, y = rows, bottom = minimum)
 //              layout B: 40 snapshots (tap = recall; hold Save + tap = store; hold Clear + tap = erase)
 //   With CFG.row4 (8 pads like the top row, plus "press" = one press of a button): row 4 holds those pads,
 //   the XY pad is 8x4 and the snapshots are 32 (rows 5-8).
-// Right column (top to bottom): 1 layout A/B, 7 Clear (B), 8 Save (B)
+// Right column (top to bottom): 1 layout A/B, 2-6 the toggles of CFG.scene, 7 Clear (B), 8 Save (B)
 //
 // Inlet 0: init | enable 0/1 | layout 0/1 | param key v | snaps <list> | ui snap i | ui save 0/1 | ui clear 0/1
 // Outlets: 0 controls and recall (key v, routed to the objects) | 1 storage for [pattr] (set <list>)
@@ -21,7 +21,7 @@ inlets = 1;
 outlets = 4;
 
 // <CONFIG> (written by other/genera_device.js)
-const CFG = {"name":"cex_audio_Reverb","keys":["Freeze_Mode","Time","Diffusion","Damping","Low_Cut","Input","Shimmer","Width","Duck","Tail_Mix","Mix","Level"],"top":[{"type":"hold","key":"Freeze","mode":"Freeze_Mode","color":"red"},{"type":"toggle","key":"Freeze_Mode","color":"purple"},{"type":"set","key":"Time","val":0.3,"color":"teal"},{"type":"set","key":"Time","val":0.55,"color":"teal"},{"type":"set","key":"Time","val":0.8,"color":"teal"},{"type":"set","key":"Time","val":1,"color":"teal"},null,null],"fader":{"key":"Mix","min":0,"max":1},"xy":{"x":{"key":"Time","min":0,"max":1.25},"y":{"key":"Damping","min":0,"max":1}},"cur":{"Freeze":0,"Freeze_Mode":0,"Mix":0.35,"Time":0.55,"Damping":0.4}};
+const CFG = {"name":"cex_audio_Reverb","keys":["Freeze_Mode","Time","Diffusion","Damping","Low_Cut","Input","Shimmer","Width","Duck","Tail_Mix","Mix","Level","Model","Sync","Size","Pitch","Tone","Pre_Dly","Mod_Amt","Pre_Div"],"oldKeys":12,"newInit":[0,0,0.7,0,0,0,0.25,2],"top":[{"type":"hold","key":"Freeze","mode":"Freeze_Mode","color":"red"},{"type":"toggle","key":"Freeze_Mode","color":"purple"},{"type":"set","key":"Time","val":0.3,"color":"teal"},{"type":"set","key":"Time","val":0.55,"color":"teal"},{"type":"set","key":"Time","val":0.8,"color":"teal"},{"type":"set","key":"Time","val":1,"color":"teal"},null,null],"fader":{"key":"Mix","min":0,"max":1},"xy":{"x":{"key":"Time","min":0,"max":1.25},"y":{"key":"Damping","min":0,"max":1}},"alt":{"key":"Model","fader":{"key":"Mix","min":0,"max":1},"xy":{"x":{"key":"Size","min":0,"max":1},"y":{"key":"Pitch","min":-12,"max":12}}},"scene":{"1":{"key":"Model","color":"blue"}},"cur":{"Freeze":0,"Freeze_Mode":0,"Mix":0.35,"Time":0.55,"Damping":0.4,"Model":0,"Size":0.7,"Pitch":0}};
 // </CONFIG>
 const KEYS = CFG.keys;
 const Y0 = CFG.row4 ? 4 : 3;          // first row of the XY pad / snapshots
@@ -30,6 +30,9 @@ const NSLOT = 40, EMPTY = -99999;
 const C = { off: 0, dim: 1, white: 3, amber: 9, red: 5, darkRed: 7, orange: 9, darkOrange: 11,
 	purple: 49, purpleDim: 51, teal: 33, tealDim: 35, green: 21, greenDim: 23, blue: 45, blueDim: 47,
 	snap: 37, cyan: 37 };
+
+// CFG.alt: the fader and the XY pad when the tab CFG.alt.key is on 1
+function face() { return CFG.alt && cur[CFG.alt.key] ? CFG.alt : CFG; }
 
 let ready = 0, enabled = 0, layout = 0;
 let mat = null, scn = null, matId = 0, scnId = 0, surface = null;
@@ -44,7 +47,7 @@ function anything() {
 	const a = arrayfromargs(arguments);
 	switch (messagename) {
 		case "layout": layout = a[0] ? 1 : 0; drawLower(); drawScenes(); break;
-		case "param": cur[a[0]] = a[1]; drawTop(); drawFader(); if (layout === 0) drawLower(); break;
+		case "param": cur[a[0]] = a[1]; drawTop(); drawFader(); drawScenes(); if (layout === 0) drawLower(); break;
 		case "snaps": loadSnaps(a); break;
 		case "ui":
 			if (a[0] === "snap") snapPad(a[1] | 0);
@@ -112,18 +115,19 @@ function onPad(args) {
 	if (a[0] !== "value" || a.length < 4) return;
 	const vel = a[1], x = a[2], y = a[3];
 	if (y === 0) { topPad(x, vel); return; }
-	if (y < 3) { if (vel > 0) { const i = (y - 1) * 8 + x; outlet(0, CFG.fader.key, fromNorm(CFG.fader, i / 15)); } return; }
+	if (y < 3) { if (vel > 0) { const i = (y - 1) * 8 + x; outlet(0, face().fader.key, fromNorm(face().fader, i / 15)); } return; }
 	if (y === 3 && CFG.row4) { topPad(x, vel, CFG.row4); return; }
 	if (vel <= 0) return;
 	if (layout === 0) {
-		outlet(0, CFG.xy.x.key, fromNorm(CFG.xy.x, x / 7));
-		outlet(0, CFG.xy.y.key, fromNorm(CFG.xy.y, (7 - y) / YN));
+		outlet(0, face().xy.x.key, fromNorm(face().xy.x, x / 7));
+		outlet(0, face().xy.y.key, fromNorm(face().xy.y, (7 - y) / YN));
 	} else snapPad((y - Y0) * 8 + x);
 }
 function topPad(x, vel, row) {
 	const t = (row || CFG.top)[x];
 	if (!t) return;
 	if (t.type === "set") { if (vel > 0) outlet(0, t.key, t.val); }
+	else if (t.type === "cycle") { if (vel > 0) outlet(0, t.key, ((cur[t.key] || 0) + 1) % t.n); }
 	else if (t.type === "press") { if (vel > 0) outlet(0, t.key, 1); }
 	else if (t.type === "toggle") { if (vel > 0) outlet(0, t.key, cur[t.key] ? 0 : 1); }
 	else if (t.type === "hold") {    // Freeze: latch or momentary, from the key named in t.mode
@@ -137,6 +141,7 @@ function onScene(args) {
 	if (a[0] !== "value" || a.length < 4) return;
 	const vel = a[1], i = Math.max(a[2], a[3]);
 	if (i === 0 && vel > 0) { outlet(2, layout ? 0 : 1); return; }     // the UI tab sends "layout" back
+	if (CFG.scene[i]) { if (vel > 0) outlet(0, CFG.scene[i].key, cur[CFG.scene[i].key] ? 0 : 1); return; }
 	if (layout === 1 && i === 7) holdSave = vel > 0 ? 1 : 0;
 	if (layout === 1 && i === 6) holdClear = vel > 0 ? 1 : 0;
 	drawScenes(); uiState();
@@ -163,6 +168,11 @@ function store() {
 }
 function loadSnaps(a) {
 	snaps = new Array(NSLOT).fill(null);
+	if (a.length === NSLOT * CFG.oldKeys) {   // saved with v1: the new values are added
+		const b = [];
+		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * CFG.oldKeys, (i + 1) * CFG.oldKeys).concat(CFG.newInit));
+		a = b;
+	}
 	for (let i = 0; i < NSLOT; i++) {
 		const s = a.slice(i * KEYS.length, (i + 1) * KEYS.length);
 		if (s.length === KEYS.length && s[0] !== EMPTY) snaps[i] = s;
@@ -186,7 +196,8 @@ function drawPads(row, y) {
 	for (let x = 0; x < 8; x++) {
 		const t = row[x];
 		let c = C.off;
-		if (t) {
+		if (t && t.type === "cycle") c = C[t.colors[cur[t.key] || 0]];
+		else if (t) {
 			const on = t.type === "set" ? Math.abs((cur[t.key] || 0) - t.val) < 1e-6 : !!cur[t.key];
 			const col = t.color || "purple";
 			c = on ? (col === "red" ? C.red : C.white) : (col === "red" ? C.darkRed : C[col + "Dim"] || C.purpleDim);
@@ -196,13 +207,13 @@ function drawPads(row, y) {
 }
 function drawFader() {
 	if (!mat) return;
-	const n = Math.round(toNorm(CFG.fader, cur[CFG.fader.key] || 0) * 15);
+	const n = Math.round(toNorm(face().fader, cur[face().fader.key] || 0) * 15);
 	for (let i = 0; i < 16; i++) led(i % 8, 1 + Math.floor(i / 8), i <= n ? C.teal : C.tealDim);
 }
 function drawLower() {
 	if (!mat) return;
-	const px = Math.round(toNorm(CFG.xy.x, cur[CFG.xy.x.key] || CFG.xy.x.min) * 7);
-	const py = 7 - Math.round(toNorm(CFG.xy.y, cur[CFG.xy.y.key] || CFG.xy.y.min) * YN);
+	const px = Math.round(toNorm(face().xy.x, cur[face().xy.x.key] ?? face().xy.x.min) * 7);
+	const py = 7 - Math.round(toNorm(face().xy.y, cur[face().xy.y.key] ?? face().xy.y.min) * YN);
 	for (let y = Y0; y < 8; y++) for (let x = 0; x < 8; x++) {
 		let c;
 		if (layout === 0) c = (x === px && y === py) ? C.amber : (x === px || y === py) ? C.purpleDim : C.dim;
@@ -218,6 +229,7 @@ function drawScenes() {
 	for (let i = 0; i < 8; i++) {
 		let c = C.off;
 		if (i === 0) c = layout ? C.amber : C.blue;
+		if (CFG.scene[i]) c = cur[CFG.scene[i].key] ? C.white : C[CFG.scene[i].color + "Dim"];
 		if (layout === 1 && i === 6) c = holdClear ? C.orange : C.darkOrange;
 		if (layout === 1 && i === 7) c = holdSave ? C.red : C.darkRed;
 		sceneLed(i, c);

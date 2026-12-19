@@ -39,7 +39,7 @@ Tre pezzi servono a più device, quindi conviene farli una volta sola:
 - **Accordi da una nota:** ShapeOsc e TideOsc.
 - **Unison:** TableOsc e Wavetable.
 
-**Stato al 19/12/2026:** accordi e Unison sono nei quattro instrument (v2 complete, provate in Live). MIDI From è in Resonator e ModalFx (v2 complete, provate in Live; Comb e i materiali restano proposte). `cex_audio_Granular` v2 è completa, provata in Live (Reverse e Rise/Fall restano fuori). Approvati i mockup degli ultimi sei device; `cex_instr_Strings` v2 è costruita, da provare in Live. Le altre idee delle schede (LFO, Warp, Path…) restano proposte.
+**Stato al 19/12/2026:** accordi e Unison sono nei quattro instrument (v2 complete, provate in Live). MIDI From è in Resonator e ModalFx (v2 complete, provate in Live; Comb e i materiali restano proposte). `cex_audio_Granular` v2 è completa, provata in Live (Reverse e Rise/Fall restano fuori). Approvati i mockup degli ultimi sei device; `cex_instr_Strings`, `cex_instr_Additive` e `cex_audio_Reverb` v2 sono complete, provate in Live. Le altre idee delle schede (LFO, Warp, Path…) restano proposte.
 
 | Pezzo | File | Verifica |
 |---|---|---|
@@ -62,7 +62,7 @@ Scelte fatte costruendoli:
 **Oggi:** il riverbero di Clouds, con Time, Diffusion, Damping, Low Cut, Freeze, Duck. Le dimensioni della stanza sono fisse, non c'è pre-delay. Il dial **Shimmer** regola solo la velocità dei due LFO della coda: non traspone nulla, quindi il nome inganna.
 
 **Base**
-- **Model: Classic | Oliverb.** Classic è quello di adesso. Oliverb è il riverbero del firmware Parasites di Clouds, riscritto in gen~.
+- **Model: Classic | Space.** Classic è quello di adesso. Space è il riverbero del firmware Parasites di Clouds, riscritto in gen~.
 - **Size:** lunghezza di tutti i ritardi interni, da piccolo risonatore a sala enorme.
 - **Pre-delay:** fino a circa mezzo secondo, libero o a tempo di Live (1/32…1/2).
 - **Pitch:** −12…+12 semitoni a ogni giro nella coda. A +12 è lo shimmer classico.
@@ -72,7 +72,7 @@ Scelte fatte costruendoli:
 - **Mod Amt:** quanto si muovono i ritardi (9 LFO casuali), da chorus leggero a stonature.
 - **Tone** bipolare: a sinistra toglie gli acuti, a destra i bassi.
 
-**Controller:** pagina Roto *Space* (Model, Size, Pre-delay, Sync, Pitch, Mod Rate, Mod Amt, Tone). Launchpad: tasto 2 a destra = Model; in Oliverb il pad XY diventa Size × Pitch.
+**Controller:** pagina Roto *Space* (Model, Size, Pre-delay, Sync, Pitch, Mod Rate, Mod Amt, Tone). Launchpad: tasto 2 a destra = Model; in Space il pad XY diventa Size × Pitch.
 
 **Come:** `oliverb.h` è lungo 264 righe, licenza MIT (verificato). Motore nuovo in gen~, buffer a 32 bit. **Lavoro: grande.**
 

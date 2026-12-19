@@ -29,13 +29,13 @@ function io(text) {
 		'vb.mi.reson~': [1, 3, [S, S, '']], 'vb.mi.wrps~': [6, 2, [S, S]], 'vb.mi.pvoc~': [2, 2, [S, S]], 'vb.mi.tds~': [7, 4, [S, S, S, S]], 'vb.mi.twodrunks~': [7, 4, [S, S, S, S]],
 		'<~': [2, 1, [S]], '>~': [2, 1, [S]], 'click~': [1, 1, [S]], 'borax': [3, 9], 'midiin': [1, 1, ['int']], 'midiout': [1, 0],
 		'midiparse': [1, 8], 'stripnote': [2, 2, ['int', 'int']], 'unpack': [1, nargs], 'qmetro': [2, 1, ['bang']], 'live.map': [1, 5], 'live.modulate~': [2, 1], '>': [2, 1], 'snapshot~': [2, 1, ['float']],
-		'live.routing': [1, 5], 'delay': [2, 1, ['bang']], 'iter': [1, 1], 'zl.lookup': [2, 2],
+		'translate': [1, 1], 'live.routing': [1, 5], 'delay': [2, 1, ['bang']], 'iter': [1, 1], 'zl.lookup': [2, 2],
 		'-': [2, 1], '/': [2, 1], '*': [2, 1], '+': [2, 1], 'dbtoa': [1, 1], 'abs': [1, 1],
 		'scale': [6, 1], 'pack': [nargs, 1], 'pak': [nargs, 1], 'pattr': [1, 3], 'expr': [/\$[if]2/.test(text) ? 2 : 1, 1],
 		'line': [3, 3], 'mtof': [1, 1], 'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
 	};
 	if (c === 'v8') {
-		const n = { _lfo: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _tidemap: [1, 4], _quantmap: [1, 1], _polywaves: [1, 0], _bufops: [1, 2], _midi: [1, 3] };
+		const n = { _lfo: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _tidemap: [1, 4], _quantmap: [1, 1], _polywaves: [1, 0], _bufops: [1, 2], _midi: [1, 3], _predly: [1, 2] };
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -396,61 +396,96 @@ const FILTER = {
 // cex_audio_Reverb
 // =====================================================================================
 const REVERB = {
-	name: 'cex_audio_Reverb', p: 'rv', dir: 'cex_audio_Reverb',
+	name: 'cex_audio_Reverb', p: 'rv', dir: 'cex_audio_Reverb', W: 784,
+	// v2: second model (Space, gen~) with size, pitch in the tail and random modulation; pre-delay for both
+	NEW: ['Model', 'Sync', 'Size', 'Pitch', 'Tone', 'Pre Dly', 'Mod Amt', 'Pre Div'],
+	MODE: 'Model', FACES: { xy: 0, xy2: 1, lbl_xy: 0, lbl_xy2: 1 },
 	DIALS: [
 		['Time', 'Time', 0, 1.25, 0.55, { color: BLUE }],
 		['Diffusion', 'Diffusion', 0, 1, 0.62, { color: BLUE }],
 		['Damping', 'Damping', 0, 1, 0.4, { color: BLUE }],
 		['Low Cut', 'Low Cut', 0, 1, 0.15, { color: BLUE }],
 		['Input', 'Input', -24, 12, 0, { unit: 4, color: BLUE }],
-		['Shimmer', 'Shimmer', 0.05, 5, 0.5, { unit: 3, exp: 2, color: BLUE }],
+		['Shimmer', 'Mod Rate', 0.05, 5, 0.5, { unit: 3, exp: 2, color: BLUE }],
 		['Width', 'Width', 0, 2, 1, { color: BLUE }],
 		['Duck', 'Duck', 0, 1, 0, { color: RED }],
 		['Tail Mix', 'Tail Mix', 0, 1, 1, { color: RED }],
 		['Mix', 'Dry/Wet', 0, 1, 0.35, {}],
-		['Level', 'Level', -24, 6, 0, { unit: 4 }]
+		['Level', 'Level', -24, 6, 0, { unit: 4 }],
+		['Size', 'Size', 0, 1, 0.7, { color: BLUE }],
+		['Pitch', 'Pitch', -12, 12, 0, { unit: 7, color: BLUE }],
+		['Tone', 'Tone', -1, 1, 0, { color: BLUE }],
+		['Pre Dly', 'Pre-Dly', 0, 500, 0, { unit: 2, exp: 2, color: BLUE }],
+		['Mod Amt', 'Mod Amt', 0, 1, 0.25, { color: BLUE }],
+		['Pre Div', 'Pre Div', 0, 0, 2, { menu: true, enum: ['1/32', '1/16T', '1/16', '1/16D', '1/8T', '1/8', '1/8D', '1/4T', '1/4', '1/4D', '1/2'] }]
 	],
-	TABS: [['Freeze Mode', ['Latch', 'Momentary'], 0]],
-	TOGGLES: [['Freeze', 'Freeze', 'Freeze', 0, RED]],
+	TABS: [['Freeze Mode', ['Latch', 'Momentary'], 0], ['Model', ['Classic', 'Space'], 0]],
+	TOGGLES: [['Freeze', 'Freeze', 'Freeze', 0, RED], ['Sync', 'Sync', 'Sync', 0]],
 	EXTRA_KEYS: ['Freeze'],          // routed and shown, but not stored in the snapshots
 	BANKS: [
 		['Reverb', ['Time', 'Diffusion', 'Damping', 'Low Cut', 'Input', 'Shimmer', 'Mix', 'Level']],
-		['Freeze · Out', ['Freeze', 'Freeze Mode', 'Duck', 'Tail Mix', 'Width']]
+		['Freeze · Out', ['Freeze', 'Freeze Mode', 'Duck', 'Tail Mix', 'Width']],
+		['Space', ['Model', 'Size', 'Pre Dly', 'Sync', 'Pitch', 'Shimmer', 'Mod Amt', 'Tone']]
 	],
 	FADERS: [['Mix', 0, 1], ['Time', 0, 1.25], ['Diffusion', 0, 1], ['Low Cut', 0, 1]],
 	R: {
-		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+		panBG: [[0, 0, 784, 169], [0, 0, 784, 169]], panM2: [[664, 2, 118, 165], [664, 2, 118, 165]],
+		lbl_m: [[670, 4, 60, 16], [670, 4, 60, 16]], Model: [[669, 21, 110, 18], [669, 21, 110, 18]],
+		Size: [[668, 44, 36, 48], [668, 44, 36, 48]], Pitch: [[704, 44, 36, 48], [704, 44, 36, 48]], Tone: [[740, 44, 38, 48], [740, 44, 38, 48]],
+		'Pre Dly': [[665, 96, 38, 48], [665, 96, 38, 48]], 'Mod Amt': [[703, 96, 41, 48], [703, 96, 41, 48]],
+		Sync: [[744, 113, 35, 15], [744, 113, 35, 15]], 'Pre Div': [[719, 147, 60, 15], [719, 147, 60, 15]],
 		panR: [[2, 2, 218, 165], null], panF: [[224, 2, 246, 165], null], panO: [[474, 2, 188, 165], null],
 		panXY: [null, [2, 2, 290, 165]], panP: [null, [296, 2, 366, 165]],
 		lbl_r: [[8, 4, 60, 16], null], lbl_f: [[230, 4, 60, 16], null], lbl_o: [[480, 4, 60, 16], null],
-		lbl_xy: [null, [8, 4, 120, 14]], lbl_p: [null, [302, 4, 120, 14]],
+		lbl_xy: [null, [8, 4, 120, 14]], lbl_xy2: [null, [8, 4, 120, 14]], lbl_p: [null, [302, 4, 120, 14]],
 		Time: [d(8, 44), null], Diffusion: [d(50, 44), null], Damping: [d(92, 44), null], 'Low Cut': [d(134, 44), null],
 		Input: [d(176, 44), null], Shimmer: [d(8, 104), null], Width: [d(50, 104), null],
 		Freeze: [[230, 24, 110, 134], [458, 22, 60, 60]], 'Freeze Mode': [[346, 22, 118, 16], [522, 22, 134, 16]],
 		Duck: [d(346, 104), d(504, 96)], 'Tail Mix': [d(398, 104), null],
 		Mix: [d(480, 44), null], Level: [d(526, 44), d(458, 96)],
-		xy: [null, [8, 20, 278, 140]], mix: [null, [302, 22, 150, 138]], snapui: [null, [552, 42, 104, 100]],
-		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
+		xy: [null, [8, 20, 278, 140]], xy2: [null, [8, 20, 278, 140]], mix: [null, [302, 22, 150, 138]], snapui: [null, [552, 42, 104, 100]],
+		UI: [[737, 4, 42, 15], [737, 4, 42, 15]],
 		Launchpad: [[480, 146, 176, 16], [458, 146, 198, 16]]
 	},
 	LABELS: [['lbl_r', 'Reverb', BLUE], ['lbl_f', 'Freeze', RED], ['lbl_o', 'Output', GREY_TXT],
 		['lbl_xy', 'Time × Damping', BLUE], ['lbl_p', 'Performance', GREY_TXT]],
+	LABELS2: [['lbl_m', 'Model', BLUE], ['lbl_xy2', 'Size × Pitch', BLUE]],
 	lp: {
 		top: [{ type: 'hold', key: 'Freeze', mode: 'Freeze_Mode', color: 'red' }, { type: 'toggle', key: 'Freeze_Mode', color: 'purple' },
 			{ type: 'set', key: 'Time', val: 0.3, color: 'teal' }, { type: 'set', key: 'Time', val: 0.55, color: 'teal' },
 			{ type: 'set', key: 'Time', val: 0.8, color: 'teal' }, { type: 'set', key: 'Time', val: 1.0, color: 'teal' }, null, null],
 		fader: { key: 'Mix', min: 0, max: 1 },
 		xy: { x: { key: 'Time', min: 0, max: 1.25 }, y: { key: 'Damping', min: 0, max: 1 } },
-		cur: { Freeze: 0, Freeze_Mode: 0, Mix: 0.35, Time: 0.55, Damping: 0.4 }
+		alt: { key: 'Model', fader: { key: 'Mix', min: 0, max: 1 }, xy: { x: { key: 'Size', min: 0, max: 1 }, y: { key: 'Pitch', min: -12, max: 12 } } },
+		scene: { 1: { key: 'Model', color: 'blue' } },
+		cur: { Freeze: 0, Freeze_Mode: 0, Mix: 0.35, Time: 0.55, Damping: 0.4, Model: 0, Size: 0.7, Pitch: 0 }
 	},
 	scripts: { xy: { x: 0.44, y: 0.4, lx: 'Time', ly: 'Damping', color: [0.37, 0.72, 0.85], grid: false },
+		xy2: { x: 0.7, y: 0.5, lx: 'Size', ly: 'Pitch', color: [0.37, 0.72, 0.85], grid: false },
 		mix: { names: ['Mix', 'Time', 'Diffusion', 'Low_Cut'], labels: ['Mix', 'Time', 'Diff', 'Lo Cut'], init: [0.35, 0.44, 0.62, 0.15], color: [0.37, 0.72, 0.85] },
-		extra: [] },
+		extra: ['predly'] },
 	engine(P, dial, ctl, pin, po) {
 		const ig = sigOf(P, dial.Input, 20, 100, 'dbtoa');
 		const v = P.obj('vb.mi.verb~', 20, 300);
 		P.get(v).patching_rect[2] = 200;
-		[0, 1].forEach(c => { const m = P.obj('*~', 20 + c * 100, 250); P.link(pin, c, m, 0); P.link(ig, 0, m, 1); P.link(m, 0, v, c); });
+		const pre = [0, 1].map(c => { const m = P.obj('*~', 20 + c * 100, 250); P.link(pin, c, m, 0); P.link(ig, 0, m, 1); return m; });
+		// v2: pre-delay (both models), then Classic and Space side by side; Space hands Classic over when it is not chosen
+		const gen = n => fs.readFileSync(path.join(ROOT, 'cex_audio_Reverb', 'other', n + '.genexpr'), 'utf8');
+		P.hi = true;
+		const pd = genBox(P, gen('predelay'), 2, 2, 20, 275), sp = genBox(P, gen('space'), 4, 2, 20, 330);
+		[0, 1].forEach(c => { P.link(pre[c], 0, pd, c); P.link(pd, c, v, c); P.link(pd, c, sp, c); P.link(v, c, sp, 2 + c); });
+		const pj = P.obj('v8 rv_predly.js', 1100, 200), tr = P.obj('translate notevalues ms @listen 1', 1100, 230), bt = P.obj('prepend beat', 1100, 260);
+		[['Pre Dly', 'time'], ['Pre Div', 'div'], ['Sync', 'sync']].forEach(([n, m], i) => { const p = P.obj('prepend ' + m, 1100 + i * 100, 170); P.link(dial[n] || ctl[n], 0, p, 0); P.link(p, 0, pj, 0); });
+		P.link(pj, 0, pd, 0); P.link(pj, 1, tr, 0); P.link(tr, 0, bt, 0); P.link(bt, 0, pj, 0);
+		[['Model', 'model'], ['Size', 'size'], ['Pitch', 'pitch'], ['Tone', 'tone'], ['Mod Amt', 'modamt'], ['Shimmer', 'modrate'], ['Time', 'time'],
+			['Diffusion', 'diff'], ['Damping', 'damp'], ['Low Cut', 'lowcut'], ['Freeze', 'freeze']].forEach(([n, m], i) => {
+			const p = P.obj('prepend ' + m, 1100 + (i % 6) * 110, 300 + Math.floor(i / 6) * 25); P.link(dial[n] || ctl[n], 0, p, 0); P.link(p, 0, sp, 0);
+		});
+		// the controls that do nothing now are grey
+		const a1 = P.obj('prepend active', 1100, 100), a2 = P.obj('prepend active', 1220, 100), ni = P.obj('expr 1-$i1', 1340, 75), a3 = P.obj('prepend active', 1340, 100);
+		P.link(ctl.Model, 0, a1, 0); ['Size', 'Pitch', 'Tone', 'Mod Amt'].forEach(n => P.link(a1, 0, dial[n], 0));
+		P.link(ctl.Sync, 0, a2, 0); P.link(a2, 0, dial['Pre Div'], 0); P.link(ctl.Sync, 0, ni, 0); P.link(ni, 0, a3, 0); P.link(a3, 0, dial['Pre Dly'], 0);
+		P.hi = false;
 		const lb = P.obj('loadbang', 260, 100), dw = P.msg('drywet 1.', 260, 125);
 		P.link(lb, 0, dw, 0); P.link(dw, 0, v, 0);
 		[['Time', 'time'], ['Diffusion', 'diffusion'], ['Damping', 'damp'], ['Low Cut', 'hp']].forEach(([n, m], i) => {
@@ -463,7 +498,7 @@ const REVERB = {
 		// width (mid/side on the wet signal)
 		const md = P.obj('+~', 20, 360), mh = P.obj('*~ 0.5', 20, 385), sd = P.obj('-~', 120, 360), shh = P.obj('*~ 0.5', 120, 385),
 			sw = P.obj('*~ 1.', 120, 410);
-		P.link(v, 0, md, 0); P.link(v, 1, md, 1); P.link(v, 0, sd, 0); P.link(v, 1, sd, 1);
+		P.link(sp, 0, md, 0); P.link(sp, 1, md, 1); P.link(sp, 0, sd, 0); P.link(sp, 1, sd, 1);
 		P.link(md, 0, mh, 0); P.link(sd, 0, shh, 0); P.link(shh, 0, sw, 0);
 		const wd = sigOf(P, dial.Width, 240, 360); P.link(wd, 0, sw, 1);
 		const oL = P.obj('+~', 20, 450), oR = P.obj('-~', 120, 450);
@@ -491,6 +526,13 @@ const REVERB = {
 		const nx = P.obj('/ 1.25', 1800, 660), sx = P.obj('prepend setx', 1800, 690), sy = P.obj('prepend sety', 1800, 720);
 		P.link(dial.Time, 0, nx, 0); P.link(nx, 0, sx, 0); P.link(dial.Damping, 0, sy, 0); P.link(sx, 0, xy, 0); P.link(sy, 0, xy, 0);
 		faders(P, this, dial, place, 2000, 400);
+		// Size x Pitch, seen with the model Space
+		P.hi = true;
+		const xb = P.v8ui('rv_xy2.js', 1, 1500, 900, 278, 140); place(P.namebox(xb, 'xy2'), 'xy2');
+		const br = P.obj('route x y', 1500, 1060), bp = P.obj('scale 0. 1. -12. 12.', 1600, 1085), bq = P.obj('scale -12. 12. 0. 1.', 1800, 900), bx = P.obj('prepend setx', 1800, 930), by = P.obj('prepend sety', 1900, 930);
+		P.link(xb, 0, br, 0); P.link(br, 0, dial.Size, 0); P.link(br, 1, bp, 0); P.link(bp, 0, dial.Pitch, 0);
+		P.link(dial.Size, 0, bx, 0); P.link(dial.Pitch, 0, bq, 0); P.link(bq, 0, by, 0); P.link(bx, 0, xb, 0); P.link(by, 0, xb, 0);
+		P.hi = false;
 	}
 };
 

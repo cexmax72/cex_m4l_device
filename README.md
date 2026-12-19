@@ -31,7 +31,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_TableOsc`](cex_instr_TableOsc/) | v2 | Instrument | Oscillatore a tabella d'onda a banda limitata, banchi pronti e WAV dell'utente (motore gen~ nostro) | completo |
 | [`cex_instr_OrbitDrum`](cex_instr_OrbitDrum/) | v2 | Instrument | Drum machine circolare a 8 anelli indipendenti, con campionatore, modulazioni ed effetti (motore gen~ nostro) | completo |
 | [`cex_audio_Filter`](cex_audio_Filter/) | v2 | Audio effect | Ripples + Moog (gen~) | completo |
-| [`cex_audio_Reverb`](cex_audio_Reverb/) | v1 | Audio effect | Clouds (riverbero) | completo |
+| [`cex_audio_Reverb`](cex_audio_Reverb/) | v2 | Audio effect | Clouds (riverbero) e Oliverb di Parasites (gen~) | completo |
 | [`cex_audio_ModalFx`](cex_audio_ModalFx/) | v2 | Audio effect | Elements (risonatore) | completo |
 | [`cex_audio_CrossMod`](cex_audio_CrossMod/) | v1.1 | Audio effect (sidechain) | Warps | completo |
 | [`cex_audio_Spectral`](cex_audio_Spectral/) | v2 | Audio effect | Clouds (phase vocoder) + Scrub (gen~) | completo |
@@ -515,9 +515,9 @@ Dettagli: [cex_audio_Filter_PROGETTO.md](cex_audio_Filter/cex_audio_Filter_PROGE
 
 ---
 
-### cex_audio_Reverb v1
+### cex_audio_Reverb v2
 
-Il riverbero di Clouds (topologia Griesinger/Dattorro) come effetto stereo, con Freeze, ducking e controllo della larghezza.
+Due riverberi in un effetto stereo: **Classic** (quello di Clouds, topologia Griesinger/Dattorro) e **Space** (gen~, dall'Oliverb del firmware Parasites), con stanza di grandezza variabile e trasposizione nella coda. Pre-delay, Freeze, ducking e larghezza valgono per tutti e due.
 
 **Layout A – Panel**
 
@@ -527,12 +527,13 @@ Il riverbero di Clouds (topologia Griesinger/Dattorro) come effetto stereo, con 
 
 ![cex_audio_Reverb, layout B](docs/img/cex_audio_Reverb_B.png)
 
-- **Reverb:** **Time** (fino a 1.25: sopra 1 la coda cresce e distorce, è voluto), **Diffusion**, **Damping**, **Low Cut**, **Input** (guadagno verso il riverbero), **Shimmer** (velocità dei due LFO interni della coda), **Width** (0 = mono, 1 = normale, 2 = più largo).
+- **Reverb:** **Time** (fino a 1.25: sopra 1 la coda cresce e distorce, è voluto), **Diffusion**, **Damping**, **Low Cut**, **Input** (guadagno verso il riverbero), **Mod Rate** (velocità della modulazione della coda; nella v1 si chiamava Shimmer), **Width** (0 = mono, 1 = normale, 2 = più largo).
+- **Model:** **Classic** o **Space**. In Space: **Size** (da piccolo risonatore a sala enorme), **Pitch** (±12 semitoni a ogni giro nella coda: +12 è lo shimmer), **Tone** (a sinistra meno acuti, a destra meno bassi), **Mod Amt** (da chorus leggero a stonature). In Classic questi quattro dial sono grigi. **Pre-Dly** (0–500 ms, oppure con **Sync** da 1/32 a 1/2 a tempo di Live) vale per tutti e due.
 - **Freeze:** il tasto grande congela la coda. Latch o Momentary decidono come lo usa il Launchpad (tieni premuto o accendi/spegni). **Duck** abbassa la coda quando entra segnale; **Tail Mix** è il livello della coda mentre è congelata.
 - **Output:** Dry/Wet e Level.
-- Il layout B ha il pad XY Time × Damping, i fader Mix, Time, Diffusion e Low Cut, Freeze, Level, Duck e 8 snapshot sullo schermo.
-- **Launchpad:** riga 1 Freeze, Latch/Momentary e quattro valori di Time; righe 2–3 Dry/Wet in 16 passi; righe 4–8 pad XY Time × Damping (layout A) o 40 snapshot (layout B).
-- **Roto-Control:** pagina *Reverb* (Time, Diffusion, Damping, Low Cut, Input, Shimmer, Dry/Wet, Level) e pagina *Freeze · Out* (Freeze, Freeze Mode, Duck, Tail Mix, Width).
+- Il layout B ha il pad XY Time × Damping (in Space: Size × Pitch), i fader Mix, Time, Diffusion e Low Cut, Freeze, Level, Duck e 8 snapshot sullo schermo.
+- **Launchpad:** riga 1 Freeze, Latch/Momentary e quattro valori di Time; righe 2–3 Dry/Wet in 16 passi; righe 4–8 pad XY Time × Damping, in Space Size × Pitch (layout A), o 40 snapshot (layout B). Secondo tasto a destra: Classic/Space.
+- **Roto-Control:** pagina *Reverb* (Time, Diffusion, Damping, Low Cut, Input, Mod Rate, Dry/Wet, Level), pagina *Freeze · Out* (Freeze, Freeze Mode, Duck, Tail Mix, Width) e pagina *Space* (Model, Size, Pre-Dly, Sync, Pitch, Mod Rate, Mod Amt, Tone).
 
 Dettagli: [cex_audio_Reverb_PROGETTO.md](cex_audio_Reverb/cex_audio_Reverb_PROGETTO.md)
 
@@ -932,6 +933,7 @@ cex_m4l_device/
 ├── cex_audio_Reverb/
 │   ├── cex_audio_Reverb.amxd
 │   ├── rv_*.js
+│   ├── other/                  motore Space e pre-delay (gen~)
 │   └── cex_audio_Reverb_PROGETTO.md
 ├── cex_audio_ModalFx/
 │   ├── cex_audio_ModalFx.amxd
