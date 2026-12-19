@@ -1,11 +1,11 @@
 # cex_m4l_device
 
-Device **Max for Live** per **Ableton Live 12 Suite** (Max 9), ispirati ai moduli Eurorack open source di Émilie Gillet ([pichenettes/eurorack](https://github.com/pichenettes/eurorack)), più due instrument con motori nostri (`cex_instr_Gendy`, sintesi stocastica di Xenakis, e `cex_instr_Additive`, additivo a armoniche disegnabili).
+Device **Max for Live** per **Ableton Live 12 Suite** (Max 9), ispirati ai moduli Eurorack open source di Émilie Gillet ([pichenettes/eurorack](https://github.com/pichenettes/eurorack)), più quattro instrument con motori nostri: `cex_instr_Gendy` (sintesi stocastica di Xenakis), `cex_instr_Additive` (additivo a armoniche disegnabili), `cex_instr_TableOsc` (tabelle d'onda a banda limitata) e `cex_instr_OrbitDrum` (drum machine circolare).
 
 Ogni device è pensato per suonare con le mani sui controller, non solo con il mouse:
 
 - **Launchpad Mini MK3**, collegato tramite la Live API: selezione dei motori o dei modi, tastiera in scala, snapshot richiamabili dal vivo;
-- **Roto-Control**, con due pagine da 8 manopole per device, mappate con il Learn.
+- **Roto-Control**, con pagine da 8 manopole (da due a sei per device), mappate con il Learn.
 
 Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i controlli come un pannello, **B "Performance"** mette in primo piano i gesti da live (pad XY, Freeze, mappe).
 
@@ -179,7 +179,7 @@ Sequencer generativo: tre voci di ritmi e note casuali quantizzate in scala, con
 - **Output:** **Melody** (le tre voci suonano note) o **Drums** (C1, D1, F#1 per il Drum Rack, X diventa la velocity); Octave; Y>Vel (quanto la tensione lenta Y muove la velocity); voci 1-2-3 on/off.
 - Le note escono solo con Live in Play; il MIDI in ingresso passa attraverso.
 - **Launchpad:** riga 1 modello e range di T, Déjà vu T e X; riga 2 lunghezza del loop; layout A: cinque fader (Déjà vu, T Bias, Spread, X Bias, Steps) e riga 8 per voci, Lock, Melody/Drums, Sync e ottava; layout B: fader Déjà vu e 40 snapshot. Nella colonna destra (v2): 2 = modello a pattern successivo, 3 = New, 4 e 5 = Rotate −/+; nei modelli a pattern il fader T Bias diventa Fill.
-- **Roto-Control:** pagina *T* (Rate, T Bias, Jitter, Déjà vu, Length, Gate, T Model, T Range) e pagina *X* (Spread, X Bias, Steps, Scale, X Range, X Mode, Octave, Y>Vel); in v2 anche *Pattern* (Fill, Length, Rotate, Seed, Gate, T Model, T Range, Clock).
+- **Roto-Control:** pagina *T* (Rate, T Bias, Jitter, Déjà vu, Length, Gate, T Model, T Range) e pagina *X* (Spread, X Bias, Steps, Scale, X Range, X Mode, Octave, Y>Vel); poi *Play* (Sync, Clock, Output, Lock, Déjà T, Déjà X), *Voices* (V1, V2, V3) e, dalla v2, *Pattern* (Fill, Length, Rotate, Seed, Gate, T Model, T Range, Clock).
 
 Dettagli: [cex_midi_RandomSeq_PROGETTO.md](cex_midi_RandomSeq/cex_midi_RandomSeq_PROGETTO.md)
 
@@ -833,7 +833,7 @@ Dettagli: [cex_mod_Keyframer_PROGETTO.md](cex_mod_Keyframer/cex_mod_Keyframer_PR
 ## Requisiti
 
 - Ableton Live 12 Suite (o Live 12 con Max for Live) e Max 9.
-- Gli oggetti **vb.mi** di Volker Böhm ([v7b1/vb.mi-dev](https://github.com/v7b1/vb.mi-dev)) nelle build Windows di questo repository, in `vb.mi-win64/`: alcune hanno correzioni che il package originale non ha (`plts~`, `grds~`, `rppls~`), quindi servono queste anche se vb.mi è già installato. Senza, i device si caricano ma non suonano (in console: `vb.mi.…~: No such object`). Per ora i device funzionano solo su Windows. Fanno eccezione quelli con il motore in gen~, che non usano vb.mi: `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments`, `cex_mod_Keyframer`, `cex_instr_Gendy` e `cex_instr_Additive`.
+- Gli oggetti **vb.mi** di Volker Böhm ([v7b1/vb.mi-dev](https://github.com/v7b1/vb.mi-dev)) nelle build Windows di questo repository, in `vb.mi-win64/`: alcune hanno correzioni che il package originale non ha (`plts~`, `grds~`, `rppls~`), quindi servono queste anche se vb.mi è già installato. Senza, i device si caricano ma non suonano (in console: `vb.mi.…~: No such object`). Per ora i device funzionano solo su Windows. Fanno eccezione quelli con il motore in gen~, che non usano vb.mi: `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments`, `cex_mod_Keyframer`, `cex_instr_Gendy`, `cex_instr_Additive`, `cex_instr_TableOsc` e `cex_instr_OrbitDrum`.
 - Le copie congelate in `dist/` (vedi [Distribuzione](#distribuzione-device-congelati)) contengono già gli external vb.mi: con quelle non serve installare `vb.mi-win64`.
 
 ## Installazione
@@ -843,14 +843,14 @@ Dettagli: [cex_mod_Keyframer_PROGETTO.md](cex_mod_Keyframer/cex_mod_Keyframer_PR
 3. Nel browser di Live aggiungi la cartella del repository ai **Places**.
 4. Trascina il file `.amxd` del device su una traccia: gli instrument su una traccia MIDI, gli audio effect su una traccia audio o dopo uno strumento, i MIDI effect prima di uno strumento.
 5. Per il Launchpad: in *Preferenze → Link, Tempo & MIDI* il Launchpad Mini MK3 deve essere attivo come Control Surface; poi accendi il pulsante **Launchpad** sul device.
-6. Per il Roto-Control: in modalità Plugin, fai il **Learn** dei parametri secondo le due pagine indicate sopra (si fa una volta sola per device).
+6. Per il Roto-Control: in modalità Plugin, fai il **Learn** dei parametri secondo le pagine indicate sopra (si fa una volta sola per device).
 
 ## Distribuzione (device congelati)
 
 Per dare i device a qualcuno che non ha questo repository, si usano le copie **congelate** (come il pulsante Freeze Device di Max): ogni `.amxd` congelato contiene dentro di sé le patch delle voci, gli script e gli external vb.mi che gli servono, quindi basta trascinarlo su una traccia, senza installare `vb.mi-win64`.
 
 - Si creano con `node congela_device.js` dalla cartella del repository (oppure `node congela_device.js Spectral` per i soli device che contengono quel nome), dopo aver rigenerato i device.
-- Vanno nella cartella `dist/`, che è **esclusa da git**: si rifanno quando servono (circa 11 MB per tutti i 30 device).
+- Vanno nella cartella `dist/`, che è **esclusa da git**: si rifanno quando servono (circa 13 MB per tutti i 30 device).
 - Gli external inclusi sono le build Windows di `vb.mi-win64`: anche i device congelati funzionano solo su Windows.
 - Aperto in Max, un device congelato si "scongela": Max scrive accanto i file che contiene. Per modificare un device si lavora sempre sul generatore, non sulla copia congelata.
 
@@ -860,6 +860,7 @@ Per dare i device a qualcuno che non ha questo repository, si usano le copie **c
 cex_m4l_device/
 ├── README.md
 ├── cex_M4L_CATALOGO.md         piano dei device e convenzioni
+├── cex_M4L_PROPOSTE_V2.md      schede delle v2: cosa è fatto e quali idee restano
 ├── docs/img/                   schermate dei device
 ├── vb.mi-win64/                oggetti vb.mi compilati per Windows, install.ps1, patch del sorgente
 ├── versioni.js                 versione di ogni device e script che la mostra nel titolo in Live
@@ -960,7 +961,8 @@ cex_m4l_device/
 │   └── cex_audio_CrossMod_PROGETTO.md
 ├── cex_audio_Spectral/
 │   ├── cex_audio_Spectral.amxd
-│   ├── sp_*.js
+│   ├── sp_*.js, sp_scrub.maxpat
+│   ├── other/scrub.genexpr     Scrub (gen~ dentro pfft~)
 │   └── cex_audio_Spectral_PROGETTO.md
 ├── cex_mod_TideMod/
 │   ├── cex_midi_TideMod.amxd
@@ -971,6 +973,7 @@ cex_m4l_device/
 │   ├── cex_midi_RandomMod.amxd
 │   ├── cex_audio_RandomMod.amxd
 │   ├── rm_*.js, ra_*.js
+│   ├── other/models.genexpr       modelli della v2 (gen~)
 │   └── cex_mod_RandomMod_PROGETTO.md
 ├── cex_audio_GrainDelay/
 │   ├── cex_audio_GrainDelay.amxd
@@ -996,10 +999,11 @@ cex_m4l_device/
     └── cex_mod_Keyframer_PROGETTO.md
 ```
 
-I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_instr_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per i tre instrument Tides, `cex_instr_TideOsc`, `cex_instr_Wavetable`, `cex_instr_HarmOsc`, `cex_instr_Gendy` e `cex_instr_Additive` (in `cex_instr_TideOsc/other/`) e per gli audio effect `cex_audio_Filter`, `cex_audio_Reverb`, `cex_audio_ModalFx`, `cex_audio_CrossMod`, `cex_audio_Spectral`, `cex_mod_TideMod`, `cex_mod_RandomMod`, `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments` e `cex_mod_Keyframer` (in `cex_audio_Filter/other/`; i motori gen~ sono nei loro `other/*.genexpr`). Le modifiche si fanno nel generatore, non a mano in Max. Il numero di versione si cambia in `versioni.js`; il generatore lo mette nel device insieme a una copia di `cex_version.js`.
+I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_instr_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per gli instrument `cex_instr_TideOsc`, `cex_instr_Wavetable`, `cex_instr_HarmOsc`, `cex_instr_Gendy`, `cex_instr_Additive` e `cex_instr_TableOsc` (in `cex_instr_TideOsc/other/`) e per gli audio effect `cex_audio_Filter`, `cex_audio_Reverb`, `cex_audio_ModalFx`, `cex_audio_CrossMod`, `cex_audio_Spectral`, `cex_mod_TideMod`, `cex_mod_RandomMod`, `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments` e `cex_mod_Keyframer` (in `cex_audio_Filter/other/`; i motori gen~ sono nei loro `other/*.genexpr`). Le modifiche si fanno nel generatore, non a mano in Max. Il numero di versione si cambia in `versioni.js`; il generatore lo mette nel device insieme a una copia di `cex_version.js`.
 
 ## Crediti e licenze
 
-- DSP: codice di Émilie Gillet / Mutable Instruments (licenza MIT per i moduli STM32; GPL 3 per Grids), portato in Max da Volker Böhm (vb.mi). I motori gen~ di `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments` e `cex_mod_Keyframer` sono port nostri del codice di Beads, Streams, Stages e Frames (MIT). Il motore di `cex_instr_Gendy` è scritto da noi a partire dalla GENDYN di Iannis Xenakis (*Formalized Music*) e dal capitolo 13 di Eric Lyon (*Designing Audio Objects for Max/MSP and Pd*). Lo Scrub di `cex_audio_Spectral` è nostro, in gen~ dentro `pfft~`, sull'algoritmo di `scrubber~` del capitolo 8 di Lyon. Il modo Moog di `cex_audio_Filter` è nostro: scala a quattro one-pole trapezoidali (capitolo 6 di Wakefield e Taylor) con la retroazione e la saturazione del `moogvcf` di Stilson e Smith (CCRMA), dal port di Csound del capitolo 12 di Lyon. Il motore di `cex_instr_Additive` è nostro, con idee dal capitolo 5 dello stesso libro e dal capitolo 9 di *Generating Sound & Organizing Time* (Wakefield e Taylor).
+- DSP: codice di Émilie Gillet / Mutable Instruments (licenza MIT per i moduli STM32; GPL 3 per Grids), portato in Max da Volker Böhm (vb.mi). I motori gen~ di `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments` e `cex_mod_Keyframer` sono port nostri del codice di Beads, Streams, Stages e Frames (MIT). Il motore di `cex_instr_Gendy` è scritto da noi a partire dalla GENDYN di Iannis Xenakis (*Formalized Music*) e dal capitolo 13 di Eric Lyon (*Designing Audio Objects for Max/MSP and Pd*). Lo Scrub di `cex_audio_Spectral` è nostro, in gen~ dentro `pfft~`, sull'algoritmo di `scrubber~` del capitolo 8 di Lyon. Il modo Moog di `cex_audio_Filter` è nostro: scala a quattro one-pole trapezoidali (capitolo 6 di Wakefield e Taylor) con la retroazione e la saturazione del `moogvcf` di Stilson e Smith (CCRMA), dal port di Csound del capitolo 12 di Lyon. Il motore di `cex_instr_Additive` è nostro, con idee dal capitolo 5 dello stesso libro e dal capitolo 9 di *Generating Sound & Organizing Time* (Wakefield e Taylor). Il motore di `cex_instr_TableOsc` è nostro, con idee dallo stesso capitolo 9 e dal capitolo 5 di Lyon. `cex_instr_OrbitDrum` è nostro: codice e grafica originali, idea da Patterning 3 di Olympia Noise Co.
+- Il modello Space di `cex_audio_Reverb` e i modi Doppler, Cheby e Bits di `cex_audio_CrossMod` sono scritti da noi in gen~ a partire dal firmware Parasites di Matthias Puech (MIT).
 - `vb.mi.rppls~` usa l'emulazione di Ripples per VCV Rack di Tyler Coy / Alright Devices (GPL 3).
 - Device, interfacce, script e integrazione con i controller: cexmax72.

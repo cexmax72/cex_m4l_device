@@ -66,6 +66,8 @@ Studiato dal sorgente (`X:\Strumenti\vb.mi-dev\source\projects\vb.mi.mrbls_tilde
 
 - **Pagina T:** Rate, T bias, Jitter, Déjà vu, Length, Gate, T model, T range.
 - **Pagina X:** Spread, X bias, Steps, Scale, Range, X mode, Octave, Y→Vel.
+- **Pagina Play:** Sync, Clock, Output, Lock, Déjà T, Déjà X.
+- **Pagina Voices:** V1, V2, V3.
 - **Pagina Pattern (v2):** Fill, Length, Rotate, Seed, Gate, T model, T range, Clock.
 
 ## File

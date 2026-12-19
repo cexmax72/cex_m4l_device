@@ -13,7 +13,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 - Parametri e interfaccia pensati per **Launchpad Mini MK3** e **Roto-Control**. I mockup si approvano prima di costruire l'interfaccia.
 - Motore DSP:
   - **vb.mi**: oggetti Max di Volker Böhm (`X:\Strumenti\vb.mi-dev`). Funzionano solo su Windows, finché non si usa anche la build per Mac.
-  - **gen~**: port fatti da noi, per i moduli che vb.mi non copre (Beads, Streams, Stages, Frames), e motori scritti da noi (`cex_instr_Gendy`, `cex_instr_Additive`). Funzionano anche su Mac.
+  - **gen~**: port fatti da noi, per i moduli che vb.mi non copre (Beads, Streams, Stages, Frames), e motori scritti da noi (`cex_instr_Gendy`, `cex_instr_Additive`, `cex_instr_TableOsc`, `cex_instr_OrbitDrum`). Funzionano anche su Mac.
 - Distribuzione: `node congela_device.js` scrive in `dist/` (esclusa da git) le copie congelate dei device, con voci, script ed external dentro.
 
 ## Synth (instrument)
@@ -77,7 +77,11 @@ Solo le cose ancora da fare (aggiornato il 19/12/2026; quelle fatte sono nella t
 - **Ispirati ad AMBIENTWS** (generatore ambient per browser e Raspberry Pico, https://plantssystem.github.io/AMBIENTWS/AMBIENTWS.html; nessuna licenza indicata, quindi da riscrivere noi e non da portare):
   - **`cex_midi_Conductor`** (MIDI effect, v8, da fare per primo): il "direttore" che manda 5 parti MIDI (melodia, basso, accordi, note fantasma, percussioni) da suonare con i nostri instrument. Set di scale con progressioni di 4 accordi (Hirajoshi, Miyako, Ryukyu, Maj7), cambio d'accordo ogni 12 s, Auto Key (trasporto ogni 20–40 s, scala nuova ogni 80–120 s), Breath (silenzi di 5–8 s), arpeggi che salgono e scendono, Density, Evolve (parametri che vanno piano verso mete casuali), Sync al tempo di Live, Mute per parte.
   - **`cex_instr_Ambient`** (instrument gen~, dopo): i tre motori (grani lunghi da wavetable con Glide e Freeze sul picco; voci Karplus-Strong e modali con "cassa" a 3 risuonatori; percussioni sintetiche a pattern euclidei poliritmici con Drift), delay stereo incrociato e lo stesso direttore.
-  - **Pezzi per i device esistenti:** Drift (colpi tolti e fantasma, ritardi, rulli) in `cex_midi_DrumMap`; Freeze sul picco dei grani e finestre Rise/Fall in `cex_audio_Granular`; la cassa a 3 risuonatori in `cex_instr_Strings`; Breath ed Evolve come modo di `cex_mod_RandomMod`.
+  - **Pezzi per i device esistenti:** Drift (colpi tolti e fantasma, ritardi, rulli) in `cex_midi_DrumMap`; finestre Rise/Fall in `cex_audio_Granular`; Breath ed Evolve come modo di `cex_mod_RandomMod`.
+
+### Idee rimaste dalle schede v2
+
+Le v2 dei 13 device sono complete. Cosa è rimasto fuori (Warp di TableOsc, LFO di ShapeOsc e TideOsc, Path di Wavetable, materiali di ModalFx, Comb di Resonator…) è nella tabella "Cosa è fatto e cosa resta" di [cex_M4L_PROPOSTE_V2.md](cex_M4L_PROPOSTE_V2.md).
 
 ### Versioni VST3 (da fare più avanti)
 
@@ -92,6 +96,8 @@ Portare alcuni device in VST3, per usarli anche in Bitwig. Max non converte un d
 
 ### Note tecniche
 
+- **`phasor~` e transport:** con `@lock 1` e una velocità in Hz `phasor~` resta fermo. Negli LFO con Sync lo script manda `lock 0` prima degli Hz e `lock 1` prima di un valore di nota. Nelle prove controllare sempre che l'LFO si muova in tutti e due i casi.
+- **Da chiarire:** alla prima apertura di `cex_instr_TableOsc` in Max la console scrive `iffalse_32` (gen~ non compila una volta). Le voci suonano tutte; la causa non è ancora nota.
 - **FM nostre (regola per il futuro):** oggi le FM dei device vengono tutte da vb.mi; se un giorno ne scriviamo una in gen~, mettere un passa-alto prima dell'indice di modulazione per non stonare con il feedback (Wakefield e Taylor, cap. 8).
 - **Distribuzione fuori da Windows:** i device congelati contengono solo le build Windows di vb.mi; per il Mac servirebbero anche le build `.mxo` accanto agli external. Wakefield e Taylor annunciano un Book 2 su BLIT, BLEP e oversampling.
 
@@ -181,3 +187,4 @@ Portare alcuni device in VST3, per usarli anche in Bitwig. Max non converte un d
 | 19/12/2026 | `cex_audio_Reverb` v2 pushata (1f04ba2) e congelata. `cex_audio_CrossMod` v2 (modi Doppler, Cheby e Bits in gen~, Noise per il vocoder) costruita e provata in Max, poi in Live dall'utente: funziona. Completo. |
 | 19/12/2026 | `cex_audio_CrossMod` v2 pushata (5eea9fc) e congelata. `cex_instr_ModalVoice` v2 (WAV come colpo, LFO con Step per sequenze di accordi, nome dell'accordo, Freeze) costruita e provata in Max, poi in Live dall'utente: funziona. Completo. |
 | 19/12/2026 | `cex_instr_ModalVoice` v2 pushata (b0b1e71) e congelata. `cex_instr_HarmOsc` v2 (Width, Unison, Walk, Auto Shuffle), ultima delle sei, costruita e provata in Max, poi in Live dall'utente: funziona. Completo. Trovato un difetto: in Max l'LFO con Sync spento (valore in Hz) resta fermo; corretto in HarmOsc, poi (1df0734 pushato) anche in Wavetable, Gendy, Additive, TableOsc, ModalVoice, `cex_audio_Filter` e `cex_audio_ModalFx`: provati in Max, poi in Live dall'utente: funziona. |
+| 19/12/2026 | `cex_instr_HarmOsc` v2 pushata (1df0734) e congelata; correzione dell'LFO pushata (cffd100), sette device ricongelati. Le v2 dei 13 device sono finite. Documentazione riletta e allineata: README, catalogo, proposte e schede dei progetti. |

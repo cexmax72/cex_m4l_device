@@ -1,6 +1,6 @@
-# Proposte v2 per i 13 device ancora in v1
+# Proposte v2 per i 13 device che erano in v1
 
-Data: 19/12/2026. **Stato: costruiti solo i pezzi comuni (vedi sotto); il resto è proposta.** Una scheda per device, con le modifiche da scegliere. Per quelle scelte il giro è il solito: mockup A/B, costruzione, prova in Max, prova in Live.
+Data: 19/12/2026. **Stato: le v2 di tutti e 13 sono complete, provate in Live e pushate.** Le schede sono quelle scritte prima di costruire ("Oggi" vuol dire la v1): cosa è entrato e cosa no è nella tabella "Cosa è fatto e cosa resta". Una scheda per device, con le modifiche da scegliere. Per quelle scelte il giro è il solito: mockup A/B, costruzione, prova in Max, prova in Live.
 
 ## Come leggere le schede
 
@@ -14,6 +14,24 @@ Regole valide per tutti:
 - con i valori di partenza il suono è quello della v1, e gli snapshot vecchi si caricano;
 - UI in inglese, comandi nuovi anche su Launchpad e Roto-Control (una pagina Roto in più; tasti liberi della colonna destra del Launchpad);
 - versione nel titolo, README, scheda del progetto e screenshot aggiornati.
+
+## Cosa è fatto e cosa resta
+
+| Device | Nella v2 | Resta come idea |
+|---|---|---|
+| `cex_audio_Reverb` | Space, Size, Pitch, Tone, Mod Amt, pre-delay | – |
+| `cex_instr_TableOsc` | Unison, Detune, Width, Offset | Warp, Spectral (Stretch, Smear) |
+| `cex_instr_Additive` | Damp, WAV → A/B, Width, Drift, numeri e valori | – |
+| `cex_instr_Strings` | Pluck, Mallet, Bow, Blow, cassa, Strum | – |
+| `cex_audio_Granular` | Save, Open e drop di un WAV, Peak Freeze, Rnd Pos, Rnd Pitch | Reverse, Rise/Fall |
+| `cex_audio_ModalFx` | MIDI From, Transp, Glide | Material, Inharm, Custom da WAV |
+| `cex_audio_Resonator` | MIDI From con accordi, Gate, Transp | Comb |
+| `cex_audio_CrossMod` | Doppler, Cheby, Bits, Noise | – |
+| `cex_instr_ShapeOsc` | Chord (14 tipi, anche nella scala), Detune, Width | LFO, Env>Pitch |
+| `cex_instr_TideOsc` | Chord con Shift, Detune, Width | Phase, LFO |
+| `cex_instr_ModalVoice` | WAV come colpo, LFO, nome dell'accordo, Freeze | – |
+| `cex_instr_Wavetable` | Unison, Detune, Width, Offset | Path, Snap |
+| `cex_instr_HarmOsc` | Width, Auto Shuffle, Unison, Walk | – |
 
 ## Riepilogo e ordine consigliato
 

@@ -70,6 +70,10 @@ Il device è largo 784 pixel: il pannello nuovo è a destra, uguale nei due layo
 - **Launchpad:** secondo tasto della colonna destra 1, 2 o 4 copie, quinto tasto seconda pagina dei fader (Detune, Width, Offset).
 - **Roto-Control:** pagina *Unison* (Unison, Detune, Width, Offset, Position, Env>Pos, LFO>Pos, Level).
 
+## Da chiarire
+
+- Alla prima apertura in Max la console scrive due righe: `use of undeclared identifier 'iffalse_32'` e `gen~: failed to compile patcher`. In Max le voci suonano tutte (nove note di fila, stesso livello), anche con Unison. Causa non ancora nota.
+
 ## Storia
 
 | Data | Cosa |

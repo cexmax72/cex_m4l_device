@@ -28,7 +28,7 @@ Device gemelli (stesso generatore): [cex_audio_Filter](../cex_audio_Filter/cex_a
 
 - **Ingresso:** (L + R) / 2 × In → `vb.mi.reson~`. Elements ha un solo ingresso, lo stereo viene dallo spread del risonatore (Width).
 - **Freq:** nota + Fine in cent → Hz (`440 · 2^((n + c/100 − 69)/12)`) → messaggio `frequency`. Un audio effect non riceve MIDI dalla propria traccia: la nota si sceglie con la manopola (o dal Launchpad, riga 1) oppure, dalla v2, arriva da un'altra traccia.
-- **Motion:** un LFO sinusoidale (`phasor~ @lock 1`, libero o a tempo come in cex_audio_Filter) somma ±Amount/2 a Position; il risultato è letto ogni 20 ms (`snapshot~`) e mandato come `position`. **Con Sync l'LFO segue il trasporto di Live: a trasporto fermo resta fermo.**
+- **Motion:** un LFO sinusoidale (`phasor~`, libero o a tempo con `lock 1`, come in cex_audio_Filter) somma ±Amount/2 a Position; il risultato è letto ogni 20 ms (`snapshot~`) e mandato come `position`. **Con Sync l'LFO segue il trasporto di Live: a trasporto fermo resta fermo.**
 - **Env>Damp:** inviluppo del segnale in ingresso (|L| + |R|, `slide~`) × Env>Damp sommato a Damping, letto ogni 30 ms. Positivo: i colpi forti allungano la coda; negativo: la accorciano.
 - **Uscita:** Dry/Wet lineare tra la traccia e il risonatore, poi Level.
 

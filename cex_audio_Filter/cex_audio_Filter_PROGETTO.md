@@ -45,7 +45,7 @@ Poi CMake (rigenerare `build`) e MSBuild Release x64; il file `vb.mi.rppls~.mxe6
 
 - **Ingresso:** ogni canale × Drive (dB → guadagno) + rumore minimo → `vb.mi.rppls~`. L'uscita scelta da Mode (`selector~ 3`) è compensata di metà del Drive in dB.
 - **Cutoff:** il dial va al messaggio `freq`; la modulazione entra in V/oct nell'ingresso 1, dove MSP somma i segnali: LFO × LFO>Cut, inviluppo × Env>Cut e Spread (metà dei semitoni per lato, in ottave: L −st/24, R +st/24).
-- **LFO:** un `phasor~ @lock 1`; il destro è sfasato di Phase. Sine = `cycle~` letto dalla fase, Tri = 1 − 4·|p − 0.5|, S&H = `sah~` sul rumore a ogni ciclo. Con Sync lo script `fl_lfo.js` manda a `phasor~` un valore a tempo (4n, 8nt…), altrimenti i Hz di Rate. **Con Sync il LFO segue il trasporto di Live: a trasporto fermo resta fermo.**
+- **LFO:** un `phasor~`, agganciato al transport (`lock 1`) solo con Sync; il destro è sfasato di Phase. Sine = `cycle~` letto dalla fase, Tri = 1 − 4·|p − 0.5|, S&H = `sah~` sul rumore a ogni ciclo. Con Sync lo script `fl_lfo.js` manda a `phasor~` un valore a tempo (4n, 8nt…), altrimenti i Hz di Rate. **Con Sync il LFO segue il trasporto di Live: a trasporto fermo resta fermo.**
 - **Inviluppo:** |L| + |R| in uno `slide~`; Attack e Release in ms sono convertiti in campioni con la frequenza di campionamento letta da `dspstate~`. Env>Res: inviluppo × 4.3 V sull'ingresso della risonanza (4.3 V ≈ tutta la corsa della manopola).
 - **Uscita:** Dry/Wet lineare tra la traccia e il filtro, poi Level.
 
