@@ -17,6 +17,8 @@ Regole valide per tutti:
 
 ## Cosa è fatto e cosa resta
 
+Le idee rimaste sono raccolte, insieme a tutte le altre, in [cex_M4L_IDEE.md](cex_M4L_IDEE.md).
+
 | Device | Nella v2 | Resta come idea |
 |---|---|---|
 | `cex_audio_Reverb` | Space, Size, Pitch, Tone, Mod Amt, pre-delay | – |

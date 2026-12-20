@@ -44,7 +44,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 
 La versione si vede anche in Live, nella barra del titolo del device (per esempio `cex_instr_Gendy v2`). La scrive lo script `cex_version.js` quando il device si carica: i file `.amxd` non cambiano nome, quindi i set salvati si aprono ancora, e un device che hai rinominato tu tiene il tuo nome. Alla prima apertura di un set vecchio Live può segnarlo come modificato.
 
-Il piano completo (synth, effetti, sequencer e modulatori) è nel [catalogo](cex_M4L_CATALOGO.md).
+Il piano completo (synth, effetti, sequencer e modulatori) è nel [catalogo](cex_M4L_CATALOGO.md). Le idee ancora da realizzare sono in [cex_M4L_IDEE.md](cex_M4L_IDEE.md).
 
 I nomi dicono il tipo: `cex_instr_` (instrument), `cex_audio_` (audio effect), `cex_midi_` (MIDI effect). I modulatori hanno due versioni, `cex_midi_…` e `cex_audio_…`, nella stessa cartella `cex_mod_…`. I set di Live salvati prima del 13/12/2026 usano i vecchi nomi (senza tipo): lì i device vanno ricaricati.
 
@@ -860,6 +860,7 @@ Per dare i device a qualcuno che non ha questo repository, si usano le copie **c
 cex_m4l_device/
 ├── README.md
 ├── cex_M4L_CATALOGO.md         piano dei device e convenzioni
+├── cex_M4L_IDEE.md             idee e proposte ancora da realizzare
 ├── cex_M4L_PROPOSTE_V2.md      schede delle v2: cosa è fatto e quali idee restano
 ├── docs/img/                   schermate dei device
 ├── vb.mi-win64/                oggetti vb.mi compilati per Windows, install.ps1, patch del sorgente

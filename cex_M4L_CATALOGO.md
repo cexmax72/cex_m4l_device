@@ -66,40 +66,12 @@ I port gen~ partono dal codice originale, che va letto prima di scrivere l'algor
 
 ## Idee da riprendere
 
-Solo le cose ancora da fare (aggiornato il 19/12/2026; quelle fatte sono nella tabella "Stato" qui sotto). Fonti: *Designing Audio Objects for Max/MSP and Pd* di Eric Lyon (`X:\Documentazione\Eric.Lyon.Designing.Audio.Objects.for.Max_MSP.and.Pd.PDF`, codice aggiornato in `DAOCD_Update_2016`); *Generating Sound & Organizing Time* di Wakefield e Taylor (`X:\Documentazione\Cycling.74.Generating.Sound.&.Organizing.Time…\book.pdf`, patch nel package Max "go"); gli altri libri di `X:\Documentazione` (mappa: "Biblioteca di X Documentazione — guida agli argomenti e correlazioni.pdf").
+Tutte le idee e le proposte ancora aperte (device nuovi, aggiunte ai device esistenti, versioni VST3, questioni tecniche) sono in [cex_M4L_IDEE.md](cex_M4L_IDEE.md).
 
-### Device e modelli possibili
-
-- **Wave terrain** con orbite poligonali guidate dal pad XY (Wakefield e Taylor, cap. 9).
-- **Pulsar synthesis** (Wakefield e Taylor, cap. 10; teoria completa in Roads, *Microsound*).
-- **Modulatore di gate euclideo** (Wakefield e Taylor, cap. 5): i ritmi Euclid di `cex_midi_DrumMap` e `cex_midi_RandomSeq` come modulatore di parametri di Live.
-- **Composizioni di Hollos** (*Creating Rhythms*): altro modello per `cex_midi_RandomSeq`, accanto a Partition (codice C in GPL: solo le idee).
-- **Ispirati ad AMBIENTWS** (generatore ambient per browser e Raspberry Pico, https://plantssystem.github.io/AMBIENTWS/AMBIENTWS.html; nessuna licenza indicata, quindi da riscrivere noi e non da portare):
-  - **`cex_midi_Conductor`** (MIDI effect, v8, da fare per primo): il "direttore" che manda 5 parti MIDI (melodia, basso, accordi, note fantasma, percussioni) da suonare con i nostri instrument. Set di scale con progressioni di 4 accordi (Hirajoshi, Miyako, Ryukyu, Maj7), cambio d'accordo ogni 12 s, Auto Key (trasporto ogni 20–40 s, scala nuova ogni 80–120 s), Breath (silenzi di 5–8 s), arpeggi che salgono e scendono, Density, Evolve (parametri che vanno piano verso mete casuali), Sync al tempo di Live, Mute per parte.
-  - **`cex_instr_Ambient`** (instrument gen~, dopo): i tre motori (grani lunghi da wavetable con Glide e Freeze sul picco; voci Karplus-Strong e modali con "cassa" a 3 risuonatori; percussioni sintetiche a pattern euclidei poliritmici con Drift), delay stereo incrociato e lo stesso direttore.
-  - **Pezzi per i device esistenti:** Drift (colpi tolti e fantasma, ritardi, rulli) in `cex_midi_DrumMap`; finestre Rise/Fall in `cex_audio_Granular`; Breath ed Evolve come modo di `cex_mod_RandomMod`.
-
-### Idee rimaste dalle schede v2
-
-Le v2 dei 13 device sono complete. Cosa è rimasto fuori (Warp di TableOsc, LFO di ShapeOsc e TideOsc, Path di Wavetable, materiali di ModalFx, Comb di Resonator…) è nella tabella "Cosa è fatto e cosa resta" di [cex_M4L_PROPOSTE_V2.md](cex_M4L_PROPOSTE_V2.md).
-
-### Versioni VST3 (da fare più avanti)
-
-Portare alcuni device in VST3, per usarli anche in Bitwig. Max non converte un device M4L: esporta solo il motore audio, quindi pannello, voci e script vanno rifatti.
-
-- **Strada proposta:** JUCE con il codice C++ esportato da `gen~` ([progetto di esempio](https://github.com/Cycling74/gen-plugin-export)), senza comprare RNBO. Per i device con external `vb.mi` si usa direttamente il C++ di Mutable Instruments (MIT), con nomi nostri.
-- **Primo candidato:** `cex_audio_GrainDelay` (effetto, senza polifonia, tutto in `gen~`). Poi gli altri in `gen~`: Dynamics, TableOsc, Additive, Gendy, OrbitDrum.
-- **Poco adatti:** i modulatori (`cex_mod_*`), perché un VST3 non muove i parametri degli altri device.
-- **Passi:** esportare il motore; progetto JUCE (VST3, eventualmente CLAP); parametri con gli stessi nomi e intervalli; voci e MIDI in C++; pannello dai mockup; preset al posto degli snapshot; prove in Bitwig e Live contro il device M4L.
-- **Controller:** Roto-Control con i parametri del plug-in; l'integrazione del Launchpad si perde (usa le API di Live).
-- **Prima di distribuire:** controllare le licenze di JUCE, VST3 e del codice esportato da Max.
-
-### Note tecniche
+## Note tecniche
 
 - **`phasor~` e transport:** con `@lock 1` e una velocità in Hz `phasor~` resta fermo. Negli LFO con Sync lo script manda `lock 0` prima degli Hz e `lock 1` prima di un valore di nota. Nelle prove controllare sempre che l'LFO si muova in tutti e due i casi.
-- **Da chiarire:** alla prima apertura di `cex_instr_TableOsc` in Max la console scrive `iffalse_32` (gen~ non compila una volta). Le voci suonano tutte; la causa non è ancora nota.
 - **FM nostre (regola per il futuro):** oggi le FM dei device vengono tutte da vb.mi; se un giorno ne scriviamo una in gen~, mettere un passa-alto prima dell'indice di modulazione per non stonare con il feedback (Wakefield e Taylor, cap. 8).
-- **Distribuzione fuori da Windows:** i device congelati contengono solo le build Windows di vb.mi; per il Mac servirebbero anche le build `.mxo` accanto agli external. Wakefield e Taylor annunciano un Book 2 su BLIT, BLEP e oversampling.
 
 ## Stato
 
@@ -188,3 +160,4 @@ Portare alcuni device in VST3, per usarli anche in Bitwig. Max non converte un d
 | 19/12/2026 | `cex_audio_CrossMod` v2 pushata (5eea9fc) e congelata. `cex_instr_ModalVoice` v2 (WAV come colpo, LFO con Step per sequenze di accordi, nome dell'accordo, Freeze) costruita e provata in Max, poi in Live dall'utente: funziona. Completo. |
 | 19/12/2026 | `cex_instr_ModalVoice` v2 pushata (b0b1e71) e congelata. `cex_instr_HarmOsc` v2 (Width, Unison, Walk, Auto Shuffle), ultima delle sei, costruita e provata in Max, poi in Live dall'utente: funziona. Completo. Trovato un difetto: in Max l'LFO con Sync spento (valore in Hz) resta fermo; corretto in HarmOsc, poi (1df0734 pushato) anche in Wavetable, Gendy, Additive, TableOsc, ModalVoice, `cex_audio_Filter` e `cex_audio_ModalFx`: provati in Max, poi in Live dall'utente: funziona. |
 | 19/12/2026 | `cex_instr_HarmOsc` v2 pushata (1df0734) e congelata; correzione dell'LFO pushata (cffd100), sette device ricongelati. Le v2 dei 13 device sono finite. Documentazione riletta e allineata: README, catalogo, proposte e schede dei progetti. |
+| 20/12/2026 | Idee e proposte ancora aperte raccolte in un documento nuovo, `cex_M4L_IDEE.md`: prima erano divise fra questo catalogo, le schede delle v2 e i documenti dei progetti. |
