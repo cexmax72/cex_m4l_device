@@ -10,7 +10,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 | Idea | Tipo | Lavoro |
 |---|---|---|
-| [`cex_midi_Conductor`](#cex_midi_conductor) | device nuovo (MIDI effect) | – |
 | [`cex_instr_Ambient`](#cex_instr_ambient) | device nuovo (instrument) | – |
 | [Wave terrain](#wave-terrain) | device o modello nuovo | – |
 | [Pulsar synthesis](#pulsar-synthesis) | device o modello nuovo | – |
@@ -35,19 +34,9 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 [AMBIENTWS](https://plantssystem.github.io/AMBIENTWS/AMBIENTWS.html) è un generatore ambient per browser e Raspberry Pico. Non indica nessuna licenza, quindi si riprendono le idee e il codice si scrive da zero.
 
-#### cex_midi_Conductor
-
-MIDI effect in v8, **il primo dei due da fare**. È il "direttore": manda 5 parti MIDI (melodia, basso, accordi, note fantasma, percussioni) da suonare con i nostri instrument.
-
-- **Scale:** Hirajoshi, Miyako, Ryukyu, Maj7, ognuna con progressioni di 4 accordi; cambio d'accordo ogni 12 s.
-- **Auto Key:** trasporto ogni 20–40 s, scala nuova ogni 80–120 s.
-- **Breath:** silenzi di 5–8 s.
-- **Evolve:** parametri che vanno piano verso mete casuali.
-- Arpeggi che salgono e scendono, Density, Sync al tempo di Live, Mute per parte.
-
 #### cex_instr_Ambient
 
-Instrument in gen~, dopo il Conductor. Usa lo stesso direttore e tre motori:
+Instrument in gen~, da suonare con [`cex_midi_Conductor`](cex_midi_Conductor/), già costruito. Tre motori:
 
 - grani lunghi da wavetable, con Glide e Freeze sul picco;
 - voci Karplus-Strong e modali, con "cassa" a 3 risuonatori;

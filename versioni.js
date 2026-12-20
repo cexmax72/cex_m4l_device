@@ -15,7 +15,7 @@ const VERSIONS = {
 	cex_audio_Granular: '2', cex_audio_Resonator: '2', cex_audio_Filter: '2', cex_audio_Reverb: '2',
 	cex_audio_ModalFx: '2', cex_audio_CrossMod: '2', cex_audio_Spectral: '2', cex_audio_GrainDelay: '3',
 	cex_audio_Dynamics: '3',
-	cex_midi_RandomSeq: '2', cex_midi_DrumMap: '2',
+	cex_midi_RandomSeq: '2', cex_midi_DrumMap: '2', cex_midi_Conductor: '1', cex_midi_Part: '1',
 	cex_midi_TideMod: '2', cex_audio_TideMod: '2', cex_midi_RandomMod: '2', cex_audio_RandomMod: '2',
 	cex_midi_Segments: '2', cex_audio_Segments: '2', cex_midi_Keyframer: '2', cex_audio_Keyframer: '2'
 };

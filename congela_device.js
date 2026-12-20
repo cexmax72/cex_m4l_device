@@ -63,6 +63,7 @@ function dependencies(json, dir, found) {
 			if (box.maxclass !== 'newobj' || !box.text) continue;
 			const w = box.text.split(/\s+/);
 			if ((w[0] === 'v8' || w[0] === 'js') && w[1]) add(w[1], path.join(dir, w[1]));
+			else if (w[0].startsWith('cex.')) add(w[0] + '.mxe64', path.join(dir, w[0] + '.mxe64'));   // our externals stay beside the device
 			else if (w[0].startsWith('vb.mi.')) add(w[0] + '.mxe64', path.join(EXTERNALS, w[0] + '.mxe64'));
 			else {
 				const abs = (w[0] === 'poly~' || w[0] === 'bpatcher' || w[0] === 'pfft~') ? w[1] : w[0];

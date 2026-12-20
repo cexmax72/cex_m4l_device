@@ -1,0 +1,159 @@
+// partmod.genexpr - cex_midi_Part: the modulators and the 8 mappings (gen~ codebox)
+// in1 phasor~ 4n @lock 1 (position inside the beat of Live)
+// out1-8 the mappings (source x Depth x Amount, -1..1), out9 LFO, out10 Random, out11 Envelope (display)
+// Sources: 0 LFO, 1 Random, 2 Envelope, 3 Velocity, 4 Pitch, 5 Evolve, 6 Breath, 7 Chord
+pickSource(s, x0, x1, x2, x3, x4, x5, x6, x7) {
+	return s < 0.5 ? x0 : s < 1.5 ? x1 : s < 2.5 ? x2 : s < 3.5 ? x3 : s < 4.5 ? x4 : s < 5.5 ? x5 : s < 6.5 ? x6 : x7;
+}
+
+Param pos(0);       // song position in beats (polled, about 50 per second)
+Param bar(4);       // beats in a bar
+Param lsh(0);       // LFO: 0 sine, 1 triangle, 2 ramp up, 3 ramp down, 4 square
+Param lsy(1);       // follow the song
+Param lrt(0.25);    // Hz
+Param lbt(-1);      // beats per cycle; negative = bars
+Param lph(0);       // degrees
+Param rty(0);       // Random: 0 walk, 1 steps, 2 Lorenz
+Param rsy(0);
+Param rrt(0.5);
+Param rbt(2);
+Param rsm(0.6);     // 0 steps ... 1 always gliding
+Param emd(0);       // Envelope: 0 every note, 1 gate (held notes), 2 every chord of the Conductor
+Param elp(0);       // loop
+Param eat(20);      // ms
+Param edc(1200);    // ms
+Param trg(0);       // changes at every note
+Param hld(0);       // notes held now
+Param vel(0);       // 0..1
+Param pit(0);       // -1..1
+Param evo(0);       // from the Conductor
+Param bre(0);
+Param chd(0);
+Param amt(1);
+Param s1(0);
+Param s2(1);
+Param s3(2);
+Param s4(0);
+Param s5(6);
+Param s6(5);
+Param s7(3);
+Param s8(4);
+Param d1(0.5);
+Param d2(0.5);
+Param d3(0.5);
+Param d4(0.5);
+Param d5(0.5);
+Param d6(0.5);
+Param d7(0.5);
+Param d8(0.5);
+History lfr(0);
+History rfr(0);
+History rcount(0);
+History rlast(0);
+History ra(0);
+History rb(0);
+History lx(1);
+History ly(1);
+History lz(20);
+History ls(0);
+History env(0);
+History stage(0);
+History age(0);
+History tlast(0);
+History clast(0);
+History evs(0);
+History brs(0);
+History o1(0);
+History o2(0);
+History o3(0);
+History o4(0);
+History o5(0);
+History o6(0);
+History o7(0);
+History o8(0);
+
+
+// song position: the polled beat gives the whole number, the phasor the fraction
+beat = floor(pos - in1 + 0.5) + in1;
+
+// LFO
+lcyc = lbt < 0 ? 0 - lbt * bar : lbt;
+lfr = wrap(lfr + lrt / samplerate, 0, 1);
+p = wrap((lsy > 0.5 ? beat / max(lcyc, 0.01) : lfr) + lph / 360, 0, 1);
+tri = p < 0.25 ? 4 * p : p < 0.75 ? 2 - 4 * p : 4 * p - 4;
+lfo = lsh < 0.5 ? sin(p * TWOPI) : lsh < 1.5 ? tri : lsh < 2.5 ? 2 * p - 1 : lsh < 3.5 ? 1 - 2 * p : p < 0.5 ? 1 : -1;
+
+// Random
+rcyc = rbt < 0 ? 0 - rbt * bar : rbt;
+rinc = rrt / samplerate;
+nfr = rfr + rinc;
+if (nfr >= 1) { nfr = nfr - 1; rcount = rcount + 1; }
+rfr = nfr;
+rpos = rsy > 0.5 ? beat / max(rcyc, 0.01) : rcount + nfr;
+rnum = floor(rpos);
+rp = rpos - rnum;
+if (rnum != rlast) {
+	rlast = rnum;
+	ra = rb;
+	if (rty < 0.5) {
+		w = rb + noise() * 0.8;
+		rb = w > 1 ? 2 - w : w < -1 ? -2 - w : w;
+	} else { rb = noise(); }
+}
+g = clamp(rp / max(rsm, 0.001), 0, 1);
+glide = ra + (rb - ra) * g * g * (3 - 2 * g);
+ldt = min(0.004, (rsy > 0.5 ? 2 / max(rcyc, 0.01) / samplerate : rinc) * 0.8);
+dx = 10 * (ly - lx);
+dy = lx * (28 - lz) - ly;
+dz = lx * ly - 2.6667 * lz;
+lx = lx + dx * ldt;
+ly = ly + dy * ldt;
+lz = lz + dz * ldt;
+ls = ls + (clamp(lx / 19, -1, 1) - ls) * min(1, 1 / (1 + rsm * rsm * 0.4 * samplerate));
+rnd = rty > 1.5 ? ls : glide;
+
+// Envelope
+hit = emd > 1.5 ? chd != clast : trg != tlast;
+clast = chd;
+tlast = trg;
+held = emd > 0.5 && emd < 1.5;
+age = age + 1;
+if (hit) { stage = 1; age = 0; }
+if (held && hld < 0.5 && age > samplerate * 0.01) { if (stage > 0.5 && stage < 1.5) { stage = 2; } }
+if (stage < 0.5) {
+	if (elp > 0.5 && (held ? hld > 0.5 : 1)) { stage = 1; }
+} else if (stage < 1.5) {
+	e1 = env + 1000 / (max(eat, 1) * samplerate);
+	if (e1 >= 1) { e1 = 1; if (held && hld > 0.5 && elp < 0.5) { stage = 1; } else { stage = 2; } }
+	env = e1;
+} else {
+	e2 = env * exp(-4000 / (max(edc, 1) * samplerate));
+	if (e2 < 0.02 && elp > 0.5) { stage = 0; }
+	if (e2 < 0.0005) { e2 = 0; stage = 0; }
+	env = e2;
+}
+
+// slow movements of the Conductor
+evs = evs + (evo - evs) * (1 - exp(-3 / samplerate));
+brs = brs + (bre - brs) * (1 - exp(-2.5 / samplerate));
+
+k = 1 - exp(-150 / samplerate);
+o1 = o1 + (pickSource(s1, lfo, rnd, env, vel, pit, evs, brs, chd) * d1 * amt - o1) * k;
+o2 = o2 + (pickSource(s2, lfo, rnd, env, vel, pit, evs, brs, chd) * d2 * amt - o2) * k;
+o3 = o3 + (pickSource(s3, lfo, rnd, env, vel, pit, evs, brs, chd) * d3 * amt - o3) * k;
+o4 = o4 + (pickSource(s4, lfo, rnd, env, vel, pit, evs, brs, chd) * d4 * amt - o4) * k;
+o5 = o5 + (pickSource(s5, lfo, rnd, env, vel, pit, evs, brs, chd) * d5 * amt - o5) * k;
+o6 = o6 + (pickSource(s6, lfo, rnd, env, vel, pit, evs, brs, chd) * d6 * amt - o6) * k;
+o7 = o7 + (pickSource(s7, lfo, rnd, env, vel, pit, evs, brs, chd) * d7 * amt - o7) * k;
+o8 = o8 + (pickSource(s8, lfo, rnd, env, vel, pit, evs, brs, chd) * d8 * amt - o8) * k;
+out1 = o1;
+out2 = o2;
+out3 = o3;
+out4 = o4;
+out5 = o5;
+out6 = o6;
+out7 = o7;
+out8 = o8;
+out9 = lfo;
+out10 = rnd;
+out11 = env;

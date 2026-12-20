@@ -1,6 +1,10 @@
 # cex_externals
 
-External di Max scritti in C per i device `cex_`, da usare solo quando gen~ non basta. Per ora c'è solo lo scheletro di partenza, nessun device lo usa.
+External di Max scritti in C per i device `cex_`, da usare solo quando gen~ non basta. Il device che ne usa uno ne tiene il `.mxe64` nella propria cartella; la copia congelata lo contiene.
+
+## cex.dragfile (solo Windows)
+
+Fa partire dal device un trascinamento di file, come da Esplora file. `drag <percorsi>` va mandato mentre il tasto del mouse è premuto (per esempio da `ondrag` di un v8ui); `temp <nome>` crea una cartella temporanea e ne dà il percorso. Uscita: `drop 1` accettato, `drop 0` annullato. Gira in un thread suo, quindi Live e gli script non si fermano. Usato da [cex_midi_Conductor](../cex_midi_Conductor). Sorgente in [source/projects/cex.dragfile/cex.dragfile.c](source/projects/cex.dragfile/cex.dragfile.c).
 
 ## cex.bufread~ (scheletro)
 

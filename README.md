@@ -21,6 +21,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_audio_Resonator`](cex_audio_Resonator/) | v2 | Audio effect | Rings | completo |
 | [`cex_midi_RandomSeq`](cex_midi_RandomSeq/) | v2 | MIDI effect | Marbles e generatori di pattern | completo |
 | [`cex_midi_DrumMap`](cex_midi_DrumMap/) | v2 | MIDI effect | Grids, Euclid e Sieve | completo |
+| [`cex_midi_Conductor`](cex_midi_Conductor/) e `cex_midi_Part` | v1 | MIDI effect (due device) | Direttore generativo ambient, da un'idea di AMBIENTWS (motore nostro) | completo |
 | [`cex_instr_ShapeOsc`](cex_instr_ShapeOsc/) | v2 | Instrument | Braids | completo |
 | [`cex_instr_ModalVoice`](cex_instr_ModalVoice/) | v2 | Instrument | Elements | completo |
 | [`cex_instr_TideOsc`](cex_instr_TideOsc/) | v2 | Instrument | Tides 2 (oscillatore) | completo |
@@ -182,6 +183,38 @@ Sequencer generativo: tre voci di ritmi e note casuali quantizzate in scala, con
 - **Roto-Control:** pagina *T* (Rate, T Bias, Jitter, Déjà vu, Length, Gate, T Model, T Range) e pagina *X* (Spread, X Bias, Steps, Scale, X Range, X Mode, Octave, Y>Vel); poi *Play* (Sync, Clock, Output, Lock, Déjà T, Déjà X), *Voices* (V1, V2, V3) e, dalla v2, *Pattern* (Fill, Length, Rotate, Seed, Gate, T Model, T Range, Clock).
 
 Dettagli: [cex_midi_RandomSeq_PROGETTO.md](cex_midi_RandomSeq/cex_midi_RandomSeq_PROGETTO.md)
+
+---
+
+### cex_midi_Conductor e cex_midi_Part v1
+
+Un direttore generativo per musica ambient: compone cinque parti (melodia, basso, accordi, note fantasma, percussioni) su progressioni di accordi che cambiano tonalità e scala, con silenzi e movimenti lenti. Il Conductor suona una parte sulla sua traccia; il piccolo cex_midi_Part suona le altre, uno per traccia, senza collegamenti da impostare in Live.
+
+**Layout A – Panel**
+
+![cex_midi_Conductor, layout A](docs/img/cex_midi_Conductor_A.png)
+
+**Layout B – Performance**
+
+![cex_midi_Conductor, layout B](docs/img/cex_midi_Conductor_B.png)
+
+**cex_midi_Part**
+
+![cex_midi_Part](docs/img/cex_midi_Part.png)
+
+- **Harmony:** scale Hirajoshi, Miyako, Ryukyu, Maj7 o quella del set di Live, quattro accordi cliccabili, durata dell'accordo da 1/2 a 16 battute, Color (note in più), Next chord. **Auto Key** cambia tonica ogni 20–40 s e scala ogni 80–120 s.
+- **Parts:** per ogni parte on/off, Density, Velocity e ottava. Le percussioni usano le note 36, 38, 42, 46 di un Drum Rack.
+- **Flow:** Density di tutto, **Evolve** (movimenti lenti), **Breath** (silenzi di 5–8 s in cui tacciono tutte le parti, annunciati nel titolo del pannello; a 0 non ce ne sono), **Drift** (percussioni irregolari), Length, Human, melodia libera o ad arpeggio.
+- **Time · Out:** Sync a Live o tempo proprio, griglia 1/4–1/16, Link 1–4 (fino a quattro direttori insieme), parte suonata su questa traccia.
+- **cex_midi_Part:** parte, Link, Transp, Velo; la spia dice se il direttore c'è.
+- **Launchpad:** accordi, melodia, parti e Auto Key nelle prime due righe; densità delle parti (A) o Flow e 16 snapshot (B); a destra Run, Next chord, New key, Breathe.
+- **Roto-Control:** pagine *Flow*, *Parts*, *Harmony · Time*; *Part* nel device piccolo.
+
+- **Armonia:** 16 scale, 5 progressioni, 8 tipi d'accordo. **Melodia:** 12 tipi, dagli arpeggi a Motif, Answer e Canon.
+- **Export MIDI:** un file `.mid` per ogni parte accesa, da 4 a 128 battute, senza premere Play. **Take** numera le versioni. Le stesse parti si trascinano dal device su una traccia di Live, una alla volta o tutte con **All** (solo Windows).
+- **Modulatori del Part:** LFO, Random ed Envelope, più Velocity, Pitch e i movimenti del Conductor (Evolve, Breath, Chord), su **8 mapping** verso qualsiasi parametro di Live, salvati con il set.
+
+Dettagli: [cex_midi_Conductor_PROGETTO.md](cex_midi_Conductor/cex_midi_Conductor_PROGETTO.md)
 
 ---
 
@@ -841,17 +874,19 @@ Dettagli: [cex_mod_Keyframer_PROGETTO.md](cex_mod_Keyframer/cex_mod_Keyframer_PR
 1. Clona il repository o scarica lo zip.
 2. Chiudi Live e Max e installa gli oggetti vb.mi: in PowerShell, dalla cartella `vb.mi-win64`, `powershell -ExecutionPolicy Bypass -File install.ps1` (dettagli in [vb.mi-win64/README.md](vb.mi-win64/README.md)).
 3. Nel browser di Live aggiungi la cartella del repository ai **Places**.
-4. Trascina il file `.amxd` del device su una traccia: gli instrument su una traccia MIDI, gli audio effect su una traccia audio o dopo uno strumento, i MIDI effect prima di uno strumento.
-5. Per il Launchpad: in *Preferenze → Link, Tempo & MIDI* il Launchpad Mini MK3 deve essere attivo come Control Surface; poi accendi il pulsante **Launchpad** sul device.
-6. Per il Roto-Control: in modalità Plugin, fai il **Learn** dei parametri secondo le pagine indicate sopra (si fa una volta sola per device).
+4. Crea le copie congelate con `node congela_device.js` (serve Node.js) e, per i set che vuoi salvare, usa sempre i device della cartella `dist/`. Quelli nelle cartelle dei device servono per le prove: se Live li copia nella cartella del progetto, copia solo l'`.amxd` e non gli script `.js`, e alla riapertura il device non funziona.
+5. Trascina il file `.amxd` del device su una traccia: gli instrument su una traccia MIDI, gli audio effect su una traccia audio o dopo uno strumento, i MIDI effect prima di uno strumento.
+6. Per il Launchpad: in *Preferenze → Link, Tempo & MIDI* il Launchpad Mini MK3 deve essere attivo come Control Surface; poi accendi il pulsante **Launchpad** sul device.
+7. Per il Roto-Control: in modalità Plugin, fai il **Learn** dei parametri secondo le pagine indicate sopra (si fa una volta sola per device).
 
 ## Distribuzione (device congelati)
 
-Per dare i device a qualcuno che non ha questo repository, si usano le copie **congelate** (come il pulsante Freeze Device di Max): ogni `.amxd` congelato contiene dentro di sé le patch delle voci, gli script e gli external vb.mi che gli servono, quindi basta trascinarlo su una traccia, senza installare `vb.mi-win64`.
+Per salvare un set con i device, e per darli a qualcuno che non ha questo repository, si usano le copie **congelate** (come il pulsante Freeze Device di Max): ogni `.amxd` congelato contiene dentro di sé le patch delle voci, gli script e gli external vb.mi che gli servono, quindi basta trascinarlo su una traccia, senza installare `vb.mi-win64`.
 
 - Si creano con `node congela_device.js` dalla cartella del repository (oppure `node congela_device.js Spectral` per i soli device che contengono quel nome), dopo aver rigenerato i device.
 - Vanno nella cartella `dist/`, che è **esclusa da git**: si rifanno quando servono (circa 13 MB per tutti i 30 device).
 - Gli external inclusi sono le build Windows di `vb.mi-win64`: anche i device congelati funzionano solo su Windows.
+- **Un set già salvato con un device che non funziona più** (pannello con riquadri vuoti, nessuna nota, "can't find file" nella console di Max): a set chiuso, sostituisci l'`.amxd` nella cartella del progetto (`Presets/…/Imported/`) con quello di `dist/`. I valori dei controlli restano.
 - Aperto in Max, un device congelato si "scongela": Max scrive accanto i file che contiene. Per modificare un device si lavora sempre sul generatore, non sulla copia congelata.
 
 ## Struttura del repository
@@ -897,6 +932,12 @@ cex_m4l_device/
 │   ├── dm_*.js
 │   ├── cex_midi_DrumMap_PROGETTO.md
 │   └── other/genera_device.js
+├── cex_midi_Conductor/
+│   ├── cex_midi_Conductor.amxd
+│   ├── cex_midi_Part.amxd       una parte del Conductor su un'altra traccia
+│   ├── cd_*.js
+│   ├── cex_midi_Conductor_PROGETTO.md
+│   └── other/                  generatore dei due device e modelli degli script
 ├── cex_instr_ShapeOsc/
 │   ├── cex_instr_ShapeOsc.amxd
 │   ├── so_*.js, so_voice.maxpat

@@ -52,6 +52,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 |---|---|---|---|
 | `cex_midi_DrumMap` | Grids: sequencer di batteria topografico (codice GPL 3) | vb.mi `grds~` (compilato), Euclid e Sieve in `dm_engine.js` | completo (v2) |
 | `cex_midi_RandomSeq` | Marbles: ritmi (t) e note quantizzate (x) casuali | vb.mi `mrbls~`, sei modelli a pattern in `rq_engine.js` | completo (v2) |
+| `cex_midi_Conductor` e `cex_midi_Part` | nessuno: direttore generativo ambient, da un'idea di AMBIENTWS | nostro, `cd_engine.js` (v8) | completo (v1) |
 | `cex_mod_TideMod` | Tides: LFO, inviluppi, forme d'onda, Quantize in scala (versioni MIDI e Audio) | vb.mi `tds~` (compilato) | completo |
 | `cex_mod_RandomMod` | Two Drunks (Tides 1 "parasites"): random walk e clock casuali; v2 con Bernoulli, Urn, Lorenz e Quantize (versioni MIDI e Audio) | vb.mi `twodrunks~` (compilato) | completo |
 | `cex_mod_Segments` | Stages: generatore di segmenti (rampe, step, hold, loop), versioni MIDI e Audio | **gen~** | completo |
@@ -161,3 +162,5 @@ Tutte le idee e le proposte ancora aperte (device nuovi, aggiunte ai device esis
 | 19/12/2026 | `cex_instr_ModalVoice` v2 pushata (b0b1e71) e congelata. `cex_instr_HarmOsc` v2 (Width, Unison, Walk, Auto Shuffle), ultima delle sei, costruita e provata in Max, poi in Live dall'utente: funziona. Completo. Trovato un difetto: in Max l'LFO con Sync spento (valore in Hz) resta fermo; corretto in HarmOsc, poi (1df0734 pushato) anche in Wavetable, Gendy, Additive, TableOsc, ModalVoice, `cex_audio_Filter` e `cex_audio_ModalFx`: provati in Max, poi in Live dall'utente: funziona. |
 | 19/12/2026 | `cex_instr_HarmOsc` v2 pushata (1df0734) e congelata; correzione dell'LFO pushata (cffd100), sette device ricongelati. Le v2 dei 13 device sono finite. Documentazione riletta e allineata: README, catalogo, proposte e schede dei progetti. |
 | 20/12/2026 | Idee e proposte ancora aperte raccolte in un documento nuovo, `cex_M4L_IDEE.md`: prima erano divise fra questo catalogo, le schede delle v2 e i documenti dei progetti. |
+| 20/12/2026 | `cex_midi_Conductor` e `cex_midi_Part` v1 (direttore generativo a cinque parti e il suo aiutante per le altre tracce): mockup approvati, costruiti e provati in simulazione e in Max. |
+| 20/12/2026 | Conductor e Part, aggiunte alla v1: export MIDI per parte anche trascinando le parti su una traccia, 12 melodie, 16 scale con progressioni e tipi d'accordo, nel Part tre modulatori e 8 mapping. Ok in Live: completi |
