@@ -10,7 +10,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 | Idea | Tipo | Lavoro |
 |---|---|---|
-| [Pulsar synthesis](#pulsar-synthesis) | device o modello nuovo | – |
 | [Modulatore di gate euclideo](#modulatore-di-gate-euclideo) | device nuovo (modulatore) | – |
 | [Warp e Spectral](#cex_instr_tableosc) | aggiunta a `cex_instr_TableOsc` | medio (stima di tutta la scheda) |
 | [LFO ed Env>Pitch](#cex_instr_shapeosc) | aggiunta a `cex_instr_ShapeOsc` | piccolo (stima di tutta la scheda) |
@@ -29,10 +28,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 ## Device nuovi
 
 ### Dai libri
-
-#### Pulsar synthesis
-
-Fonte: Wakefield e Taylor, cap. 10; la teoria completa è in Roads, *Microsound*.
 
 #### Modulatore di gate euclideo
 

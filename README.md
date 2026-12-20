@@ -1,6 +1,6 @@
 # cex_m4l_device
 
-Device **Max for Live** per **Ableton Live 12 Suite** (Max 9), ispirati ai moduli Eurorack open source di Émilie Gillet ([pichenettes/eurorack](https://github.com/pichenettes/eurorack)), più sei instrument con motori nostri: `cex_instr_Terrain` (wave terrain), `cex_instr_Ambient` (grani, corde e percussioni), `cex_instr_Gendy` (sintesi stocastica di Xenakis), `cex_instr_Additive` (additivo a armoniche disegnabili), `cex_instr_TableOsc` (tabelle d'onda a banda limitata) e `cex_instr_OrbitDrum` (drum machine circolare).
+Device **Max for Live** per **Ableton Live 12 Suite** (Max 9), ispirati ai moduli Eurorack open source di Émilie Gillet ([pichenettes/eurorack](https://github.com/pichenettes/eurorack)), più sette instrument con motori nostri: `cex_instr_Pulsar` (pulsar synthesis), `cex_instr_Terrain` (wave terrain), `cex_instr_Ambient` (grani, corde e percussioni), `cex_instr_Gendy` (sintesi stocastica di Xenakis), `cex_instr_Additive` (additivo a armoniche disegnabili), `cex_instr_TableOsc` (tabelle d'onda a banda limitata) e `cex_instr_OrbitDrum` (drum machine circolare).
 
 Ogni device è pensato per suonare con le mani sui controller, non solo con il mouse:
 
@@ -24,6 +24,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_midi_Conductor`](cex_midi_Conductor/) e `cex_midi_Part` | v1 | MIDI effect (due device) | Direttore generativo ambient, da un'idea di AMBIENTWS (motore nostro) | completo |
 | [`cex_instr_Ambient`](cex_instr_Ambient/) | v1 | Instrument | Grani, corde e percussioni euclidee per musica ambient, da un'idea di AMBIENTWS (motore gen~ nostro) | completo |
 | [`cex_instr_Terrain`](cex_instr_Terrain/) | v1 | Instrument | Wave terrain: orbite su una mappa di altezze, anche presa da un WAV (motore gen~ nostro) | completo |
+| [`cex_instr_Pulsar`](cex_instr_Pulsar/) | v1 | Instrument | Pulsar synthesis: treni di impulsi con tre formanti, fra nota e ritmo (motore gen~ nostro) | completo |
 | [`cex_instr_ShapeOsc`](cex_instr_ShapeOsc/) | v2 | Instrument | Braids | completo |
 | [`cex_instr_ModalVoice`](cex_instr_ModalVoice/) | v2 | Instrument | Elements | completo |
 | [`cex_instr_TideOsc`](cex_instr_TideOsc/) | v2 | Instrument | Tides 2 (oscillatore) | completo |
@@ -264,6 +265,30 @@ Sintesi "wave terrain": a ogni nota un punto percorre un'orbita chiusa su una ma
 - **Roto-Control:** pagine *Terrain*, *Orbit*, *Motion*, *Envelope*, *Filter · Out*.
 
 Dettagli: [cex_instr_Terrain_PROGETTO.md](cex_instr_Terrain/cex_instr_Terrain_PROGETTO.md)
+
+---
+
+### cex_instr_Pulsar v1
+
+Pulsar synthesis, dal modello di Curtis Roads: il suono è un treno di impulsi brevissimi. La velocità del treno dà la nota, la frequenza dentro gli impulsi dà il timbro; rallentando, la nota diventa un ritmo.
+
+**Layout A – Panel**
+
+![cex_instr_Pulsar, layout A](docs/img/cex_instr_Pulsar_A.png)
+
+**Layout B – Performance**
+
+![cex_instr_Pulsar, layout B](docs/img/cex_instr_Pulsar_B.png)
+
+- **Pulsaret:** sette onde pronte e User, ricavata da un file audio trascinato sul device; sei inviluppi, Cycles, Skew, Bend, Overlap.
+- **Formants:** tre formanti con frequenza, livello e pan, da trascinare nel layout B; Shift, Spread, Track, Detune, Vowel, Tone.
+- **Train:** Tone (la nota) o Rhythm (in Hz o a tempo con Live), Sweep fra ritmo e suono, Jitter.
+- **Mask:** Burst e Rest, Random, Channel (impulsi alternati fra sinistra e destra).
+- **Motion · Amp:** LFO e inviluppo sulle formanti, ADSR, fino a 8 voci.
+- **Launchpad:** onde nella prima riga, due cursori, tastiera o 40 snapshot; Freeze e Scatter a destra.
+- **Roto-Control:** pagine *Pulsaret*, *Formants*, *Pan · Track*, *Train*, *Mask · Motion*, *Amp · Out*.
+
+Dettagli: [cex_instr_Pulsar_PROGETTO.md](cex_instr_Pulsar/cex_instr_Pulsar_PROGETTO.md)
 
 ---
 
@@ -996,6 +1021,11 @@ cex_m4l_device/
 │   ├── cex_instr_Terrain.amxd
 │   ├── tr_*.js
 │   ├── cex_instr_Terrain_PROGETTO.md
+│   └── other/                  generatore, motore gen~ e modelli degli script
+├── cex_instr_Pulsar/
+│   ├── cex_instr_Pulsar.amxd
+│   ├── pl_*.js
+│   ├── cex_instr_Pulsar_PROGETTO.md
 │   └── other/                  generatore, motore gen~ e modelli degli script
 ├── cex_instr_ShapeOsc/
 │   ├── cex_instr_ShapeOsc.amxd

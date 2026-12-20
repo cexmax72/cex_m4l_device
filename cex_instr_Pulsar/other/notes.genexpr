@@ -1,0 +1,20 @@
+// notes.genexpr - cex_instr_Pulsar: notes in 16 slots, one message each (the same as cex_instr_Ambient), put by the generator in place of <NOTES>.
+// q0..q15 = count*16384 + pitch*128 + velocity (count 0..1023; pitch 0 velocity 0 = release everything).
+Param q0(-1);
+Param q1(-1);
+Param q2(-1);
+Param q3(-1);
+Param q4(-1);
+Param q5(-1);
+Param q6(-1);
+Param q7(-1);
+Param q8(-1);
+Param q9(-1);
+Param q10(-1);
+Param q11(-1);
+Param q12(-1);
+Param q13(-1);
+Param q14(-1);
+Param q15(-1);
+Param tune(0);
+History qe(0);
