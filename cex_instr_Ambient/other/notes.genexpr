@@ -1,0 +1,29 @@
+// notes.genexpr - cex_instr_Ambient: shared head of the three engines, put by the generator in place of <NOTES>.
+// Notes arrive in 16 slots, one message each, so a whole chord fits in one signal vector and keeps its order:
+// q0..q15 = count*16384 + pitch*128 + velocity (count 0..1023; pitch 0 velocity 0 = release everything).
+// One slot is read at every sample: nev = 1 with the pitch np and the velocity nw.
+Param q0(-1);
+Param q1(-1);
+Param q2(-1);
+Param q3(-1);
+Param q4(-1);
+Param q5(-1);
+Param q6(-1);
+Param q7(-1);
+Param q8(-1);
+Param q9(-1);
+Param q10(-1);
+Param q11(-1);
+Param q12(-1);
+Param q13(-1);
+Param q14(-1);
+Param q15(-1);
+Param on(1);
+Param evo(0.25);
+Param cev(0);
+Param tune(0);
+History qe(0);
+History eva(0.13);
+History evb(0.57);
+History evc(0.31);
+History ons(0);

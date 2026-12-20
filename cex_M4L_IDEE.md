@@ -10,7 +10,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 | Idea | Tipo | Lavoro |
 |---|---|---|
-| [`cex_instr_Ambient`](#cex_instr_ambient) | device nuovo (instrument) | – |
 | [Wave terrain](#wave-terrain) | device o modello nuovo | – |
 | [Pulsar synthesis](#pulsar-synthesis) | device o modello nuovo | – |
 | [Modulatore di gate euclideo](#modulatore-di-gate-euclideo) | device nuovo (modulatore) | – |
@@ -29,20 +28,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 | [Errore `iffalse_32` di TableOsc](#errore-iffalse_32-di-tableosc) | da chiarire | – |
 
 ## Device nuovi
-
-### Ispirati ad AMBIENTWS
-
-[AMBIENTWS](https://plantssystem.github.io/AMBIENTWS/AMBIENTWS.html) è un generatore ambient per browser e Raspberry Pico. Non indica nessuna licenza, quindi si riprendono le idee e il codice si scrive da zero.
-
-#### cex_instr_Ambient
-
-Instrument in gen~, da suonare con [`cex_midi_Conductor`](cex_midi_Conductor/), già costruito. Tre motori:
-
-- grani lunghi da wavetable, con Glide e Freeze sul picco;
-- voci Karplus-Strong e modali, con "cassa" a 3 risuonatori;
-- percussioni sintetiche a pattern euclidei poliritmici, con Drift.
-
-In uscita un delay stereo incrociato.
 
 ### Dai libri
 

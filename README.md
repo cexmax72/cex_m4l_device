@@ -1,6 +1,6 @@
 # cex_m4l_device
 
-Device **Max for Live** per **Ableton Live 12 Suite** (Max 9), ispirati ai moduli Eurorack open source di Émilie Gillet ([pichenettes/eurorack](https://github.com/pichenettes/eurorack)), più quattro instrument con motori nostri: `cex_instr_Gendy` (sintesi stocastica di Xenakis), `cex_instr_Additive` (additivo a armoniche disegnabili), `cex_instr_TableOsc` (tabelle d'onda a banda limitata) e `cex_instr_OrbitDrum` (drum machine circolare).
+Device **Max for Live** per **Ableton Live 12 Suite** (Max 9), ispirati ai moduli Eurorack open source di Émilie Gillet ([pichenettes/eurorack](https://github.com/pichenettes/eurorack)), più cinque instrument con motori nostri: `cex_instr_Ambient` (grani, corde e percussioni), `cex_instr_Gendy` (sintesi stocastica di Xenakis), `cex_instr_Additive` (additivo a armoniche disegnabili), `cex_instr_TableOsc` (tabelle d'onda a banda limitata) e `cex_instr_OrbitDrum` (drum machine circolare).
 
 Ogni device è pensato per suonare con le mani sui controller, non solo con il mouse:
 
@@ -22,6 +22,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_midi_RandomSeq`](cex_midi_RandomSeq/) | v2 | MIDI effect | Marbles e generatori di pattern | completo |
 | [`cex_midi_DrumMap`](cex_midi_DrumMap/) | v2 | MIDI effect | Grids, Euclid e Sieve | completo |
 | [`cex_midi_Conductor`](cex_midi_Conductor/) e `cex_midi_Part` | v1 | MIDI effect (due device) | Direttore generativo ambient, da un'idea di AMBIENTWS (motore nostro) | completo |
+| [`cex_instr_Ambient`](cex_instr_Ambient/) | v1 | Instrument | Grani, corde e percussioni euclidee per musica ambient, da un'idea di AMBIENTWS (motore gen~ nostro) | completo |
 | [`cex_instr_ShapeOsc`](cex_instr_ShapeOsc/) | v2 | Instrument | Braids | completo |
 | [`cex_instr_ModalVoice`](cex_instr_ModalVoice/) | v2 | Instrument | Elements | completo |
 | [`cex_instr_TideOsc`](cex_instr_TideOsc/) | v2 | Instrument | Tides 2 (oscillatore) | completo |
@@ -215,6 +216,30 @@ Un direttore generativo per musica ambient: compone cinque parti (melodia, basso
 - **Modulatori del Part:** LFO, Random ed Envelope, più Velocity, Pitch e i movimenti del Conductor (Evolve, Breath, Chord), su **8 mapping** verso qualsiasi parametro di Live, salvati con il set.
 
 Dettagli: [cex_midi_Conductor_PROGETTO.md](cex_midi_Conductor/cex_midi_Conductor_PROGETTO.md)
+
+---
+
+### cex_instr_Ambient v1
+
+Tre motori ambient in un solo instrument: una nuvola di grani lunghi, corde pizzicate o barre modali, quattro percussioni euclidee, con un delay stereo incrociato in uscita. Suona le note della sua traccia e, con Link, le parti di `cex_midi_Conductor`.
+
+**Layout A – Panel**
+
+![cex_instr_Ambient, layout A](docs/img/cex_instr_Ambient_A.png)
+
+**Layout B – Performance**
+
+![cex_instr_Ambient, layout B](docs/img/cex_instr_Ambient_B.png)
+
+- **Play from:** This track e Link 1–4, anche insieme; per ogni motore il menu From sceglie le parti del Conductor. In partenza un solo device le suona tutte.
+- **Grains:** cinque banchi di onde, grani da 50 ms a 8 s, Glide, Attack, Release, **Freeze** nel punto più forte.
+- **Strings:** Pluck (Karplus-Strong) o Modal, con una cassa a tre risonanze.
+- **Rhythm:** quattro ritmi euclidei di lunghezza diversa, Drift; in modo Notes si suonano con le note 36, 38, 42 e 46.
+- **Delay · Out:** tempi L e R a valori di nota, Cross, Evolve (movimenti lenti dei timbri), Width.
+- **Launchpad:** motori, Freeze, modi, Scatter e New rhythm nella prima riga; due cursori; tastiera o 40 snapshot.
+- **Roto-Control:** pagine *Grains*, *Strings*, *Rhythm*, *Steps*, *Delay · Out*, *Play*.
+
+Dettagli: [cex_instr_Ambient_PROGETTO.md](cex_instr_Ambient/cex_instr_Ambient_PROGETTO.md)
 
 ---
 
@@ -938,6 +963,11 @@ cex_m4l_device/
 │   ├── cd_*.js
 │   ├── cex_midi_Conductor_PROGETTO.md
 │   └── other/                  generatore dei due device e modelli degli script
+├── cex_instr_Ambient/
+│   ├── cex_instr_Ambient.amxd
+│   ├── am_*.js
+│   ├── cex_instr_Ambient_PROGETTO.md
+│   └── other/                  generatore, quattro motori gen~ e modelli degli script
 ├── cex_instr_ShapeOsc/
 │   ├── cex_instr_ShapeOsc.amxd
 │   ├── so_*.js, so_voice.maxpat

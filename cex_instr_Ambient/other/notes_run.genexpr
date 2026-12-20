@@ -1,0 +1,29 @@
+// notes: the next slot is taken only if its count is the expected one, or ahead of it (audio was off)
+qi = qe - 16 * floor(qe / 16);
+qv = qi < 8 ? (qi < 4 ? (qi < 2 ? (qi < 1 ? q0 : q1) : (qi < 3 ? q2 : q3)) : (qi < 6 ? (qi < 5 ? q4 : q5) : (qi < 7 ? q6 : q7)))
+	: (qi < 12 ? (qi < 10 ? (qi < 9 ? q8 : q9) : (qi < 11 ? q10 : q11)) : (qi < 14 ? (qi < 13 ? q12 : q13) : (qi < 15 ? q14 : q15)));
+nev = 0;
+nall = 0;
+np = 0;
+nw = 0;
+if (qv >= 0) {
+	qs = floor(qv / 16384);
+	qd = qs - qe;
+	if (qd < 0) { qd = qd + 1024; }
+	if (qd < 512) {
+		qr = qv - qs * 16384;
+		np = floor(qr / 128);
+		nw = qr - np * 128;
+		nev = 1;
+		if (qd > 0 || qr < 1) { nall = 1; }
+		qe = qs >= 1023 ? 0 : qs + 1;
+	}
+}
+// Evolve: two slow movements of this engine (periods of 20-90 s), together with Evolve of the Conductor (cev)
+eva = wrap(eva + 0.029 / samplerate, 0, 1);
+evb = wrap(evb + 0.047 / samplerate, 0, 1);
+evc = wrap(evc + 0.0113 / samplerate, 0, 1);
+ev1 = evo * clamp(0.6 * sin(TWOPI * eva) + 0.4 * sin(TWOPI * (evb + evc)) + 0.6 * cev, -1, 1);
+ev2 = evo * clamp(0.6 * cos(TWOPI * evb) + 0.4 * sin(TWOPI * (evc - eva)) - 0.4 * cev, -1, 1);
+ons = ons + (on - ons) * 0.0005;
+run = ons > 0.0005;

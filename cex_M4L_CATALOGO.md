@@ -30,6 +30,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_instr_Gendy` | GENDYN di Xenakis (non Mutable Instruments): sintesi stocastica dinamica | gen~ nostro (`gendy.genexpr`) | completo |
 | `cex_instr_Additive` | Additivo a 32 armoniche disegnabili, due spettri A/B con Morph (non Mutable Instruments) | gen~ nostro (`additive.genexpr`) | completo |
 | `cex_instr_TableOsc` | Oscillatore a tabella d'onda a banda limitata (mipmap), banchi pronti e WAV dell'utente (non Mutable Instruments) | gen~ nostro (`tableosc.genexpr`) | **completo** |
+| `cex_instr_Ambient` | nessuno: grani, corde e percussioni euclidee, da un'idea di AMBIENTWS | nostro, **gen~** | completo (v1) |
 | `cex_instr_OrbitDrum` | Drum machine circolare: 8 anelli indipendenti, 16 pattern con Fill, campionatore (idea da Patterning 3, codice e grafica nostri) | gen~ nostro (`sequencer.genexpr`, `voice.genexpr`, `fx.genexpr`) | completo (v2) |
 
 ## Effetti (audio effect)
@@ -164,3 +165,4 @@ Tutte le idee e le proposte ancora aperte (device nuovi, aggiunte ai device esis
 | 20/12/2026 | Idee e proposte ancora aperte raccolte in un documento nuovo, `cex_M4L_IDEE.md`: prima erano divise fra questo catalogo, le schede delle v2 e i documenti dei progetti. |
 | 20/12/2026 | `cex_midi_Conductor` e `cex_midi_Part` v1 (direttore generativo a cinque parti e il suo aiutante per le altre tracce): mockup approvati, costruiti e provati in simulazione e in Max. |
 | 20/12/2026 | Conductor e Part, aggiunte alla v1: export MIDI per parte anche trascinando le parti su una traccia, 12 melodie, 16 scale con progressioni e tipi d'accordo, nel Part tre modulatori e 8 mapping. Ok in Live: completi |
+| 20/12/2026 | `cex_instr_Ambient` v1 (tre motori gen~ e delay incrociato, suona le parti del Conductor): mockup approvato, costruito e provato in simulazione, in Max e in Live. Ok in Live: completo |
