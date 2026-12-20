@@ -10,7 +10,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 | Idea | Tipo | Lavoro |
 |---|---|---|
-| [Wave terrain](#wave-terrain) | device o modello nuovo | – |
 | [Pulsar synthesis](#pulsar-synthesis) | device o modello nuovo | – |
 | [Modulatore di gate euclideo](#modulatore-di-gate-euclideo) | device nuovo (modulatore) | – |
 | [Warp e Spectral](#cex_instr_tableosc) | aggiunta a `cex_instr_TableOsc` | medio (stima di tutta la scheda) |
@@ -30,10 +29,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 ## Device nuovi
 
 ### Dai libri
-
-#### Wave terrain
-
-Un "terreno" letto da orbite poligonali guidate dal pad XY. Fonte: Wakefield e Taylor, cap. 9.
 
 #### Pulsar synthesis
 
