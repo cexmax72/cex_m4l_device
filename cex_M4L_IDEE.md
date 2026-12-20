@@ -10,7 +10,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 | Idea | Tipo | Lavoro |
 |---|---|---|
-| [Modulatore di gate euclideo](#modulatore-di-gate-euclideo) | device nuovo (modulatore) | – |
 | [Warp e Spectral](#cex_instr_tableosc) | aggiunta a `cex_instr_TableOsc` | medio (stima di tutta la scheda) |
 | [LFO ed Env>Pitch](#cex_instr_shapeosc) | aggiunta a `cex_instr_ShapeOsc` | piccolo (stima di tutta la scheda) |
 | [LFO e Phase](#cex_instr_tideosc) | aggiunta a `cex_instr_TideOsc` | medio (stima di tutta la scheda) |
@@ -28,10 +27,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 ## Device nuovi
 
 ### Dai libri
-
-#### Modulatore di gate euclideo
-
-I ritmi Euclid, che oggi sono in `cex_midi_DrumMap` e `cex_midi_RandomSeq`, usati per modulare i parametri di Live. Fonte: Wakefield e Taylor, cap. 5.
 
 ## Aggiunte ai device esistenti
 

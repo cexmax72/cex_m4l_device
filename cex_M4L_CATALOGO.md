@@ -60,6 +60,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_mod_RandomMod` | Two Drunks (Tides 1 "parasites"): random walk e clock casuali; v2 con Bernoulli, Urn, Lorenz e Quantize (versioni MIDI e Audio) | vb.mi `twodrunks~` (compilato) | completo |
 | `cex_mod_Segments` | Stages: generatore di segmenti (rampe, step, hold, loop), versioni MIDI e Audio | **gen~** | completo |
 | `cex_mod_Keyframer` | Frames: interpolazione di keyframe su 4 canali, versioni MIDI e Audio | **gen~** | completo |
+| `cex_mod_Euclid` | nessuno: quattro ritmi euclidei, versioni MIDI e Audio | nostro, **gen~** | completo (v1) |
 
 ## Sorgenti per i port gen~
 
@@ -170,3 +171,4 @@ Tutte le idee e le proposte ancora aperte (device nuovi, aggiunte ai device esis
 | 20/12/2026 | `cex_instr_Ambient` v1 (tre motori gen~ e delay incrociato, suona le parti del Conductor): mockup approvato, costruito e provato in simulazione, in Max e in Live. Ok in Live: completo |
 | 20/12/2026 | `cex_instr_Terrain` v1 (wave terrain con orbite poligonali, mappa da WAV): mockup approvato, costruito e provato in simulazione, in Max e in Live. Ok in Live: completo |
 | 20/12/2026 | `cex_instr_Pulsar` v1 (pulsar synthesis: tre formanti, modi Tone e Rhythm, maschere): mockup approvato, costruito e provato in simulazione, in Max e in Live. Ok in Live: completo |
+| 20/12/2026 | `cex_mod_Euclid` v1 (modulatore, quattro ritmi euclidei, versioni MIDI e Audio): mockup approvato, costruito e provato in simulazione e in Max, poi in Live dall'utente: funziona. Completo. |

@@ -45,6 +45,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_audio_Dynamics`](cex_audio_Dynamics/) | v3 | Audio effect | Streams (gen~) | completo |
 | [`cex_mod_Segments`](cex_mod_Segments/) | v2 | MIDI effect e audio effect (modulatore) | Stages (gen~) | completo |
 | [`cex_mod_Keyframer`](cex_mod_Keyframer/) | v2 | MIDI effect e audio effect (modulatore) | Frames (gen~) | completo |
+| [`cex_mod_Euclid`](cex_mod_Euclid/) | v1 | MIDI effect e audio effect (modulatore) | quattro ritmi euclidei (motore gen~ nostro) | completo |
 
 La versione si vede anche in Live, nella barra del titolo del device (per esempio `cex_instr_Gendy v2`). La scrive lo script `cex_version.js` quando il device si carica: i file `.amxd` non cambiano nome, quindi i set salvati si aprono ancora, e un device che hai rinominato tu tiene il tuo nome. Alla prima apertura di un set vecchio Live può segnarlo come modificato.
 
@@ -937,6 +938,29 @@ Dettagli: [cex_mod_Keyframer_PROGETTO.md](cex_mod_Keyframer/cex_mod_Keyframer_PR
 
 ---
 
+### cex_mod_Euclid v1
+
+Quattro ritmi euclidei indipendenti, a tempo con Live: ogni colpo diventa un movimento che modula un parametro qualsiasi con i tasti **Map**. Motore nostro in **gen~**. Due versioni: `cex_midi_Euclid` e `cex_audio_Euclid`.
+
+**Layout A – Panel** (versione Audio)
+
+![cex_mod_Euclid, layout A](docs/img/cex_mod_Euclid_A.png)
+
+**Layout B – Performance** (versione Audio)
+
+![cex_mod_Euclid, layout B](docs/img/cex_mod_Euclid_B.png)
+
+- **Per ogni ritmo:** Rate, Steps (1–32), Fill, Rotate, Chance, Shape (Gate, Decay, Ramp, Random, Stairs), Attack, Length.
+- **Restart:** a ogni battuta, a ogni nota (o transiente), mai.
+- **Link:** il ritmo 4 nasce dai colpi dei ritmi 1 e 2.
+- **Swing, Amount, Smooth, Freeze, Reset** per tutti; **Scatter** crea ritmi a caso.
+- **Launchpad:** Fill dei quattro ritmi su quattro righe, Rotate, Steps e Rate un passo alla volta; nel layout B 40 snapshot.
+- **Roto-Control:** pagine *Fill · Rotate*, *Steps · Rate*, *Shape · Chance*, *Attack · Length*, *Map · Clock*, *Mute · Link*.
+
+Dettagli: [cex_mod_Euclid_PROGETTO.md](cex_mod_Euclid/cex_mod_Euclid_PROGETTO.md)
+
+---
+
 ## Requisiti
 
 - Ableton Live 12 Suite (o Live 12 con Max for Live) e Max 9.
@@ -1075,7 +1099,7 @@ cex_m4l_device/
 │   ├── cex_audio_Filter.amxd
 │   ├── fl_*.js
 │   ├── cex_audio_Filter_PROGETTO.md
-│   └── other/                  generatore degli effect (Filter, Reverb, ModalFx, CrossMod, Spectral, TideMod, RandomMod, GrainDelay, Dynamics, Segments, Keyframer) e modelli degli script
+│   └── other/                  generatore degli effect (Filter, Reverb, ModalFx, CrossMod, Spectral, TideMod, RandomMod, GrainDelay, Dynamics, Segments, Keyframer, Euclid) e modelli degli script
 ├── cex_audio_Reverb/
 │   ├── cex_audio_Reverb.amxd
 │   ├── rv_*.js
@@ -1122,6 +1146,12 @@ cex_m4l_device/
 │   ├── sm_*.js, sa_*.js
 │   ├── other/segments.genexpr     motore gen~ (port di Stages)
 │   └── cex_mod_Segments_PROGETTO.md
+├── cex_mod_Euclid/
+│   ├── cex_midi_Euclid.amxd
+│   ├── cex_audio_Euclid.amxd
+│   ├── em_*.js, ea_*.js
+│   ├── other/euclid.genexpr    motore gen~
+│   └── cex_mod_Euclid_PROGETTO.md
 └── cex_mod_Keyframer/
     ├── cex_midi_Keyframer.amxd
     ├── cex_audio_Keyframer.amxd
@@ -1130,7 +1160,7 @@ cex_m4l_device/
     └── cex_mod_Keyframer_PROGETTO.md
 ```
 
-I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_instr_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per gli instrument `cex_instr_TideOsc`, `cex_instr_Wavetable`, `cex_instr_HarmOsc`, `cex_instr_Gendy`, `cex_instr_Additive` e `cex_instr_TableOsc` (in `cex_instr_TideOsc/other/`) e per gli audio effect `cex_audio_Filter`, `cex_audio_Reverb`, `cex_audio_ModalFx`, `cex_audio_CrossMod`, `cex_audio_Spectral`, `cex_mod_TideMod`, `cex_mod_RandomMod`, `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments` e `cex_mod_Keyframer` (in `cex_audio_Filter/other/`; i motori gen~ sono nei loro `other/*.genexpr`). Le modifiche si fanno nel generatore, non a mano in Max. Il numero di versione si cambia in `versioni.js`; il generatore lo mette nel device insieme a una copia di `cex_version.js`.
+I device sono **generati** da uno script Node (`other/genera_device.js`, si lancia con `node genera_device.js`), che scrive il file `.amxd` e le tabelle dei layout. I due device Rings condividono un solo generatore (in `cex_instr_Strings/other/`), che scrive anche i loro script partendo dai modelli in `templates/`; lo stesso vale per gli instrument `cex_instr_TideOsc`, `cex_instr_Wavetable`, `cex_instr_HarmOsc`, `cex_instr_Gendy`, `cex_instr_Additive` e `cex_instr_TableOsc` (in `cex_instr_TideOsc/other/`) e per gli audio effect `cex_audio_Filter`, `cex_audio_Reverb`, `cex_audio_ModalFx`, `cex_audio_CrossMod`, `cex_audio_Spectral`, `cex_mod_TideMod`, `cex_mod_RandomMod`, `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments`, `cex_mod_Keyframer` e `cex_mod_Euclid` (in `cex_audio_Filter/other/`; i motori gen~ sono nei loro `other/*.genexpr`). Le modifiche si fanno nel generatore, non a mano in Max. Il numero di versione si cambia in `versioni.js`; il generatore lo mette nel device insieme a una copia di `cex_version.js`.
 
 ## Crediti e licenze
 

@@ -1,6 +1,6 @@
 // genera_device.js - cex_audio_Filter, cex_audio_Reverb, cex_audio_ModalFx, cex_audio_CrossMod, cex_audio_Spectral, cex_mod_TideMod, cex_mod_RandomMod, cex_audio_GrainDelay (shared generator for effects)
 // Generates the two Max for Live audio effects, their scripts (from other/templates) and the layout
-// tables. Usage:  node genera_device.js [filter|reverb|modalfx|crossmod|spectral|tidemod|randommod|graindelay|dynamics|segments|keyframer]   (no argument = all)
+// tables. Usage:  node genera_device.js [filter|reverb|modalfx|crossmod|spectral|tidemod|randommod|graindelay|dynamics|segments|keyframer|euclid]   (no argument = all)
 // WARNING: it overwrites the generated files. If you edit a device by hand in Max, do not run it again
 // (or bring the changes here). The patcher builder comes from cex_instr_TideOsc/other/genera_device.js.
 'use strict';
@@ -1306,7 +1306,7 @@ const OUT_COLS = [AMBER, [0.36, 0.79, 0.65, 1], PURPLE, BLUE];
 // --- shared by the modulators (cex_mod_TideMod, cex_mod_RandomMod) ---
 // gate signal: held notes (MIDI) or transients (audio), plus the Trig button
 function modGate(P, dial, ctl, pin, audio) {
-	const tg = P.obj('sig~', 300, 200); P.link(ctl.Trig, 0, tg, 0);
+	const tg = P.obj('sig~', 300, 200); if (ctl.Trig) P.link(ctl.Trig, 0, tg, 0);
 	const sum = P.obj('+~', 300, 330), gt = P.obj('>~ 0.5', 300, 360);
 	P.link(tg, 0, sum, 1); P.link(sum, 0, gt, 0);
 	if (audio) {
@@ -1406,7 +1406,7 @@ function modExtras(C, P, dial, ctl, place, xk, yk) {
 		const sx = P.obj('prepend setx', 1800, 930), sy = P.obj('prepend sety', 1800, 960);
 		P.link(dial[xk], 0, sx, 0); P.link(dial[yk], 0, sy, 0); P.link(sx, 0, xy, 0); P.link(sy, 0, xy, 0);
 	}
-	faders(P, C, dial, place, 2000, 400);
+	if (C.FADERS) faders(P, C, dial, place, 2000, 400);   // cex_mod_Euclid has its own
 }
 const MAP_DIALS = [1, 2, 3, 4].map(n => ['Depth ' + n, 'Depth ' + n, -100, 100, 50, { unit: 5, numbox: true }]);
 const mapSlots = C => [1, 2, 3, 4].forEach(n => { C.R['Depth ' + n] = [[582, 22 + (n - 1) * 24 + 2, 74, 15], null]; });
@@ -1936,6 +1936,116 @@ const KEYFRAMER_MIDI = keyframerMod('midi'), KEYFRAMER_AUDIO = keyframerMod('aud
 // =====================================================================================
 // common build
 // =====================================================================================
+// =====================================================================================
+// cex_mod_Euclid: four euclidean rhythms that follow Live, every hit moves one output
+//   (cex_mod_Euclid/other/euclid.genexpr, our own engine). Outputs: the four rhythms, 0..1.
+//   Same two versions as the other modulators (MIDI: Restart on the notes; Audio: on the transients).
+// =====================================================================================
+const EU_RATES = ['1/32', '1/16T', '1/16', '1/8T', '1/8', '1/4T', '1/8D', '1/4', '1/2', '1/1'], EU_SHAPES = ['Gate', 'Decay', 'Ramp', 'Random', 'Stairs'];
+const EU = { Rate: [2, 2, 4, 3], Steps: [16, 12, 8, 13], Fill: [5, 7, 3, 4], Rotate: [0, 2, 1, 0], Chance: [100, 100, 100, 100],
+	Shape: [0, 1, 2, 3], Attack: [0, 2, 0, 30], Length: [50, 150, 100, 100] };
+function euclidMod(kind) {
+	const audio = kind === 'audio', tag = audio ? 'Audio' : 'MIDI', N4 = [1, 2, 3, 4], COLS = [AMBER, TEAL, PURPLE, BLUE];
+	const OPT = { Rate: [0, 0, { enum: EU_RATES, menu: true }], Steps: [1, 32, { int: true, unit: 0, numbox: true }], Fill: [0, 32, { int: true, unit: 0, numbox: true }],
+		Rotate: [0, 31, { int: true, unit: 0, numbox: true }], Chance: [0, 100, { unit: 5, numbox: true }], Shape: [0, 0, { enum: EU_SHAPES, menu: true }],
+		Attack: [0, 2000, { unit: 2, exp: 3, numbox: true }], Length: [5, 800, { unit: 5, exp: 2, numbox: true }] };
+	const X = { Rate: [36, 50], Steps: [90, 44], Fill: [138, 44], Rotate: [186, 44], Chance: [234, 46], Shape: [284, 58], Attack: [346, 54], Length: [404, 54] };
+	const row = n => N4.map(i => n + ' ' + i);
+	const C = {
+		name: 'cex_' + (audio ? 'audio' : 'midi') + '_Euclid', p: audio ? 'ea' : 'em', dir: 'cex_mod_Euclid', kind: audio ? 'thru' : 'midi', type: audio ? 'aaaa' : 'mmmm', W: 800, euclid: true,
+		DIALS: [].concat(
+			...Object.keys(EU).map(n => N4.map(i => [n + ' ' + i, n + ' ' + i, OPT[n][0], OPT[n][1], EU[n][i - 1], OPT[n][2]])),
+			[['Swing', 'Swing', 0, 100, 0, { unit: 5, color: AMBER }], ['Amount', 'Amount', 0, 1, 1, { color: TEAL }], ['Smooth', 'Smooth', 0, 2000, 0, { unit: 2, exp: 3, color: PURPLE }]],
+			audio ? [['Thresh', 'Thresh', -60, 0, -30, { unit: 4, color: RED }]] : [], MAP_DIALS),
+		TABS: [['Restart', ['Bar', audio ? 'Audio' : 'Note', 'Off'], 0], ['Link', ['Off', '1+2', '1-2', '1\u00d72'], 0]],
+		TOGGLES: N4.map(i => ['On ' + i, 'On ' + i, String(i), 1, COLS[i - 1]]).concat([['Freeze', 'Freeze', 'Freeze', 0, AMBER]]),
+		EXTRA_KEYS: ['Freeze'],
+		BANKS: [['Fill · Rotate', row('Fill').concat(row('Rotate'))], ['Steps · Rate', row('Steps').concat(row('Rate'))], ['Shape · Chance', row('Shape').concat(row('Chance'))],
+			['Attack · Length', row('Attack').concat(row('Length'))], ['Map · Clock', row('Depth').concat(['Amount', 'Swing', 'Smooth', 'Restart'])],
+			['Mute · Link', row('On').concat(['Link', 'Freeze'], audio ? ['Thresh'] : [])]],
+		R: {
+			panBG: [[0, 0, 800, 169], [0, 0, 800, 169]],
+			panE: [[2, 2, 462, 165], null], panC: [[466, 2, 142, 165], null], panM: [[610, 2, 188, 165], null],
+			panV: [null, [2, 2, 172, 165]], panP: [null, [176, 2, 312, 165]], panO: [null, [490, 2, 142, 165]], panS: [null, [634, 2, 164, 165]],
+			lbl_e: [[8, 3, 120, 16], null], lbl_c: [[472, 3, 60, 16], null], lbl_m: [[616, 3, 60, 16], null], lbl_rs: [[470, 21, 46, 16], null], lbl_lk: [[470, 124, 30, 16], null],
+			lbl_p: [null, [182, 3, 160, 16]], lbl_o: [null, [496, 3, 80, 16]], lbl_s: [null, [640, 3, 80, 16]],
+			Restart: [[514, 21, 88, 15], null], Link: [[498, 124, 104, 15], null],
+			Swing: [[audio ? 467 : 472, 42, audio ? 36 : 42, 48], null], Amount: [[audio ? 501 : 516, 42, audio ? 38 : 42, 48], null], Smooth: [[audio ? 538 : 560, 42, audio ? 36 : 42, 48], null],
+			Freeze: [[472, 100, 63, 18], [496, 131, 64, 16]], resetb: [[539, 100, 63, 18], [562, 131, 64, 16]], scatb: [null, [496, 150, 130, 14]],
+			ring: [null, [7, 5, 162, 159]], fad: [null, [182, 20, 302, 145]], scope: [null, [496, 21, 130, 84]], snapui: [null, [640, 24, 152, 98]],
+			UI: [[754, 4, 38, 14], [754, 4, 38, 14]], Launchpad: [[472, 146, 130, 16], [640, 146, 152, 17]]
+		},
+		LABELS: [['lbl_e', 'Euclid · ' + tag, AMBER], ['lbl_c', 'Clock', GREY_TXT], ['lbl_m', 'Map', GREY_TXT], ['lbl_rs', 'Restart', GREY_TXT], ['lbl_lk', 'Link', GREY_TXT],
+			['lbl_p', 'Performance · ' + tag, AMBER], ['lbl_o', 'Outputs', GREY_TXT], ['lbl_s', 'Snapshots', GREY_TXT]].concat(Object.keys(X).map(n => ['hd_' + n, n, GREY_TXT])),
+		lp: {
+			top: N4.map(i => ({ type: 'toggle', key: 'On_' + i, color: ['orange', 'teal', 'purple', 'blue'][i - 1] })).concat([{ type: 'toggle', key: 'Freeze', color: 'blue' },
+				{ type: 'press', key: 'Reset', color: 'orange' }, { type: 'press', key: 'Scatter', color: 'purple' }, { type: 'cycle', key: 'Restart', n: 3, colors: ['teal', 'orange', 'dim'] }]),
+			fader: { key: 'Amount', min: 0, max: 1 }, rates: EU_RATES.length, cur: { Amount: 1, Freeze: 0, Restart: 0 }
+		},
+		scripts: { extra: ['tidescope', 'tidemap', 'eucstate', 'eucview', 'eucfad'] },
+		engine(P, dial, ctl, pin) {
+			const raw = (text, ni, no, x, y) => P.add({ maxclass: 'newobj', text, numinlets: ni, numoutlets: no, outlettype: new Array(no).fill(''), patching_rect: [x, y, text.length * 7 + 12, 22] });
+			this._raw = raw;
+			const g = this._g = genBox(P, fs.readFileSync(path.join(ROOT, 'cex_mod_Euclid', 'other', 'euclid.genexpr'), 'utf8'), 1, 8, 20, 400);
+			P.link(modGate(P, dial, ctl, pin, audio), 0, g, 0);
+			const send = (src, name, x, y, pre) => { const p = P.obj('prepend ' + name, x, y); if (pre) { const e = raw(pre, 1, 1, x, y - 25); P.link(src, 0, e, 0); src = e; } P.link(src, 0, p, 0); P.link(p, 0, g, 0); };
+			const RB = 'expr ' + '(($i1==0)*0.125+($i1==1)/6.+($i1==2)*0.25+($i1==3)/3.+($i1==4)*0.5+($i1==5)*2./3.+($i1==6)*0.75+($i1==7)+($i1==8)*2.+($i1==9)*4.)';
+			[['Rate', 'd', RB], ['Steps', 'n'], ['Fill', 'k'], ['Rotate', 'r'], ['Chance', 'c'], ['Shape', 's'], ['Attack', 'a'], ['Length', 'l']].forEach(([n, q, pre], j) =>
+				N4.forEach(i => send(dial[n + ' ' + i], q + i, 20 + (i - 1) * 110 + j * 460, 340, pre)));
+			N4.forEach(i => send(ctl['On ' + i], 'm' + i, 20 + (i - 1) * 110, 370));
+			send(ctl.Restart, 'rst', 500, 370); send(ctl.Link, 'lnk', 600, 370); send(ctl.Freeze, 'frz', 700, 370); send(dial.Swing, 'swg', 800, 370); send(dial.Smooth, 'smo', 900, 370);
+			// Live's position, all the values of one reading together
+			const lb = P.obj('loadbang', 1200, 20), on = P.msg('1', 1200, 45), me = raw('metro 10', 2, 1, 1200, 70), tp = raw('transport', 2, 9, 1200, 100),
+				pk = raw('pack 0 0. 0. 0. 4 4 0 0.', 8, 1, 1200, 150), us = P.obj('unpack 4 4', 1300, 125), tl = raw('t l l l l l', 1, 5, 1200, 180);
+			P.link(lb, 0, on, 0); P.link(on, 0, me, 0); P.link(me, 0, tp, 0);
+			P.link(tp, 7, pk, 7); P.link(tp, 6, pk, 6); P.link(tp, 5, us, 0); P.link(us, 0, pk, 4); P.link(us, 1, pk, 5); P.link(tp, 4, pk, 3); P.link(tp, 2, pk, 2); P.link(tp, 1, pk, 1); P.link(tp, 0, pk, 0);
+			P.link(pk, 0, tl, 0);
+			[['play', 'expr $i7'], ['bt', 'expr $f8/480.'], ['bs', 'expr floor(($f8/480.-($f2-1.)*4./$f6-$f3/480.)*8.+0.5)/8.'], ['bpb', 'expr $f5*4./$f6'], ['bps', 'expr $f4/60.']].forEach(([n, e], i) => {
+				const x = raw(e, 1, 1, 1200 + i * 130, 210), p = P.obj('prepend ' + n, 1200 + i * 130, 235); P.link(tl, i, x, 0); P.link(x, 0, p, 0); P.link(p, 0, g, 0); });
+			modOuts(C, P, dial, sigOf(P, dial.Amount, 1040, 430), c => ({ id: g, port: c }));
+			return [];
+		},
+		extras(P, dial, ctl, place) {
+			modExtras(C, P, dial, ctl, place, null, null);
+			const st = this._st = raw('v8 ' + C.p + '_eucstate.js', 1, 7), g = this._g;
+			function raw(t, a, b) { return C._raw(t, a, b, 2400, 400); }
+			const view = (v, w, h, y) => place(P.namebox(P.v8ui(C.p + '_eucview.js', 0, 2400, y, w, h), v), v);
+			N4.forEach(i => { C.R['strip' + i] = [[36, 51 + (i - 1) * 33, 422, 10], null]; P.link(st, i - 1, view('strip' + i, 422, 10, 440 + i * 20), 0); });
+			P.link(st, 4, view('ring', 162, 159, 560), 0);
+			const fd = place(P.namebox(P.v8ui(C.p + '_eucfad.js', 1, 2600, 560, 302, 145), 'fad'), 'fad');
+			[['Steps', 'n'], ['Fill', 'k'], ['Rotate', 'r'], ['Rate', 'd']].forEach(([n, q], j) => N4.forEach(i => {
+				const p = P.obj('prepend ' + q + ' ' + (i - 1), 2400 + j * 110, 200 + i * 25); P.link(dial[n + ' ' + i], 0, p, 0); P.link(p, 0, st, 0); if (q !== 'd') P.link(p, 0, fd, 0); }));
+			N4.forEach(i => { const p = P.obj('prepend on ' + (i - 1), 2840, 200 + i * 25); P.link(ctl['On ' + i], 0, p, 0); P.link(p, 0, st, 0); });
+			const pl = P.obj('prepend link', 2840, 330); P.link(ctl.Link, 0, pl, 0); P.link(pl, 0, st, 0);
+			const sn = [0, 1, 2, 3].map(c => { const s = P.obj('snapshot~ 33', 2400 + c * 90, 340); P.link(g, 4 + c, s, 0); return s; }), pk = P.obj('pack 0. 0. 0. 0.', 2400, 365), pn = P.obj('prepend now', 2500, 365);
+			sn.forEach((s, c) => P.link(s, 0, pk, c)); P.link(pk, 0, pn, 0); P.link(pn, 0, st, 0);
+			[['resetb', 'Reset', 'reset'], ['scatb', 'Scatter', 'scatter']].forEach(([v, t, m], i) => {
+				const b = P.btn(t, 2900, 400 + i * 60, 64, 16), tb = P.obj('t b', 2980, 400 + i * 60), ms = P.msg(m, 3020, 400 + i * 60);
+				place(P.namebox(b, v), v); P.link(b, 0, tb, 0); P.link(tb, 0, ms, 0); P.link(ms, 0, st, 0); });
+			P.link(st, 5, g, 0);
+			this._fd = fd;
+			// the Map slots have more room here: name above, depth below
+			N4.forEach(n => {
+				const y = 24 + (n - 1) * 35, id = v => P.boxes.find(b => b.box.varname === v).box.id;
+				C.R['map' + n] = [[616, y, 24, 15], null]; C.R['name' + n] = [[643, y - 2, 152, 18], null]; C.R['Depth ' + n] = [[646, y + 16, 58, 15], null];
+				['map' + n, 'name' + n, 'Depth ' + n].forEach(v => place(id(v), v));
+				P.get(id('name' + n)).patching_rect[2] = 152;
+			});
+		},
+		finish(P, o) {   // faders, Scatter and the Launchpad reach the dials through the same route
+			P.link(this._fd, 0, o.rr, 0); P.link(this._st, 6, o.rr, 0); P.link(o.rr, o.other, this._st, 0);
+		}
+	};
+	if (audio) C.R.Thresh = [[573, 42, 36, 48], null];
+	Object.keys(X).forEach(n => {
+		C.R['hd_' + n] = [[X[n][0] - 2, 17, X[n][1] + 4, 16], null];
+		N4.forEach(i => { C.R[n + ' ' + i] = [[X[n][0], 33 + (i - 1) * 33, X[n][1], 15], null]; });
+	});
+	N4.forEach(i => { C.R['On ' + i] = [[8, 33 + (i - 1) * 33, 24, 15], [496 + (i - 1) * 33, 110, 31, 17]]; C.R['Depth ' + i] = [[646, 40 + (i - 1) * 35, 58, 15], null]; });
+	return C;
+}
+const EUCLID_MIDI = euclidMod('midi'), EUCLID_AUDIO = euclidMod('audio');
+
 function device(C) {
 	const P = new Patcher([60, 80, 1500, 900], { openinpresentation: 1, devicewidth: C.W || DEVICE_W });
 	C.LAYOUT = {};
@@ -2026,6 +2136,7 @@ function device(C) {
 			parameter_type: 3, parameter_invisible: 1, parameter_modmode: 0 } } });
 	const psn = P.obj('prepend snaps', 2600, 550);
 	P.link(lp, 1, pa, 0); P.link(pa, 0, psn, 0); P.link(psn, 0, lp, 0);
+	if (C.finish) C.finish(P, { rr, lp, other: ALL.length });   // other: the outlet of rr for what is not a parameter
 	applyTheme(P);
 	return P;
 }
@@ -2070,9 +2181,50 @@ function launchpadV2(s) {
 	return s;
 }
 
+// Launchpad script of cex_mod_Euclid: in layout A rows 2-5 = Fill of the 4 rhythms, rows 6-8 = Rotate, Steps and
+// Rate one step down or up (two columns for each rhythm). Layout B as the others: 16-step fader and 40 snapshots.
+function launchpadEuclid(s) {
+	const rep = (a, b) => { if (s.split(a).length !== 2) throw new Error('launchpadEuclid: ' + a); s = s.replace(a, () => b); };
+	rep('//   rows 2-3   16-step fader for CFG.fader (left to right, row 2 then row 3)\n//   rows 4-8   layout A: XY pad 8x5 for CFG.xy (x = columns, y = rows, bottom = minimum)\n//              layout B: 40 snapshots',
+		'//   layout A   rows 2-5: Fill of rhythms 1-4 (left = few hits, right = all the steps)\n//              rows 6-8: Rotate, Steps, Rate one step down | up, two columns for each rhythm\n//   layout B   rows 2-3: 16-step fader for CFG.fader; rows 4-8: 40 snapshots');
+	rep('teal: 33,', 'orangeDim: 11, teal: 33,');
+	rep('// ---------- input ----------', `// ---------- layout A ----------
+const RC = [[C.orange, C.darkOrange], [C.teal, C.tealDim], [C.purple, C.purpleDim], [C.blue, C.blueDim]];
+let lit = {};                          // only the LEDs that change are sent
+function eucPad(x, y) {
+	if (y < 5) { const n = cur["Steps_" + y]; outlet(0, "Fill_" + y, Math.max(1, Math.round((x + 1) / 8 * n))); return; }
+	const i = (x >> 1) + 1, up = x & 1 ? 1 : -1;
+	if (y === 5) { const n = cur["Steps_" + i]; outlet(0, "Rotate_" + i, (cur["Rotate_" + i] + up + n) % n); }
+	else if (y === 6) outlet(0, "Steps_" + i, Math.max(1, Math.min(32, cur["Steps_" + i] + up)));
+	else outlet(0, "Rate_" + i, Math.max(0, Math.min(CFG.rates - 1, cur["Rate_" + i] + up)));
+}
+function drawEuc() {
+	for (let y = 1; y < 8; y++) for (let x = 0; x < 8; x++) {
+		const i = y < 5 ? y - 1 : x >> 1;
+		led(x, y, RC[i][y < 5 ? (Math.round((x + 1) / 8 * cur["Steps_" + y]) <= cur["Fill_" + y] || cur["Fill_" + y] >= cur["Steps_" + y] ? 0 : 1) : 1 - (x & 1)]);
+	}
+}
+
+// ---------- input ----------`);
+	rep('	if (y < 3) {', '	if (layout === 0) { if (vel > 0) eucPad(x, y); return; }\n	if (y < 3) {');
+	rep('	else if (t.type === "press")', '	else if (t.type === "cycle") { if (vel > 0) outlet(0, t.key, ((cur[t.key] || 0) + 1) % t.n); }\n	else if (t.type === "press")');
+	rep('		if (t) {\n', '		if (t && t.type === "cycle") c = C[t.colors[cur[t.key] || 0]];\n		else if (t) {\n');
+	rep('drawLower(); drawScenes(); break;\n		case "param"', 'drawFader(); drawLower(); drawScenes(); break;\n		case "param"');
+	rep('function drawFader() {\n	if (!mat) return;', 'function drawFader() {\n	if (!mat || layout === 0) return;');
+	rep('function drawLower() {\n	if (!mat) return;', 'function drawLower() {\n	if (!mat) return;\n	if (layout === 0) { drawEuc(); return; }');
+	rep('function led(x, y, c) { if (mat) mat.call("send_value", x, y, c); }', 'function led(x, y, c) {\n	if (!mat || lit[x + y * 8] === c) return;\n	lit[x + y * 8] = c;\n	mat.call("send_value", x, y, c);\n}');
+	rep('	drawAll();\n}', '	lit = {};\n	drawAll();\n}');
+	s = s.replace(/	const px = Math[^\n]*\n	const py = [^\n]*\n/, '');
+	rep('		if (layout === 0) c = (x === px && y === py) ? C.amber : (x === px || y === py) ? C.purpleDim : C.dim;\n		else {\n			const i = (y - Y0) * 8 + x;\n			c = i === curSnap ? C.amber : snaps[i] ? C.snap : C.dim;\n		}', '		const i = (y - Y0) * 8 + x;\n		c = i === curSnap ? C.amber : snaps[i] ? C.snap : C.dim;');
+	rep('	if (layout === 0) {\n		outlet(0, CFG.xy.x.key, fromNorm(CFG.xy.x, x / 7));\n		outlet(0, CFG.xy.y.key, fromNorm(CFG.xy.y, (7 - y) / YN));\n	} else snapPad', '	snapPad');
+	return s;
+}
+
 function writeScript(C, tpl, out, cfg) {
 	let s = fs.readFileSync(path.join(TPL, tpl), 'utf8').replace(/__P__/g, C.p).replace(/__DEV__/g, C.name);
 	if (tpl === 'launchpad.js' && C.NEW) s = launchpadV2(s);
+	if (tpl === 'launchpad.js' && C.euclid) s = launchpadEuclid(s);
+	if (tpl === 'tidescope.js' && C.euclid) s = s.replace('mid = lh * c + lh / 2, amp = lh / 2 - 3', 'mid = lh * c + lh - 3, amp = lh - 6').replace('(values -1..1', '(values 0..1');
 	if (tpl === 'launchpad.js' && C.lp.alt) s = s.replace(/CFG\.fader/g, 'face().fader').replace(/CFG\.xy/g, 'face().xy').replace(/\] \|\| face\(\)\.xy/g, '] ?? face().xy')
 		.replace('let ready = 0,', '// CFG.alt: the fader and the XY pad when the tab CFG.alt.key is on 1\nfunction face() { return CFG.alt && cur[CFG.alt.key] ? CFG.alt : CFG; }\n\nlet ready = 0,');
 	if (tpl === 'launchpad.js' && C.lp.alt && C.lp.alt.when) s = s.replace('CFG.alt && cur[CFG.alt.key] ?', 'CFG.alt && cur[CFG.alt.key] && cur[CFG.alt.when[0]] === CFG.alt.when[1] ?');
@@ -2102,8 +2254,8 @@ function build(C) {
 	writeAmxd(C, device(C));
 	const p = C.p;
 	writeScript(C, 'layout.js', p + '_layout.js');
-	writeScript(C, 'xy.js', p + '_xy.js', C.scripts.xy);
-	writeScript(C, 'mix.js', p + '_mix.js', C.scripts.mix);
+	if (C.scripts.xy) writeScript(C, 'xy.js', p + '_xy.js', C.scripts.xy);
+	if (C.scripts.mix) writeScript(C, 'mix.js', p + '_mix.js', C.scripts.mix);
 	if (C.scripts.xy2) writeScript(C, 'xy.js', p + '_xy2.js', C.scripts.xy2);
 	if (C.scripts.mix2) writeScript(C, 'mix.js', p + '_mix2.js', C.scripts.mix2);
 	writeScript(C, 'snaps.js', p + '_snaps.js', { n: 8, cols: 4 });
@@ -2124,3 +2276,4 @@ if (!which || which === 'graindelay') build(GRAINDELAY);
 if (!which || which === 'dynamics') build(DYNAMICS);
 if (!which || which === 'segments') { build(SEGMENTS_MIDI); build(SEGMENTS_AUDIO); }
 if (!which || which === 'keyframer') { build(KEYFRAMER_MIDI); build(KEYFRAMER_AUDIO); }
+if (!which || which === 'euclid') { build(EUCLID_MIDI); build(EUCLID_AUDIO); }

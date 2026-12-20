@@ -17,7 +17,8 @@ const VERSIONS = {
 	cex_audio_Dynamics: '3',
 	cex_midi_RandomSeq: '2', cex_midi_DrumMap: '2', cex_midi_Conductor: '1', cex_midi_Part: '1',
 	cex_midi_TideMod: '2', cex_audio_TideMod: '2', cex_midi_RandomMod: '2', cex_audio_RandomMod: '2',
-	cex_midi_Segments: '2', cex_audio_Segments: '2', cex_midi_Keyframer: '2', cex_audio_Keyframer: '2'
+	cex_midi_Segments: '2', cex_audio_Segments: '2', cex_midi_Keyframer: '2', cex_audio_Keyframer: '2',
+	cex_midi_Euclid: '1', cex_audio_Euclid: '1'
 };
 
 // the same script in every device folder; name and version are its arguments
