@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 
 const OUTDIR = path.resolve(__dirname, '..');
-const DEVICE_W = 784;
+const DEVICE_W = 936;   // v3: Grain panel on the right (784 before)
 
 // ---------- inlets/outlets of the objects used ----------
 function io(text) {
@@ -19,7 +19,7 @@ function io(text) {
 		'in': [0, 1], 'out~': [1, 0], 'loadbang': [1, 1], 'prepend': [1, 1], 'route': [2, nargs + 1],
 		't': [1, nargs], 'r': [0, 1], 's': [1, 0], 'line': [3, 3], 'line~': [2, 2, [S, 'bang']],
 		'click~': [2, 1, [S]], '*~': [2, 1, [S]], '+~': [2, 1, [S]], '-~': [2, 1, [S]],
-		'vb.mi.clds~': [10, 2, [S, S]], 'plugin~': [2, 2, [S, S]], 'metro': [2, 1, ['bang']], 'vb.mi.plts~': [8, 3, [S, S, '']], 'poly~': [1, 1, [S]], 'midiin': [1, 1], 'midiparse': [1, 8],
+		'vb.mi.clds~': [10, 2, [S, S]], 'cex.clds~': [10, 2, [S, S]], 'plugin~': [2, 2, [S, S]], 'metro': [2, 1, ['bang']], 'vb.mi.plts~': [8, 3, [S, S, '']], 'poly~': [1, 1, [S]], 'midiin': [1, 1], 'midiparse': [1, 8],
 		'xbendin': [1, 2], '-': [2, 1], '/': [2, 1], '*': [2, 1], 'dbtoa': [1, 1], 'plugout~': [2, 2, [S, S]],
 		'snapshot~': [2, 1], 'peakamp~': [2, 1], 'abs~': [1, 1, [S]], 'maximum~': [2, 1, [S]], 'counter': [5, 4], 'gate': [2, 2],
 		'buffer~': [1, 2, ['float', 'bang']], 'info~': [1, 10], 'savedialog': [1, 3], 'opendialog': [1, 2],
@@ -172,12 +172,13 @@ const DIALS = [
 const BANKS = [
 	['Grains', ['Position', 'Size', 'Pitch', 'Density', 'Texture', 'Dry Wet', 'Spread', 'Feedback']],
 	['Blend/IO', ['Reverb', 'In', 'Out', 'Mode', 'Freeze', 'Trig', 'Sync', 'Lofi']],
-	['Buffer', ['Peak Freeze', 'Rnd Pos', 'Rnd Pitch', 'Scale', 'Freeze', 'Position', 'Size', 'Dry Wet']]
+	['Buffer', ['Peak Freeze', 'Rnd Pos', 'Rnd Pitch', 'Scale', 'Freeze', 'Position', 'Size', 'Dry Wet']],
+	['Grain', ['Window', 'Reverse', 'Texture', 'Size', 'Density', 'Position', 'Pitch', 'Dry Wet']]   // v3
 ];
 
 // presentation rects: [layout A, layout B] (null = hidden in that layout)
 const R = {
-	panBG: [[0, 0, 784, 169], [0, 0, 784, 169]], panV2: [[666, 2, 116, 165], [666, 2, 116, 165]],
+	panBG: [[0, 0, 936, 169], [0, 0, 936, 169]], panV2: [[666, 2, 116, 165], [666, 2, 116, 165]],
 	lbl_buf: [[670, 4, 60, 16], [670, 4, 60, 16]], wave: [[670, 20, 108, 30], [670, 20, 108, 30]],
 	drop: [[670, 54, 108, 16], [670, 54, 108, 16]], Save: [[670, 74, 52, 16], [670, 74, 52, 16]],
 	Open: [[726, 74, 52, 16], [726, 74, 52, 16]],
@@ -204,7 +205,13 @@ const R = {
 	In: [[548, 20, 44, 48], [320, 92, 44, 48]], Out: [[604, 20, 44, 48], [372, 92, 44, 48]],
 	Launchpad: [[548, 140, 110, 16], [320, 70, 102, 16]],
 	UI: [[738, 4, 40, 15], [738, 4, 40, 15]],
-	xy: [null, [160, 6, 148, 156]], scope: [null, [320, 6, 102, 58]]
+	xy: [null, [160, 6, 148, 156]], scope: [null, [320, 6, 102, 58]],
+	// v3: Grain panel, the same in both layouts
+	panV3: [[786, 2, 148, 165], [786, 2, 148, 165]], lbl_grain: [[792, 4, 44, 16], [792, 4, 44, 16]],
+	Window: [[838, 4, 90, 15], [838, 4, 90, 15]], gwin: [[792, 22, 136, 62], [792, 22, 136, 62]],
+	Reverse: [[788, 92, 44, 48], [788, 92, 44, 48]],
+	ghint1: [[838, 96, 94, 14], [838, 96, 94, 14]], ghint2: [[838, 110, 94, 14], [838, 110, 94, 14]],
+	ghint3: [[838, 124, 94, 14], [838, 124, 94, 14]], ghint4: [[838, 144, 94, 14], [838, 144, 94, 14]]
 };
 const LAYOUT = {};   // varname -> [rectA, rectB, bank]
 function place(P, id, key, bank = -1) {
@@ -312,16 +319,41 @@ function bufferPanel(P, o) {
 	return [['Rnd Pos', rd], ['Rnd Pitch', rp], ['Peak', pf], ['Scale', sc]];
 }
 
+// ---------- v3: Grain panel (reverse grains, windows of Parasites; cex.clds~) ----------
+function grainPanel(P, o) {
+	P.hi = 2001;
+	const X = 2000, Y = 960;
+	place(P, P.name(P.panel(X, 760), 'panV3'), 'panV3');
+	P.boxes.unshift(P.boxes.pop());            // in front of the background panel
+	place(P, P.name(P.comment('Grain', X, Y, 44, { textcolor: PURPLE }), 'lbl_grain'), 'lbl_grain');
+	const wt = P.tab('Window', 'Window', ['Clouds', 'Ramps'], 0, X, Y + 30, 90, 15); place(P, wt, 'Window');
+	const pw = P.obj('prepend window', X, Y + 60); P.link(wt, 0, pw, 0); P.link(pw, 0, o.cl, 0); P.link(pw, 0, o.gm, 0);
+	const rv = P.dial('Reverse', 'Reverse', 0, 100, 0, X + 120, Y + 30, { unit: 5, int: 1, color: PURPLE }); place(P, rv, 'Reverse');
+	const rs = P.obj('* 0.01', X + 120, Y + 90), pr = P.obj('prepend reverse', X + 120, Y + 120);
+	P.link(rv, 0, rs, 0); P.link(rs, 0, pr, 0); P.link(pr, 0, o.cl, 0);
+	// picture of the window
+	const gw = P.v8ui('gr_window.js', 0, X + 300, Y + 30, 136, 62); place(P, P.name(gw, 'gwin'), 'gwin');
+	const pt = P.obj('prepend texture', X + 300, Y), pv = P.obj('prepend reverse', X + 420, Y), pmo = P.obj('prepend mode', X + 520, Y);
+	P.link(o.dial.Texture, 0, pt, 0); P.link(pt, 0, gw, 0); P.link(pw, 0, gw, 0); P.link(rv, 0, pv, 0); P.link(pv, 0, gw, 0);
+	P.link(o.md, 0, pmo, 0); P.link(pmo, 0, gw, 0);
+	// Window and Reverse only in the Granular mode
+	const pa = P.obj('prepend active', X + 120, Y + 160); P.link(o.rt, 4, pa, 0); P.link(pa, 0, wt, 0); P.link(pa, 0, rv, 0);
+	['0 % forward', 'between: random', '100 % backwards', 'Granular only'].forEach((s, i) =>
+		place(P, P.name(P.comment(s, X + 600, Y + i * 20, 94, { textcolor: GREY_TXT }), 'ghint' + (i + 1)), 'ghint' + (i + 1)));
+	P.hi3 = P.hi;
+	return [['Window', wt], ['Reverse', rv]];
+}
+
 // ---------- device ----------
 function device() {
 	const P = new Patcher([60, 80, 1500, 900], { openinpresentation: 1, devicewidth: DEVICE_W });
-	Object.keys(R).filter(k => k.startsWith('pan') && k !== 'panV2').sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => {
+	Object.keys(R).filter(k => k.startsWith('pan') && k !== 'panV2' && k !== 'panV3').sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => {
 		const p = P.panel(20 + i * 70, 760);
 		if (k === 'panBG') Object.assign(P.get(p), { bgcolor: THEME.bg, rounded: 0 });
 		place(P, P.name(p, k), k);
 	});
 	// audio: Live -> Clouds -> output gain -> Live
-	const pi = P.obj('plugin~ 1 2', 20, 20), cl = P.obj('vb.mi.clds~ 4000', 20, 260);
+	const pi = P.obj('plugin~ 1 2', 20, 20), cl = P.obj('cex.clds~ 4000', 20, 260);   // v3: vb.mi.clds~ with reverse and the windows of Parasites (cex_externals)
 	P.link(pi, 0, cl, 0); P.link(pi, 1, cl, 1);
 	const gl = P.obj('*~', 20, 320), gr = P.obj('*~', 120, 320), po = P.obj('plugout~ 1 2', 20, 380);
 	P.link(cl, 0, gl, 0); P.link(cl, 1, gr, 0); P.link(gl, 0, po, 0); P.link(gr, 0, po, 1);
@@ -347,7 +379,7 @@ function device() {
 	place(P, prev, 'mode_prev'); place(P, next, 'mode_next');
 	const s1 = P.obj('t b', 360, 470), s2 = P.obj('t b', 400, 470), mp = P.msg('prev', 360, 495), mn = P.msg('next', 400, 495);   // a click on live.text (button) sends a bang, not 1
 	P.link(prev, 0, s1, 0); P.link(next, 0, s2, 0); P.link(s1, 0, mp, 0); P.link(s2, 0, mn, 0); P.link(mp, 0, gm, 0); P.link(mn, 0, gm, 0);
-	const rt = P.obj('route name hint1 hint2 hint3', 200, 560); P.link(gm, 1, rt, 0);
+	const rt = P.obj('route name hint1 hint2 hint3 gactive', 200, 560); P.link(gm, 1, rt, 0);   // gactive: v3
 	const txt = (key, out, extra) => { const c = P.comment('', 200 + out * 150, 600, 140, extra); place(P, P.name(c, key), key); P.link(rt, out, c, 0); };
 	txt('mode_name', 0, { textcolor: LIGHT_TXT, fontsize: 13 });
 	txt('hint1', 1, { textcolor: GREY_TXT }); txt('hint2', 2, { textcolor: GREY_TXT }); txt('hint3', 3, { textcolor: GREY_TXT });
@@ -391,11 +423,14 @@ function device() {
 	P.link(lp, 0, rr, 0);
 	const v2 = bufferPanel(P, { cl, pi, dial, md, pmd, lf, plf, fz, pfz, btg, me, xy, tp, sp, td });
 	P.hi = 0;
-	SNAP.push(...v2);
+	const v3 = grainPanel(P, { cl, dial, md, gm, rt });
+	P.hi = 0;
+	SNAP.push(...v2, ...v3);
 	P.get(rr).text = 'route ' + SNAP.map(([n]) => key(n)).join(' ') + ' Trig';
 	P.get(rr).numoutlets = SNAP.length + 2; P.get(rr).outlettype = new Array(SNAP.length + 2).fill('');
 	SNAP.forEach(([n, id], i) => {
-		if (i === SNAP.length - v2.length) P.hi = P.hi2;
+		if (i === SNAP.length - v2.length - v3.length) P.hi = P.hi2;
+		if (i === SNAP.length - v3.length) P.hi = P.hi3;
 		const pp = P.obj('prepend param ' + key(n), 1700 + (i % 6) * 130, 100 + Math.floor(i / 6) * 30);
 		P.link(id, 0, pp, 0); P.link(pp, 0, lp, 0); P.link(rr, i, id, 0);
 	});

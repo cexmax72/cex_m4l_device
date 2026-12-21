@@ -25,6 +25,12 @@ L'oscillatore di Tides 2 di `vb.mi.tds.osc~` (Volker Böhm, codice di Émilie Gi
 
 Compilato con le sorgenti di `stmlib` e `tides2` di `X:\Strumenti\vb.mi-dev\source\mutableSources32` (`-DMUTABLE_PATH=` se sono altrove); la copia di `tides2/poly_slope_generator.h` in questa cartella prende il posto di quella originale. Usato da [cex_instr_TideOsc](../cex_instr_TideOsc) v3. Sorgente in [source/projects/cex.tide4_tilde](source/projects/cex.tide4_tilde).
 
+## cex.clds~
+
+`vb.mi.clds~` (Volker Böhm, codice di Clouds di Émilie Gillet, MIT) con i grani del firmware Parasites (Émilie Gillet e Matthias Puech, MIT): messaggio `reverse <0..1>` (probabilità di un grano al contrario) e `window <0|1>` (0 = finestre di Clouds, 1 = finestre a rampa di Parasites lungo Texture: rettangolo, Rise, Fall, triangolo). Valgono nel modo Granular; con 0 e 0 suona come `vb.mi.clds~`. Tutti gli altri messaggi, compresi `copyTo` e `copyFrom`, sono gli stessi.
+
+Compilato con le sorgenti di `stmlib` e `clouds` di `X:\Strumenti\vb.mi-dev\source\mutableSources32`; le copie di `clouds/dsp/grain.h`, `granular_sample_player.h` e `parameters.h` in questa cartella prendono il posto di quelle originali. Usato da [cex_audio_Granular](../cex_audio_Granular) v3. Sorgente in [source/projects/cex.clds_tilde](source/projects/cex.clds_tilde).
+
 ## Compilare (Windows)
 
 Servono CMake e i Build Tools di Visual Studio 2022 (CMake è dentro i Build Tools) e l'SDK di Max (`max-sdk-base`; qui si usa quello di `X:\Strumenti\vb.mi-dev\source\max-sdk-base`, con `-DMAX_SDK_BASE=` se è altrove):

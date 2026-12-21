@@ -10,7 +10,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 | Idea | Tipo | Lavoro |
 |---|---|---|
-| [Reverse e Rise/Fall](#cex_audio_granular) | aggiunta a `cex_audio_Granular` | grande |
 | [Drift](#cex_midi_drummap) | aggiunta a `cex_midi_DrumMap` | – |
 | [Composizioni di Hollos](#cex_midi_randomseq) | aggiunta a `cex_midi_RandomSeq` | – |
 | [Breath ed Evolve](#cex_mod_randommod) | aggiunta a `cex_mod_RandomMod` | – |
@@ -22,15 +21,7 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 ## Aggiunte ai device esistenti
 
-Le idee del primo device (Granular) vengono dalle [schede delle v2](cex_M4L_PROPOSTE_V2.md), dove ci sono anche le fonti e i video. I nomi dei controlli sono provvisori.
-
-### cex_audio_Granular
-
-- **Reverse:** grani suonati al contrario.
-- **Rise / Fall:** finestre asimmetriche dei grani. L'idea viene sia da Parasites sia da AMBIENTWS.
-- **Attenzione:** serve l'external ricompilato con il codice di Parasites.
-
-[Scheda](cex_M4L_PROPOSTE_V2.md#5-cex_audio_granular-v2)
+I nomi dei controlli sono provvisori.
 
 ### cex_midi_DrumMap
 

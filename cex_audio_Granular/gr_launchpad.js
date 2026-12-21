@@ -7,7 +7,7 @@
 //   row 1      Granular, Stretch, Looping, Spectral, Freeze, Trig, Lo-fi, Sync (cycles Off/1/4/1/8/1/16/1/32)
 //   rows 2-3   16 Position pads (jump to 0, 1/15, ... 1)
 //   rows 4-8   40 snapshots (tap = recall; hold Save + tap = store; hold Clear + tap = erase)
-// Right column (top to bottom): 1 layout A/B, 2 Peak Freeze, 7 Clear, 8 Save
+// Right column (top to bottom): 1 layout A/B, 2 Peak Freeze, 3 Window Clouds/Ramps (v3), 7 Clear, 8 Save
 //
 // Inlet 0: init | enable 0/1 | layout 0/1 | param key v | snaps <list>
 // Outlets: 0 controls and recall (key v, routed to the objects) | 1 storage for [pattr] (set <list>) | 2 layout n
@@ -18,15 +18,16 @@ outlets = 3;
 
 const KEYS = ["Mode", "Position", "Size", "Pitch", "Density", "Texture", "Dry_Wet", "Spread", "Feedback",
 	"Reverb", "In", "Out", "Freeze", "Lofi", "Sync",
-	"Rnd_Pos", "Rnd_Pitch", "Peak", "Scale"];   // v2
-const KEYS1 = 15;   // keys of the snapshots saved by v1: the new ones are then 0
+	"Rnd_Pos", "Rnd_Pitch", "Peak", "Scale",   // v2
+	"Window", "Reverse"];                      // v3
+const KEYS1 = 15, KEYS2 = 19;   // keys of the snapshots saved by v1 and v2: the new ones are then 0
 const NSLOT = 40, EMPTY = -99999;
 const C = { off: 0, dim: 1, white: 3, amber: 9, darkAmber: 11, red: 5, darkRed: 7, orange: 9, darkOrange: 11,
 	purple: 49, purpleDim: 51, sky: 37, green: 21, greenDim: 23, blue: 45, blueDim: 47, snap: 37 };
 
 let ready = 0, enabled = 0, layout = 0;
 let mat = null, scn = null, matId = 0, scnId = 0, surface = null;
-const cur = { Mode: 0, Position: 0.3, Freeze: 0, Lofi: 0, Sync: 0, Peak: 0 };
+const cur = { Mode: 0, Position: 0.3, Freeze: 0, Lofi: 0, Sync: 0, Peak: 0, Window: 0 };
 let snaps = new Array(NSLOT).fill(null), curSnap = -1;
 let holdSave = 0, holdClear = 0;
 
@@ -37,7 +38,7 @@ function anything() {
 	const a = arrayfromargs(arguments);
 	switch (messagename) {
 		case "layout": layout = a[0] ? 1 : 0; drawScenes(); break;
-		case "param": cur[a[0]] = a[1]; if (/^(Mode|Position|Freeze|Lofi|Sync)$/.test(a[0])) drawTop(); if (a[0] === "Peak") drawScenes(); break;
+		case "param": cur[a[0]] = a[1]; if (/^(Mode|Position|Freeze|Lofi|Sync)$/.test(a[0])) drawTop(); if (a[0] === "Peak" || a[0] === "Window") drawScenes(); break;
 		case "snaps": loadSnaps(a); break;
 	}
 }
@@ -107,6 +108,7 @@ function onScene(args) {
 	const vel = a[1], i = Math.max(a[2], a[3]);
 	if (i === 0 && vel > 0) { outlet(2, layout ? 0 : 1); return; }
 	if (i === 1 && vel > 0) { outlet(0, "Peak", cur.Peak ? 0 : 1); return; }
+	if (i === 2 && vel > 0) { outlet(0, "Window", cur.Window ? 0 : 1); return; }
 	if (i === 7) holdSave = vel > 0 ? 1 : 0;
 	if (i === 6) holdClear = vel > 0 ? 1 : 0;
 	drawScenes();
@@ -132,7 +134,7 @@ function store() {
 }
 function loadSnaps(a) {
 	snaps = new Array(NSLOT).fill(null);
-	const n = a.length === NSLOT * KEYS1 ? KEYS1 : KEYS.length;
+	const n = a.length === NSLOT * KEYS1 ? KEYS1 : a.length === NSLOT * KEYS2 ? KEYS2 : KEYS.length;
 	for (let i = 0; i < NSLOT; i++) {
 		const s = a.slice(i * n, (i + 1) * n);
 		if (s.length === n && s[0] !== EMPTY) snaps[i] = s.concat(new Array(KEYS.length - n).fill(0));
@@ -164,6 +166,7 @@ function drawScenes() {
 		let c = C.off;
 		if (i === 0) c = layout ? C.amber : C.blue;
 		if (i === 1) c = cur.Peak ? C.sky : C.blueDim;
+		if (i === 2) c = cur.Window ? C.purple : C.purpleDim;
 		if (i === 6) c = holdClear ? C.orange : C.darkOrange;
 		if (i === 7) c = holdSave ? C.red : C.darkRed;
 		sceneLed(i, c);
