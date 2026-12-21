@@ -28,7 +28,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_ShapeOsc`](cex_instr_ShapeOsc/) | v3 | Instrument | Braids | completo |
 | [`cex_instr_ModalVoice`](cex_instr_ModalVoice/) | v2 | Instrument | Elements | completo |
 | [`cex_instr_TideOsc`](cex_instr_TideOsc/) | v3 | Instrument | Tides 2 (oscillatore) | completo |
-| [`cex_instr_Wavetable`](cex_instr_Wavetable/) | v2 | Instrument | Tides 1 (firmware wavetable) | completo |
+| [`cex_instr_Wavetable`](cex_instr_Wavetable/) | v3 | Instrument | Tides 1 (firmware wavetable) | completo |
 | [`cex_instr_HarmOsc`](cex_instr_HarmOsc/) | v2 | Instrument | Tides 1 "parasites" (Two Bumps) | completo |
 | [`cex_instr_Gendy`](cex_instr_Gendy/) | v2 | Instrument | GENDYN di Xenakis (motore gen~ nostro) | completo |
 | [`cex_instr_Additive`](cex_instr_Additive/) | v2 | Instrument | Additivo a 32 armoniche disegnabili, anche prese da un WAV (motore gen~ nostro) | completo |
@@ -424,7 +424,7 @@ Dettagli: [cex_instr_TideOsc_PROGETTO.md](cex_instr_TideOsc/cex_instr_TideOsc_PR
 
 ---
 
-### cex_instr_Wavetable v2
+### cex_instr_Wavetable v3
 
 Synth wavetable polifonico costruito sul firmware non ufficiale "sheep" di Tides 1: una mappa di 8×8 onde da percorrere con X e Y, in tre banchi. Inviluppi e VCA li aggiunge il device, fino a 4 voci.
 
@@ -444,8 +444,10 @@ Synth wavetable polifonico costruito sul firmware non ufficiale "sheep" di Tides
 - Il layout B ha i banchi grandi, il pad X × Y con l'orbita, tre fader per il mix e i controlli principali di modulazione e uscita.
 - **Unison** (v2, pannello a destra): 1 o 2 copie per nota.
   - **Detune** (0–50 ct) le scorda, **Width** le allarga in stereo, **Offset** fa leggere alle due copie punti diversi della mappa, a sinistra e a destra di X.
-- **Launchpad:** riga 1 i tre banchi e il numero di voci; righe 2–4 fader X, Y e Smooth; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot. Nella v2: secondo tasto della colonna destra 1 o 2 copie, quinto tasto seconda pagina dei fader (Detune, Width, Offset).
-- **Roto-Control:** pagina *Wave · Mix* (X, Y, Smooth, Bank, Wave, Square, Bit, Orbit) e pagina *Mod · Amp* (Env Attack, Env Decay, Env X, Env Y, LFO Rate, Attack, Release, Level); pagina *Unison* (Unison, Detune, Width, Offset, X, Y, Orbit, Level).
+- **Path** (v3, pannello a destra): la forma del giro dell'LFO sulla mappa: **Circle** (quello di prima), **Line**, **Square**, **Eight** o **Walk** (una passeggiata casuale che a ogni giro va verso un punto nuovo vicino). LFO Rate dà la velocità, Orbit l'ampiezza; il percorso si vede sulla griglia e nel riquadro del pannello.
+- **Snap** (v3): X e Y saltano da un'onda all'altra della griglia 8×8 invece di sfumare, anche con gli inviluppi e con l'Offset dell'Unison. Con l'LFO a tempo il timbro cambia a gradini.
+- **Launchpad:** riga 1 i tre banchi e il numero di voci; righe 2–4 fader X, Y e Smooth; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot. Nella v2: secondo tasto della colonna destra 1 o 2 copie, quinto tasto seconda pagina dei fader (Detune, Width, Offset). Nella v3 il quarto pad della riga 1 passa al percorso successivo (il colore dice quale) e il quinto tasto ha una terza pagina: LFO Rate, Orbit, Env>X.
+- **Roto-Control:** pagina *Wave · Mix* (X, Y, Smooth, Bank, Wave, Square, Bit, Orbit) e pagina *Mod · Amp* (Env Attack, Env Decay, Env X, Env Y, LFO Rate, Attack, Release, Level); pagina *Unison* (Unison, Detune, Width, Offset, X, Y, Orbit, Level); pagina *Path* (Path, Snap, LFO Rate, Orbit, Env X, Env Y, X, Y).
 
 Dettagli: [cex_instr_Wavetable_PROGETTO.md](cex_instr_Wavetable/cex_instr_Wavetable_PROGETTO.md)
 

@@ -32,7 +32,7 @@ function io(text) {
 		'noise~': [1, 1, [S]], 'sah~': [2, 1, [S]], '<~': [2, 1, [S]]
 	};
 	if (c === 'v8') {
-		const n = { _voice: [1, 3], _alloc: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _lfosync: [1, 3], _tables: [1, 2], _adwav: [1, 3], _harmshuffle: [1, 4], _output: [1, 6] };
+		const n = { _voice: [1, 3], _alloc: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _lfosync: [1, 3], _tables: [1, 2], _adwav: [1, 3], _harmshuffle: [1, 4], _output: [1, 6], _pathview: [1, 0] };
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -507,11 +507,69 @@ const TIDE = {
 // =====================================================================================
 // cex_instr_Wavetable
 // =====================================================================================
+// gen~ of the voice of cex_instr_Wavetable v3: in1 LFO phase, in2 env x Env X, in3 env x Env Y, in4 unison offset (X)
+// out1 / out2: modulation of X / Y in engine units (-1..1 = the map). Path 0 Circle, 1 Line, 2 Square, 3 Eight, 4 Walk.
+// Snap: X and Y (dial + modulation) go to the nearest of the 8 waves of the row / column. No ?: (see gen-ternary).
+const WT_PATH = [
+	'Param path(0); Param orbit(0); Param snap(0); Param bx(0); Param by(0);',
+	'History lph(0); History ax(0); History ay(0); History tx(0); History ty(0);',
+	'ph = in1;',
+	't = ph * twopi;',
+	'co = cos(t); si = sin(t);',
+	'// Square: four sides from the corner (1, 1), counter-clockwise',
+	'sq = min(floor(ph * 4), 3); f = ph * 4 - sq;',
+	'qx = (sq == 0) * (1 - 2 * f) - (sq == 1) + (sq == 2) * (-1 + 2 * f) + (sq == 3);',
+	'qy = (sq == 0) + (sq == 1) * (1 - 2 * f) - (sq == 2) + (sq == 3) * (-1 + 2 * f);',
+	'// Walk: at every turn of the LFO a new random target near the last one, reached with a cosine',
+	'wr = ph < lph; lph = ph;',
+	'if (wr) { ax = tx; ay = ty; tx = clamp(ax + noise() * 0.8, -1, 1); ty = clamp(ay + noise() * 0.8, -1, 1); }',
+	'ee = 0.5 - 0.5 * cos(ph * pi);',
+	'p0 = path == 0; p1 = path == 1; p2 = path == 2; p3 = path == 3; p4 = path == 4;',
+	'x = p0 * co + p1 * co + p2 * qx + p3 * si + p4 * (ax + (tx - ax) * ee);',
+	'y = p0 * cos(t + halfpi) + p1 * 0.4 * co + p2 * qy + p3 * 0.6 * sin(2 * t) + p4 * (ay + (ty - ay) * ee);',
+	'mx = 2 * in2 + orbit * x + in4;',
+	'my = 2 * in3 + orbit * y;',
+	'nx = round(clamp((bx + mx + 1) * 0.5, 0, 1) * 7) / 7 * 2 - 1 - bx;',
+	'ny = round(clamp((by + my + 1) * 0.5, 0, 1) * 7) / 7 * 2 - 1 - by;',
+	'out1 = snap * nx + (1 - snap) * mx;',
+	'out2 = snap * ny + (1 - snap) * my;'].join('\n');
+// v3 (cex_instr_Wavetable): panel Path (tab, Snap, picture of the path)
+function pathPanel3(C, P, dial, ctl, place) {
+	P.hi = 3;
+	place(P.namebox(P.comment('Path', 1300, 1200, 40, { textcolor: PURPLE }), 'lbl_path'), 'lbl_path');
+	ctl.Path = P.tab('Path', 'Path', ['Circle', 'Line', 'Square', 'Eight', 'Walk'], 0, 1300, 1230, 136, 32, 0, 2); place(ctl.Path, 'Path');
+	ctl.Snap = P.toggle('Snap', 'Snap', 'Snap', 0, 1450, 1230, 38, 15); place(ctl.Snap, 'Snap');
+	const pv = P.v8ui(C.p + '_pathview.js', 0, 1300, 1300, 136, 62); place(P.namebox(pv, 'pathview'), 'pathview');
+	const xy = P.boxes.find(b => b.box.varname === 'xy').box.id;
+	[[ctl.Path, 'path'], [ctl.Snap, 'snap']].forEach(([o, m], i) => {
+		const s = P.obj('s ---' + m, 1300 + i * 90, 1270), q = P.obj('prepend ' + m, 1300 + i * 90, 1290);
+		P.link(o, 0, s, 0); P.link(o, 0, q, 0); P.link(q, 0, pv, 0); P.link(q, 0, xy, 0);
+	});
+	['speed: LFO Rate', 'size: Orbit'].forEach((s, i) => place(P.namebox(P.comment(s, 1460, 1300 + i * 20, 136, { textcolor: GREY_TXT }), 'pathhint' + i), 'pathhint' + i));
+	P.hi = false;
+}
+// the XY pad of a v3 with Path: the path of the LFO instead of the circle of the orbit
+function xyPath(s) {
+	const rep = (a, b) => { if (s.split(a).length !== 2) throw new Error('xyPath: ' + a); s = s.replace(a, () => b); };
+	rep('let tx = CFG.x, ty = CFG.y, orb = 0;', 'let tx = CFG.x, ty = CFG.y, orb = 0, pth = 0, snp = 0;   // v3: path 0..4 and snap of the LFO');
+	rep(`		g.set_source_rgba(0.69, 0.66, 0.93, 1);
+		const rx = orb * (w - 12), ry = orb * (h - 12);
+		g.save();
+		g.translate(x, y); g.scale(rx, ry);
+		g.arc(0, 0, 1, 0, 2 * Math.PI);
+		g.restore();
+		g.stroke();`, '		drawPath(g, pth, snp, tx, ty, orb, px, py);');
+	rep('// Inlet 0: setx v | sety v | orbit r (display only, from the dials)', '// Inlet 0: setx v | sety v | orbit r | path 0..4 | snap 0/1 (display only, from the dials)');
+	return s + '\nfunction path(v) { pth = Math.round(v); mgraphics.redraw(); }\nfunction snap(v) { snp = v ? 1 : 0; mgraphics.redraw(); }\n\n' + fs.readFileSync(path.join(TPL, 'pathshape.js'), 'utf8');
+}
+
 const WT = {
 	name: 'cex_instr_Wavetable', p: 'wt', dir: 'cex_instr_Wavetable',
 	// v2: Unison (the second copy of a note is a second voice: chordalloc.js)
-	XP: { kind: 'uni', alloc: '8 4 uni', voices: 8, items: ['1', '2'] }, W: 784,
-	NEW: [['Unison', 0], ['Detune', 12], ['Width', 0.7], ['Offset', 0.15]],
+	// v3: Path (shape of the LFO on the map) and Snap, panel on the right
+	XP: { kind: 'uni', alloc: '8 4 uni', voices: 8, items: ['1', '2'] }, W: 936, PATH3: true,
+	NEW: [['Unison', 0], ['Detune', 12], ['Width', 0.7], ['Offset', 0.15], ['Path', 0], ['Snap', 0]],
+	NEW3: ['Path', 'Snap'],
 	BANKS_NAMES: ['Harmonic', 'PWM', 'Wave map'],
 	DIALS: [
 		['X', 'X', 0, 1, 0.35, { color: TEAL }, 'voice'],
@@ -534,10 +592,14 @@ const WT = {
 	BANKS: [
 		['Wave · Mix', ['X', 'Y', 'Smooth', 'Bank', 'Wave', 'Square', 'Bit', 'Orbit']],
 		['Mod · Amp', ['Env Attack', 'Env Decay', 'Env X', 'Env Y', 'LFO Rate', 'Attack', 'Release', 'Level']],
-		['Unison', ['Unison', 'Detune', 'Width', 'Offset', 'X', 'Y', 'Orbit', 'Level']]
+		['Unison', ['Unison', 'Detune', 'Width', 'Offset', 'X', 'Y', 'Orbit', 'Level']],
+		['Path', ['Path', 'Snap', 'LFO Rate', 'Orbit', 'Env X', 'Env Y', 'X', 'Y']]
 	],
 	R: {
 		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+		// v3: Path panel on the right, the same in both layouts
+		...Object.fromEntries(Object.entries({ panL: [786, 2, 148, 165], lbl_path: [792, 4, 40, 16], Snap: [890, 4, 38, 15], Path: [792, 22, 136, 32],
+			pathview: [792, 60, 136, 62], pathhint0: [792, 126, 136, 14], pathhint1: [792, 140, 136, 14] }).map(([k, r]) => [k, [r, r]])),
 		panA1: [[2, 2, 218, 165], null], panA2: [[224, 2, 56, 165], null], panA3: [[284, 2, 150, 165], null],
 		panA4: [[438, 2, 96, 165], null], panA5: [[538, 2, 124, 165], null],
 		panB1: [null, [2, 2, 96, 165]], panB2: [null, [102, 2, 200, 165]], panB3: [null, [306, 2, 120, 165]],
@@ -564,7 +626,10 @@ const WT = {
 		['lbl_amp', 'Amp', GREY_TXT], ['lbl_play', 'Play · Out', GREY_TXT], ['lbl_xy', 'X × Y', TEAL],
 		['lbl_mout', 'Mod · Amp · Out', GREY_TXT]],
 	lp: { top: { key: 'Bank', n: 3, stored: true }, faders: [['X', 0, 1], ['Y', 0, 1], ['Smooth', -1, 1]],
-		cur: { Bank: 0, X: 0.35, Y: 0.6, Smooth: 0 }, scene: UNI_SCENE(2) },
+		cur: { Bank: 0, X: 0.35, Y: 0.6, Smooth: 0 },
+		// v3: pad 4 of row 1 = next Path; third page of faders LFO Rate, Orbit, Env>X
+		scene: { 1: UNI_SCENE(2)[1], 4: { page: UNI_SCENE(2)[4].page, page2: [['LFO_Rate', 0.01, 20], ['Orbit', 0, 1], ['Env_X', -1, 1]], color: 'teal' } },
+		cycle: { x: 3, key: 'Path', n: 5 } },
 	tabs: ['Bank'],
 	scripts: {
 		xy: { x: 0.35, y: 0.6, lx: 'X', ly: 'Y', color: TEAL_UI, grid: true },
@@ -573,6 +638,7 @@ const WT = {
 	voice(P, js, recv) {
 		const sh = P.obj('vb.mi.sheep~', 20, 420);
 		P.get(sh).patching_rect[2] = 420;
+		const pg = genBox(P, WT_PATH, 4, 2, 360, 260);   // v3: modulation of X and Y (Path, Snap)
 		const lb = P.obj('loadbang', 460, 330), f0 = P.msg('freq 0', 460, 360);
 		P.link(lb, 0, f0, 0); P.link(f0, 0, sh, 0);
 		const ln = P.obj('line~', 20, 130);
@@ -583,23 +649,21 @@ const WT = {
 		// X and Y: dial 0..1 -> -1..1 (the engine reads X from "slope" and Y from "shape")
 		[['X', 'slope'], ['Y', 'shape']].forEach(([n, m]) => {
 			const r = recv(n), a = P.obj('* 2.', P.get(r).patching_rect[0], 250), b = P.obj('- 1.', P.get(r).patching_rect[0], 275),
-				p = P.obj('prepend ' + m, P.get(r).patching_rect[0], 300);
-			P.link(r, 0, a, 0); P.link(a, 0, b, 0); P.link(b, 0, p, 0); P.link(p, 0, sh, 0);
+				p = P.obj('prepend ' + m, P.get(r).patching_rect[0], 300), q = P.obj('prepend b' + n.toLowerCase(), P.get(r).patching_rect[0] + 60, 300);
+			P.link(r, 0, a, 0); P.link(a, 0, b, 0); P.link(b, 0, p, 0); P.link(p, 0, sh, 0); P.link(b, 0, q, 0); P.link(q, 0, pg, 0);
 		});
 		P.link(recv('Smooth', 'prepend smooth'), 0, sh, 0);
-		// modulation: envelope x Env X / Env Y, LFO orbit (sine on X, cosine on Y); x 2 = dial units
-		const [c1, c2] = lfoPair(P, 600, 100);
-		const orb = recv('Orbit', '* 0.5');
-		const o1 = P.obj('*~ 0.', 600, 190), o2 = P.obj('*~ 0.', 680, 190);
-		P.link(c1, 0, o1, 0); P.link(c2, 0, o2, 0); P.link(orb, 0, o1, 1); P.link(orb, 0, o2, 1);
+		// v3: the modulation of X and Y is made by a gen~ (WT_PATH): envelope x Env X / Env Y, the path of the LFO
+		// (Circle = the orbit of v2: cosine on X, a quarter turn later on Y) x Orbit, the unison Offset; Snap
+		const ph = P.obj('phasor~ 0.3 @lock 1', 600, 100); P.link(P.obj('r ---lfor', 600, 70), 0, ph, 0);
 		const ex = P.obj('*~ 0.', 360, 190), ey = P.obj('*~ 0.', 440, 190);
 		P.link(mod, 0, ex, 0); P.link(mod, 0, ey, 0); P.link(recv('Env X'), 0, ex, 1); P.link(recv('Env Y'), 0, ey, 1);
-		const sx = P.obj('*~ 2.', 360, 230), sy = P.obj('*~ 2.', 440, 230);
-		P.link(ex, 0, sx, 0); P.link(o1, 0, sx, 0); P.link(ey, 0, sy, 0); P.link(o2, 0, sy, 0);
-		P.link(sx, 0, sh, 2); P.link(sy, 0, sh, 1);
+		P.link(ph, 0, pg, 0); P.link(ex, 0, pg, 1); P.link(ey, 0, pg, 2);
+		P.link(pg, 0, sh, 2); P.link(pg, 1, sh, 1);
+		['Orbit', 'Path', 'Snap'].forEach(n => P.link(recv(n, 'prepend ' + snd(n)), 0, pg, 0));
 		// mix: wave, square (end of release flag) and 1-bit (sign) outputs; flags 0/1 -> -1..1
 		const vca = P.obj('*~', 20, 560);
-		const of = P.obj('line~ 0.', 520, 190); P.link(js, 5, of, 0); P.link(of, 0, sh, 2);   // unison: Offset on X
+		const of = P.obj('line~ 0.', 520, 190); P.link(js, 5, of, 0); P.link(of, 0, pg, 3);   // unison: Offset on X (through the gen~, for Snap)
 		const gw = P.obj('*~ 1.', 20, 500); P.link(sh, 0, gw, 0); P.link(recv('Wave'), 0, gw, 1); P.link(gw, 0, vca, 0);
 		[['Square', 3], ['Bit', 2]].forEach(([n, out], i) => {
 			const x = 120 + i * 120;
@@ -1389,6 +1453,7 @@ function device(C) {
 	P.link(dial.Level, 0, db, 0);
 	const ctl = C.extras(P, dial, place);
 	if (C.XP) xpanel(C, P, dial, ctl, place, al);
+	if (C.PATH3) pathPanel3(C, P, dial, ctl, place);
 	// LFO: free in Hz, or locked to Live's tempo with Sync and a division (not in snapshots or banks)
 	if (C.R['LFO Sync']) {
 		if (C.LFO3) P.hi = 3;
@@ -1478,6 +1543,8 @@ function writeScript(C, tpl, out, cfg) {
 		s = s.replace(/\/\/ <LAYOUT>[\s\S]*\/\/ <\/LAYOUT>/, '// <LAYOUT>\nconst LAYOUT = {\n' + body + '\n};\n// </LAYOUT>');
 	}
 	if (tpl === 'voice.js' && C.XP && C.XP.alloc) s = C.XP.kind === 'stereo' ? voiceHarm(s) : voicePlace(s);
+	if (tpl === 'xy.js' && C.PATH3) s = xyPath(s);
+	if (tpl === 'pathview.js') s += '\n' + fs.readFileSync(path.join(TPL, 'pathshape.js'), 'utf8');
 	if (tpl === 'launchpad.js' && C.NEW) s = launchpadV2(s);
 	if (tpl === 'launchpad.js' && (C.lp.cycle || C.lp.v3)) s = launchpadV3(s, C.lp);
 	fs.writeFileSync(path.join(ROOT, C.dir, out), s, 'utf8');
@@ -1531,6 +1598,7 @@ function build(C) {
 	if (C.scripts.adedit) ['adedit', 'adwav', 'adpeaks'].forEach(n => writeScript(C, n + '.js', p + '_' + n + '.js'));
 	if (C.scripts.tables) { writeScript(C, 'tables.js', p + '_tables.js'); writeScript(C, 'tableview.js', p + '_tableview.js'); }
 	if (C.R['LFO Sync']) writeScript(C, 'lfosync.js', p + '_lfosync.js');
+	if (C.PATH3) writeScript(C, 'pathview.js', p + '_pathview.js');
 	if (C.LFO3) {
 		writeScript(C, 'tideoutput.js', p + '_output.js');
 		// the LFO picture of cex_instr_ShapeOsc v3

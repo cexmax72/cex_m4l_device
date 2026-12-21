@@ -10,7 +10,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 | Idea | Tipo | Lavoro |
 |---|---|---|
-| [Path e Snap](#cex_instr_wavetable) | aggiunta a `cex_instr_Wavetable` | piccolo (stima di tutta la scheda) |
 | [Material, Inharm e Custom](#cex_audio_modalfx) | aggiunta a `cex_audio_ModalFx` | medio |
 | [Comb](#cex_audio_resonator) | aggiunta a `cex_audio_Resonator` | grande |
 | [Reverse e Rise/Fall](#cex_audio_granular) | aggiunta a `cex_audio_Granular` | grande |
@@ -25,14 +24,7 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 ## Aggiunte ai device esistenti
 
-Le idee dei primi quattro device vengono dalle [schede delle v2](cex_M4L_PROPOSTE_V2.md), dove ci sono anche le fonti e i video. I nomi dei controlli sono provvisori.
-
-### cex_instr_Wavetable
-
-- **Path:** la forma del giro sulla mappa: Circle (adesso), Line, Square, Eight, Walk (passeggiata casuale). Il percorso si vede sulla griglia.
-- **Snap:** X e Y saltano di onda in onda invece di sfumare.
-
-[Scheda](cex_M4L_PROPOSTE_V2.md#12-cex_instr_wavetable-v2)
+Le idee dei primi tre device vengono dalle [schede delle v2](cex_M4L_PROPOSTE_V2.md), dove ci sono anche le fonti e i video. I nomi dei controlli sono provvisori.
 
 ### cex_audio_ModalFx
 

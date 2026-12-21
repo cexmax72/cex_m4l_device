@@ -1,8 +1,8 @@
-# cex_instr_Wavetable v2 — progetto
+# cex_instr_Wavetable v3 — progetto
 
 Instrument Max for Live costruito sul firmware non ufficiale "sheep" di Tides 1 (codice MIT di Émilie Gillet): un oscillatore wavetable con una mappa di 8×8 onde da percorrere con X e Y, in tre banchi. Nome proprio: non usa il marchio né il nome del modulo.
 
-**Stato (19/12/2026): completo.** Ultima verifica: v2 provata in Max e in Live: funziona.
+**Stato (21/12/2026): completo.** Ultima verifica: v3 provata in Max e in Live: funziona.
 
 ## Motore: vb.mi.sheep~
 
@@ -56,6 +56,31 @@ Il device è largo 784 pixel: il pannello nuovo è a destra, uguale nei due layo
 - **Launchpad:** secondo tasto della colonna destra 1 o 2 copie, quinto tasto seconda pagina dei fader (Detune, Width, Offset).
 - **Roto-Control:** pagina *Unison* (Unison, Detune, Width, Offset, X, Y, Orbit, Level).
 
+## v3: Path e Snap
+
+Il device è largo 936 pixel: il pannello *Path* è a destra, uguale nei due layout.
+
+- **gen~ nella voce** (`WT_PATH` nel generatore): fa tutta la modulazione di X e Y al posto dei `cycle~` della v2.
+  - Ingressi: la fase dell'LFO (`phasor~ @lock 1`, da `r ---lfor`), inviluppo × Env>X, inviluppo × Env>Y, Offset dell'Unison. Parametri: path, orbit, snap, bx e by (X e Y dei dial in −1…1).
+  - Uscite: la modulazione di X (ingresso 2 di `vb.mi.sheep~`) e di Y (ingresso 1).
+- **Forme** (fase *p*, *t* = 2π*p*):
+  - **Circle:** cos *t* su X, cos(*t* + π/2) su Y, cioè l'orbita della v2;
+  - **Line:** cos *t* e 0,4 · cos *t*, una diagonale;
+  - **Square:** i quattro lati, dall'angolo in alto a destra;
+  - **Eight:** sin *t* e 0,6 · sin 2*t*;
+  - **Walk:** a ogni giro un punto nuovo, a ±0,4 dal precedente e dentro la mappa, raggiunto con una curva a coseno.
+  - Il percorso è moltiplicato per Orbit e sommato a 2 × inviluppi e all'Offset, come nella v2.
+- **Snap:** la posizione totale (dial + modulazione) va alla più vicina delle 8 onde della riga e della colonna (k/7). L'uscita è la differenza dal dial, perché `vb.mi.sheep~` somma il valore del messaggio e il segnale.
+- **Codice:** niente `? :`; le forme si scelgono con `(path == n)`.
+- **Disegno:** il pad X × Y disegna il percorso al posto del cerchio (`xyPath` nel generatore aggiunge al modello `xy.js` i messaggi `path` e `snap`). Il riquadro `wt_pathview.js` lo mostra in grande. Le forme per il disegno sono in `templates/pathshape.js`; Walk vi è un esempio fisso.
+- **Provato in Max:**
+  - il gen~ da solo dà le forme previste (Circle uguale alla v2) e, con Snap, X prende solo i valori della griglia;
+  - nel device, con Snap il 28 % dei periodi è identico a quello di due periodi dopo (il timbro resta fermo su un'onda), senza Snap nessuno.
+- **Id degli oggetti:** quelli nuovi hanno id da 2001; quelli della v1 e della v2 restano uguali.
+- **Snapshot:** Path e Snap in fondo; quelli della v1 (24 valori) e della v2 (28) si caricano con Circle e Snap spento.
+- **Launchpad:** il quarto pad della riga 1 passa al percorso successivo; il colore dice quale. Il quinto tasto della colonna destra ha una terza pagina dei fader (LFO Rate, Orbit, Env>X). La scheda della v2 prevedeva il terzo tasto, ma è quello dell'ottava.
+- **Roto-Control:** pagina *Path* (Path, Snap, LFO Rate, Orbit, Env X, Env Y, X, Y).
+
 ## Storia
 
 | Data | Cosa |
@@ -73,3 +98,5 @@ Il device è largo 784 pixel: il pannello nuovo è a destra, uguale nei due layo
 - Il generatore è condiviso con cex_instr_TideOsc e cex_instr_HarmOsc: `cex_instr_TideOsc/other/genera_device.js` (`node genera_device.js wt` per questo solo). Scrive `cex_instr_Wavetable.amxd`, `wt_voice.maxpat`, gli script `wt_*.js` dai modelli in `cex_instr_TideOsc/other/templates/` e la tabella dei layout.
 - Il parametro del mix 1-bit si chiama `Bit` (nome breve "1-bit"), per evitare il trattino nei nomi dei messaggi.
 - Provata in Live dall'utente: funziona.
+| 21/12/2026 | v3 (Path e Snap): mockup approvato, costruita. In Max il gen~ dà le forme previste e lo Snap a gradini; il device suona senza NaN, CPU 5–7 %, layout A e B; Launchpad e snapshot in simulazione. |
+| 21/12/2026 | v3 provata in Live dall'utente: tutto ok. Completo. |
