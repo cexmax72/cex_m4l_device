@@ -1,8 +1,8 @@
-# cex_audio_Resonator v2 — progetto
+# cex_audio_Resonator v3 — progetto
 
 Audio effect Max for Live basato su Rings: il segnale della traccia eccita il risonatore (corde, modale, FM…), che "risuona" sulla nota scelta.
 
-**Stato (19/12/2026): completo.** Ultima verifica: v2 provata in Max e in Live: funziona.
+**Stato (21/12/2026): completo.** Ultima verifica: v3 provata in Max e in Live: funziona.
 
 Device gemello: [cex_instr_Strings](../cex_instr_Strings/cex_instr_Strings_PROGETTO.md). Motore, modelli e suggerimenti sono gli stessi: vedi lì.
 
@@ -49,7 +49,31 @@ Il device è largo 784 pixel: il pannello nuovo è a destra, uguale nei due layo
 - **Parametri nuovi:** MIDI, Gate, Transp. Negli snapshot sono in fondo: quelli della v1 si caricano con MIDI spento.
 - **Launchpad:** colonna destra 2 = MIDI, 5 = Gate; con MIDI acceso la tastiera suona le note, anche accordi.
 - **Roto-Control:** pagina *MIDI* (MIDI, Gate, Transp, Poly, Structure, Damping, Dry/Wet, Level).
-- **Rimasto fuori:** il modello Comb della proposta.
+- **Rimasto fuori:** il modello Comb della proposta (fatto nella v3, sotto).
+
+## v3: il modello Comb
+
+Settimo modello del tab **Model**, solo in questo device. Non è un modello di Rings: è un `gen~` con 2 voci di 4 filtri a pettine ("corde") accordate su un accordo, portato dal Resonestor del firmware Parasites per Clouds (codice di Émilie Gillet, licenza MIT: la nota di copyright è nel codice del `gen~`). Il generatore del codice è `cex_instr_Strings/other/comb.js`.
+
+- **Come suona:** ogni attacco passa all'altra voce, che parte con un colpo di rumore filtrato; la voce di prima continua a suonare con le impostazioni che aveva. Ogni corda ha due prese (al periodo e al periodo per Harm), un passa-basso, un passa-banda, un passa-alto e un limitatore morbido.
+- **Le manopole di Rings in Comb:**
+  - **Structure:** l'accordo, uno dei 17 della tabella del Resonestor; tra due accordi c'è una breve sfumatura, poi l'accordo resta fermo. Sopra i controlli compaiono le note e gli intervalli.
+  - **Brightness:** il timbro: sotto la metà chiude il passa-basso, sopra la metà stringe il passa-banda.
+  - **Damping:** la durata, da 0,05 s a 20 s (tempo di decadimento a −60 dB).
+  - **Position:** il colpo di rumore: a sinistra lungo e scuro, a destra corto e chiaro.
+- **Pannello Comb** (a destra):
+  - **Scatter:** le corde 2, 3 e 4 ricevono l'ingresso in ritardo, con ritardi casuali scelti a ogni attacco (fino a circa 125 ms).
+  - **Harm** (−1…+1): il rapporto della seconda presa, da metà a doppio del periodo; a 0 è all'unisono.
+  - **Drive:** la lunghezza delle corde trema a caso, sempre più forte.
+  - **Stereo:** sopra la metà apre le corde a destra e sinistra, sotto la metà mette le due voci sui due lati.
+  - **Freeze:** la voce attiva suona all'infinito (anello senza perdite) e non riceve più ingresso; gli attacchi non cambiano voce.
+- **Attacchi:** Strum Auto = rilevatore di attacchi dentro il `gen~` (inviluppo veloce sopra il doppio di quello lento, poi una pausa di 80 ms); 1/4, 1/8, 1/16 = a tempo; con MIDI From ogni nota nuova accorda e fa partire un attacco. Voices non conta in Comb.
+- **Altezza:** Freq + Fine, oppure l'ultima nota di MIDI From (con Transp).
+- **Passaggio:** passando a Comb l'ingresso di Rings si chiude in 30 ms e la sua coda si spegne da sola; tornando a un modello di Rings succede il contrario.
+- **Tab Model:** 9 celle su 3 righe, le ultime due vuote (un `live.tab` va su più righe solo se il numero di voci si divide per le righe); un clic su una cella vuota lascia il modello di prima.
+- **Launchpad:** il sesto tasto della riga 1 alterna Verb e Comb (ambra quando è Comb).
+- **Roto-Control:** pagina *Comb* (Structure, Damping, Position, Scatter, Harm, Drive, Stereo, Dry/Wet).
+- **Snapshot:** quelli salvati con la v1 e con la v2 si caricano; i controlli nuovi prendono i valori iniziali.
 
 ## Storia
 
@@ -59,6 +83,7 @@ Il device è largo 784 pixel: il pannello nuovo è a destra, uguale nei due layo
 | 11/12/2026 | v1 costruita (generatore in `cex_instr_Strings/other/`); provata in Max con un segnale di prova. |
 | 12/12/2026 | Segnato come completo. |
 | 13/12/2026 | Layout B: nome del modello corto, perché quello lungo non si leggeva (correzione nel generatore condiviso). |
+| 21/12/2026 | v3 (modello Comb): mockup approvato, costruita. In Max con colpi di rumore: le altezze dell'accordo sono quelle attese entro il 2 % (accordo maggiore su C2: picchi a 167, 196, 258 Hz per 165, 196, 262), Freeze tiene il suono fermo per 4 s, Stereo apre il canale destro e sinistro, il ritorno a Modal funziona. Nessun NaN, CPU circa 8–10 %. Snapshot di 14, 17 e 22 valori caricati (simulazione). Poi provata in Live dall'utente: funziona. Completo. |
 | 19/12/2026 | v2 (MIDI From): mockup approvato, costruita. In Max con rumore in ingresso: un accordo di tre note dà le tre altezze giuste, Gate e nota sostituita funzionano, con MIDI spento torna il suono della v1. Snapshot della v1 caricati correttamente. Poi provata in Live dall'utente: funziona. Completo. |
 
 ## Come funziona
@@ -75,3 +100,4 @@ Il device è largo 784 pixel: il pannello nuovo è a destra, uguale nei due layo
 | `cex_audio_Resonator.amxd` | il device (audio effect) |
 | `rs_engine.js`, `rs_layout.js`, `rs_xy.js`, `rs_voices.js`, `rs_launchpad.js` | script generati dai modelli in `cex_instr_Strings/other/templates` (la parte MIDI è `enginemidi.js`) |
 | `rs_voice.maxpat` | un Rings in più, per le note oltre la prima (v2) |
+| `cex_instr_Strings/other/comb.js`, `templates/enginecomb.js` | codice del `gen~` di Comb e parte del motore per Comb (v3) |

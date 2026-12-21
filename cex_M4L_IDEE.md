@@ -10,7 +10,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 | Idea | Tipo | Lavoro |
 |---|---|---|
-| [Comb](#cex_audio_resonator) | aggiunta a `cex_audio_Resonator` | grande |
 | [Reverse e Rise/Fall](#cex_audio_granular) | aggiunta a `cex_audio_Granular` | grande |
 | [Drift](#cex_midi_drummap) | aggiunta a `cex_midi_DrumMap` | – |
 | [Composizioni di Hollos](#cex_midi_randomseq) | aggiunta a `cex_midi_RandomSeq` | – |
@@ -23,13 +22,7 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 ## Aggiunte ai device esistenti
 
-Le idee dei primi due device vengono dalle [schede delle v2](cex_M4L_PROPOSTE_V2.md), dove ci sono anche le fonti e i video. I nomi dei controlli sono provvisori.
-
-### cex_audio_Resonator
-
-- **Comb:** il modello Resonestor del firmware Parasites: 4 corde accordate su 18 accordi che sfumano uno nell'altro, con **Scatter** (le corde partono sfasate).
-
-[Scheda](cex_M4L_PROPOSTE_V2.md#7-cex_audio_resonator-v2)
+Le idee del primo device (Granular) vengono dalle [schede delle v2](cex_M4L_PROPOSTE_V2.md), dove ci sono anche le fonti e i video. I nomi dei controlli sono provvisori.
 
 ### cex_audio_Granular
 

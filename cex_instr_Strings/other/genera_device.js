@@ -10,6 +10,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const DEVICE_W = 664;
+const COMB = require('./comb.js');   // the Comb model of the Resonator v3
 const MF = require(path.resolve(__dirname, '..', '..', 'cex_audio_Filter', 'other', 'midifrom.js'));   // MIDI From panel (v2 of the Resonator)
 
 // ---------- inlets/outlets of the objects used ----------
@@ -21,14 +22,14 @@ function io(text) {
 	const tab = {
 		'in': [0, 1], 'out~': [1, 0], 'loadbang': [1, 1], 'prepend': [1, 1], 'route': [2, nargs + 1],
 		't': [1, nargs], 'r': [0, 1], 's': [1, 0], 'line': [3, 3], 'line~': [2, 2, [S, 'bang']],
-		'click~': [2, 1, [S]], '*~': [2, 1, [S]], '+~': [2, 1, [S]], '-~': [2, 1, [S]],
+		'click~': [2, 1, [S]], '*~': [2, 1, [S]], '!-~': [2, 1, [S]], '+~': [2, 1, [S]], '-~': [2, 1, [S]],
 		'vb.mi.rngs~': [8, 2, [S, S]], 'plugin~': [2, 2, [S, S]], 'metro': [2, 1, ['bang']], 'sig~': [1, 1, [S]], 'noise~': [1, 1, [S]], 'midiin': [1, 1], 'midiparse': [1, 8],
 		'xbendin': [1, 2], 'zl.lookup': [2, 2], '-': [2, 1], '/': [2, 1], '*': [2, 1], 'dbtoa': [1, 1], 'plugout~': [2, 2, [S, S]],
 		'poly~': [2, 2, [S, S]], 'in~': [0, 1, [S]],
 		'sel': [2, 2], 'delay': [2, 1], 'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
 	};
 	if (c === 'v8') {
-		const n = { _engine: [1, 6], _layout: [1, 0], _launchpad: [1, 4] };
+		const n = { rs_engine: [1, 7], _engine: [1, 6], _layout: [1, 0], _launchpad: [1, 4] };   // rs: 7 with Comb (v3)
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -39,9 +40,9 @@ function io(text) {
 
 // ---------- patcher builder ----------
 class Patcher {
-	constructor(rect, opts = {}) { this.rect = rect; this.opts = opts; this.boxes = []; this.lines = []; this.n = 0; this.hi = false; this.hn = 1000; }
+	constructor(rect, opts = {}) { this.rect = rect; this.opts = opts; this.boxes = []; this.lines = []; this.n = 0; this.hi = false; this.hn = 1000; this.h3 = 2000; }
 	add(box, pres) {
-		box.id = 'obj-' + (this.hi ? ++this.hn : ++this.n);   // hi: objects added by a v2, so those of v1 keep their ids
+		box.id = 'obj-' + (this.hi === 3 ? ++this.h3 : this.hi ? ++this.hn : ++this.n);   // hi: objects added by a v2 (3: by a v3), so the older ones keep their ids
 		if (pres) { box.presentation = 1; box.presentation_rect = pres; }
 		this.boxes.push({ box });
 		return box.id;
@@ -233,24 +234,39 @@ const KINDS = {
 			['Fine', 'Fine', -50, 50, 0, { int: 1, unit: 0, color: PURPLE }, 'e:fine'],
 			['In', 'In', -18, 18, 0, { unit: 4, color: TEAL }, 'in'],
 			['Dry Wet', 'Dry/Wet', 0, 1, 1, { color: TEAL }, 'e:drywet'],
-			...OUT_DIALS
+			...OUT_DIALS,
+			// v3 ('c:' = gen~ of Comb)
+			['Scatter', 'Scatter', 0, 1, 0.35, { color: PURPLE, v3: 1 }, 'c:scatter'],
+			['Harm', 'Harm', -1, 1, 0, { color: PURPLE, v3: 1 }, 'c:harm'],
+			['Drive', 'Drive', 0, 1, 0.1, { color: PURPLE, v3: 1 }, 'c:drive'],
+			['Stereo', 'Stereo', 0, 1, 0.75, { color: PURPLE, v3: 1 }, 'c:stereo']
 		],
 		banks: [
 			['Resonator', ['Structure', 'Brightness', 'Damping', 'Position', 'Freq', 'Fine', 'Dry Wet', 'Width']],
 			['Exciter/Out', ['Model', 'Synth', 'Poly', 'In', 'Strum', 'Level']],
-			['MIDI', ['MIDI', 'Gate', 'Transp', 'Poly', 'Structure', 'Damping', 'Dry Wet', 'Level']]
+			['MIDI', ['MIDI', 'Gate', 'Transp', 'Poly', 'Structure', 'Damping', 'Dry Wet', 'Level']],
+			['Comb', ['Structure', 'Damping', 'Position', 'Scatter', 'Harm', 'Drive', 'Stereo', 'Dry Wet']]
 		],
 		keys: ['Model', 'Synth', 'Structure', 'Brightness', 'Damping', 'Position', 'Freq', 'Fine', 'Poly', 'In',
 			'Dry_Wet', 'Strum', 'Width', 'Level'],
 		// v2: MIDI From, notes of another track (templates/enginemidi.js)
-		midi: true, W: MF.W, NEW: [['MIDI', 0], ['Gate', 0], ['Transp', 0]],
+		midi: true, W: 936, NEW: [['MIDI', 0], ['Gate', 0], ['Transp', 0]],
+		// v3: the Comb model (comb.js), panel on the right
+		comb: true, models: MODELS.concat('Comb', ' ', '  '), modelLines: 3,   // 9 cells (a live.tab splits in rows only when they divide the items): the last two are empty
+		NEW3: [['Scatter', 0.35], ['Harm', 0], ['Drive', 0.1], ['Stereo', 0.75], ['Freeze', 0]],
 		rects: {
 			Freq: [[192, 92, 46, 48], [532, 20, 44, 48]], Fine: [[238, 92, 46, 48], [580, 20, 44, 48]],
 			In: [[436, 20, 44, 48], [320, 92, 44, 48]], 'Dry Wet': [[484, 20, 44, 48], [372, 92, 44, 48]],
 			lbl_strum: [[436, 92, 90, 14], [436, 92, 90, 14]], Strum: [[436, 108, 92, 16], [436, 108, 90, 16]],
 			Width: [[548, 20, 44, 48], [532, 92, 44, 48]], Level: [[604, 20, 44, 48], [580, 92, 44, 48]],
 			...MF.RECTS, Gate: MF.both([672, 73, 104, 15]), Transp: MF.both([676, 104, 44, 48]),
-			lbl_note: MF.both([730, 104, 44, 16]), note: MF.both([730, 122, 44, 20])
+			lbl_note: MF.both([730, 104, 44, 16]), note: MF.both([730, 122, 44, 20]),
+			// v3: Comb panel, the same in both layouts
+			panBG: MF.both([0, 0, 936, 169]), panC: MF.both([786, 2, 148, 165]), panCh: MF.both([792, 22, 136, 30]),
+			lbl_comb: MF.both([792, 4, 40, 16]), Freeze: MF.both([890, 4, 38, 15]),
+			chord: MF.both([792, 23, 136, 16]), cinfo: MF.both([792, 38, 136, 14]),
+			Scatter: MF.both([788, 56, 44, 48]), Harm: MF.both([836, 56, 44, 48]), Drive: MF.both([884, 56, 44, 48]), Stereo: MF.both([788, 110, 44, 48]),
+			chint1: MF.both([838, 116, 96, 14]), chint2: MF.both([838, 130, 96, 14]), chint3: MF.both([838, 144, 96, 14])
 		}
 	}
 };
@@ -300,10 +316,11 @@ function device(K) {
 	const pre = K.prefix;
 	const P = new Patcher([60, 80, 1500, 900], { openinpresentation: 1, devicewidth: K.W || DEVICE_W });
 	Object.keys(R).filter(k => k.startsWith('pan')).sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => {
-		P.hi = k === 'panM2';                  // added by a v2
+		P.hi = k === 'panC' || k === 'panCh' ? 3 : k === 'panM2';   // added by a v2 (3: by the v3)
 		const p = P.panel(20 + i * 70, 860);
 		P.hi = false;
 		if (k === 'panBG') Object.assign(P.get(p), { bgcolor: THEME.bg, rounded: 0 });
+		if (k === 'panCh') Object.assign(P.get(p), { bgcolor: THEME.field, rounded: 0 });
 		place(P, P.name(p, k), k);
 	});
 
@@ -344,12 +361,15 @@ function device(K) {
 	if (K.prefix === 'rs') {
 		const pi = P.obj('plugin~ 1 2', 20, 300), ig = P.obj('*~ 0.5', 20, 340);
 		P.link(pi, 0, ig, 0); P.link(pi, 1, ig, 0);
-		P._ig = ig;                            // -> gate of the MIDI notes -> Rings, see midiFrom()
+		P._ig = ig; P._pi = pi;                // -> gate of the MIDI notes -> Rings, see midiFrom(); the input also feeds Comb (v3)
 		inDb = P.obj('dbtoa', 120, 300); const ih = P.obj('* 0.5', 120, 325), im = P.msg('$1 20', 120, 350), il = P.obj('line~', 120, 375);
-		P.link(inDb, 0, ih, 0); P.link(ih, 0, im, 0); P.link(im, 0, il, 0); P.link(il, 0, ig, 1);
+		P.link(inDb, 0, ih, 0); P.link(ih, 0, im, 0); P.link(im, 0, il, 0); P._il = il;
+		if (K.comb) {                          // v3: with Comb the input of Rings is closed
+			P.hi = 3; P._ron = P.obj('*~ 1.', 3600, 260); P.link(il, 0, P._ron, 0); P.link(P._ron, 0, ig, 1); P.hi = false;
+		} else P.link(il, 0, ig, 1);
 		const wL = P.obj('*~ 1.', 20, 510), wR = P.obj('*~ 1.', 140, 510), dL = P.obj('*~ 0.', 260, 600), dR = P.obj('*~ 0.', 320, 600);
 		P.link(aL, 0, wL, 0); P.link(bL, 0, wL, 0); P.link(aR, 0, wR, 0); P.link(bR, 0, wR, 0);
-		P.link(wL, 0, lvL, 0); P.link(wR, 0, lvR, 0);
+		P.link(wL, 0, lvL, 0); P.link(wR, 0, lvR, 0); P._wL = wL; P._wR = wR;
 		P.link(pi, 0, dL, 0); P.link(pi, 1, dR, 0); P.link(dL, 0, lvL, 0); P.link(dR, 0, lvR, 0);
 		const dry = ramp(4, 620, 520), wet = ramp(5, 680, 520);
 		P.link(dry, 0, dL, 1); P.link(dry, 0, dR, 1); P.link(wet, 0, wL, 1); P.link(wet, 0, wR, 1);
@@ -368,13 +388,16 @@ function device(K) {
 	K.dials.forEach((d, i) => {
 		const [name, short, min, max, init, opts, target] = d;
 		const x = 900 + (i % 6) * 80, y = 20 + Math.floor(i / 6) * 100;
-		P.hi = !!opts.v2;
+		P.hi = opts.v3 ? 3 : !!opts.v2;
 		const id = P.dial(name, short, min, max, init, x, y, opts);
 		place(P, id, name);
 		dial[name] = id;
 		if (target.startsWith('r:') || target.startsWith('e:')) {
 			const pp = P.obj('prepend ' + target.slice(2), x, y + 56);
 			P.link(id, 0, pp, 0); P.link(pp, 0, target[0] === 'r' ? rg : en, 0);
+		} else if (target.startsWith('c:')) {
+			const pp = P.obj('prepend ' + target.slice(2), x, y + 56);
+			P.link(id, 0, pp, 0); (P._cq = P._cq || []).push(pp);   // -> gen~ of Comb, see combWire()
 		} else if (/^[xb]:/.test(target)) {
 			const pp = P.obj('prepend ' + target.slice(2), x, y + 56);
 			P.link(id, 0, pp, 0); P.link(pp, 0, target[0] === 'x' ? P._x : P._b, 0);
@@ -383,7 +406,7 @@ function device(K) {
 		P.hi = false;
 	});
 	// model, synth, poly, prev/next, name and hints
-	const md = P.tab('Model', 'Model', MODELS, 0, 20, 700, 168, 36, 0, 2); place(P, md, 'Model');
+	const md = P.tab('Model', 'Model', K.models || MODELS, 0, 20, 700, 168, 36, 0, K.modelLines || 2); place(P, md, 'Model');
 	const pmd = P.obj('prepend model', 20, 750); P.link(md, 0, pmd, 0); P.link(pmd, 0, en, 0);
 	const sy = ltext(P, 'Synth', 'Synth', 'Synth', 1, 200, 700); place(P, sy, 'Synth');
 	const psy = P.obj('prepend synth', 200, 730); P.link(sy, 0, psy, 0); P.link(psy, 0, en, 0);
@@ -411,6 +434,7 @@ function device(K) {
 		const psm = P.obj('prepend strum', 520, 855); P.link(sm, 0, psm, 0); P.link(psm, 0, en, 0);
 	}
 	const midiCtl = K.midi ? midiFrom(P, place, ltext, { en, rg, dial, aL, bL, aR, bR }) : {};
+	if (K.comb) Object.assign(midiCtl, combWire(P, place, ltext, { en, dial }));
 	if (K.excbody) {
 		P.hi = true;
 		const ex = P.tab('Exciter', 'Exciter', ['Pluck', 'Mallet', 'Bow', 'Blow'], 0, 3000, 300, 108, 31, 0, 2); place(P, ex, 'Exciter');
@@ -451,13 +475,13 @@ function device(K) {
 	const ctl = { Model: md, Synth: sy, Poly: pl };
 	if (sm) ctl.Strum = sm;
 	Object.assign(ctl, midiCtl);
-	const KEYS = K.keys.concat((K.NEW || []).map(n => n[0]));   // the controls of the v2 go last (old snapshots)
+	const KEYS = K.keys.concat((K.NEW || []).map(n => n[0]), (K.NEW3 || []).map(n => n[0]));   // the controls of the v2 go last (old snapshots), then the v3
 	const key = n => n.replace(/ /g, '_');
 	const idFor = k => ctl[k] || dial[k] || dial[k.replace(/_/g, ' ')];
 	const rr = P.obj('route ' + KEYS.join(' '), 1600, 260);
 	P.link(lp, 0, rr, 0);
 	KEYS.forEach((k, i) => {
-		P.hi = i >= K.keys.length;
+		P.hi = i >= K.keys.length + (K.NEW || []).length ? 3 : i >= K.keys.length;
 		const id = idFor(k);
 		if (!id) throw new Error('no object for key ' + k);
 		const pp = P.obj('prepend param ' + key(k), 2000 + (i % 6) * 130, 100 + Math.floor(i / 6) * 30);
@@ -511,6 +535,66 @@ function midiFrom(P, place, ltext, o) {
 	P.hi = false;
 	return { MIDI: on, Gate: gt, Transp: tr };
 }
+// ---------- Comb (v3 of cex_audio_Resonator) ----------
+// gen~ of the Comb model (comb.js); the engine (outlet 6) gives pitch, chord, triggers and "on" (model 7)
+function combWire(P, place, ltext, o) {
+	P.hi = 3;
+	const { en, dial } = o, X = 3600;
+	const gb = genBox(P, COMB.code(), 2, 2, X, 400);
+	const r = P.obj('route on chord cinfo', X, 340); P.link(en, 6, r, 0); P.link(r, 3, gb, 0);
+	(P._cq || []).forEach(p => P.link(p, 0, gb, 0));
+	[['Damping', 'decay'], ['Brightness', 'tone'], ['Position', 'burst']].forEach(([n, m], i) => { const p = P.obj('prepend ' + m, X + 200 + i * 110, 300); P.link(dial[n], 0, p, 0); P.link(p, 0, gb, 0); });
+	const ps = P.obj('prepend cstruct', X + 530, 300); P.link(dial.Structure, 0, ps, 0); P.link(ps, 0, en, 0);
+	const fz = ltext(P, 'Freeze', 'Freeze', 'Freeze', 1, X + 640, 300); place(P, fz, 'Freeze');
+	const pf = P.obj('prepend freeze', X + 640, 330); P.link(fz, 0, pf, 0); P.link(pf, 0, gb, 0);
+	// on: Rings in 1 -> 0, Comb in and out 0 -> 1 (30 ms)
+	const om = P.msg('$1 30', X, 370), ol = P.obj('line~ 0.', X, 430), nr = P.obj('!-~ 1.', X + 80, 430);
+	P.link(r, 0, om, 0); P.link(om, 0, ol, 0); P.link(ol, 0, nr, 0); P.link(nr, 0, P._ron, 1);
+	[0, 1].forEach(c => {
+		const a = P.obj('*~', X + c * 80, 470), b = P.obj('*~', X + c * 80, 500), q = P.obj('*~ 2.', X + c * 80, 530), w = P.obj('*~', X + c * 80, 560);
+		P.link(P._pi, c, a, 0); P.link(P._il, 0, a, 1); P.link(a, 0, b, 0); P.link(ol, 0, b, 1); P.link(b, 0, q, 0); P.link(q, 0, gb, c);
+		P.link(gb, c, w, 0); P.link(ol, 0, w, 1); P.link(w, 0, c ? P._wR : P._wL, 0);
+	});
+	const txt = (key, out, extra) => { const c = P.comment('', X + 300 + out * 150, 600, 136, extra); place(P, P.name(c, key), key); P.link(r, out, c, 0); };
+	txt('chord', 1, { textcolor: LIGHT_TXT, fontsize: 11, textjustification: 1 });
+	txt('cinfo', 2, { textcolor: GREY_TXT, fontsize: 9, textjustification: 1 });
+	place(P, P.name(P.comment('Comb', X, 640, 40, { textcolor: PURPLE }), 'lbl_comb'), 'lbl_comb');
+	['Structure · chord', 'Damping · decay', 'Position · burst'].forEach((s, i) => place(P, P.name(P.comment(s, X + i * 110, 670, 96, { textcolor: GREY_TXT }), 'chint' + (i + 1)), 'chint' + (i + 1)));
+	P.hi = false;
+	return { Freeze: fz };
+}
+// engine and Launchpad of the Resonator v3: the Comb model (7th), its pitch, chord and triggers
+function combScript(t, s, K) {
+	const rep = (a, b) => { if (s.split(a).length !== 2) throw new Error('combScript: ' + a); s = s.replace(a, () => b); };
+	if (t === 'engine') {
+		rep('outlets = 6;', 'outlets = 7;');
+		rep('//   4 back to the controls', '//   6 Comb (v3): on 0/1, hz, s1 s2 s3, trig n, auto 0/1 (to its gen~), chord / cinfo set <text>\n//   4 back to the controls');
+		rep('//   width v | drywet v\n', '//   width v | drywet v\n//   cstruct v (Structure, for the chord of Comb; v3)\n');
+		rep('	["String + reverb", "Structure · dispersion", "Brightness · reverb tone", "Position · stereo, chorus"]\n];',
+			'	["String + reverb", "Structure · dispersion", "Brightness · reverb tone", "Position · stereo, chorus"],\n	["Comb", "Structure · chord", "Brightness · tone", "Position · burst length"]          // v3: not a Rings model\n];');
+		rep('const SHORT = ["Modal", "Sympa", "Inharm", "FM", "Chords", "Verb"];', 'const SHORT = ["Modal", "Sympa", "Inharm", "FM", "Chords", "Verb", "Comb"];');
+		rep('	const m = MODELS[model];\n	const name = synth ?', '	const m = MODELS[model], syn = synth && model < 6;      // Synth does not apply to Comb\n	const name = syn ?');
+		rep('	const h = synth ? SYNTH_HINTS', '	const h = syn ? SYNTH_HINTS');
+		rep('outlet(1, "sname", "set", synth ?', 'outlet(1, "sname", "set", syn ?');
+		rep('case "model": model = clamp(Math.round(v), 0, 5); sendModel(); break;', 'case "model": if (Math.round(v) > 6) { outlet(4, "model", model); break; }   // the two empty cells of the tab\n\t\t\tmodel = clamp(Math.round(v), 0, 6); sendModel(); break;');
+		rep('case "prev": outlet(4, "model", (model + 5) % 6); break;', 'case "prev": outlet(4, "model", (model + 6) % 7); break;');
+		rep('case "next": outlet(4, "model", (model + 1) % 6); break;', 'case "next": outlet(4, "model", (model + 1) % 7); break;\n		case "cstruct": cstruct = v; combChord(); break;');
+		rep('function sendModel() { outlet(0, "model", model); outlet(0, "easter", synth); showModel(); }', 'function sendModel() { if (model < 6) outlet(0, "model", model); outlet(0, "easter", synth); showModel(); combSetup(); }');
+		rep('function pitch() {\n	if (midi) { tuneAll(); return; }', 'function pitch() {\n	combPitch();\n	if (midi) { tuneAll(); return; }');
+		rep('function strike(v) {\n', 'function strike(v) {\n	if (model === 6) { outlet(6, "trig", ++trigN); if (midi) return; }\n');
+		rep('	if (s) { outlet(4, "interval", s); outlet(4, "active", 1); }\n	else outlet(4, "active", 0);\n}', '	if (s) { outlet(4, "interval", s); outlet(4, "active", 1); }\n	else outlet(4, "active", 0);\n	outlet(6, "auto", strumMode === 0 && !midi ? 1 : 0);\n}');
+		rep('	tune(i);\n	if (strike) hit(i);\n}', '	tune(i);\n	if (model === 6) { combPitch(); if (strike) outlet(6, "trig", ++trigN); return; }\n	if (strike) hit(i);\n}');
+		rep('function tuneAll() {', 'function tuneAll() {\n	combPitch();');
+		s += fs.readFileSync(path.join(__dirname, 'templates', 'enginecomb.js'), 'utf8').replace('__CHORDS__', JSON.stringify(COMB.CHORDS));
+	}
+	if (t === 'launchpad') {
+		rep('//   row 1      the 6 models, Synth, Poly (cycles 1/2/4 voices)', '//   row 1      the 6 models (pad 6: Verb, again: Comb), Synth, Poly (cycles 1/2/4 voices)');
+		rep('	if (x < 6) outlet(0, "Model", x);', '	if (x === 5 && Math.round(cur.Model) >= 5) outlet(0, "Model", Math.round(cur.Model) === 5 ? 6 : 5);   // v3: Verb <-> Comb\n	else if (x < 6) outlet(0, "Model", x);');
+		rep('	for (let x = 0; x < 6; x++) led(x, 0, x === m ? C.white : C.purpleDim);', '	for (let x = 0; x < 6; x++) led(x, 0, x === m ? C.white : x === 5 && m === 6 ? C.amber : C.purpleDim);');
+		rep('		a = b;\n	}\n	for', '		a = b;\n	} else if (a.length === NSLOT * (old + 3)) {   // saved with v2: the values of the v3 are added\n		const b = [], add = NEW.slice(3).map(x => x[1]);\n		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * (old + 3), (i + 1) * (old + 3)).concat(add));\n		a = b;\n	}\n	for');
+	}
+	return s;
+}
 // one more Rings with one voice: gate on its input, fade on its output (before the mute)
 function voicePatch() {
 	const P = new Patcher([100, 100, 640, 420]);
@@ -556,7 +640,7 @@ function excScript(t, s, K) {
 }
 // Launchpad: the controls of a v2 go last in the snapshots, the old ones get their initial values
 function newKeys(rep, K) {
-	rep('const NSLOT = 40', 'const NEW = ' + JSON.stringify(K.NEW) + ';   // controls added by the v2: the last values of a snapshot\nconst NSLOT = 40');
+	rep('const NSLOT = 40', 'const NEW = ' + JSON.stringify(K.NEW.concat(K.NEW3 || [])) + ';   // controls added by the v2: the last values of a snapshot\nconst NSLOT = 40');
 	rep('	snaps = new Array(NSLOT).fill(null);\n	for', '	snaps = new Array(NSLOT).fill(null);\n	const old = KEYS.length - NEW.length;\n	if (a.length === NSLOT * old) {               // saved with v1: the new values are added\n		const b = [], add = NEW.map(x => x[1]);\n		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * old, (i + 1) * old).concat(add));\n		a = b;\n	}\n	for');
 }
 // the scripts of the Resonator: engine with the MIDI notes, Launchpad with MIDI and Gate on the right column
@@ -612,9 +696,10 @@ function writeDevice(K) {
 	for (const t of ['engine', 'layout', 'xy', 'voices', 'launchpad']) {
 		let s = fs.readFileSync(path.join(tdir, t + '.js'), 'utf8')
 			.replace(/__P__/g, K.prefix).replace(/__DEVICE__/g, K.device).replace(/__KIND__/g, kind)
-			.replace(/__KEYS__/g, JSON.stringify(K.keys.concat((K.NEW || []).map(n => n[0])).map(k => k.replace(/ /g, '_'))))
+			.replace(/__KEYS__/g, JSON.stringify(K.keys.concat((K.NEW || []).map(n => n[0]), (K.NEW3 || []).map(n => n[0])).map(k => k.replace(/ /g, '_'))))
 			.replace(/__BASE__/g, String(K.base));
 		if (K.midi) s = midiScript(t, s, K);
+		if (K.comb) s = combScript(t, s, K);
 		if (K.excbody) s = excScript(t, s, K);
 		if (t === 'layout') {
 			const body = Object.entries(LAYOUT).map(([k, v]) => '\t' + JSON.stringify(k) + ': ' + JSON.stringify(v)).join(',\n');

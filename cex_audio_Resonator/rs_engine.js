@@ -7,6 +7,7 @@
 //   bend x (-1..1) | bendrange st | transp st | fine ct | bright v | velo v | noise v
 //   freq n | strum i (Resonator: 0 Auto, 1 1/4, 2 1/8, 3 1/16, 4 Off) | tick (Resonator metro)
 //   width v | drywet v
+//   cstruct v (Structure, for the chord of Comb; v3)
 //   midi 0/1 | mnote p v (notes of another track) | gate 0/1 | mtransp st (v2, MIDI From)
 // Outlets:
 //   0 messages for vb.mi.rngs~ (model, easter, polyphony, brightness, frequency)
@@ -14,11 +15,12 @@
 //   2 signal values and inlet modes: vo, fm, wa, wb, dry, wet, x0, n6, s7
 //   3 strum (bang) and noise burst level (noise v)
 //   5 MIDI From: gate, v1-v3 (the other Rings), show (note name)
+//   6 Comb (v3): on 0/1, hz, s1 s2 s3, trig n, auto 0/1 (to its gen~), chord / cinfo set <text>
 //   4 back to the controls: model n, freq n; metro: interval, active
 
 autowatch = 1;
 inlets = 1;
-outlets = 6;
+outlets = 7;
 
 const KIND = "resonator";            // "strings" (instrument) | "resonator" (audio effect)
 const MODELS = [
@@ -27,10 +29,11 @@ const MODELS = [
 	["Inharmonic string", "Structure · dispersion", "Brightness · excitation colour", "Position · pluck point"],
 	["FM voice", "Structure · FM ratio", "Brightness · FM index", "Position · feedback"],
 	["Chords", "Structure · chord", "Brightness · excitation colour", "Position · pluck point"],
-	["String + reverb", "Structure · dispersion", "Brightness · reverb tone", "Position · stereo, chorus"]
+	["String + reverb", "Structure · dispersion", "Brightness · reverb tone", "Position · stereo, chorus"],
+	["Comb", "Structure · chord", "Brightness · tone", "Position · burst length"]          // v3: not a Rings model
 ];
 const SYNTH = ["Formant", "Chorus", "Reverb", "Formant 2", "Ensemble", "Reverb 2"];
-const SHORT = ["Modal", "Sympa", "Inharm", "FM", "Chords", "Verb"];   // short names for layout B (same as the Model tabs)
+const SHORT = ["Modal", "Sympa", "Inharm", "FM", "Chords", "Verb", "Comb"];   // short names for layout B (same as the Model tabs)
 const SYNTH_HINTS = ["Structure · chord", "Brightness · harmonics", "Position · FX amount"];
 const POLY = [1, 2, 4];
 const SYNC = [null, "4n", "8n", "16n", null];
@@ -42,24 +45,26 @@ let freq = 48, strumMode = 0, width = 0.7, drywet = 1;
 
 // ---------- model and hints ----------
 function showModel() {
-	const m = MODELS[model];
-	const name = synth ? "Synth · " + SYNTH[model] : (model + 1) + " · " + m[0];
-	const h = synth ? SYNTH_HINTS : m.slice(1).map(t => KIND === "resonator" ? t.replace("excitation colour", "input filter") : t);
+	const m = MODELS[model], syn = synth && model < 6;      // Synth does not apply to Comb
+	const name = syn ? "Synth · " + SYNTH[model] : (model + 1) + " · " + m[0];
+	const h = syn ? SYNTH_HINTS : m.slice(1).map(t => KIND === "resonator" ? t.replace("excitation colour", "input filter") : t);
 	outlet(1, "name", "set", name);
-	outlet(1, "sname", "set", synth ? "S · " + SYNTH[model] : (model + 1) + " · " + SHORT[model]);
+	outlet(1, "sname", "set", syn ? "S · " + SYNTH[model] : (model + 1) + " · " + SHORT[model]);
 	outlet(1, "hint1", "set", h[0]);
 	outlet(1, "hint2", "set", h[1]);
 	outlet(1, "hint3", "set", h[2]);
 }
-function sendModel() { outlet(0, "model", model); outlet(0, "easter", synth); showModel(); }
+function sendModel() { if (model < 6) outlet(0, "model", model); outlet(0, "easter", synth); showModel(); combSetup(); }
 function anything() {
 	const a = arrayfromargs(arguments);
 	const v = a.length ? Number(a[0]) : 0;
 	switch (messagename) {
-		case "model": model = clamp(Math.round(v), 0, 5); sendModel(); break;
+		case "model": if (Math.round(v) > 6) { outlet(4, "model", model); break; }   // the two empty cells of the tab
+			model = clamp(Math.round(v), 0, 6); sendModel(); break;
 		case "synth": synth = v ? 1 : 0; sendModel(); break;
-		case "prev": outlet(4, "model", (model + 5) % 6); break;
-		case "next": outlet(4, "model", (model + 1) % 6); break;
+		case "prev": outlet(4, "model", (model + 6) % 7); break;
+		case "next": outlet(4, "model", (model + 1) % 7); break;
+		case "cstruct": cstruct = v; combChord(); break;
 		case "poly": poly = clamp(Math.round(v), 0, 2); active = 0; if (midi) midiSetup(); else { outlet(0, "polyphony", POLY[poly]); voices(); } break;
 		case "note": if (midi) key(v, Number(a[1])); else if (a.length > 1 && Number(a[1]) > 0) play(v, Number(a[1])); break;
 		case "mnote": if (midi) key(v, Number(a[1])); break;
@@ -87,6 +92,7 @@ function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
 // resonator: the note stays "internal" (needed by the onset strum): frequency pot = (n - 12) / 60,
 // clamped to 0..1, and the rest on the FM inlet (±48 st).
 function pitch() {
+	combPitch();
 	if (midi) { tuneAll(); return; }
 	if (KIND === "strings") {
 		outlet(2, "vo", note - 12);
@@ -114,6 +120,7 @@ function play(p, v) {
 	}
 }
 function strike(v) {
+	if (model === 6) { outlet(6, "trig", ++trigN); if (midi) return; }
 	if (KIND === "strings" && noise > 0) outlet(3, "noise", noise * v / 127);
 	if (midi) { vox.forEach((x, i) => { if (x.on) hit(i); }); return; }   // Strum 1/4, 1/8, 1/16: all the notes
 	outlet(3, "bang");
@@ -126,6 +133,7 @@ function strumSetup() {
 	const s = SYNC[strumMode];
 	if (s) { outlet(4, "interval", s); outlet(4, "active", 1); }
 	else outlet(4, "active", 0);
+	outlet(6, "auto", strumMode === 0 && !midi ? 1 : 0);
 }
 function voices() { outlet(1, "voices", POLY[poly], active); }
 
@@ -185,6 +193,7 @@ function start(i, p, strike) {
 	const v = vox[i];
 	v.note = p; v.on = 1; v.stamp = ++clock; lastNote = p; active = i;
 	tune(i);
+	if (model === 6) { combPitch(); if (strike) outlet(6, "trig", ++trigN); return; }
 	if (strike) hit(i);
 }
 function key(p, vel) {
@@ -222,8 +231,36 @@ function midiSetup() {                         // after MIDI, Gate or Poly: rebu
 	}
 	gates(); strumSetup(); voices(); show();
 }
-function tuneAll() { for (let i = 0; i < POLY[poly]; i++) if (vox[i].on || i === 0 || vox[i].note >= 0) tune(i); show(); }
+function tuneAll() {
+	combPitch(); for (let i = 0; i < POLY[poly]; i++) if (vox[i].on || i === 0 || vox[i].note >= 0) tune(i); show(); }
 function show() {
 	const p = lastNote + mtransp;
 	outlet(5, "show", "set", midi && lastNote >= 0 ? NAMES[((p % 12) + 12) % 12] + (Math.floor(p / 12) - 2) : "–");
 }
+
+// ---------- Comb (v3, written only for cex_audio_Resonator) ----------
+// The 7th model is not Rings: a gen~ with two voices of 4 combs (Resonestor). Rings keeps its last model and gets
+// no input. The note is the one of Freq + Fine, or the last MIDI note; Structure picks one of 17 chords.
+const CHORDS = [[0,0.03125,0.125,0.03125,0.03125,12,12,4,4,3,3,2,4,3,4,3,4,4],[0,0.0625,0.25,7,12,24,7,7,7,7,7,7,7,7,7,7,7,7],[0,0.09375,0.375,7.03125,12.03125,36,19,12,11,10,12,12,12,14,14,16,16,16]];
+let cstruct = 0.25, trigN = 0;
+function plateau(tb, c) {                      // InterpolatePlateau of the Resonestor: a quick glide, then the chord
+	const x = clamp(c, 0, 1) * 16, i = Math.min(16, Math.floor(x)), f = x - i, a = tb[i], b = tb[i + 1];
+	return f < 0.5 ? a + (b - a) * f * 2 : b;
+}
+function combNote() { return midi && lastNote >= 0 ? lastNote + mtransp : freq; }
+function combPitch() {
+	const n = combNote() + fine / 100;
+	outlet(6, "hz", 440 * Math.pow(2, (n - 69) / 12));
+	combShow();
+}
+function combChord() {
+	CHORDS.forEach((tb, k) => outlet(6, "s" + (k + 1), plateau(tb, cstruct)));
+	combShow();
+}
+function combShow() {
+	const n = Math.round(combNote()), st = [0].concat(CHORDS.map(tb => plateau(tb, cstruct)));
+	const nm = p => NAMES[((p % 12) + 12) % 12] + (Math.floor(p / 12) - 2);
+	outlet(6, "chord", "set", st.map(x => nm(n + Math.round(x))).join(" · "));
+	outlet(6, "cinfo", "set", "chord " + (Math.min(16, Math.round(clamp(cstruct, 0, 1) * 16)) + 1) + "/17 · " + st.map(x => "+" + Math.round(x)).join(" "));
+}
+function combSetup() { outlet(6, "on", model === 6 ? 1 : 0); combChord(); combPitch(); }

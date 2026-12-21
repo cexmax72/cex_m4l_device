@@ -4,7 +4,7 @@
 // them back with release_control when the "Launchpad" switch is off or the device is deleted.
 //
 // Grid (rows from the top):
-//   row 1      the 6 models, Synth, Poly (cycles 1/2/4 voices)
+//   row 1      the 6 models (pad 6: Verb, again: Comb), Synth, Poly (cycles 1/2/4 voices)
 //   rows 2-3   16 Structure steps (in the Chords model they are the chords)
 //   rows 4-8   keyboard in the key and scale of the Live set (rows a fourth apart)
 //              or, with pad 6 of the right column, 40 snapshots (tap = recall; hold Save + tap = store; hold Clear + tap = erase)
@@ -18,8 +18,8 @@ autowatch = 1;
 inlets = 1;
 outlets = 4;
 
-const KEYS = ["Model","Synth","Structure","Brightness","Damping","Position","Freq","Fine","Poly","In","Dry_Wet","Strum","Width","Level","MIDI","Gate","Transp"];
-const NEW = [["MIDI",0],["Gate",0],["Transp",0]];   // controls added by the v2: the last values of a snapshot
+const KEYS = ["Model","Synth","Structure","Brightness","Damping","Position","Freq","Fine","Poly","In","Dry_Wet","Strum","Width","Level","MIDI","Gate","Transp","Scatter","Harm","Drive","Stereo","Freeze"];
+const NEW = [["MIDI",0],["Gate",0],["Transp",0],["Scatter",0.35],["Harm",0],["Drive",0.1],["Stereo",0.75],["Freeze",0]];   // controls added by the v2: the last values of a snapshot
 const NSLOT = 40, EMPTY = -99999;
 const C = { off: 0, dim: 1, white: 3, amber: 9, red: 5, darkRed: 7, orange: 9, darkOrange: 11,
 	purple: 49, purpleDim: 51, teal: 33, tealDim: 35, green: 21, greenDim: 23, blue: 45, blueDim: 47,
@@ -116,7 +116,8 @@ function onPad(args) {
 	else if (vel > 0) snapPad((y - 3) * 8 + x);
 }
 function topPad(x) {
-	if (x < 6) outlet(0, "Model", x);
+	if (x === 5 && Math.round(cur.Model) >= 5) outlet(0, "Model", Math.round(cur.Model) === 5 ? 6 : 5);   // v3: Verb <-> Comb
+	else if (x < 6) outlet(0, "Model", x);
 	else if (x === 6) outlet(0, "Synth", cur.Synth ? 0 : 1);
 	else outlet(0, "Poly", (Math.round(cur.Poly) + 1) % 3);
 }
@@ -176,6 +177,10 @@ function loadSnaps(a) {
 		const b = [], add = NEW.map(x => x[1]);
 		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * old, (i + 1) * old).concat(add));
 		a = b;
+	} else if (a.length === NSLOT * (old + 3)) {   // saved with v2: the values of the v3 are added
+		const b = [], add = NEW.slice(3).map(x => x[1]);
+		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * (old + 3), (i + 1) * (old + 3)).concat(add));
+		a = b;
 	}
 	for (let i = 0; i < NSLOT; i++) {
 		const s = a.slice(i * KEYS.length, (i + 1) * KEYS.length);
@@ -190,7 +195,7 @@ function sceneLed(i, c) { if (scn) scn.call("send_value", i, 0, c); }
 function drawTop() {
 	if (!mat) return;
 	const m = Math.round(cur.Model);
-	for (let x = 0; x < 6; x++) led(x, 0, x === m ? C.white : C.purpleDim);
+	for (let x = 0; x < 6; x++) led(x, 0, x === m ? C.white : x === 5 && m === 6 ? C.amber : C.purpleDim);
 	led(6, 0, cur.Synth ? C.amber : C.dim);
 	led(7, 0, POLY_LED[Math.round(cur.Poly)] || C.tealDim);
 	const s = Math.round(cur.Structure / 0.9995 * 15);

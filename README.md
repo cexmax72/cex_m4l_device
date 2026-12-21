@@ -18,7 +18,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_MacroVoice`](cex_instr_MacroVoice/) | v2 | Instrument | Plaits | completo |
 | [`cex_audio_Granular`](cex_audio_Granular/) | v2 | Audio effect | Clouds | completo |
 | [`cex_instr_Strings`](cex_instr_Strings/) | v2 | Instrument | Rings | completo |
-| [`cex_audio_Resonator`](cex_audio_Resonator/) | v2 | Audio effect | Rings | completo |
+| [`cex_audio_Resonator`](cex_audio_Resonator/) | v3 | Audio effect | Rings, Resonestor | completo |
 | [`cex_midi_RandomSeq`](cex_midi_RandomSeq/) | v2 | MIDI effect | Marbles e generatori di pattern | completo |
 | [`cex_midi_DrumMap`](cex_midi_DrumMap/) | v2 | MIDI effect | Grids, Euclid e Sieve | completo |
 | [`cex_midi_Conductor`](cex_midi_Conductor/) e `cex_midi_Part` | v1 | MIDI effect (due device) | Direttore generativo ambient, da un'idea di AMBIENTWS (motore nostro) | completo |
@@ -127,9 +127,9 @@ Dettagli: [cex_instr_Strings_PROGETTO.md](cex_instr_Strings/cex_instr_Strings_PR
 
 ---
 
-### cex_audio_Resonator v2
+### cex_audio_Resonator v3
 
-Lo stesso risonatore come effetto: l'audio della traccia eccita le corde, il modale o la voce FM, che risuonano sulla nota scelta con **Freq** o, dalla v2, sulle note di un'altra traccia.
+Lo stesso risonatore come effetto: l'audio della traccia eccita le corde, il modale o la voce FM, che risuonano sulla nota scelta con **Freq** o, dalla v2, sulle note di un'altra traccia. La v3 aggiunge **Comb**, un settimo modello con 4 corde a pettine accordate su un accordo.
 
 **Layout A – Panel**
 
@@ -145,8 +145,11 @@ Lo stesso risonatore come effetto: l'audio della traccia eccita le corde, il mod
   - Con **Voices** a 2 o 4 suona gli accordi: ogni nota ha un risonatore suo.
   - **Gate:** l'audio entra nel risonatore solo mentre tieni le note, poi la risonanza si spegne da sola. Senza Gate l'ultimo accordo resta, finché non ne suoni un altro.
   - **Transp** (±24 st) traspone le note; **Fine** vale ancora, **Freq** no. Accanto c'è il nome dell'ultima nota.
-- **Launchpad:** come cex_instr_Strings; la tastiera imposta Freq e fa uno strum, con MIDI From acceso suona le note (anche accordi). Nella v2: secondo tasto della colonna destra MIDI From acceso/spento, quinto tasto Gate.
-- **Roto-Control:** pagina *Resonator* (Structure, Brightness, Damping, Position, Freq, Fine, Dry/Wet, Width) e pagina *Exciter/Out* (Model, Synth, Poly, In, Strum, Level); pagina *MIDI* (MIDI, Gate, Transp, Poly, Structure, Damping, Dry/Wet, Level).
+- **Comb** (v3, settimo modello e pannello a destra): due voci di 4 filtri a pettine che si alternano a ogni attacco, dal Resonestor di Parasites (licenza MIT).
+  - Structure sceglie l'accordo (17, con le note scritte nel pannello), Brightness il timbro, Damping la durata (0,05–20 s), Position il colpo di rumore iniziale.
+  - **Scatter** sfasa l'ingresso delle corde, **Harm** sposta la seconda presa, **Drive** fa tremare la lunghezza delle corde, **Stereo** le apre a destra e sinistra (sotto la metà: le due voci sui due lati), **Freeze** tiene il suono all'infinito.
+- **Launchpad:** come cex_instr_Strings; la tastiera imposta Freq e fa uno strum, con MIDI From acceso suona le note (anche accordi). Nella v2: secondo tasto della colonna destra MIDI From acceso/spento, quinto tasto Gate. Nella v3 il sesto tasto della riga 1 alterna Verb e Comb.
+- **Roto-Control:** pagina *Resonator* (Structure, Brightness, Damping, Position, Freq, Fine, Dry/Wet, Width) e pagina *Exciter/Out* (Model, Synth, Poly, In, Strum, Level); pagina *MIDI* (MIDI, Gate, Transp, Poly, Structure, Damping, Dry/Wet, Level); pagina *Comb* (Structure, Damping, Position, Scatter, Harm, Drive, Stereo, Dry/Wet).
 
 Dettagli: [cex_audio_Resonator_PROGETTO.md](cex_audio_Resonator/cex_audio_Resonator_PROGETTO.md)
 
