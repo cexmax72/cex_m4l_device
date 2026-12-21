@@ -10,7 +10,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 | Idea | Tipo | Lavoro |
 |---|---|---|
-| [LFO ed Env>Pitch](#cex_instr_shapeosc) | aggiunta a `cex_instr_ShapeOsc` | piccolo (stima di tutta la scheda) |
 | [LFO e Phase](#cex_instr_tideosc) | aggiunta a `cex_instr_TideOsc` | medio (stima di tutta la scheda) |
 | [Path e Snap](#cex_instr_wavetable) | aggiunta a `cex_instr_Wavetable` | piccolo (stima di tutta la scheda) |
 | [Material, Inharm e Custom](#cex_audio_modalfx) | aggiunta a `cex_audio_ModalFx` | medio |
@@ -24,14 +23,7 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 ## Aggiunte ai device esistenti
 
-Le idee dei primi sei device vengono dalle [schede delle v2](cex_M4L_PROPOSTE_V2.md), dove ci sono anche le fonti e i video. I nomi dei controlli sono provvisori.
-
-### cex_instr_ShapeOsc
-
-- **LFO** con Sync e Div su Timbre, Color e altezza.
-- **Env>Pitch**, utile per i modelli di percussione.
-
-[Scheda](cex_M4L_PROPOSTE_V2.md#9-cex_instr_shapeosc-v2)
+Le idee dei primi cinque device vengono dalle [schede delle v2](cex_M4L_PROPOSTE_V2.md), dove ci sono anche le fonti e i video. I nomi dei controlli sono provvisori.
 
 ### cex_instr_TideOsc
 

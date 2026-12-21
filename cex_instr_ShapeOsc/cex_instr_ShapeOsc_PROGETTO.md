@@ -1,8 +1,8 @@
-# cex_instr_ShapeOsc v2 — progetto
+# cex_instr_ShapeOsc v3 — progetto
 
 Instrument Max for Live ispirato a Braids (macro-oscillatore di Émilie Gillet, codice MIT). Nome proprio: non usa il marchio né il nome del modulo.
 
-**Stato (19/12/2026): completo.** Ultima verifica: v2 provata in Max e in Live: funziona.
+**Stato (21/12/2026): completo.** Ultima verifica: v3 provata in Max e in Live: funziona.
 
 ## Motore: vb.mi.brds~
 
@@ -66,6 +66,25 @@ Il device è largo 784 pixel: il pannello nuovo è a destra, uguale nei due layo
 - **Launchpad:** secondo tasto della colonna destra Chord acceso/spento, quinto tasto seconda pagina dei fader (tipo di accordo e Width).
 - **Roto-Control:** pagina *Chord* (Chord, Chord Type, Chord Notes, Detune, Width, Timbre, Color, Level).
 
+## v3: LFO e Pitch Env
+
+Il device è largo 936 pixel: il pannello nuovo *LFO · Pitch Env* è a destra del Chord, uguale nei due layout, e il resto non si è spostato.
+
+- **LFO:** uno solo per tutte le voci, nel patch principale. Con Sync resta allineato al tempo e le note di un accordo si muovono insieme.
+  - Gira con `phasor~` in Hz (**Rate**, 0,01–40 Hz), oppure a tempo di Live con **Sync** e **Div**. `so_lfosync.js` viene dal modello comune `lfosync.js` e accende il lock solo con Sync.
+  - Con Sync acceso il dial Rate diventa grigio.
+  - **Forme:** Sine, Tri, Saw, Sq, S&H (`noise~` campionato a ogni giro). Un disegnino (`so_lfopic.js`) mostra la forma scelta.
+  - Arriva alle voci come segnale (`send~ ---solfo`). Ogni voce lo moltiplica per **Timbre** e **Color** (0–1) e lo somma agli ingressi CV di Braids, insieme a Env›T ed Env›C. Con **Pitch** (±12 st) va all'altezza.
+- **Pitch Env:** in ogni voce, a ogni nota (non in legato). `so_voice.js` porta un `line~` da 1 a 0 in **Decay** (1–2000 ms); la voce lo eleva al cubo (prima una caduta veloce, poi più lenta) e lo moltiplica per **Amount** (±48 st).
+  - Il Decay è suo e non dipende dall'ADSR, perché nei modelli percussivi la caduta d'altezza è molto più corta dell'inviluppo del volume.
+  - Funziona anche nel modo Strike.
+- **Altezza in V/ottava:** LFO>Pitch e Pitch Env si sommano e arrivano al primo ingresso di `vb.mi.brds~` come segnale (1 = 12 st). Il motore lo somma alla nota prima del quantizzatore: con Scale accesa anche il vibrato viene quantizzato.
+  - Nel sorgente di vb.mi un segnale su quell'ingresso fa credere al motore che sia collegato quello del trigger. Il colpo mandato con il bang resta: in Max il Kick in Strike suona a ogni nota.
+- **A 0 è la v2:** con le tre quantità dell'LFO e Amount a 0 il suono resta quello della v2.
+- **Snapshot:** i parametri nuovi (Rate, forma, Timbre, Color, Pitch, Amount, Decay) sono in fondo. Quelli della v1 (22 valori) e della v2 (27) si caricano con tutto spento. Sync e Div non sono negli snapshot, come negli altri instrument.
+- **Launchpad:** il quinto tasto della colonna destra ha una terza pagina dei due fader, con LFO Rate (curva come il dial) e Pitch Env Amount (da −48 a +48); il tasto è arancione in questa pagina.
+- **Roto-Control:** pagina *LFO · Pitch* (LFO Rate, LFO Shape, LFO Timbre, LFO Color, LFO Pitch, PEnv Amount, PEnv Decay, LFO Sync).
+
 ## Storia
 
 | Data | Cosa |
@@ -85,3 +104,5 @@ Il device è largo 784 pixel: il pannello nuovo è a destra, uguale nei due layo
 - Il selettore dei modelli è un solo `v8ui` (`so_modsel.js`) che si disegna in due modi: `so_layout.js` gli manda `tall 0/1` a ogni cambio di layout, e lui usa `mgraphics.size` (in presentazione la dimensione non è quella del patching rect).
 - I suggerimenti di Timbre e Color sono brevi e presi dal manuale di Braids a memoria: alcuni sono approssimativi.
 - Nelle prove in Max, più patch di prova aperte insieme si disturbano: fuori da Live i nomi `---` delle send/receive non sono unici. In Live ogni device ha i suoi.
+| 21/12/2026 | v3 (LFO con Sync e Div su Timbre, Color e altezza; Pitch Env per nota): mockup approvato, costruita. Launchpad in simulazione (snapshot di v1 e v2, terza pagina dei fader). In Max: vibrato di ±2 st a 5 Hz, Pitch Env +24 st che torna alla nota in circa 120 ms, Kick in Strike a ogni nota, LFO S&H a tempo su Timbre, CPU 5–10 %, layout A e B. |
+| 21/12/2026 | v3 provata in Live dall'utente: tutto ok. Completo. |

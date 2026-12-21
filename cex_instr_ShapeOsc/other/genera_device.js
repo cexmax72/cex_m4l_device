@@ -9,6 +9,7 @@ const path = require('path');
 
 const OUTDIR = path.resolve(__dirname, '..');
 const DEVICE_W = 664;
+const W3 = 936;   // v3: LFO and Pitch Env panel on the right
 
 // ---------- inlets/outlets of the objects used ----------
 function io(text) {
@@ -22,10 +23,12 @@ function io(text) {
 		'*~': [2, 1, [S]], 'vb.mi.brds~': [5, 1, [S]], 'poly~': [1, 1, [S]], 'midiin': [1, 1], 'midiparse': [1, 8],
 		'xbendin': [1, 2], '-': [2, 1], '+': [2, 1], '/': [2, 1], '*': [2, 1], '!/': [2, 1], 'minimum': [2, 1], 'dbtoa': [1, 1],
 		'plugout~': [2, 2, [S, S]], 'sel': [2, 2], 'delay': [2, 1], 'degrade~': [3, 1, [S]],
-		'dspstate~': [1, 4, ['int', 'float', 'int', 'int']], 'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
+		'dspstate~': [1, 4, ['int', 'float', 'int', 'int']],
+		'phasor~': [2, 1, [S]], 'cycle~': [2, 1, [S]], 'triangle~': [2, 1, [S]], 'selector~': [nargs > 0 ? +w[1] + 1 : 2, 1, [S]], 'noise~': [1, 1, [S]],
+		'sah~': [2, 1, [S]], '<~': [2, 1, [S]], '+~': [2, 1, [S]], '-~': [2, 1, [S]], 'send~': [1, 0], 'receive~': [1, 1, [S]], 'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
 	};
 	if (c === 'v8') {
-		const n = { so_voice: [1, 6], so_alloc: [1, 1], so_engine: [1, 2], so_layout: [1, 0], so_launchpad: [1, 5] };
+		const n = { so_voice: [1, 7], so_alloc: [1, 1], so_lfosync: [1, 3], so_engine: [1, 2], so_layout: [1, 0], so_launchpad: [1, 5] };
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -140,6 +143,8 @@ function applyTheme(P) {
 		if (b.maxclass === 'live.dial') {
 			b.textcolor = T.text; b.dialcolor = T.track; b.needlecolor = T.value; b.panelcolor = T.panel;
 			if (!b.activedialcolor) { b.activedialcolor = [0.6, 0.6, 0.62, 1]; b.activeneedlecolor = [0.6, 0.6, 0.62, 1]; }
+			// a dial switched off by "active 0" (dimoff, v3): darker than when on
+			if (b.dimoff) { delete b.dimoff; b.needlecolor = T.track; b.textcolor = [0.42, 0.42, 0.43, 1]; }
 		} else if (b.maxclass === 'live.tab' || b.maxclass === 'live.text') {
 			both('bgcolor', T.ctrl); both('bgoncolor', T.amber); both('textcolor', T.text); both('textoncolor', T.onText);
 			b.bordercolor = T.ctrl; b.focusbordercolor = T.amber;
@@ -153,7 +158,7 @@ function applyTheme(P) {
 }
 
 // ---------- parameters ----------
-const AMBER = [0.94, 0.66, 0.12, 1], TEAL = [0.18, 0.7, 0.55, 1];
+const AMBER = [0.94, 0.66, 0.12, 1], TEAL = [0.18, 0.7, 0.55, 1], PURPLE = [0.56, 0.53, 0.91, 1];
 const GREY_TXT = [0.55, 0.55, 0.55, 1], LIGHT_TXT = [0.88, 0.88, 0.88, 1];
 const MODELS = ['CSAW', 'Morph', 'Saw/Square', 'Sine/Tri', 'Buzz', 'Square Sub', 'Saw Sub', 'Square Sync', 'Saw Sync',
 	'Triple Saw', 'Triple Square', 'Triple Tri', 'Triple Sine', 'Triple Ring', 'Saw Swarm', 'Saw Comb', 'Toy',
@@ -191,19 +196,34 @@ const DIALS = [
 	['Level', 'Level', -70, 6, -6, { unit: 4 }, 'main'],
 	// v2: Chord (so_alloc.js)
 	['Detune', 'Detune', 0, 50, 0, { unit: 9, units: '%.0f ct', color: TEAL, v2: true }, 'alloc:detune'],
-	['Width', 'Width', 0, 1, 0.6, { color: TEAL, v2: true }, 'alloc:spread']
+	['Width', 'Width', 0, 1, 0.6, { color: TEAL, v2: true }, 'alloc:spread'],
+	// v3: one LFO for all the voices (main patch, signal to the voices) and Pitch Env in every voice
+	['LFO Rate', 'Rate', 0.01, 40, 1, { unit: 3, exp: 3, color: PURPLE, v2: true }, 'main'],
+	['LFO Timbre', 'Timbre', 0, 1, 0, { color: PURPLE, v2: true }, 'sig:lfo_t'],
+	['LFO Color', 'Color', 0, 1, 0, { color: PURPLE, v2: true }, 'sig:lfo_c'],
+	['LFO Pitch', 'Pitch', -12, 12, 0, { unit: 9, units: '%+.1f st', color: PURPLE, v2: true }, 'sig:lfo_p'],
+	['PEnv Amount', 'Amount', -48, 48, 0, { unit: 9, units: '%+.0f st', color: AMBER, v2: true }, 'sig:penv'],
+	['PEnv Decay', 'Decay', 1, 2000, 80, { unit: 2, exp: 3, color: AMBER, v2: true }, 'voice:pdec']
 ];
+const DIV_LABELS = ['1/1', '1/2', '1/4', '1/8', '1/16', '1/32', '1/2T', '1/4T', '1/8T', '1/16T', '1/2D', '1/4D', '1/8D'];
 // same order as CHORDS in so_alloc.js (template chordalloc.js)
 const CHORD_TYPES = ['Unison', 'Octaves', '4ths', '5ths', 'Major', 'Minor', 'Sus4', 'Maj7', 'Min7', 'Dom7', 'Maj9', 'Min9', '6/9', 'Min11'];
 const BANKS = [
 	['Tone', ['Model', 'Timbre', 'Color', 'Env T', 'Env C', 'Coarse', 'Fine', 'Drift']],
 	['Env/Out', ['Attack', 'Decay', 'Sustain', 'Release', 'Rate', 'Bits', 'Level', 'Glide']],
-	['Chord', ['Chord', 'Chord Type', 'Chord Notes', 'Detune', 'Width', 'Timbre', 'Color', 'Level']]
+	['Chord', ['Chord', 'Chord Type', 'Chord Notes', 'Detune', 'Width', 'Timbre', 'Color', 'Level']],
+	['LFO · Pitch', ['LFO Rate', 'LFO Shape', 'LFO Timbre', 'LFO Color', 'LFO Pitch', 'PEnv Amount', 'PEnv Decay', 'LFO Sync']]
 ];
 
 // presentation rects: [layout A, layout B] (null = hidden in that layout)
 const R = {
-	panBG: [[0, 0, 784, 169], [0, 0, 784, 169]],
+	panBG: [[0, 0, W3, 169], [0, 0, W3, 169]],
+	// v3: LFO and Pitch Env panel, the same in both layouts
+	...Object.fromEntries(Object.entries({ panL: [786, 2, 148, 165], lbl_lfo: [792, 4, 30, 16], 'LFO Sync': [820, 4, 30, 15], 'LFO Div': [853, 4, 34, 15],
+		lfopic: [890, 3, 38, 17], 'LFO Shape': [792, 21, 136, 16],
+		'LFO Rate': [788, 41, 40, 48], 'LFO Timbre': [825, 41, 36, 48], 'LFO Color': [860, 41, 36, 48], 'LFO Pitch': [895, 41, 36, 48],
+		lbl_penv: [792, 97, 70, 16], penvpic: [890, 96, 40, 17], 'PEnv Amount': [798, 113, 44, 48], 'PEnv Decay': [844, 113, 44, 48],
+		lbl_pnote: [882, 132, 46, 14] }).map(([k, r]) => [k, [r, r]])),
 	// v2: Chord panel on the right, the same in both layouts
 	...Object.fromEntries(Object.entries({ panX: [666, 2, 116, 165], lbl_x: [672, 4, 60, 16], Chord: [736, 5, 40, 15],
 		'Chord Type': [672, 28, 104, 15], lbl_notes: [672, 52, 40, 16], 'Chord Notes': [712, 52, 64, 15],
@@ -260,6 +280,17 @@ function voicePatch() {
 	P.link(js, 2, env, 0); P.link(js, 3, vca, 0);
 	const mt = P.obj('*~ 0.', 160, 200), mc = P.obj('*~ 0.', 240, 200);
 	P.link(env, 0, mt, 0); P.link(env, 0, mc, 0); P.link(mt, 0, br, 1); P.link(mc, 0, br, 2);
+	// v3: the LFO of the main patch on Timbre, Color and pitch; Pitch Env (x^3 times Amount); pitch in V/oct (1 = 12 st)
+	P.hi = true;
+	const lr = P.obj('receive~ ---solfo', 600, 300), lt = P.obj('*~ 0.', 600, 330), lc = P.obj('*~ 0.', 680, 330), lp = P.obj('*~ 0.', 760, 330);
+	[lt, lc, lp].forEach(o => P.link(lr, 0, o, 0));
+	P.link(lt, 0, br, 1); P.link(lc, 0, br, 2);
+	const pe = P.obj('line~', 840, 270), p2 = P.obj('*~', 840, 300), p3 = P.obj('*~', 840, 330), pa = P.obj('*~ 0.', 840, 360);
+	P.link(js, 6, pe, 0); P.link(pe, 0, p2, 0); P.link(pe, 0, p2, 1); P.link(p2, 0, p3, 0); P.link(pe, 0, p3, 1); P.link(p3, 0, pa, 0);
+	const vo = P.obj('*~ 0.0833333333', 760, 400);
+	P.link(lp, 0, vo, 0); P.link(pa, 0, vo, 0); P.link(vo, 0, br, 0);
+	const SIG = { lfo_t: lt, lfo_c: lc, lfo_p: lp, penv: pa };
+	P.hi = false;
 	const g = P.obj('*~', 20, 400); P.link(br, 0, g, 0); P.link(vca, 0, g, 1);
 	// v2: pan and level of the voice in a chord ("place")
 	[0, 1].forEach(c => {
@@ -281,6 +312,7 @@ function voicePatch() {
 		const [kind, m] = d[6].split(':');
 		if (kind === 'brds') route(snd(d[0]), m, br);
 		if (kind === 'voice') route(snd(d[0]), m, js);
+		if (kind === 'sig') route(snd(d[0]), null, SIG[m], 1);
 	});
 	route('env_mode', 'mode', js);
 	route('bend', 'bend', js);
@@ -290,9 +322,9 @@ function voicePatch() {
 
 // ---------- main device ----------
 function device() {
-	const P = new Patcher([60, 80, 1500, 900], { openinpresentation: 1, devicewidth: 784 });
+	const P = new Patcher([60, 80, 1500, 900], { openinpresentation: 1, devicewidth: W3 });
 	// panels
-	Object.keys(R).filter(k => k.startsWith('pan')).sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => { P.hi = k === 'panX'; const p = P.panel(20 + i * 70, 760); P.hi = false; if (k === 'panBG') Object.assign(P.get(p), { bgcolor: THEME.bg, rounded: 0 }); place(P, P.name(p, k), k); });
+	Object.keys(R).filter(k => k.startsWith('pan')).sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => { P.hi = k === 'panX' || k === 'panL'; const p = P.panel(20 + i * 70, 760); P.hi = false; if (k === 'panBG') Object.assign(P.get(p), { bgcolor: THEME.bg, rounded: 0 }); place(P, P.name(p, k), k); });
 	// MIDI, allocation, voices, output
 	const mi = P.obj('midiin', 20, 20), mp = P.obj('midiparse', 20, 50), pn = P.obj('prepend note', 20, 80);
 	const al = P.obj('v8 so_alloc.js 8 8 et', 20, 110), poly = P.obj('poly~ so_voice 8', 20, 150);
@@ -361,6 +393,38 @@ function device() {
 	[['lbl_x', 'Chord', TEAL], ['lbl_notes', 'Notes', THEME.text], ['lbl_key', 'in key with Scale', GREY_TXT]]
 		.forEach(([k, t, c], i) => place(P, P.name(P.comment(t, 1000, 1000 + i * 24, 104, { textcolor: c }), k), k));
 	P.hi = false;
+	// v3: LFO (one for all voices): phasor~ in Hz or locked to Live's tempo (so_lfosync.js), five shapes, send~ to the voices
+	P.hi = true;
+	const lsy = P.add({ maxclass: 'live.text', numinlets: 1, numoutlets: 2, outlettype: ['', ''], parameter_enable: 1,
+		mode: 1, text: 'Sync', texton: 'Sync', patching_rect: [400, 1200, 30, 15], varname: 'LFO Sync',
+		saved_attribute_attributes: { valueof: P.valueof('LFO Sync', 'LFO Sync', 2, 0, 1, 0, 9, { parameter_enum: ['off', 'on'] }) } });
+	place(P, lsy, 'LFO Sync');
+	const ldv = P.menu('LFO Div', 'LFO Div', DIV_LABELS, 3, 440, 1200); place(P, ldv, 'LFO Div');
+	const lsh = P.tab('LFO Shape', 'Shape', ['Sine', 'Tri', 'Saw', 'Sq', 'S&H'], 0, 560, 1200, 136, 16); place(P, lsh, 'LFO Shape');
+	const lj = P.obj('v8 so_lfosync.js', 400, 1260), lsr = P.obj('s ---solfor', 400, 1290);
+	[[dial['LFO Rate'], 'rate'], [lsy, 'sync'], [ldv, 'div']].forEach(([o, m], i) => { const p = P.obj('prepend ' + m, 400 + i * 90, 1230); P.link(o, 0, p, 0); P.link(p, 0, lj, 0); });
+	P.link(lj, 0, lsr, 0); P.link(lj, 1, dial['LFO Rate'], 0);
+	P.get(dial['LFO Rate']).dimoff = 1; P.link(lj, 2, ldv, 0);
+	const ltd = P.obj('live.thisdevice', 560, 1260), ldl = P.obj('delay 200', 560, 1290); P.link(ltd, 0, ldl, 0); P.link(ldl, 0, lj, 0);
+	const lrr = P.obj('r ---solfor', 700, 1300), lph = P.obj('phasor~ 1. @lock 1', 700, 1330);
+	P.link(lrr, 0, lph, 0);
+	const lsin = P.obj('cycle~ 0.', 700, 1370), ltri = P.obj('triangle~ 0.5', 790, 1370), lsaw = P.obj('*~ 2.', 880, 1370), lsaw2 = P.obj('-~ 1.', 880, 1400),
+		lsq = P.obj('<~ 0.5', 970, 1370), lsq2 = P.obj('*~ 2.', 970, 1400), lsq3 = P.obj('-~ 1.', 970, 1430), lno = P.obj('noise~', 1060, 1340), lsh2 = P.obj('sah~ 0.5', 1060, 1370);
+	const lq = P.obj('+~ 0.75', 700, 1345);   // cycle~ is a cosine: a quarter turn later it is a sine
+	P.link(lph, 0, lq, 0); P.link(lq, 0, lsin, 1); P.link(lph, 0, ltri, 0); P.link(lph, 0, lsaw, 0); P.link(lsaw, 0, lsaw2, 0);
+	P.link(lph, 0, lsq, 0); P.link(lsq, 0, lsq2, 0); P.link(lsq2, 0, lsq3, 0); P.link(lno, 0, lsh2, 0); P.link(lph, 0, lsh2, 1);
+	const lsel = P.obj('selector~ 5 1', 700, 1470), lsp = P.obj('+ 1', 560, 1440), lsnd = P.obj('send~ ---solfo', 700, 1500);
+	P.link(lsh, 0, lsp, 0); P.link(lsp, 0, lsel, 0);
+	[lsin, ltri, lsaw2, lsq3, lsh2].forEach((o, i) => P.link(o, 0, lsel, i + 1));
+	P.link(lsel, 0, lsnd, 0);
+	const lpic = P.v8ui('so_lfopic.js', 0, 1200, 1200, 38, 17); place(P, P.name(lpic, 'lfopic'), 'lfopic');
+	const psh = P.obj('prepend shape', 1200, 1240); P.link(lsh, 0, psh, 0); P.link(psh, 0, lpic, 0);
+	const epic = P.v8ui('so_lfopic.js', 0, 1260, 1200, 40, 17); place(P, P.name(epic, 'penvpic'), 'penvpic');
+	const elb2 = P.obj('loadbang', 1260, 1170), em1 = P.msg('env 1', 1260, 1240); P.link(elb2, 0, em1, 0); P.link(em1, 0, epic, 0);
+	[['lbl_lfo', 'LFO', PURPLE], ['lbl_penv', 'Pitch Env', AMBER], ['lbl_pnote', 'per note', GREY_TXT]]
+		.forEach(([k, s, c], i) => place(P, P.name(P.comment(s, 1300, 1200 + i * 24, 70, { textcolor: c }), k), k));
+	P.get(P.boxes.find(b => b.box.varname === 'lbl_pnote').box.id).textjustification = 2;
+	P.hi = false;
 	// model: menu (the parameter) + selector, name and hints kept in sync by so_engine.js
 	const mm = P.menu('Model', 'Model', MODELS, 0, 20, 400);
 	Object.assign(P.get(mm), { hidden: 1 });
@@ -410,16 +474,17 @@ function device() {
 	const play = P.obj('prepend layout', 1500, 60); P.link(ui, 0, play, 0); P.link(play, 0, lp, 0);
 	const pmod = P.obj('prepend model', 1600, 60); P.link(mm, 0, pmod, 0); P.link(pmod, 0, lp, 0);
 	// stored parameters: their values go to the script (snapshot capture) and come back on recall
-	const ctl = { Model: mm, 'Env Mode': em, Scale: sc, Root: rt0, Voices: vo, Chord: ch, 'Chord Type': ct, 'Chord Notes': cn };
+	const ctl = { Model: mm, 'Env Mode': em, Scale: sc, Root: rt0, Voices: vo, Chord: ch, 'Chord Type': ct, 'Chord Notes': cn, 'LFO Shape': lsh };
 	const KEYS = ['Model', 'Timbre', 'Color', 'Env T', 'Env C', 'Attack', 'Decay', 'Sustain', 'Release', 'Env Mode',
 		'Coarse', 'Fine', 'Drift', 'Glide', 'Scale', 'Root', 'Rate', 'Bits', 'Level', 'Velocity', 'Voices', 'Bend',
-		'Chord', 'Chord Type', 'Chord Notes', 'Detune', 'Width'];   // the last five are of the v2: see NEWINIT in so_launchpad.js
+		'Chord', 'Chord Type', 'Chord Notes', 'Detune', 'Width',   // v2: see NEWINIT in so_launchpad.js
+		'LFO Rate', 'LFO Shape', 'LFO Timbre', 'LFO Color', 'LFO Pitch', 'PEnv Amount', 'PEnv Decay'];   // v3 (Sync and Div are not in snapshots)
 	const key = n => n.replace(/ /g, '_');
 	const rr = P.obj('route ' + KEYS.map(key).join(' '), 1300, 260);
 	P.link(lp, 2, rr, 0);
 	KEYS.forEach((n, i) => {
 		const id = ctl[n] || dial[n];
-		P.hi = i >= 22;
+		P.hi = i >= 22;   // v2 and v3 keys
 		const pp = P.obj('prepend param ' + key(n), 1700 + (i % 6) * 130, 100 + Math.floor(i / 6) * 30);
 		P.hi = false;
 		P.link(id, 0, pp, 0); P.link(pp, 0, lp, 0); P.link(rr, i, id, 0);

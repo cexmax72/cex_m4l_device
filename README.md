@@ -25,7 +25,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_Ambient`](cex_instr_Ambient/) | v1 | Instrument | Grani, corde e percussioni euclidee per musica ambient, da un'idea di AMBIENTWS (motore gen~ nostro) | completo |
 | [`cex_instr_Terrain`](cex_instr_Terrain/) | v1 | Instrument | Wave terrain: orbite su una mappa di altezze, anche presa da un WAV (motore gen~ nostro) | completo |
 | [`cex_instr_Pulsar`](cex_instr_Pulsar/) | v1 | Instrument | Pulsar synthesis: treni di impulsi con tre formanti, fra nota e ritmo (motore gen~ nostro) | completo |
-| [`cex_instr_ShapeOsc`](cex_instr_ShapeOsc/) | v2 | Instrument | Braids | completo |
+| [`cex_instr_ShapeOsc`](cex_instr_ShapeOsc/) | v3 | Instrument | Braids | completo |
 | [`cex_instr_ModalVoice`](cex_instr_ModalVoice/) | v2 | Instrument | Elements | completo |
 | [`cex_instr_TideOsc`](cex_instr_TideOsc/) | v2 | Instrument | Tides 2 (oscillatore) | completo |
 | [`cex_instr_Wavetable`](cex_instr_Wavetable/) | v2 | Instrument | Tides 1 (firmware wavetable) | completo |
@@ -326,7 +326,7 @@ Dettagli: [cex_midi_DrumMap_PROGETTO.md](cex_midi_DrumMap/cex_midi_DrumMap_PROGE
 
 ---
 
-### cex_instr_ShapeOsc v2
+### cex_instr_ShapeOsc v3
 
 Macro-oscillatore polifonico con 48 modelli: analogici, sync, triple, filtri digitali, formanti, FM, modelli fisici, percussioni, wavetable e rumori. Il modulo non ha inviluppo né VCA: il device li aggiunge.
 
@@ -350,8 +350,13 @@ Macro-oscillatore polifonico con 48 modelli: analogici, sync, triple, filtri dig
   - Con **Scale** accesa l'accordo si costruisce sui gradi della scala: la stessa manopola dà accordi maggiori e minori secondo la nota. In quel caso **Detune** non ha effetto, perché il quantizzatore di Braids riporta ogni nota sulla scala.
   - **Detune** (0–50 ct) scorda le note, **Width** le distribuisce in stereo.
   - Le voci sono 8 in tutto: con 2 note suonano 4 accordi insieme, con 3 o 4 note 2 accordi.
-- **Launchpad:** righe 1–6 i 48 modelli, un pad per modello, colorati per famiglia; righe 7–8 fader Timbre e Color, in tutti e due i layout; il sesto tasto della colonna destra li scambia con i 16 snapshot. Nella v2: secondo tasto della colonna destra Chord acceso/spento, quinto tasto seconda pagina dei fader (tipo di accordo e Width).
-- **Roto-Control:** pagina *Tone* (Model, Timbre, Color, Env›T, Env›C, Coarse, Fine, Drift) e pagina *Env/Out* (Attack, Decay, Sustain, Release, Rate, Bits, Level, Glide); pagina *Chord* (Chord, Chord Type, Chord Notes, Detune, Width, Timbre, Color, Level).
+- **LFO** (v3, pannello a destra): uno per tutte le voci.
+  - Va libero con **Rate** oppure a tempo di Live con **Sync** e la divisione accanto.
+  - **Forme:** Sine, Tri, Saw, Sq, S&H.
+  - Tre quantità: **Timbre**, **Color** e **Pitch** (±12 st, per vibrato e trilli).
+- **Pitch Env** (v3): a ogni nota l'altezza parte da **Amount** semitoni sopra o sotto (±48) e torna alla nota in **Decay**, con una caduta prima veloce e poi più lenta. Serve per cassa e tom con i modelli percussivi, anche nel modo Strike.
+- **Launchpad:** righe 1–6 i 48 modelli, un pad per modello, colorati per famiglia; righe 7–8 fader Timbre e Color, in tutti e due i layout; il sesto tasto della colonna destra li scambia con i 16 snapshot. Nella v2: secondo tasto della colonna destra Chord acceso/spento, quinto tasto seconda pagina dei fader (tipo di accordo e Width). Nella v3 lo stesso tasto ha una terza pagina: LFO Rate e Pitch Env Amount.
+- **Roto-Control:** pagina *Tone* (Model, Timbre, Color, Env›T, Env›C, Coarse, Fine, Drift) e pagina *Env/Out* (Attack, Decay, Sustain, Release, Rate, Bits, Level, Glide); pagina *Chord* (Chord, Chord Type, Chord Notes, Detune, Width, Timbre, Color, Level); pagina *LFO · Pitch* (LFO Rate, LFO Shape, LFO Timbre, LFO Color, LFO Pitch, PEnv Amount, PEnv Decay, LFO Sync).
 
 Dettagli: [cex_instr_ShapeOsc_PROGETTO.md](cex_instr_ShapeOsc/cex_instr_ShapeOsc_PROGETTO.md)
 
