@@ -36,7 +36,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_OrbitDrum`](cex_instr_OrbitDrum/) | v2 | Instrument | Drum machine circolare a 8 anelli indipendenti, con campionatore, modulazioni ed effetti (motore gen~ nostro) | completo |
 | [`cex_audio_Filter`](cex_audio_Filter/) | v2 | Audio effect | Ripples + Moog (gen~) | completo |
 | [`cex_audio_Reverb`](cex_audio_Reverb/) | v2 | Audio effect | Clouds (riverbero) e Oliverb di Parasites (gen~) | completo |
-| [`cex_audio_ModalFx`](cex_audio_ModalFx/) | v2 | Audio effect | Elements (risonatore) | completo |
+| [`cex_audio_ModalFx`](cex_audio_ModalFx/) | v3 | Audio effect | Elements (risonatore) | completo |
 | [`cex_audio_CrossMod`](cex_audio_CrossMod/) | v2 | Audio effect (sidechain) | Warps; Doppler, Cheby e Bits (gen~) da idee di Parasites | completo |
 | [`cex_audio_Spectral`](cex_audio_Spectral/) | v2 | Audio effect | Clouds (phase vocoder) + Scrub (gen~) | completo |
 | [`cex_mod_TideMod`](cex_mod_TideMod/) | v2 | MIDI effect e audio effect (modulatore) | Tides 2 | completo |
@@ -674,7 +674,7 @@ Dettagli: [cex_audio_Reverb_PROGETTO.md](cex_audio_Reverb/cex_audio_Reverb_PROGE
 
 ---
 
-### cex_audio_ModalFx v2
+### cex_audio_ModalFx v3
 
 Il risonatore di Elements come effetto: la traccia eccita 64 modi risonanti e un banco di guide d'onda "ad arco", accordati su una nota.
 
@@ -691,8 +691,11 @@ Il risonatore di Elements come effetto: la traccia eccita 64 modi risonanti e un
 - **Input:** **In** (guadagno) e **Env>Damp**: il volume in ingresso allunga (positivo) o accorcia (negativo) la coda. **Output:** Dry/Wet e Level.
 - Il layout B ha il pad XY Geometry × Position (il cerchio mostra la profondità dell'LFO), i fader Bright, Damp, Blend e Mix, Mode, Freq, Width, Level, Amount e 8 snapshot sullo schermo.
 - **MIDI From** (v2, pannello a destra): con **On** le note di un'altra traccia accordano il risonatore, una alla volta (l'ultima suonata; quando la lasci torna quella ancora tenuta). I due menu scelgono la traccia e il punto da cui prenderle, **Transp** (±24 st) traspone, **Glide** (0–2000 ms) è il tempo per passare da una nota all'altra. Finché non arriva una nota vale Freq.
-- **Launchpad:** riga 1 i tre modi, Sync e quattro note (C0–C3); righe 2–3 Dry/Wet in 16 passi; righe 4–8 pad XY Geometry × Position (layout A) o 40 snapshot (layout B). Nella v2: secondo tasto della colonna destra MIDI From acceso/spento.
-- **Roto-Control:** pagina *Resonator* (Geometry, Bright, Damping, Position, Freq, Fine, Mode, Blend) e pagina *Motion · Out* (Rate, Div, Amount, In, Env>Damp, Width, Dry/Wet, Level); pagina *MIDI* (MIDI, Transp, Glide, Geometry, Damping, Position, Dry/Wet, Level).
+- **Material** (v3, pannello a destra): **Elem.** è il risonatore di prima; **Bar** (barra, tipo xilofono), **Plate** (piastra circolare), **Memb.** (pelle di tamburo), **Bell** (campana) e **Tube** (tubo chiuso da un lato) prendono le frequenze dei modi da tabelle di acustica; **Cust.** dai picchi di un WAV trascinato su *Drop WAV* (fino a 32; il numero trovato si legge sotto, e i modi restano salvati nel set). Il riquadro mostra i modi sulla scala delle ottave.
+  - Con un materiale Geometry non serve e diventa grigia; Bright, Damping, Position, Freq e MIDI From funzionano come prima. Il volume resta vicino a quello di Elements.
+  - **Inharm** (±1) allontana (positivo) o avvicina (negativo) i modi alti.
+- **Launchpad:** riga 1 i tre modi, Sync e quattro note (C0–C3); righe 2–3 Dry/Wet in 16 passi; righe 4–8 pad XY Geometry × Position (layout A) o 40 snapshot (layout B). Nella v2: secondo tasto della colonna destra MIDI From acceso/spento. Nella v3: terzo tasto il materiale successivo (bianco quando non è Elements).
+- **Roto-Control:** pagina *Resonator* (Geometry, Bright, Damping, Position, Freq, Fine, Mode, Blend) e pagina *Motion · Out* (Rate, Div, Amount, In, Env>Damp, Width, Dry/Wet, Level); pagina *MIDI* (MIDI, Transp, Glide, Geometry, Damping, Position, Dry/Wet, Level); pagina *Material* (Material, Inharm, Damping, Bright, Position, Freq, Glide, Dry/Wet).
 
 Dettagli: [cex_audio_ModalFx_PROGETTO.md](cex_audio_ModalFx/cex_audio_ModalFx_PROGETTO.md)
 

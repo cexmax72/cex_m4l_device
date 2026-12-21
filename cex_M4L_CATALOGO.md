@@ -43,7 +43,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_audio_Spectral` | Clouds, phase vocoder, più Scrub | vb.mi `pvoc~` (compilato) + gen~ in `pfft~` | **completo** |
 | `cex_audio_Reverb` | riverbero di Clouds; Oliverb di Parasites (v2) | vb.mi `verb~` (compilato), gen~ | **completo** |
 | `cex_audio_Resonator` | Rings come effetto | vb.mi `rngs~` | **completo** |
-| `cex_audio_ModalFx` | risonatore di Elements | vb.mi `reson~` (compilato) | **completo** |
+| `cex_audio_ModalFx` | risonatore di Elements; MIDI From (v2), Material, Inharm e Custom (v3) | vb.mi `reson~` (compilato) | **completo** (v3) |
 | `cex_audio_CrossMod` | Warps: meta-modulatore e vocoder, con sidechain; Doppler, Cheby, Bits (v2) | vb.mi `wrps~` (compilato), gen~ | completo |
 | `cex_audio_Filter` | Ripples: filtro BP2/LP2/LP4, più Moog | vb.mi `rppls~` (compilato, build Windows corretta) + gen~ | **completo** |
 | `cex_audio_GrainDelay` | Beads: delay granulare, successore di Clouds | **gen~** | completo (v3) |
@@ -176,3 +176,4 @@ Tutte le idee e le proposte ancora aperte (device nuovi, aggiunte ai device esis
 | 21/12/2026 | `cex_instr_ShapeOsc` v3 (LFO con Sync e Div su Timbre, Color e altezza; Pitch Env per nota): mockup approvato, costruita e provata in simulazione e in Max, poi in Live dall'utente: funziona. Completo. |
 | 21/12/2026 | `cex_instr_TideOsc` v3 (Output Off/Chord/Phase con il nuovo external `cex.tide4~`, LFO con Sync e Div su Shape, Slope, Smooth e Shift): mockup approvato, costruita e provata in simulazione e in Max, poi in Live dall'utente: funziona. Completo. Corretto anche il testo dei dial spenti (grigio anche da accesi) in TableOsc e ShapeOsc. |
 | 21/12/2026 | `cex_instr_Wavetable` v3 (Path: Circle, Line, Square, Eight, Walk; Snap): mockup approvato, costruita e provata in simulazione e in Max, poi in Live dall'utente: funziona. Completo. |
+| 21/12/2026 | `cex_audio_ModalFx` v3 (Material: Bar, Plate, Membrane, Bell, Tube, Custom da WAV; Inharm): mockup approvato, costruita e provata in simulazione e in Max, poi in Live dall'utente: funziona. Completo. |

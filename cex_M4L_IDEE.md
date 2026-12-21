@@ -10,7 +10,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 | Idea | Tipo | Lavoro |
 |---|---|---|
-| [Material, Inharm e Custom](#cex_audio_modalfx) | aggiunta a `cex_audio_ModalFx` | medio |
 | [Comb](#cex_audio_resonator) | aggiunta a `cex_audio_Resonator` | grande |
 | [Reverse e Rise/Fall](#cex_audio_granular) | aggiunta a `cex_audio_Granular` | grande |
 | [Drift](#cex_midi_drummap) | aggiunta a `cex_midi_DrumMap` | – |
@@ -24,16 +23,7 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 ## Aggiunte ai device esistenti
 
-Le idee dei primi tre device vengono dalle [schede delle v2](cex_M4L_PROPOSTE_V2.md), dove ci sono anche le fonti e i video. I nomi dei controlli sono provvisori.
-
-### cex_audio_ModalFx
-
-- **Material:** Elements (quello di adesso), Bar, Plate, Membrane, Bell, Tube, ognuno con la sua tabella di frequenze, durate e volumi.
-- **Inharm:** stringe o allarga i modi rispetto alla tabella.
-- **Custom:** i modi presi da un WAV trascinato (i 32 picchi più forti).
-- **Attenzione:** con i materiali Geometry, Brightness e Damping li deve rifare lo script, e va sentito se i cambi veloci fanno rumore. Le tabelle vanno prese da un testo di acustica.
-
-[Scheda](cex_M4L_PROPOSTE_V2.md#6-cex_audio_modalfx-v2)
+Le idee dei primi due device vengono dalle [schede delle v2](cex_M4L_PROPOSTE_V2.md), dove ci sono anche le fonti e i video. I nomi dei controlli sono provvisori.
 
 ### cex_audio_Resonator
 
@@ -84,7 +74,7 @@ Dal libro di van der Miesen, *Marin Mersenne and the Study of Harmony* (2025), i
 ### Materiali storici
 
 - **Da dove viene:** le campane fuse con metalli diversi (oro, argento, rame, ottone, stagno, piombo, antimonio), i blocchi di 12 legni e la serie armonica della tromba (cap. 1 e 2).
-- **L'idea:** preset o un menu **Material** con nomi e caratteri di questi materiali (campanella, blocco di legno, tromba marina…) in `cex_instr_ModalVoice` e `cex_audio_Resonator`, accanto al Material di `cex_audio_ModalFx`.
+- **L'idea:** preset o un menu **Material** con nomi e caratteri di questi materiali (campanella, blocco di legno, tromba marina…) in `cex_instr_ModalVoice` e `cex_audio_Resonator`, accanto al Material di `cex_audio_ModalFx` (fatto nella v3).
 - **Attenzione:** il libro non dà dati utilizzabili, perché Mersenne stesso non ne ricavò risultati coerenti. I rapporti dei modi vanno presi da un testo di acustica, come per ModalFx.
 
 ## Versioni VST3

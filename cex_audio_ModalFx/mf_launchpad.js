@@ -21,7 +21,7 @@ inlets = 1;
 outlets = 4;
 
 // <CONFIG> (written by other/genera_device.js)
-const CFG = {"name":"cex_audio_ModalFx","keys":["Mode","Sync","Geometry","Bright","Damping","Position","Freq","Fine","Blend","Width","Rate","Division","LFO_Amt","Input","Env_Damp","Mix","Level","MIDI","Transp","Glide"],"oldKeys":17,"newInit":[0,0,20],"top":[{"type":"set","key":"Mode","val":0,"color":"purple"},{"type":"set","key":"Mode","val":1,"color":"purple"},{"type":"set","key":"Mode","val":2,"color":"purple"},{"type":"toggle","key":"Sync","color":"teal"},{"type":"set","key":"Freq","val":24,"color":"blue"},{"type":"set","key":"Freq","val":36,"color":"blue"},{"type":"set","key":"Freq","val":48,"color":"blue"},{"type":"set","key":"Freq","val":60,"color":"blue"}],"fader":{"key":"Mix","min":0,"max":1},"xy":{"x":{"key":"Geometry","min":0,"max":1},"y":{"key":"Position","min":0,"max":1}},"cur":{"Mode":1,"Sync":0,"Freq":36,"Mix":0.5,"Geometry":0.4,"Position":0.3},"scene":{"1":{"key":"MIDI","color":"purple"}}};
+const CFG = {"name":"cex_audio_ModalFx","keys":["Mode","Sync","Geometry","Bright","Damping","Position","Freq","Fine","Blend","Width","Rate","Division","LFO_Amt","Input","Env_Damp","Mix","Level","MIDI","Transp","Glide","Material","Inharm"],"oldKeys":17,"newInit":[0,0,20,0,0],"v2Keys":20,"top":[{"type":"set","key":"Mode","val":0,"color":"purple"},{"type":"set","key":"Mode","val":1,"color":"purple"},{"type":"set","key":"Mode","val":2,"color":"purple"},{"type":"toggle","key":"Sync","color":"teal"},{"type":"set","key":"Freq","val":24,"color":"blue"},{"type":"set","key":"Freq","val":36,"color":"blue"},{"type":"set","key":"Freq","val":48,"color":"blue"},{"type":"set","key":"Freq","val":60,"color":"blue"}],"fader":{"key":"Mix","min":0,"max":1},"xy":{"x":{"key":"Geometry","min":0,"max":1},"y":{"key":"Position","min":0,"max":1}},"cur":{"Mode":1,"Sync":0,"Freq":36,"Mix":0.5,"Geometry":0.4,"Position":0.3},"scene":{"1":{"key":"MIDI","color":"purple"},"2":{"key":"Material","color":"orange","n":7}}};
 // </CONFIG>
 const KEYS = CFG.keys;
 const Y0 = CFG.row4 ? 4 : 3;          // first row of the XY pad / snapshots
@@ -138,7 +138,7 @@ function onScene(args) {
 	if (a[0] !== "value" || a.length < 4) return;
 	const vel = a[1], i = Math.max(a[2], a[3]);
 	if (i === 0 && vel > 0) { outlet(2, layout ? 0 : 1); return; }     // the UI tab sends "layout" back
-	if (CFG.scene[i]) { if (vel > 0) outlet(0, CFG.scene[i].key, cur[CFG.scene[i].key] ? 0 : 1); return; }
+	if (CFG.scene[i]) { const sc = CFG.scene[i]; if (vel > 0) outlet(0, sc.key, sc.n ? ((cur[sc.key] || 0) + 1) % sc.n : cur[sc.key] ? 0 : 1); return; }
 	if (layout === 1 && i === 7) holdSave = vel > 0 ? 1 : 0;
 	if (layout === 1 && i === 6) holdClear = vel > 0 ? 1 : 0;
 	drawScenes(); uiState();
@@ -168,6 +168,10 @@ function loadSnaps(a) {
 	if (a.length === NSLOT * CFG.oldKeys) {   // saved with v1: the new values are added
 		const b = [];
 		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * CFG.oldKeys, (i + 1) * CFG.oldKeys).concat(CFG.newInit));
+		a = b;
+	} else if (a.length === NSLOT * CFG.v2Keys) {   // saved with v2
+		const b = [];
+		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * CFG.v2Keys, (i + 1) * CFG.v2Keys).concat(CFG.newInit.slice(CFG.v2Keys - CFG.oldKeys)));
 		a = b;
 	}
 	for (let i = 0; i < NSLOT; i++) {

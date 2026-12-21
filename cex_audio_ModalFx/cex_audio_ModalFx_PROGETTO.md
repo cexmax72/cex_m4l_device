@@ -1,8 +1,8 @@
-# cex_audio_ModalFx v2 — progetto
+# cex_audio_ModalFx v3 — progetto
 
 Audio effect Max for Live basato sul risonatore di Elements: qualunque traccia eccita un risonatore modale (64 modi) e un banco di guide d'onda "ad arco", accordati su una nota.
 
-**Stato (19/12/2026): completo.** Ultima verifica: v2 provata in Max e in Live: funziona. La v1 in Max con impulsi in ingresso: suona su tutti e due i canali, nessun errore in console.
+**Stato (21/12/2026): completo.** Ultima verifica: v3 provata in Max e in Live: funziona. La v1 in Max con impulsi in ingresso: suona su tutti e due i canali, nessun errore in console.
 
 Device gemelli (stesso generatore): [cex_audio_Filter](../cex_audio_Filter/cex_audio_Filter_PROGETTO.md), [cex_audio_Reverb](../cex_audio_Reverb/cex_audio_Reverb_PROGETTO.md), [cex_audio_CrossMod](../cex_audio_CrossMod/cex_audio_CrossMod_PROGETTO.md).
 
@@ -43,7 +43,54 @@ Il device è largo 784 pixel: il pannello nuovo è a destra, uguale nei due layo
 - **Parametri nuovi:** MIDI, Transp, Glide. Negli snapshot sono in fondo: quelli della v1 si caricano con MIDI spento.
 - **Launchpad:** colonna destra 2 = MIDI.
 - **Roto-Control:** pagina *MIDI* (MIDI, Transp, Glide, Geometry, Damping, Position, Dry/Wet, Level).
-- **Rimasti fuori:** i materiali della proposta (barra, piastra, membrana, campana, tubo).
+- **Rimasti fuori:** i materiali della proposta (barra, piastra, membrana, campana, tubo), fatti nella v3.
+
+## v3: Material, Inharm e Custom
+
+Il device è largo 936 pixel: il pannello *Material* è a destra, uguale nei due layout.
+
+- **Script `mf_material.js`** (scritto a mano). I messaggi di Geometry, Bright, Damping e della frequenza (Freq, Fine o MIDI From) passano da lì.
+  - Con **Elements** li manda a `vb.mi.reson~` come sono: suona come la v2.
+  - Con un **materiale** calcola i 64 modi e li manda con `setFreqs`, `setGains` e `setQs`, messaggi che `vb.mi.reson~` ha già. Il motore non cambia.
+  - Tornando a Elements rimanda i volumi di Elements (0,25) e poi frequenza, Geometry, Bright e Damping, così il motore ricalcola i suoi modi.
+- **Tabelle** (rapporti rispetto al primo modo):
+  - **Bar:** barra libera agli estremi, (radice / 4,730)² delle soluzioni di cos x · cosh x = 1: 1, 2,76, 5,40, 8,93, 13,34…
+  - **Plate:** piastra circolare fissata al bordo, (k·a / 3,196)² dei valori di Leissa: 1, 2,08, 3,42, 3,89, 5,00…
+  - **Membrane:** pelle circolare ideale, zeri delle funzioni di Bessel / 2,405: 1, 1,59, 2,14, 2,30, 2,65…
+  - **Bell:** campana da chiesa accordata: 0,5 (hum), 1, 1,2, 1,5, 2, 2,5, 2,67, 3, 4…
+  - **Tube:** tubo chiuso da un lato: armoniche dispari 1, 3, 5… 31.
+  - I volumi della tabella scendono con il numero del modo (un esempio scelto da noi: le fonti danno solo le frequenze).
+- **Inharm:** ogni rapporto diventa rapporto^(1 + 0,15 · Inharm).
+- **Durate (Q):** la formula di Elements (`Resonator::ComputeFilters`): q = 500 · 10^(3,2 · Damping), Q = 1 + f/sr · q, con la perdita di Bright a ogni modo; la perdita in più dei modi alti è quella di Geometry 0,5.
+- **Volume:**
+  - i filtri di `vb.mi.reson~` non sono normalizzati: l'energia di un modo va come guadagno² · Q · f;
+  - lo script sceglie i guadagni perché ogni modo abbia il volume della tabella e tutti insieme metà dell'energia di Elements sulla stessa nota (3 dB sotto: pochi modi forti sembrano più forti);
+  - i guadagni del motore arrivano solo a 1: quello che manca (al massimo +30 dB) lo rimette un `*~` dopo il risonatore.
+- **Damping:** arriva ogni 30 ms (con Env>Damp). Lo script ricalcola solo i Q, e solo quando il valore cambia.
+- **Custom:**
+  - il WAV trascinato su `live.drop` (parametro di tipo file, come in TableOsc) va in un `buffer~`;
+  - lo script somma gli spettri di 6 finestre nel primo secondo dopo l'attacco e prende i 32 picchi più forti tra 40 Hz e 16 kHz, a distanza di almeno il 3 %;
+  - i rapporti sono rispetto al picco più basso tra quelli forti;
+  - i modi sono salvati con il set in un `pattr` nascosto (`mf_custom`), quindi il file non serve più;
+  - senza file, Custom usa 16 armoniche.
+- **Riquadro `mf_modes.js`:** i modi sulla scala delle ottave (0,5…32 volte la nota), alti come il loro volume.
+- **Id degli oggetti:** quelli nuovi hanno id da 2001 (`P.hi = 3` nel generatore); quelli della v1 e della v2 restano uguali.
+- **Snapshot:** Material e Inharm in fondo; quelli della v1 (17 valori) e della v2 (20) si caricano con Elements e Inharm 0.
+- **Launchpad:** il terzo tasto della colonna destra passa al materiale successivo. Il secondo, previsto nella scheda, è già MIDI From.
+- **Roto-Control:** pagina *Material* (Material, Inharm, Damping, Bright, Position, Freq, Glide, Dry/Wet).
+- **Provato in Max** (colpi di rumore ogni mezzo secondo, nota 130,8 Hz):
+  - Bar dà 132, 361, 708, 1168, 1747, 2436 Hz (attesi 131, 361, 707, 1168, 1745, 2438);
+  - Bell 65, 132, 156, 196, 261 Hz;
+  - con Inharm +0,5 i modi si spostano come previsto;
+  - Custom con un WAV di prova a 6 parziali trova 6 modi, alle frequenze giuste;
+  - volume: Elements −15,7 dB, Bar −17,4, Bell −15,0;
+  - nessun NaN, nessun errore, CPU 1–4 %.
+- **Fonti:**
+  - [BYU, modi della barra libera](https://physics.byu.edu/docs/publication/3137)
+  - [Illinois PHYS406, membrana circolare](https://timan.cs.illinois.edu/pdfjs_csintro//static/slides/PHYS406/P406POM_Lect4_Part2/PHYS406---P406POM_Lect4_Part2---slide2.pdf)
+  - [Rossing et al. 1983, piastre circolari](https://www.phys.unsw.edu.au/music/people/publications/Rossingetal1983.pdf)
+  - [Fletcher 1993, campane](https://www.phys.unsw.edu.au/music/people/publications/Fletcher1993a.pdf)
+  - [Csound, rapporti modali misurati](https://csounds.com/resources/modalFreqs.html)
 
 ## Interfaccia
 
@@ -69,6 +116,7 @@ Il device è largo 784 pixel: il pannello nuovo è a destra, uguale nei due layo
 | `cex_audio_ModalFx.amxd` | il device (audio effect) |
 | `mf_layout.js`, `mf_xy.js`, `mf_mix.js`, `mf_snaps.js`, `mf_launchpad.js`, `mf_lfo.js` | script generati dai modelli in `cex_audio_Filter/other/templates` |
 | `mf_midi.js` | note di MIDI From (v2, scritto a mano: non è generato) |
+| `mf_material.js`, `mf_modes.js` | materiali, Inharm, Custom e il riquadro dei modi (v3, scritti a mano) |
 | `../cex_audio_Filter/other/genera_device.js` | generatore (`node genera_device.js modalfx`) |
 
 ## Storia
@@ -79,3 +127,5 @@ Il device è largo 784 pixel: il pannello nuovo è a destra, uguale nei due layo
 | 12/12/2026 | Provata in Live: funziona. |
 | 19/12/2026 | v2 (MIDI From): mockup approvato, costruita. In Max con rumore in ingresso: note, ritorno alla nota tenuta, Glide e Transp danno le altezze giuste, il Glide non fa scatti; con MIDI spento torna Freq. Snapshot della v1 caricati correttamente. Poi provata in Live dall'utente: funziona. Completo. |
 | 19/12/2026 | Corretto l'LFO libero: in Max `phasor~` con `@lock 1` resta fermo quando riceve Hz, quindi l'LFO girava solo con Sync. Ora `mf_lfo.js` accende il lock solo con Sync. In Max l'LFO gira alla frequenza giusta in Hz e a tempo. Provato in Live dall'utente: funziona. |
+| 21/12/2026 | v3 (Material, Inharm, Custom): mockup approvato, costruita. In Max i modi di Bar e Bell cadono alle frequenze attese, Custom trova i parziali di un WAV di prova, il volume resta vicino a Elements; snapshot della v1 e della v2 e Launchpad provati in simulazione. |
+| 21/12/2026 | v3 provata in Live dall'utente: tutto ok. Completo. |

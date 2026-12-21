@@ -30,12 +30,12 @@ function io(text) {
 		'<~': [2, 1, [S]], '>~': [2, 1, [S]], 'click~': [1, 1, [S]], 'borax': [3, 9], 'midiin': [1, 1, ['int']], 'midiout': [1, 0],
 		'midiparse': [1, 8], 'stripnote': [2, 2, ['int', 'int']], 'unpack': [1, nargs], 'qmetro': [2, 1, ['bang']], 'live.map': [1, 5], 'live.modulate~': [2, 1], '>': [2, 1], 'snapshot~': [2, 1, ['float']],
 		'translate': [1, 1], 'live.routing': [1, 5], 'delay': [2, 1, ['bang']], 'iter': [1, 1], 'zl.lookup': [2, 2],
-		'-': [2, 1], '/': [2, 1], '*': [2, 1], '+': [2, 1], 'dbtoa': [1, 1], 'abs': [1, 1],
+		'-': [2, 1], '/': [2, 1], '*': [2, 1], '+': [2, 1], '!=': [2, 1], 'dbtoa': [1, 1], 'abs': [1, 1],
 		'scale': [6, 1], 'pack': [nargs, 1], 'pak': [nargs, 1], 'pattr': [1, 3], 'expr': [/\$[if]2/.test(text) ? 2 : 1, 1],
 		'line': [3, 3], 'mtof': [1, 1], 'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
 	};
 	if (c === 'v8') {
-		const n = { _lfo: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _tidemap: [1, 4], _quantmap: [1, 1], _polywaves: [1, 0], _bufops: [1, 2], _midi: [1, 3], _predly: [1, 2], _modesay: [1, 7] };
+		const n = { _lfo: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _tidemap: [1, 4], _quantmap: [1, 1], _polywaves: [1, 0], _bufops: [1, 2], _midi: [1, 3], _predly: [1, 2], _modesay: [1, 7], _material: [1, 6] };
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -46,9 +46,9 @@ function io(text) {
 
 // ---------- patcher builder ----------
 class Patcher {
-	constructor(rect, opts = {}) { this.rect = rect; this.opts = opts; this.boxes = []; this.lines = []; this.n = 0; this.hi = false; this.hn = 1000; }
+	constructor(rect, opts = {}) { this.rect = rect; this.opts = opts; this.boxes = []; this.lines = []; this.n = 0; this.hi = false; this.hn = 1000; this.h3 = 2000; }
 	add(box) {
-		box.id = 'obj-' + (this.hi ? ++this.hn : ++this.n);   // hi: objects added by a v2, so those of v1 keep their ids
+		box.id = 'obj-' + (this.hi === 3 ? ++this.h3 : this.hi ? ++this.hn : ++this.n);   // hi: objects added by a v2 (3: by a v3), so the older ones keep their ids
 		this.boxes.push({ box });
 		return box.id;
 	}
@@ -548,7 +548,8 @@ function freqOf(P, dial, x, y) {
 }
 const MODALFX = {
 	name: 'cex_audio_ModalFx', p: 'mf', dir: 'cex_audio_ModalFx',
-	W: MF.W, NEW: ['MIDI', 'Transp', 'Glide'],   // v2: MIDI From (mf_midi.js)
+	// v2: MIDI From (mf_midi.js); v3: Material and Inharm (mf_material.js), panel on the right
+	W: 936, NEW: ['MIDI', 'Transp', 'Glide', 'Material', 'Inharm'], NEW3: ['Material', 'Inharm'],
 	DIALS: [
 		['Geometry', 'Geometry', 0, 1, 0.4, { color: AMBER }],
 		['Bright', 'Bright', 0, 1, 0.55, { color: AMBER }],
@@ -566,15 +567,17 @@ const MODALFX = {
 		['Mix', 'Dry/Wet', 0, 1, 0.5, {}],
 		['Level', 'Level', -24, 6, 0, { unit: 4 }],
 		['Transp', 'Transp', -24, 24, 0, { unit: 7, int: true, color: PURPLE }],
-		['Glide', 'Glide', 0, 2000, 20, { unit: 2, exp: 3, color: PURPLE }]
+		['Glide', 'Glide', 0, 2000, 20, { unit: 2, exp: 3, color: PURPLE }],
+		['Inharm', 'Inharm', -1, 1, 0, { color: AMBER }]
 	],
-	TABS: [['Mode', ['Both', 'Modal', 'Bowed'], 1]],
+	TABS: [['Mode', ['Both', 'Modal', 'Bowed'], 1], ['Material', ['Elem.', 'Bar', 'Plate', 'Memb.', 'Bell', 'Tube', 'Cust.'], 0, 2]],
 	TOGGLES: [['Sync', 'Sync', 'Sync', 0], ['MIDI', 'MIDI', 'On', 0]],
 	EXTRA_KEYS: [],
 	BANKS: [
 		['Resonator', ['Geometry', 'Bright', 'Damping', 'Position', 'Freq', 'Fine', 'Mode', 'Blend']],
 		['Motion · Out', ['Rate', 'Division', 'LFO Amt', 'Input', 'Env Damp', 'Width', 'Mix', 'Level']],
-		['MIDI', ['MIDI', 'Transp', 'Glide', 'Geometry', 'Damping', 'Position', 'Mix', 'Level']]
+		['MIDI', ['MIDI', 'Transp', 'Glide', 'Geometry', 'Damping', 'Position', 'Mix', 'Level']],
+		['Material', ['Material', 'Inharm', 'Damping', 'Bright', 'Position', 'Freq', 'Glide', 'Mix']]
 	],
 	FADERS: [['Bright', 0, 1], ['Damping', 0, 1], ['Blend', 0, 1], ['Mix', 0, 1]],
 	R: {
@@ -592,7 +595,11 @@ const MODALFX = {
 		xy: [null, [8, 20, 278, 140]], mix: [null, [302, 42, 150, 118]], snapui: [null, [550, 42, 106, 100]],
 		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
 		Launchpad: [[528, 146, 128, 16], [458, 146, 198, 16]],
-		...MF.RECTS, Transp: MF.both([676, 104, 44, 48]), Glide: MF.both([730, 104, 44, 48]), note: MF.both([694, 74, 60, 20])
+		...MF.RECTS, Transp: MF.both([676, 104, 44, 48]), Glide: MF.both([730, 104, 44, 48]), note: MF.both([694, 74, 60, 20]),
+		// v3: Material panel on the right, the same in both layouts
+		panBG: MF.both([0, 0, 936, 169]), panMat: MF.both([786, 2, 148, 165]), lbl_mat: MF.both([792, 4, 60, 16]),
+		Material: MF.both([792, 22, 136, 32]), modes: MF.both([792, 58, 136, 40]), Inharm: MF.both([790, 104, 44, 48]),
+		drop: MF.both([838, 112, 90, 22]), matinfo: MF.both([838, 138, 92, 14])
 	},
 	LABELS: [['lbl_r', 'Resonator', AMBER], ['lbl_m', 'Motion', PURPLE], ['lbl_i', 'Input', TEAL], ['lbl_o', 'Output', GREY_TXT],
 		['lbl_xy', 'Geometry × Position', AMBER], ['lbl_p', 'Performance', GREY_TXT]],
@@ -604,7 +611,7 @@ const MODALFX = {
 		fader: { key: 'Mix', min: 0, max: 1 },
 		xy: { x: { key: 'Geometry', min: 0, max: 1 }, y: { key: 'Position', min: 0, max: 1 } },
 		cur: { Mode: 1, Sync: 0, Freq: 36, Mix: 0.5, Geometry: 0.4, Position: 0.3 },
-		scene: { 1: { key: 'MIDI', color: 'purple' } }
+		scene: { 1: { key: 'MIDI', color: 'purple' }, 2: { key: 'Material', color: 'orange', n: 7 } }   // v3: 3 = next material
 	},
 	scripts: { xy: { x: 0.4, y: 0.3, lx: 'Geometry', ly: 'Position', color: AMBER_UI, grid: true },
 		mix: { names: ['Bright', 'Damping', 'Blend', 'Mix'], labels: ['Bright', 'Damp', 'Blend', 'Mix'], init: [0.55, 0.6, 0.5, 0.5], color: AMBER_UI },
@@ -618,11 +625,15 @@ const MODALFX = {
 		P.get(r).patching_rect[2] = 200;
 		P.link(gi, 0, r, 0);
 		const pm = P.obj('prepend mode', 260, 100); P.link(ctl.Mode, 0, pm, 0); P.link(pm, 0, r, 0);
+		// v3: Geometry, Bright, the frequency and Damping go through the material script, which passes them on with Elements
+		P.hi = 3;
+		const mat = P.obj('v8 mf_material.js', 3400, 300); P.link(mat, 0, r, 0); this._mat = mat;
+		P.hi = false;
 		[['Geometry', 'geometry'], ['Bright', 'brightness'], ['Blend', 'xfade'], ['Width', 'spread']].forEach(([n, m], i) => {
-			const p = P.obj('prepend ' + m, 380 + i * 120, 200); P.link(dial[n], 0, p, 0); P.link(p, 0, r, 0);
+			const p = P.obj('prepend ' + m, 380 + i * 120, 200); P.link(dial[n], 0, p, 0); P.link(p, 0, i < 2 ? mat : r, 0);
 		});
 		const fq = freqOf(P, dial, 860, 170), pf = P.obj('prepend frequency', 860, 200);
-		P.link(pf, 0, r, 0);
+		P.link(pf, 0, mat, 0);
 		// v2: with MIDI off the script passes the frequency on as it is, with MIDI on the notes set it
 		P.hi = true;
 		const mm = P.obj('v8 mf_midi.js', 3000, 560), ph0 = P.obj('prepend hz', 860, 230); P.link(fq, 0, ph0, 0); P.link(ph0, 0, mm, 0); P.link(mm, 0, pf, 0);
@@ -650,8 +661,14 @@ const MODALFX = {
 		P.link(pin, 0, aL, 0); P.link(pin, 1, aR, 0); P.link(aL, 0, sl, 0); P.link(aR, 0, sl, 0); P.link(sl, 0, g4, 0); P.link(g4, 0, cl, 0);
 		P.link(cl, 0, em, 0);
 		const ea = sigOf(P, dial['Env Damp'], 800, 420), dm = sigOf(P, dial.Damping, 920, 420);
-		P.link(ea, 0, em, 1); P.link(em, 0, ds, 0); P.link(dm, 0, ds, 1); P.link(ds, 0, dc, 0); P.link(dc, 0, dss, 0); P.link(dss, 0, pd, 0); P.link(pd, 0, r, 0);
-		return [r, r].map((x, c) => { const o = P.obj('*~ 1.', 20 + c * 100, 660); P.link(r, c, o, 0); return o; });
+		P.link(ea, 0, em, 1); P.link(em, 0, ds, 0); P.link(dm, 0, ds, 1); P.link(ds, 0, dc, 0); P.link(dc, 0, dss, 0); P.link(dss, 0, pd, 0); P.link(pd, 0, this._mat, 0);
+		const outs = [r, r].map((x, c) => P.obj('*~ 1.', 20 + c * 100, 660));
+		// v3: makeup gain of the materials (mf_material.js, outlet 5)
+		P.hi = 3;
+		const mk = P.obj('line~ 1.', 3400, 620); P.link(this._mat, 5, mk, 0);
+		outs.forEach((o, c) => { const m = P.obj('*~', 3400 + c * 80, 650); P.link(r, c, m, 0); P.link(mk, 0, m, 1); P.link(m, 0, o, 0); });
+		P.hi = false;
+		return outs;
 	},
 	extras(P, dial, ctl, place) {
 		const xy = P.v8ui('mf_xy.js', 1, 1500, 660, 278, 140); place(P.namebox(xy, 'xy'), 'xy');
@@ -665,6 +682,40 @@ const MODALFX = {
 		const notes = MF.build(P, place, 3000, 20); P.link(notes, 0, this._mm, 0);
 		const nt = P.comment('–', 3200, 600, 60, { textcolor: MF.LIGHT, fontsize: 13, textjustification: 1 });
 		place(P.namebox(nt, 'note'), 'note'); P.link(this._mm, 2, nt, 0);
+		P.hi = false;
+		// v3: Material panel
+		P.hi = 3;
+		const mat = this._mat;
+		place(P.namebox(P.comment('Material', 3400, 20, 60, { textcolor: AMBER }), 'lbl_mat'), 'lbl_mat');
+		[[ctl.Material, 'material'], [dial.Inharm, 'inharm']].forEach(([o, m], i) => { const p = P.obj('prepend ' + m, 3400 + i * 110, 260); P.link(o, 0, p, 0); P.link(p, 0, mat, 0); });
+		const ds = P.obj('dspstate~', 3640, 200), pr = P.obj('prepend rate', 3640, 230); P.link(ds, 1, pr, 0); P.link(pr, 0, mat, 0);
+		const lb = P.obj('loadbang', 3640, 140); P.link(lb, 0, ds, 0);
+		const wb = P.add({ maxclass: 'newobj', text: 'buffer~ ---mfwav 10 2', numinlets: 1, numoutlets: 2, outlettype: ['float', 'bang'],
+			patching_rect: [3400, 100, 150, 22], varname: 'mfwavbuf' });
+		const fl = P.msg('fileloaded', 3400, 130); P.link(wb, 1, fl, 0); P.link(fl, 0, mat, 0);
+		const td = P.obj('live.thisdevice', 3560, 20), tb = P.obj('t b b', 3560, 50), bm = P.msg('buf ---mfwav', 3640, 80),
+			dl = P.obj('delay 300', 3560, 80), im = P.msg('init', 3560, 110);
+		P.link(td, 0, tb, 0); P.link(tb, 1, bm, 0); P.link(bm, 0, mat, 0); P.link(tb, 0, dl, 0); P.link(dl, 0, im, 0); P.link(im, 0, mat, 0);
+		// in Live live.drop must be a parameter (type 4, file) to receive drops
+		const dr = P.add({ maxclass: 'live.drop', numinlets: 1, numoutlets: 2, outlettype: ['', ''], parameter_enable: 1, legend: 'Drop WAV',
+			decodemode: 0, patching_rect: [3800, 20, 90, 22], varname: 'drop',
+			saved_attribute_attributes: { valueof: { parameter_longname: 'Custom file', parameter_shortname: 'File', parameter_type: 4, parameter_invisible: 1, parameter_modmode: 0 } } });
+		place(dr, 'drop');
+		const pd = P.obj('prepend drop', 3800, 50); P.link(dr, 0, pd, 0); P.link(pd, 0, mat, 0);
+		const inf = P.comment('for Custom', 3800, 400, 92, { textcolor: GREY_TXT });
+		place(P.namebox(inf, 'matinfo'), 'matinfo');
+		const rt = P.obj('route legend info replace', 3400, 340), pl = P.obj('prepend legend', 3400, 370), ps = P.obj('prepend set', 3520, 370), pf = P.obj('prepend replace', 3640, 370);
+		P.link(mat, 2, rt, 0); P.link(rt, 0, pl, 0); P.link(pl, 0, dr, 0); P.link(rt, 1, ps, 0); P.link(ps, 0, inf, 0); P.link(rt, 2, pf, 0); P.link(pf, 0, wb, 0);
+		const mv = P.v8ui('mf_modes.js', 0, 3400, 420, 136, 40); place(P.namebox(mv, 'modes'), 'modes');
+		P.link(mat, 1, mv, 0);
+		const ac = P.obj('prepend active', 3560, 340); P.link(mat, 4, ac, 0); P.link(ac, 0, dial.Geometry, 0);
+		const ne = P.obj('!= 0', 3560, 290), ai = P.obj('prepend active', 3560, 315); P.link(ctl.Material, 0, ne, 0); P.link(ne, 0, ai, 0); P.link(ai, 0, dial.Inharm, 0);
+		// the modes of Custom are saved with the set (pattr as a hidden "blob" parameter)
+		const pa = P.add({ maxclass: 'newobj', text: 'pattr mf_custom', numinlets: 1, numoutlets: 3, outlettype: ['', '', ''],
+			parameter_enable: 1, patching_rect: [3400, 500, 100, 22], varname: 'mf_custom',
+			saved_attribute_attributes: { valueof: { parameter_longname: 'Custom modes', parameter_shortname: 'Modes',
+				parameter_type: 3, parameter_invisible: 1, parameter_modmode: 0 } } });
+		const pc = P.obj('prepend custom', 3400, 530); P.link(mat, 3, pa, 0); P.link(pa, 0, pc, 0); P.link(pc, 0, mat, 0);
 		P.hi = false;
 	}
 };
@@ -2060,7 +2111,7 @@ function device(C) {
 		return id;
 	};
 	Object.keys(C.R).filter(k => k.startsWith('pan')).sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => {
-		P.hi = k === 'panM2';
+		P.hi = k === 'panMat' ? 3 : k === 'panM2';
 		const p = P.panel(20 + i * 70, 1000);
 		P.hi = false;
 		if (k === 'panBG') Object.assign(P.get(p), { bgcolor: THEME.bg, rounded: 0 });
@@ -2069,17 +2120,18 @@ function device(C) {
 	const midi = C.kind === 'midi';
 	const pin = midi ? null : P.obj(C.pin || 'plugin~ 1 2', 20, 20), po = midi ? null : P.obj('plugout~ 1 2', 20, 940);
 	// controls
-	const dial = {}, ctl = {}, NEW = C.NEW || [];   // NEW: controls added by a v2
+	const dial = {}, ctl = {}, NEW = C.NEW || [], NEW3 = C.NEW3 || [];   // NEW: controls added by a v2 (NEW3: by a v3, also in NEW)
+	const hiOf = n => NEW3.includes(n) ? 3 : NEW.includes(n);
 	C.DIALS.forEach((dd, i) => {
 		const [name, short, min, max, init, opts] = dd;
-		P.hi = NEW.includes(name);
+		P.hi = hiOf(name);
 		const id = P.dial(name, short, min, max, init, 1300 + (i % 8) * 60, 1000 + Math.floor(i / 8) * 70, opts);
 		place(id, name);
 		dial[name] = id;
 	});
-	C.TABS.forEach(([n, items, init, lines], i) => { P.hi = NEW.includes(n); ctl[n] = place(P.tab(n, n, items, init, 1300 + i * 130, 1160, 120, 16, 0, lines || 1), n); });
+	C.TABS.forEach(([n, items, init, lines], i) => { P.hi = hiOf(n); ctl[n] = place(P.tab(n, n, items, init, 1300 + i * 130, 1160, 120, 16, 0, lines || 1), n); });
 	C.TOGGLES.forEach(([n, short, label, init, col], i) => {
-		P.hi = NEW.includes(n);
+		P.hi = hiOf(n);
 		ctl[n] = place(P.toggle(n, short, label, init, 1300 + i * 80, 1190, 60, 16), n);
 		if (col) P.get(ctl[n]).oncolor = col;
 	});
@@ -2111,8 +2163,9 @@ function device(C) {
 	// stored parameters: their values go to the script (snapshots, LEDs) and come back on recall
 	const NOSNAP = C.NOSNAP || [];
 	const SNAP = C.TABS.map(t => t[0]).concat(C.TOGGLES.map(t => t[0]).filter(n => !C.EXTRA_KEYS.includes(n)), C.DIALS.map(x => x[0]))
-		.filter(n => !NOSNAP.includes(n)).sort((a, b) => NEW.includes(a) - NEW.includes(b));   // v2 controls last
+		.filter(n => !NOSNAP.includes(n)).sort((a, b) => (NEW.includes(a) + NEW3.includes(a)) - (NEW.includes(b) + NEW3.includes(b)));   // v2 controls last, then v3
 	C.OLD_KEYS = SNAP.length - SNAP.filter(n => NEW.includes(n)).length;
+	C.V2_KEYS = SNAP.length - SNAP.filter(n => NEW3.includes(n)).length;
 	const ALL = SNAP.concat(C.EXTRA_KEYS, NOSNAP);
 	C.KEYS = SNAP.map(key);
 	const rr = P.obj('route ' + ALL.map(key).join(' '), 2600, 260);
@@ -2120,7 +2173,7 @@ function device(C) {
 	P.link(lp, 0, rr, 0);
 	ALL.forEach((n, i) => {
 		const id = ctl[n] || dial[n];
-		P.hi = NEW.includes(n);
+		P.hi = hiOf(n);
 		const pp = P.obj('prepend param ' + key(n), 2600 + (i % 6) * 150, 320 + Math.floor(i / 6) * 30);
 		P.link(id, 0, pp, 0); P.link(pp, 0, lp, 0); P.link(rr, i, id, 0);
 	});
@@ -2181,6 +2234,16 @@ function launchpadV2(s) {
 	return s;
 }
 
+// v3 (cex_audio_ModalFx): snapshots saved with v2 (CFG.v2Keys values each), and buttons of the right column that
+// go to the next value (CFG.scene[i].n values, the LED white when not 0)
+function launchpadV3(s) {
+	const rep = (a, b) => { if (s.split(a).length !== 2) throw new Error('launchpadV3: ' + a); s = s.replace(a, () => b); };
+	rep('	if (CFG.scene[i]) { if (vel > 0) outlet(0, CFG.scene[i].key, cur[CFG.scene[i].key] ? 0 : 1); return; }',
+		'	if (CFG.scene[i]) { const sc = CFG.scene[i]; if (vel > 0) outlet(0, sc.key, sc.n ? ((cur[sc.key] || 0) + 1) % sc.n : cur[sc.key] ? 0 : 1); return; }');
+	rep('		a = b;\n	}\n', '		a = b;\n	} else if (a.length === NSLOT * CFG.v2Keys) {   // saved with v2\n		const b = [];\n		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * CFG.v2Keys, (i + 1) * CFG.v2Keys).concat(CFG.newInit.slice(CFG.v2Keys - CFG.oldKeys)));\n		a = b;\n	}\n');
+	return s;
+}
+
 // Launchpad script of cex_mod_Euclid: in layout A rows 2-5 = Fill of the 4 rhythms, rows 6-8 = Rotate, Steps and
 // Rate one step down or up (two columns for each rhythm). Layout B as the others: 16-step fader and 40 snapshots.
 function launchpadEuclid(s) {
@@ -2223,6 +2286,7 @@ function drawEuc() {
 function writeScript(C, tpl, out, cfg) {
 	let s = fs.readFileSync(path.join(TPL, tpl), 'utf8').replace(/__P__/g, C.p).replace(/__DEV__/g, C.name);
 	if (tpl === 'launchpad.js' && C.NEW) s = launchpadV2(s);
+	if (tpl === 'launchpad.js' && C.NEW3) s = launchpadV3(s);
 	if (tpl === 'launchpad.js' && C.euclid) s = launchpadEuclid(s);
 	if (tpl === 'tidescope.js' && C.euclid) s = s.replace('mid = lh * c + lh / 2, amp = lh / 2 - 3', 'mid = lh * c + lh - 3, amp = lh - 6').replace('(values -1..1', '(values 0..1');
 	if (tpl === 'launchpad.js' && C.lp.alt) s = s.replace(/CFG\.fader/g, 'face().fader').replace(/CFG\.xy/g, 'face().xy').replace(/\] \|\| face\(\)\.xy/g, '] ?? face().xy')
@@ -2260,7 +2324,7 @@ function build(C) {
 	if (C.scripts.mix2) writeScript(C, 'mix.js', p + '_mix2.js', C.scripts.mix2);
 	writeScript(C, 'snaps.js', p + '_snaps.js', { n: 8, cols: 4 });
 	C.scripts.extra.forEach(t => writeScript(C, t + '.js', p + '_' + t + '.js'));
-	writeScript(C, 'launchpad.js', p + '_launchpad.js', Object.assign({ name: C.name, keys: C.KEYS }, C.NEW ? { oldKeys: C.OLD_KEYS, newInit: newInit(C) } : {}, C.lp));
+	writeScript(C, 'launchpad.js', p + '_launchpad.js', Object.assign({ name: C.name, keys: C.KEYS }, C.NEW ? { oldKeys: C.OLD_KEYS, newInit: newInit(C) } : {}, C.NEW3 ? { v2Keys: C.V2_KEYS } : {}, C.lp));
 	console.log(C.name + ': scripts written, layout table ' + Object.keys(C.LAYOUT).length + ' objects');
 }
 
