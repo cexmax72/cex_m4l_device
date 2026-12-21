@@ -3,7 +3,9 @@
 // (level 0, all the harmonics). Small (layout A): the frame at Position. Wide (layout B): the stack of
 // frames, the one at Position highlighted, and a Position fader at the bottom: dragging anywhere in the
 // display moves Position (the dial is the real parameter).
-// Inlet 0: buf <name> | show <set> <frames> | pos 0..1 | user 0/1 ("Drop WAV") | status <text> (user file)
+// v3: the wave is drawn as Warp bends it, the plain one behind it in layout A (the curves are those of tableosc.genexpr).
+// Inlet 0: warp 0..4 | amt 0..1 | ratio 1..8 (Warp)
+//          buf <name> | show <set> <frames> | pos 0..1 | user 0/1 ("Drop WAV") | status <text> (user file)
 // Outlet 0: Position 0..1 (layout B only)
 
 autowatch = 1;
@@ -14,7 +16,8 @@ mgraphics.relative_coords = 0;
 mgraphics.autofill = 0;
 
 const N = 2048, FRL = 64 * N, SETL = 11 * FRL, PTS = 128;
-let tab = null, frames = [], nf = 1, pos = 0, empty = 0, stat = "";
+let tab = null, frames = [], nf = 1, pos = 0, empty = 0, stat = "", warp = 0, amt = 0, ratio = 1;
+const WARPS = ["Off", "FM", "PW", "Sync", "Fold"];
 
 function buf(a) { tab = new Buffer(a); }
 function show(set, n) {
@@ -30,11 +33,27 @@ function show(set, n) {
 function anything() {
 	const v = arguments[0];
 	if (messagename === "pos") pos = Math.max(0, Math.min(1, v));
+	else if (messagename === "warp") warp = v;
+	else if (messagename === "amt") amt = v;
+	else if (messagename === "ratio") ratio = v;
 	else if (messagename === "user") empty = v ? 1 : 0;
 	else if (messagename === "status") stat = arrayfromargs(arguments).join(" ");
 	mgraphics.redraw();
 }
 
+function warped(p) {
+	if (!warp || amt <= 0) return p;
+	const at = u => { const x = (u - Math.floor(u)) * PTS, i = Math.floor(x), f = x - i; return p[i % PTS] + (p[(i + 1) % PTS] - p[i % PTS]) * f; };
+	const out = [], w = 1 - 0.9 * amt, g = 1 + 5 * amt * amt;
+	for (let i = 0; i < PTS; i++) {
+		const u = i / PTS;
+		if (warp === 1) out.push(at(u + amt * amt * 0.5 / Math.sqrt(ratio) * Math.sin(2 * Math.PI * ratio * u)));
+		else if (warp === 2) out.push(u < w ? at(u / w) : p[0]);
+		else if (warp === 3) out.push(at(u * (1 + 7 * amt * amt)));
+		else { const y = (((p[i] * g + 1) % 4) + 4) % 4; out.push(y < 2 ? y - 1 : 3 - y); }
+	}
+	return out;
+}
 function trace(p, x0, y0, w, h) {
 	for (let i = 0; i < PTS; i++) {
 		const x = x0 + i * w / (PTS - 1), y = y0 + h / 2 - p[i] * h / 2;
@@ -47,7 +66,7 @@ function paint() {
 	mgraphics.set_source_rgba(0.1, 0.1, 0.1, 1); mgraphics.rectangle(0, 0, W, H); mgraphics.fill();
 	if (!frames.length) { drawStatus(W, H); return; }
 	const p = pos * (nf - 1), f0 = Math.floor(p), fr = p - f0, f1 = Math.min(f0 + 1, nf - 1);
-	const cur = frames[f0].map((v, i) => v + (frames[f1][i] - v) * fr);
+	const plain = frames[f0].map((v, i) => v + (frames[f1][i] - v) * fr), cur = warped(plain);
 	mgraphics.set_line_width(1);
 	if (W > 250) {
 		// stack: up to 16 frames, the far ones up and to the right
@@ -68,6 +87,7 @@ function paint() {
 	} else {
 		mgraphics.set_source_rgba(0.25, 0.25, 0.26, 1);
 		mgraphics.move_to(0, H / 2 - 6); mgraphics.line_to(W, H / 2 - 6); mgraphics.stroke();
+		if (cur !== plain) { mgraphics.set_source_rgba(0.36, 0.79, 0.65, 0.3); trace(plain, 2, 4, W - 4, H - 22); }
 		mgraphics.set_line_width(1.6);
 		mgraphics.set_source_rgba(0.36, 0.79, 0.65, 1);
 		trace(cur, 2, 4, W - 4, H - 22);
@@ -77,6 +97,12 @@ function paint() {
 	mgraphics.set_source_rgba(0.55, 0.55, 0.55, 1);
 	mgraphics.move_to(4, H - 4);
 	mgraphics.show_text(empty ? "Drop a WAV file" : "frame " + (Math.round(p) + 1) + " / " + nf);
+	if (warp) {
+		const s = WARPS[warp] + " " + amt.toFixed(2), w = mgraphics.text_measure(s)[0];
+		mgraphics.set_source_rgba(0.94, 0.66, 0.12, 1);
+		mgraphics.move_to(W - w - 4, W > 250 ? 11 : H - 4);
+		mgraphics.show_text(s);
+	}
 	drawStatus(W, H);
 }
 // what happened to the user file, at the top left (amber for errors)

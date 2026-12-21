@@ -10,7 +10,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 | Idea | Tipo | Lavoro |
 |---|---|---|
-| [Warp e Spectral](#cex_instr_tableosc) | aggiunta a `cex_instr_TableOsc` | medio (stima di tutta la scheda) |
 | [LFO ed Env>Pitch](#cex_instr_shapeosc) | aggiunta a `cex_instr_ShapeOsc` | piccolo (stima di tutta la scheda) |
 | [LFO e Phase](#cex_instr_tideosc) | aggiunta a `cex_instr_TideOsc` | medio (stima di tutta la scheda) |
 | [Path e Snap](#cex_instr_wavetable) | aggiunta a `cex_instr_Wavetable` | piccolo (stima di tutta la scheda) |
@@ -22,23 +21,10 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 | [Breath ed Evolve](#cex_mod_randommod) | aggiunta a `cex_mod_RandomMod` | – |
 | [Versioni VST3](#versioni-vst3) | port | – |
 | [Device congelati per Mac](#device-congelati-per-mac) | distribuzione | – |
-| [Errore `iffalse_32` di TableOsc](#errore-iffalse_32-di-tableosc) | da chiarire | – |
-
-## Device nuovi
-
-### Dai libri
 
 ## Aggiunte ai device esistenti
 
-Le idee dei primi sette device vengono dalle [schede delle v2](cex_M4L_PROPOSTE_V2.md), dove ci sono anche le fonti e i video. I nomi dei controlli sono provvisori.
-
-### cex_instr_TableOsc
-
-- **Warp:** menu Off, FM, PW, Sync, Fold, con un dial **Amount** e il suo inviluppo (**Env>Warp**).
-- **Spectral:** Stretch e Smear sui fotogrammi, calcolati dallo script con la FFT che ha già. Agiscono sul banco intero, quindi non si modulano nota per nota.
-- **Attenzione:** Warp crea armoniche oltre Nyquist. La mipmap va scelta più scura in base ad Amount e l'aliasing va misurato.
-
-[Scheda](cex_M4L_PROPOSTE_V2.md#2-cex_instr_tableosc-v2)
+Le idee dei primi sei device vengono dalle [schede delle v2](cex_M4L_PROPOSTE_V2.md), dove ci sono anche le fonti e i video. I nomi dei controlli sono provvisori.
 
 ### cex_instr_ShapeOsc
 
@@ -112,10 +98,6 @@ Da fare più avanti. Servono per usare alcuni device anche in Bitwig. Max non co
 ### Device congelati per Mac
 
 I device congelati contengono solo le build Windows di vb.mi. Per il Mac servirebbero anche le build `.mxo` accanto agli external.
-
-### Errore iffalse_32 di TableOsc
-
-Alla prima apertura di `cex_instr_TableOsc` in Max la console scrive che un gen~ non compila (`use of undeclared identifier 'iffalse_32'`). Le voci suonano tutte; la causa non è ancora nota.
 
 ### Limiti noti
 

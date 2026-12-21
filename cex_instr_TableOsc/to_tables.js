@@ -6,7 +6,10 @@
 //   the engine picks the level whose highest harmonic stays under Nyquist (Wakefield and Taylor, ch. 9).
 // A new bank is written in the set that is not playing; then "sel" tells the voices to cross-fade to it
 // (E. Lyon, ch. 5: the old table keeps playing while the new one is built; no fade the first time).
-// Inlet 0: buf <table> <user> | init | bank 0..4 | load <path> (a dropped WAV) | userloaded
+// Spectral (v3): Stretch moves the harmonics apart (or closer), Smear spreads each one over its neighbours. They change
+// the whole bank, which is then rebuilt; with both at 0 the bank is exactly that of v2.
+// A bank is never written while the voices still fade out of that set: the script waits for the end of Fade.
+// Inlet 0: buf <table> <user> | init | bank 0..4 | load <path> (a dropped WAV) | userloaded | stretch -1..1 | smear 0..1 | fade <ms>
 // Outlet 0: sel n | nf n | rebind (the voices bind the buffer again) | bank n (to the Bank tab, after a drop)
 //           | readuser <path> (to buffer~ ---touser as "replace": its right outlet answers "userloaded")
 // Outlet 1: to the display: buf <name> | show <set> <frames> | user 0/1 | status <text> (reading the user file)
@@ -19,6 +22,7 @@ outlets = 2;
 
 const N = 2048, LV = 11, NF = 64, FRL = NF * N, SETL = LV * FRL, TOTAL = 2 * SETL;
 let tab = null, user = null, ready = false, built = false, cur = 0, bank = 0, path = "", userFrames = null, pending = false;
+let stretch = 0, smear = 0, fadeMs = 50, busy = 0;
 // if the buffer~ does not bang when the file is read, read it anyway after 1.5 s
 const poll = new Task(() => { if (pending) { post("cex_instr_TableOsc: no bang from buffer~, reading it anyway\n"); userloaded(); } });
 function status(s) { outlet(1, "status", s); }
@@ -95,6 +99,33 @@ function bankFrames(b) {
 	return out;
 }
 
+// ---------- Stretch and Smear on one spectrum ----------
+function shape(S) {
+	if (stretch === 0 && smear === 0) return S;
+	const T = spec(), k = Math.pow(4, stretch);
+	// Stretch: harmonic n goes to 1 + (n - 1) k, shared between the two nearest harmonics
+	if (stretch === 0) { T.re.set(S.re); T.im.set(S.im); }
+	else for (let n = 1; n < 1024; n++) {
+		const p = 1 + (n - 1) * k, i = Math.floor(p), f = p - i;
+		if (i > 1023) break;
+		T.re[i] += S.re[n] * (1 - f); T.im[i] += S.im[n] * (1 - f);
+		if (f > 0 && i < 1023) { T.re[i + 1] += S.re[n] * f; T.im[i + 1] += S.im[n] * f; }
+	}
+	// Smear: the amplitudes leave a tail on both sides; an empty harmonic takes the phase of a sine
+	if (smear > 0) {
+		const d = 0.97 * Math.sqrt(smear), g = (1 - d) / (1 + d), m = new Float64Array(1024), y = new Float64Array(1024);
+		for (let n = 1; n < 1024; n++) m[n] = Math.sqrt(T.re[n] * T.re[n] + T.im[n] * T.im[n]);
+		for (let n = 1, a = 0; n < 1024; n++) { a = a * d + m[n]; y[n] = a; }
+		for (let n = 1023, a = 0; n > 0; n--) { y[n] = (y[n] + a) * g; a = (a + m[n]) * d; }
+		for (let n = 1; n < 1024; n++) {
+			if (m[n] > 1e-6) { T.re[n] *= y[n] / m[n]; T.im[n] *= y[n] / m[n]; } else { T.re[n] = 0; T.im[n] = -y[n]; }
+		}
+	}
+	for (let n = 1; n < 1024; n++) { T.re[N - n] = T.re[n]; T.im[N - n] = -T.im[n]; }
+	T.re[0] = T.im[0] = T.re[N / 2] = T.im[N / 2] = 0;
+	return T;
+}
+
 // ---------- writing a bank: 11 levels of every frame ----------
 function level(S, L) {
 	const K = Math.min(1023, 1024 >> L), re = new Float64Array(N), im = new Float64Array(N);
@@ -107,23 +138,26 @@ function write(frames) {
 	if (!tab) return;
 	const nf = frames.length, set = built ? 1 - cur : 0;
 	for (let k = 0; k < nf; k++) {
-		const l0 = level(frames[k], 0);
+		const S = shape(frames[k]), l0 = level(S, 0);
 		let pk = 0;
 		for (let i = 0; i < N; i++) pk = Math.max(pk, Math.abs(l0[i]));
 		const g = pk > 1e-9 ? 0.9 / pk : 0;
 		for (let L = 0; L < LV; L++) {
-			const x = L ? level(frames[k], L) : l0, a = new Array(N);
+			const x = L ? level(S, L) : l0, a = new Array(N);
 			for (let i = 0; i < N; i++) a[i] = x[i] * g;
 			tab.poke(1, set * SETL + L * FRL + k * N, a);
 		}
 	}
 	cur = set;
 	built = true;
+	busy = Date.now() + fadeMs + 30;          // until then the other set still sounds
 	outlet(0, "nf", nf);
 	outlet(0, "sel", set);
 	outlet(1, "user", bank === 4 && !userFrames ? 1 : 0);
 	outlet(1, "show", set, nf);
 }
+const later = new Task(() => { if (ready) rebuild(); });
+function request(ms) { if (ready) later.schedule(Math.max(ms, busy - Date.now(), 1)); }
 function rebuild() {
 	if (!ready) return;
 	if (bank < 4) { status(""); write(bankFrames(bank)); return; }
@@ -155,14 +189,17 @@ function msg_int(v) { bank = v; }
 function anything() {
 	const a = arrayfromargs(arguments);
 	switch (messagename) {
-		case "bank": bank = Math.max(0, Math.min(4, Math.round(a[0]))); rebuild(); break;
+		case "bank": bank = Math.max(0, Math.min(4, Math.round(a[0]))); request(0); break;
+		case "stretch": if (a[0] !== stretch) { stretch = a[0]; request(120); } break;
+		case "smear": if (a[0] !== smear) { smear = a[0]; request(120); } break;
+		case "fade": fadeMs = a[0]; break;
 		case "load":
 			post("cex_instr_TableOsc: load " + a.join(" ") + "\n");
 			path = String(a.join(" "));
 			userFrames = null;
 			if (!ready) break;                     // the path restored with the set: the stored Bank decides
 			if (bank !== 4) { bank = 4; outlet(0, "bank", 4); }   // the tab answers with "bank 4" -> rebuild
-			else rebuild();
+			else request(0);
 			break;
 	}
 }

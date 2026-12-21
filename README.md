@@ -32,7 +32,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_HarmOsc`](cex_instr_HarmOsc/) | v2 | Instrument | Tides 1 "parasites" (Two Bumps) | completo |
 | [`cex_instr_Gendy`](cex_instr_Gendy/) | v2 | Instrument | GENDYN di Xenakis (motore gen~ nostro) | completo |
 | [`cex_instr_Additive`](cex_instr_Additive/) | v2 | Instrument | Additivo a 32 armoniche disegnabili, anche prese da un WAV (motore gen~ nostro) | completo |
-| [`cex_instr_TableOsc`](cex_instr_TableOsc/) | v2 | Instrument | Oscillatore a tabella d'onda a banda limitata, banchi pronti e WAV dell'utente (motore gen~ nostro) | completo |
+| [`cex_instr_TableOsc`](cex_instr_TableOsc/) | v3 | Instrument | Oscillatore a tabella d'onda a banda limitata, banchi pronti e WAV dell'utente, Warp e Spectral (motore gen~ nostro) | completo |
 | [`cex_instr_OrbitDrum`](cex_instr_OrbitDrum/) | v2 | Instrument | Drum machine circolare a 8 anelli indipendenti, con campionatore, modulazioni ed effetti (motore gen~ nostro) | completo |
 | [`cex_audio_Filter`](cex_audio_Filter/) | v2 | Audio effect | Ripples + Moog (gen~) | completo |
 | [`cex_audio_Reverb`](cex_audio_Reverb/) | v2 | Audio effect | Clouds (riverbero) e Oliverb di Parasites (gen~) | completo |
@@ -542,7 +542,7 @@ Dettagli: [cex_instr_Additive_PROGETTO.md](cex_instr_Additive/cex_instr_Additive
 
 ---
 
-### cex_instr_TableOsc v2
+### cex_instr_TableOsc v3
 
 Synth polifonico a tabella d'onda: scegli un banco di 64 forme d'onda e ti muovi tra l'una e l'altra con Position. Le tabelle sono a banda limitata (mipmap), quindi anche le note acute restano senza aliasing. Si può caricare un proprio file WAV. Motore gen~ nostro, fino a 4 voci.
 
@@ -565,8 +565,13 @@ Synth polifonico a tabella d'onda: scegli un banco di 64 forme d'onda e ti muovi
 - Il layout B ha la pila dei fotogrammi con un fader di Position (trascina nel display), i banchi grandi e i controlli principali.
 - **Unison** (v2, pannello a destra): 1, 2 o 4 copie per nota.
   - **Detune** (0–50 ct) le scorda, **Width** le allarga in stereo, **Offset** fa leggere a ogni copia un fotogramma diverso intorno a Position.
-- **Launchpad:** riga 1 i cinque banchi; righe 2–4 fader Position, Env>Pos e LFO>Pos; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot. Nella v2: secondo tasto della colonna destra 1, 2 o 4 copie, quinto tasto seconda pagina dei fader (Detune, Width, Offset).
-- **Roto-Control:** pagina *Table* (Position, Bank, Fade, Env>Pos, LFO>Pos, LFO Rate, Sub, Level) e pagina *Amp* (Attack, Decay, Sustain, Release, Env A, Env D, Glide, Velo); pagina *Unison* (Unison, Detune, Width, Offset, Position, Env>Pos, LFO>Pos, Level).
+- **Warp** (v3, pannello a destra): deforma la lettura della tabella nota per nota.
+  - **Off, FM, PW, Sync, Fold**, con **Amount**, **Ratio** (solo FM, ×1–×8), **Env** (inviluppo, ±) e **LFO**.
+  - Il display mostra l'onda deformata; nel layout A anche quella originale in trasparenza.
+  - Le note acute restano pulite: la tabella diventa più scura quando il Warp la legge più in fretta. Con Warp spento il suono è quello della v2.
+- **Spectral** (v3): **Stretch** allarga o stringe le armoniche, **Smear** le spande sulle vicine. Agiscono sul banco intero, con il crossfade di Fade; **Reset** le riporta a 0.
+- **Launchpad:** riga 1 i cinque banchi; righe 2–4 fader Position, Env>Pos e LFO>Pos; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot. Nella v2: secondo tasto della colonna destra 1, 2 o 4 copie, quinto tasto seconda pagina dei fader (Detune, Width, Offset). Nella v3: pad 6 della riga 1 il Warp successivo, terza pagina dei fader (Amount, Stretch, Smear).
+- **Roto-Control:** pagina *Table* (Position, Bank, Fade, Env>Pos, LFO>Pos, LFO Rate, Sub, Level) e pagina *Amp* (Attack, Decay, Sustain, Release, Env A, Env D, Glide, Velo); pagina *Unison* (Unison, Detune, Width, Offset, Position, Env>Pos, LFO>Pos, Level); pagina *Warp · Spectral* (Warp, Amount, Ratio, Env, LFO, Stretch, Smear, Position).
 
 Dettagli: [cex_instr_TableOsc_PROGETTO.md](cex_instr_TableOsc/cex_instr_TableOsc_PROGETTO.md)
 

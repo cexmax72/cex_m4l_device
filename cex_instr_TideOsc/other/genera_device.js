@@ -139,6 +139,8 @@ function applyTheme(P) {
 		if (b.maxclass === 'live.dial') {
 			b.textcolor = T.text; b.dialcolor = T.track; b.needlecolor = T.value; b.panelcolor = T.panel;
 			if (!b.activedialcolor) { b.activedialcolor = [0.6, 0.6, 0.62, 1]; b.activeneedlecolor = [0.6, 0.6, 0.62, 1]; }
+			// a dial that is switched off by "active 0" (dimoff): darker than when on
+			if (b.dimoff) { delete b.dimoff; b.needlecolor = T.track; b.textcolor = [0.42, 0.42, 0.43, 1]; b.activetextcolor = T.text; }
 		} else if (b.maxclass === 'live.tab' || b.maxclass === 'live.text') {
 			both('bgcolor', T.ctrl); both('bgoncolor', T.amber); both('textcolor', T.text); both('textoncolor', T.onText);
 			b.bordercolor = T.ctrl; b.focusbordercolor = T.amber;
@@ -1039,11 +1041,15 @@ const ADD = {
 // cex_instr_TableOsc: band-limited wavetable oscillator (gen~), banks built by a script
 // (Wakefield and Taylor ch. 9: mipmap levels; Lyon ch. 5: cross-fade to a new table)
 // =====================================================================================
+const both = r => [r, r];
 const TOSC = {
 	name: 'cex_instr_TableOsc', p: 'to', dir: 'cex_instr_TableOsc',
 	// v2: Unison (inside the gen~ engine of the voice)
-	XP: { kind: 'uni', voices: 4, items: ['1', '2', '4'] }, W: 784,
-	NEW: [['Unison', 0], ['Detune', 15], ['Width', 0.7], ['Offset', 0.1]],
+	XP: { kind: 'uni', voices: 4, items: ['1', '2', '4'] }, W: 936,
+	// v3: Warp (in the gen~ engine) and Spectral (in to_tables.js), panel panW on the right
+	NEW: [['Unison', 0], ['Detune', 15], ['Width', 0.7], ['Offset', 0.1],
+		['Warp', 0], ['Warp Amount', 0], ['Warp Ratio', 1], ['Env Warp', 0], ['LFO Warp', 0], ['Stretch', 0], ['Smear', 0]],
+	WARPS: ['Off', 'FM', 'PW', 'Sync', 'Fold'],
 	BANK_NAMES: ['Basic', 'Harmonic', 'Formant', 'PWM', 'User'],
 	DIALS: [
 		['Position', 'Position', 0, 1, 0, { color: TEAL }, 'voice'],
@@ -1058,14 +1064,24 @@ const TOSC = {
 		...AMP, ...PLAY,
 		['Detune', 'Detune', 0, 50, 15, { unit: 9, units: '%.0f ct', color: TEAL, v2: true }, 'voice'],
 		['Width', 'Width', 0, 1, 0.7, { color: TEAL, v2: true }, 'voice'],
-		['Offset', 'Offset', 0, 1, 0.1, { color: TEAL, v2: true }, 'voice']
+		['Offset', 'Offset', 0, 1, 0.1, { color: TEAL, v2: true }, 'voice'],
+		['Warp Amount', 'Amount', 0, 1, 0, { color: AMBER, v2: true }, 'voice'],
+		['Warp Ratio', 'Ratio', 1, 8, 1, { int: true, unit: 9, units: '\u00d7%d', v2: true }, 'voice'],
+		['Env Warp', 'Env', -1, 1, 0, { color: AMBER, v2: true }, 'voice'],
+		['LFO Warp', 'LFO', 0, 1, 0, { color: AMBER, v2: true }, 'voice'],
+		['Stretch', 'Stretch', -1, 1, 0, { color: PURPLE, v2: true }, 'own'],
+		['Smear', 'Smear', 0, 1, 0, { color: PURPLE, v2: true }, 'own']
 	],
 	BANKS: [
 		['Table', ['Position', 'Bank', 'Fade', 'Env Pos', 'LFO Pos', 'LFO Rate', 'Sub', 'Level']],
 		['Amp', ['Attack', 'Decay', 'Sustain', 'Release', 'Env Attack', 'Env Decay', 'Glide', 'Velo']],
-		['Unison', ['Unison', 'Detune', 'Width', 'Offset', 'Position', 'Env Pos', 'LFO Pos', 'Level']]
+		['Unison', ['Unison', 'Detune', 'Width', 'Offset', 'Position', 'Env Pos', 'LFO Pos', 'Level']],
+		['Warp · Spectral', ['Warp', 'Warp Amount', 'Warp Ratio', 'Env Warp', 'LFO Warp', 'Stretch', 'Smear', 'Position']]
 	],
 	R: {
+		panW: both([786, 2, 148, 165]), lbl_warp: both([792, 4, 60, 16]), lbl_spec: both([792, 97, 60, 16]), lbl_bank2: both([858, 97, 74, 16]),
+		Warp: both([792, 21, 136, 16]), 'Warp Amount': both([788, 41, 40, 48]), 'Warp Ratio': both([825, 41, 36, 48]), 'Env Warp': both([860, 41, 36, 48]), 'LFO Warp': both([895, 41, 36, 48]),
+		Stretch: both(d(798, 113)), Smear: both(d(844, 113)), specreset: both([890, 129, 38, 17]),
 		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
 		panA1: [[2, 2, 250, 165], null], panA2: [[256, 2, 56, 165], null], panA3: [[316, 2, 140, 165], null],
 		panA4: [[460, 2, 92, 165], null], panA5: [[556, 2, 106, 165], null],
@@ -1092,12 +1108,14 @@ const TOSC = {
 		['lbl_amp', 'Amp', GREY_TXT], ['lbl_play', 'Play · Out', GREY_TXT], ['lbl_mout', 'Mod · Amp · Out', GREY_TXT]],
 	lp: { top: { key: 'Bank', n: 5, width: 5, stored: true },
 		faders: [['Position', 0, 1], ['Env Pos', -1, 1], ['LFO Pos', 0, 1]],
-		cur: { Bank: 0, Position: 0, 'Env Pos': 0, 'LFO Pos': 0 }, scene: UNI_SCENE(3) },
-	tabs: ['Bank'],
+		cur: { Bank: 0, Position: 0, 'Env Pos': 0, 'LFO Pos': 0, Warp: 0 },
+		scene: { 1: UNI_SCENE(3)[1], 4: { page: UNI_SCENE(3)[4].page, page2: [['Warp_Amount', 0, 1], ['Stretch', -1, 1], ['Smear', 0, 1]], color: 'teal' } },
+		cycle: { x: 5, key: 'Warp', n: 5 } },
+	tabs: ['Bank', 'Warp'],
 	scripts: { tables: true },
 	voice(P, js, recv) {
 		const code = fs.readFileSync(path.join(ROOT, 'cex_instr_TableOsc', 'other', 'tableosc.genexpr'), 'utf8');
-		const g = genBox(P, code, 2, 2, 20, 420);
+		const g = genBox(P, code, 3, 2, 20, 420);
 		// the table buffer: named at load and again when the script has sized it
 		const lb = P.obj('loadbang', 460, 330), bm = P.msg('tab ---totab', 460, 360), rb = P.obj('r ---toset', 560, 330);
 		P.link(lb, 0, bm, 0); P.link(rb, 0, bm, 0); P.link(bm, 0, g, 0);
@@ -1106,7 +1124,8 @@ const TOSC = {
 		const amp = P.obj('adsr~ 2 300 0.7 400', 200, 130), mod = P.obj('adsr~ 2 300 0 300', 360, 130);
 		P.link(js, 1, amp, 0); P.link(js, 2, mod, 0);
 		[['Position', 'pos'], ['Fade', 'fade'], ['Wave', 'wlev'], ['Sub', 'slev'], ['tosel', 'sel'], ['tonf', 'nf'],
-			['Unison', 'uni'], ['Detune', 'det'], ['Width', 'wid'], ['Offset', 'uoff']]
+			['Unison', 'uni'], ['Detune', 'det'], ['Width', 'wid'], ['Offset', 'uoff'],
+			['Warp', 'wmod'], ['Warp Amount', 'wamt'], ['Warp Ratio', 'wrat']]
 			.forEach(([n, m]) => P.link(recv(n, 'prepend ' + m), 0, g, 0));
 		// Position modulation: envelope x Env>Pos, LFO x LFO>Pos (0..1 -> +-0.5)
 		const [lfo] = lfoPair(P, 600, 100);
@@ -1114,6 +1133,10 @@ const TOSC = {
 		const em = P.obj('*~ 0.', 360, 190);
 		P.link(mod, 0, em, 0); P.link(recv('Env Pos'), 0, em, 1);
 		P.link(em, 0, g, 1); P.link(lm, 0, g, 1);
+		// the same two on Warp
+		const lw = P.obj('*~ 0.', 600, 220), ew = P.obj('*~ 0.', 360, 220);
+		P.link(lfo, 0, lw, 0); P.link(recv('LFO Warp', '* 0.5'), 0, lw, 1); P.link(mod, 0, ew, 0); P.link(recv('Env Warp'), 0, ew, 1);
+		P.link(ew, 0, g, 2); P.link(lw, 0, g, 2);
 		[0, 1].forEach(c => {
 			const vca = P.obj('*~', 20 + c * 100, 560), o = P.obj('out~ ' + (c + 1), 20 + c * 100, 600);
 			P.link(g, c, vca, 0); P.link(amp, 0, vca, 1); P.link(vca, 0, o, 0);
@@ -1157,7 +1180,20 @@ const TOSC = {
 		P.link(tj, 1, vw, 0);
 		const pp = P.obj('prepend pos', 1000, 600); P.link(dial.Position, 0, pp, 0); P.link(pp, 0, vw, 0);
 		P.link(vw, 0, dial.Position, 0);
-		return { Bank: bk };
+		// v3: Warp and Spectral
+		P.hi = true;
+		const wt = place(P.tab('Warp', 'Warp', this.WARPS, 0, 400, 1100, 136, 16), 'Warp'), sw = P.obj('s ---' + snd('Warp'), 400, 1130);
+		P.link(wt, 0, sw, 0);
+		[[wt, 'warp'], [dial['Warp Amount'], 'amt'], [dial['Warp Ratio'], 'ratio']].forEach(([o, k], i) => { const p = P.obj('prepend ' + k, 560 + i * 110, 1130); P.link(o, 0, p, 0); P.link(p, 0, vw, 0); });
+		['Stretch', 'Smear', 'Fade'].forEach((n, i) => { const p = P.obj('prepend ' + n.toLowerCase(), 560 + i * 110, 1160); P.link(dial[n], 0, p, 0); P.link(p, 0, tj, 0); });
+		const rb = P.add({ maxclass: 'live.text', numinlets: 1, numoutlets: 2, outlettype: ['', ''], parameter_enable: 0, mode: 0, text: 'Reset', texton: 'Reset', patching_rect: [400, 1160, 38, 17] }), z = P.obj('t b', 400, 1190), m0 = P.msg('0', 450, 1190);
+		place(P.namebox(rb, 'specreset'), 'specreset'); P.link(rb, 0, z, 0); P.link(z, 0, m0, 0); P.link(m0, 0, dial.Stretch, 0); P.link(m0, 0, dial.Smear, 0);
+		[['lbl_warp', 'Warp', AMBER], ['lbl_spec', 'Spectral', PURPLE], ['lbl_bank2', 'whole bank', GREY_TXT]].forEach(([k, s, c], i) => place(P.namebox(P.comment(s, 1200, 1100 + i * 24, 80, { textcolor: c }), k), k));
+		// Ratio counts only for FM: grey in the other modes
+		const fm = P.add({ maxclass: 'newobj', text: '== 1', numinlets: 2, numoutlets: 1, outlettype: ['int'], patching_rect: [720, 1190, 40, 22] }), pa = P.obj('prepend active', 720, 1215); P.link(wt, 0, fm, 0); P.link(fm, 0, pa, 0); P.link(pa, 0, dial['Warp Ratio'], 0);
+		P.boxes.find(x => x.box.varname === 'Warp Ratio').box.dimoff = 1;
+		P.hi = false;
+		return { Bank: bk, Warp: wt };
 	}
 };
 
@@ -1223,7 +1259,7 @@ function device(C) {
 	};
 	// panels (same order as cex_instr_ModalVoice: panBG last)
 	Object.keys(C.R).filter(k => k.startsWith('pan')).sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => {
-		P.hi = k === 'panX';
+		P.hi = k === 'panX' || k === 'panW';
 		const p = P.panel(20 + i * 70, 820);
 		P.hi = false;
 		if (k === 'panBG') Object.assign(P.get(p), { bgcolor: THEME.bg, rounded: 0 });
@@ -1355,6 +1391,7 @@ function writeScript(C, tpl, out, cfg) {
 	}
 	if (tpl === 'voice.js' && C.XP && C.XP.alloc) s = C.XP.kind === 'stereo' ? voiceHarm(s) : voicePlace(s);
 	if (tpl === 'launchpad.js' && C.NEW) s = launchpadV2(s);
+	if (tpl === 'launchpad.js' && C.lp.cycle) s = launchpadV3(s);
 	fs.writeFileSync(path.join(ROOT, C.dir, out), s, 'utf8');
 }
 
@@ -1370,6 +1407,21 @@ function launchpadV2(s) {
 	rep('	snaps = new Array(NSLOT).fill(null);\n	for', '	snaps = new Array(NSLOT).fill(null);\n	if (a.length === NSLOT * CFG.oldKeys) {   // saved with v1: the new values are added\n		const b = [];\n		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * CFG.oldKeys, (i + 1) * CFG.oldKeys).concat(CFG.newInit));\n		a = b;\n	}\n	for');
 	rep('const FADERS = CFG.faders;   // [key, min, max]', 'let FADERS = CFG.faders;     // [key, min, max]\nlet page = 0;                // 1 = the second page of faders (CFG.scene[n].page)');
 	rep('6 keyboard/snapshots, 7', '2 and 5 the toggles of CFG.scene, 6 keyboard/snapshots, 7');
+	return s;
+}
+
+// cex_instr_TableOsc v3: a third page of faders (CFG.scene[n].page2), a pad of row 1 that goes to the next value
+// (CFG.cycle), snapshots saved with v1 or v2 (any number of values from CFG.oldKeys on)
+function launchpadV3(s) {
+	const rep = (a, b) => { if (s.split(a).length !== 2) throw new Error('launchpadV3: ' + a); s = s.replace(a, () => b); };
+	rep('page = page ? 0 : 1; FADERS = page ? sc.page : CFG.faders;', 'page = (page + 1) % 3; FADERS = [CFG.faders, sc.page, sc.page2][page];');
+	rep('let page = 0;                // 1 = the second page of faders (CFG.scene[n].page)', 'let page = 0;                // 1, 2 = the other pages of faders (CFG.scene[n].page, page2)');
+	rep('(CFG.scene[i].page ? page : cur[CFG.scene[i].key]) ? C.white', 'CFG.scene[i].page && page === 2 ? C.amber : (CFG.scene[i].page ? page : cur[CFG.scene[i].key]) ? C.white');
+	rep('	const al = CFG.top.alt;\n', '	if (x === CFG.cycle.x) { outlet(0, CFG.cycle.key, ((cur[CFG.cycle.key] || 0) + 1) % CFG.cycle.n); return; }\n	const al = CFG.top.alt;\n');
+	rep('a[0] === CFG.top.key ||', 'a[0] === CFG.top.key || a[0] === CFG.cycle.key ||');
+	rep('	if (CFG.top.alt && m ===', '	led(CFG.cycle.x, 0, [C.dim, C.teal, C.blue, C.purple, C.amber][Math.round(cur[CFG.cycle.key] || 0)]);\n	if (CFG.top.alt && m ===');
+	rep('	if (a.length === NSLOT * CFG.oldKeys) {   // saved with v1: the new values are added', '	const n0 = a.length / NSLOT;\n	if (n0 >= CFG.oldKeys && n0 < KEYS.length) {   // saved with v1 or v2: the new values are added');
+	rep('a.slice(i * CFG.oldKeys, (i + 1) * CFG.oldKeys).concat(CFG.newInit)', 'a.slice(i * n0, (i + 1) * n0).concat(CFG.newInit.slice(n0 - CFG.oldKeys))');
 	return s;
 }
 
