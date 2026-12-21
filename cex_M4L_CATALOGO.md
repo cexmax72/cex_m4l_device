@@ -24,7 +24,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_instr_ShapeOsc` | Braids: macro-oscillatore, oltre 40 modelli; Chord (v2), LFO e Pitch Env (v3) | vb.mi `brds~` (compilato) | **completo** (v3) |
 | `cex_instr_ModalVoice` | Elements: voce modale con exciter (arco, soffio, colpo); WAV come colpo, LFO, Freeze (v2) | vb.mi `elmnts~` (compilato), gen~ | **completo** |
 | `cex_instr_Strings` | Rings come synth: risonatore con eccitazione interna | vb.mi `rngs~` | **completo** |
-| `cex_instr_TideOsc` | Tides come oscillatore | vb.mi `tds.osc~` (compilato) | **completo** |
+| `cex_instr_TideOsc` | Tides come oscillatore; Chord (v2), Phase e LFO (v3) | vb.mi `tds.osc~` e `cex.tide4~` (nostro, quattro uscite) | **completo** (v3) |
 | `cex_instr_Wavetable` | wavetable "easter egg" di Tides | vb.mi `sheep~` (compilato) | **completo** |
 | `cex_instr_HarmOsc` | Two Bumps (Tides 1 "parasites"): oscillatore ad armoniche, con uscita lo-fi e sub; Width, Unison, Walk, Auto Shuffle (v2) | vb.mi `twobumps~` (compilato), gen~ | completo |
 | `cex_instr_Gendy` | GENDYN di Xenakis (non Mutable Instruments): sintesi stocastica dinamica | gen~ nostro (`gendy.genexpr`) | completo |
@@ -174,3 +174,4 @@ Tutte le idee e le proposte ancora aperte (device nuovi, aggiunte ai device esis
 | 20/12/2026 | `cex_mod_Euclid` v1 (modulatore, quattro ritmi euclidei, versioni MIDI e Audio): mockup approvato, costruito e provato in simulazione e in Max, poi in Live dall'utente: funziona. Completo. |
 | 21/12/2026 | `cex_instr_TableOsc` v3 (Warp: Off, FM, PW, Sync, Fold; Spectral: Stretch e Smear sul banco): mockup approvato, costruita e provata in simulazione e in Max. Trovata la causa dell'errore `iffalse_32` (gli operatori `? :` nel gen~), corretta. Poi provata in Live dall'utente: funziona. Completo. |
 | 21/12/2026 | `cex_instr_ShapeOsc` v3 (LFO con Sync e Div su Timbre, Color e altezza; Pitch Env per nota): mockup approvato, costruita e provata in simulazione e in Max, poi in Live dall'utente: funziona. Completo. |
+| 21/12/2026 | `cex_instr_TideOsc` v3 (Output Off/Chord/Phase con il nuovo external `cex.tide4~`, LFO con Sync e Div su Shape, Slope, Smooth e Shift): mockup approvato, costruita e provata in simulazione e in Max, poi in Live dall'utente: funziona. Completo. Corretto anche il testo dei dial spenti (grigio anche da accesi) in TableOsc e ShapeOsc. |

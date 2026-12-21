@@ -27,7 +27,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_Pulsar`](cex_instr_Pulsar/) | v1 | Instrument | Pulsar synthesis: treni di impulsi con tre formanti, fra nota e ritmo (motore gen~ nostro) | completo |
 | [`cex_instr_ShapeOsc`](cex_instr_ShapeOsc/) | v3 | Instrument | Braids | completo |
 | [`cex_instr_ModalVoice`](cex_instr_ModalVoice/) | v2 | Instrument | Elements | completo |
-| [`cex_instr_TideOsc`](cex_instr_TideOsc/) | v2 | Instrument | Tides 2 (oscillatore) | completo |
+| [`cex_instr_TideOsc`](cex_instr_TideOsc/) | v3 | Instrument | Tides 2 (oscillatore) | completo |
 | [`cex_instr_Wavetable`](cex_instr_Wavetable/) | v2 | Instrument | Tides 1 (firmware wavetable) | completo |
 | [`cex_instr_HarmOsc`](cex_instr_HarmOsc/) | v2 | Instrument | Tides 1 "parasites" (Two Bumps) | completo |
 | [`cex_instr_Gendy`](cex_instr_Gendy/) | v2 | Instrument | GENDYN di Xenakis (motore gen~ nostro) | completo |
@@ -391,7 +391,7 @@ Dettagli: [cex_instr_ModalVoice_PROGETTO.md](cex_instr_ModalVoice/cex_instr_Moda
 
 ---
 
-### cex_instr_TideOsc v2
+### cex_instr_TideOsc v3
 
 Synth polifonico costruito sull'oscillatore di Tides 2: una forma d'onda sola, scolpita da tre controlli, con un inviluppo che la muove. Il motore non ha inviluppo né VCA: li aggiunge il device, fino a 4 voci.
 
@@ -412,8 +412,13 @@ Synth polifonico costruito sull'oscillatore di Tides 2: una forma d'onda sola, s
   - **Shift** (−10…+10) sceglie tra i 21 rapporti; sopra c'è scritto l'accordo riferito a un Do. Sopra 0 le altre note sono più alte, sotto 0 più basse; a −1, 0 e +1 sono quattro unisoni, scordati o uguali.
   - L'accordo cambia anche mentre tieni la nota.
   - **Detune** (0–50 ct) scorda le quattro voci, **Width** le distribuisce in stereo.
-- **Launchpad:** riga 1 i quattro preset e il numero di voci; righe 2–4 fader Shape, Slope e Smooth; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot. Nella v2: secondo tasto della colonna destra Chord acceso/spento, quinto tasto seconda pagina dei fader (Shift, Detune, Width).
-- **Roto-Control:** pagina *Wave · Mod* (Shape, Slope, Smooth, Mod Amt, Mod Attack, Mod Decay, Shape Mod, Smooth Mod) e pagina *Amp · Out* (Attack, Decay, Sustain, Release, Slope Mod, Transp, Glide, Level); pagina *Chord* (Chord, Shift, Detune, Width, Shape, Slope, Smooth, Level).
+- **Output** (v3): il tasto On della v2 diventa **Off | Chord | Phase**.
+  - **Phase:** ogni nota suona quattro copie della stessa onda, sfasate fra loro; **Shift** regola la distanza (6° per passo, fino a 60°) e **Width** apre le copie in stereo. Più sono lontane, più il suono si assottiglia, perché le copie in parte si cancellano.
+  - Le istantanee e i set salvati con la v2 restano uguali: On diventa Chord.
+- **LFO** (v3, pannello a destra): uno per tutte le voci, libero con **Rate** o a tempo di Live con **Sync** e la divisione; forme Sine, Tri, Saw, Sq, S&H.
+  - Quattro quantità bipolari: **Shape**, **Slope**, **Smooth** e **Shift**. In Chord, Shift fa passare da un accordo all'altro; in Phase fa ruotare le copie.
+- **Launchpad:** riga 1 i quattro preset e il numero di voci; righe 2–4 fader Shape, Slope e Smooth; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot. Nella v2: secondo tasto della colonna destra Chord acceso/spento, quinto tasto seconda pagina dei fader (Shift, Detune, Width). Nella v3 il secondo tasto passa da Off a Chord a Phase, e il quinto ha una terza pagina: LFO Rate, LFO > Shape, LFO > Shift.
+- **Roto-Control:** pagina *Wave · Mod* (Shape, Slope, Smooth, Mod Amt, Mod Attack, Mod Decay, Shape Mod, Smooth Mod) e pagina *Amp · Out* (Attack, Decay, Sustain, Release, Slope Mod, Transp, Glide, Level); pagina *Chord* (Chord, Shift, Detune, Width, Shape, Slope, Smooth, Level); pagina *Output · LFO* (Output, Shift, Width, LFO Rate, LFO > Shape, LFO > Slope, LFO > Smooth, LFO > Shift).
 
 Dettagli: [cex_instr_TideOsc_PROGETTO.md](cex_instr_TideOsc/cex_instr_TideOsc_PROGETTO.md)
 
@@ -1009,7 +1014,7 @@ cex_m4l_device/
 ├── vb.mi-win64/                oggetti vb.mi compilati per Windows, install.ps1, patch del sorgente
 ├── versioni.js                 versione di ogni device e script che la mostra nel titolo in Live
 ├── congela_device.js           crea in dist/ le copie congelate dei device (dist/ è esclusa da git)
-├── cex_externals/              external in C (per ora lo scheletro cex.bufread~), con CMake e l'SDK di Max
+├── cex_externals/              external in C (cex.bufread~, cex.dragfile, cex.tide4~), con CMake e l'SDK di Max
 ├── cex_instr_MacroVoice/
 │   ├── cex_instr_MacroVoice.amxd     il device
 │   ├── mv_*.js, mv_voice.maxpat

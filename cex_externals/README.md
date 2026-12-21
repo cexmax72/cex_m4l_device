@@ -19,6 +19,12 @@ Legge il primo canale di un `buffer~` con interpolazione lineare: ingresso signa
 
 Provato in Max 9: un seno di 441 Hz registrato in un buffer~ di 1 s torna a 441 Hz; dopo `sizeinsamps 22050` (mezzo secondo) e una nuova registrazione torna a 220 Hz, cioè l'external legge la lunghezza nuova senza problemi.
 
+## cex.tide4~
+
+L'oscillatore di Tides 2 di `vb.mi.tds.osc~` (Volker Böhm, codice di Émilie Gillet, MIT) con quattro uscite: la stessa onda spostata di fase, come nel modo SLOPE_PHASE del modulo. Ingressi come `vb.mi.tds.osc~` più il quinto, `shift` (signal/float 0–1, 0,5 = nessuno spostamento, 1 = un terzo di giro fra un'uscita e l'altra); messaggi `outputs 1|4` (solo l'uscita 0, identica a `vb.mi.tds.osc~`, oppure tutte) e `reset`.
+
+Compilato con le sorgenti di `stmlib` e `tides2` di `X:\Strumenti\vb.mi-dev\source\mutableSources32` (`-DMUTABLE_PATH=` se sono altrove); la copia di `tides2/poly_slope_generator.h` in questa cartella prende il posto di quella originale. Usato da [cex_instr_TideOsc](../cex_instr_TideOsc) v3. Sorgente in [source/projects/cex.tide4_tilde](source/projects/cex.tide4_tilde).
+
 ## Compilare (Windows)
 
 Servono CMake e i Build Tools di Visual Studio 2022 (CMake è dentro i Build Tools) e l'SDK di Max (`max-sdk-base`; qui si usa quello di `X:\Strumenti\vb.mi-dev\source\max-sdk-base`, con `-DMAX_SDK_BASE=` se è altrove):

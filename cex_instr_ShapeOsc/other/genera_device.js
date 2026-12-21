@@ -144,7 +144,7 @@ function applyTheme(P) {
 			b.textcolor = T.text; b.dialcolor = T.track; b.needlecolor = T.value; b.panelcolor = T.panel;
 			if (!b.activedialcolor) { b.activedialcolor = [0.6, 0.6, 0.62, 1]; b.activeneedlecolor = [0.6, 0.6, 0.62, 1]; }
 			// a dial switched off by "active 0" (dimoff, v3): darker than when on
-			if (b.dimoff) { delete b.dimoff; b.needlecolor = T.track; b.textcolor = [0.42, 0.42, 0.43, 1]; }
+			if (b.dimoff) { delete b.dimoff; b.needlecolor = T.track; }   // (textcolor is used in both states: it stays as it is)
 		} else if (b.maxclass === 'live.tab' || b.maxclass === 'live.text') {
 			both('bgcolor', T.ctrl); both('bgoncolor', T.amber); both('textcolor', T.text); both('textoncolor', T.onText);
 			b.bordercolor = T.ctrl; b.focusbordercolor = T.amber;

@@ -1,8 +1,8 @@
-# cex_instr_TideOsc v2 — progetto
+# cex_instr_TideOsc v3 — progetto
 
 Instrument Max for Live costruito sull'oscillatore di Tides 2 (generatore di rampe di Émilie Gillet, codice MIT): una forma d'onda sola, scolpita da Shape, Slope e Smooth, con un inviluppo di modulazione che la muove. Nome proprio: non usa il marchio né il nome del modulo.
 
-**Stato (19/12/2026): completo.** Ultima verifica: v2 provata in Max e in Live: funziona.
+**Stato (21/12/2026): completo.** Ultima verifica: v3 provata in Max e in Live: funziona.
 
 ## Motore: vb.mi.tds.osc~
 
@@ -56,6 +56,28 @@ Il device è largo 784 pixel: il pannello nuovo è a destra, uguale nei due layo
 - **Launchpad:** secondo tasto della colonna destra Chord acceso/spento, quinto tasto seconda pagina dei fader (Shift, Detune, Width).
 - **Roto-Control:** pagina *Chord* (Chord, Shift, Detune, Width, Shape, Slope, Smooth, Level).
 
+## v3: Output Phase e LFO
+
+Il device è largo 936 pixel: il pannello *LFO* è a destra, uguale nei due layout; il pannello Chord diventa *Output*.
+
+- **cex.tide4~** (nostro, in `cex_externals/source/projects/cex.tide4_tilde`): è `vb.mi.tds.osc~` con le quattro uscite del modo SLOPE_PHASE di Tides 2 riattivate. Il codice è MIT (Émilie Gillet, Volker Böhm).
+  - Una sola rampa e quattro sagomatori: l'uscita *j* legge la rampa spostata di −*j*·shift/3 di giro (ingresso 4, `shift` 0–1, 0,5 = nessuno spostamento).
+  - `outputs 1` calcola solo l'uscita 0, che è identica campione per campione a `vb.mi.tds.osc~` (provato in Max: differenza 0). `outputs 4` le calcola tutte; `reset` riparte da capo.
+  - Con shift 1 le uscite sono a 120°, 240° e 360° (misurate in Max). La copia sta accanto al device (`cex.tide4~.mxe64`) e finisce nella copia congelata.
+- **Output Off | Chord | Phase:** è lo stesso parametro *Chord* della v2 (0 e 1 come prima), diventato un tab a tre valori: set e istantanee della v2 non cambiano.
+  - `to_output.js` (dal modello `templates/tideoutput.js`) manda all'allocatore `chord 0/1` e il set di rapporti, e alle voci `tphase` e `tshift`.
+  - **Phase:** una voce per nota. La voce manda `outputs 4` all'oscillatore e un gen~ distribuisce le quattro copie in stereo, a −w, −w/3, +w/3 e +w (potenza costante; w = Width).
+  - Con Shift 0 e Width 0 il livello è quello di una copia sola.
+  - Shift dà 6° di distanza fra le copie per passo, fino a 60°. A 90° la fondamentale delle quattro copie sommate si annulla; già a 60° il livello cala di circa 7 dB, perché le copie in parte si cancellano. In Phase Detune è spento.
+- **LFO:** uno solo per tutte le voci, nel patch principale (`phasor~` libero o a tempo con `to_lfosync.js`). Forme Sine, Tri, Saw, Sq e S&H; arriva alle voci con `send~ ---tolfo`.
+  - Ogni voce lo moltiplica per **Shape**, **Slope** e **Smooth** (−1…+1) e lo somma agli ingressi a segnale dell'oscillatore, insieme all'inviluppo di modulazione.
+  - **Shift**, in Phase, va all'ingresso dello sfasamento: a 1, fino a 60° in più o in meno. In Chord, l'LFO letto ogni 30 ms sposta il set di rapporti di 10 passi a 1: le note tenute cambiano accordo in legato.
+  - Il disegnino della forma viene da `so_lfopic.js` di ShapeOsc v3. Con Sync acceso il dial Rate diventa grigio.
+- **Id degli oggetti:** quelli nuovi della v3 hanno id da 2001, perché quelli della v1 e della v2 restano uguali (confrontati con la v2).
+- **Snapshot:** LFO Rate, la forma e le quattro quantità sono in fondo. Quelli della v1 (20 valori) e della v2 (24) si caricano con l'LFO spento; Sync e Div non ci sono.
+- **Launchpad:** il secondo tasto a destra passa da Off a Chord a Phase. Il quinto ha una terza pagina dei fader (LFO Rate, LFO > Shape, LFO > Shift) ed è arancione in quella pagina.
+- **Roto-Control:** pagina *Output · LFO* (Output, Shift, Width, LFO Rate, LFO > Shape, LFO > Slope, LFO > Smooth, LFO > Shift).
+
 ## Storia
 
 | Data | Cosa |
@@ -71,3 +93,5 @@ Il device è largo 784 pixel: il pannello nuovo è a destra, uguale nei due layo
 - Generatore condiviso con cex_instr_Wavetable e cex_instr_HarmOsc: `other/genera_device.js` (`node genera_device.js tide` per questo solo). Scrive `cex_instr_TideOsc.amxd`, `to_voice.maxpat`, gli script `to_*.js` dai modelli in `other/templates/` e la tabella dei layout.
 - Le voci sono sempre 4 in `poly~` (Voices limita solo l'allocazione).
 - Provata in Live dall'utente: funziona.
+| 21/12/2026 | v3 (Output Phase con `cex.tide4~` e LFO): mockup approvato, costruita. In Max: l'uscita 0 di `cex.tide4~` è identica a `vb.mi.tds.osc~`, le copie sono sfasate come previsto; Phase stereo (L−R −24 dB con Width 0,8), l'LFO su Shift fa girare le copie e in Chord cambia accordo a tempo; snapshot e Launchpad in simulazione; layout A e B. |
+| 21/12/2026 | v3 provata in Live dall'utente: tutto ok. Completo. |

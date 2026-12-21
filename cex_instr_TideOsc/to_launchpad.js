@@ -21,7 +21,7 @@ inlets = 1;
 outlets = 4;
 
 // <CONFIG> (written by other/genera_device.js)
-const CFG = {"name":"cex_instr_TideOsc","keys":["Shape","Slope","Smooth","Mod_Attack","Mod_Decay","Mod_Amt","Shape_Mod","Slope_Mod","Smooth_Mod","Attack","Decay","Sustain","Release","Fine","Transp","Glide","Bend","Velo","Voices","Level","Chord","Shift","Detune","Width"],"oldKeys":20,"newInit":[0,4,0,0.6],"top":{"key":"Wave","n":4,"stored":false},"faders":[["Shape",0,1],["Slope",0,1],["Smooth",0,1]],"cur":{"Shape":0.5,"Slope":0.5,"Smooth":0.5},"scene":{"1":{"key":"Chord","color":"teal"},"4":{"page":[["Shift",-10,10],["Detune",0,50],["Width",0,1]],"color":"teal"}}};
+const CFG = {"name":"cex_instr_TideOsc","keys":["Shape","Slope","Smooth","Mod_Attack","Mod_Decay","Mod_Amt","Shape_Mod","Slope_Mod","Smooth_Mod","Attack","Decay","Sustain","Release","Fine","Transp","Glide","Bend","Velo","Voices","Level","Chord","Shift","Detune","Width","LFO_Rate","LFO_Wave","LFO_To_Shape","LFO_To_Slope","LFO_To_Smooth","LFO_To_Shift"],"oldKeys":20,"newInit":[0,4,0,0.6,1,0,0,0,0,0],"top":{"key":"Wave","n":4,"stored":false},"faders":[["Shape",0,1],["Slope",0,1],["Smooth",0,1]],"cur":{"Shape":0.5,"Slope":0.5,"Smooth":0.5},"scene":{"1":{"key":"Chord","color":"teal","n":3},"4":{"page":[["Shift",-10,10],["Detune",0,50],["Width",0,1]],"page2":[["LFO_Rate",0.01,20],["LFO_To_Shape",-1,1],["LFO_To_Shift",-1,1]],"color":"teal"}},"v3":true};
 // </CONFIG>
 const KEYS = CFG.keys;
 const TOPW = CFG.top.width || 4;
@@ -30,7 +30,7 @@ const C = { off: 0, dim: 1, white: 3, amber: 9, red: 5, darkRed: 7, orange: 9, d
 	purple: 49, purpleDim: 51, teal: 33, tealDim: 35, green: 21, greenDim: 23, blue: 45, blueDim: 47,
 	snap: 37, octave: 23 };
 let FADERS = CFG.faders;     // [key, min, max]
-let page = 0;                // 1 = the second page of faders (CFG.scene[n].page)
+let page = 0;                // 1, 2 = the other pages of faders (CFG.scene[n].page, page2)
 
 let low = 0;                          // rows 5-8: 0 keyboard, 1 snapshots (in both layouts)
 let ready = 0, enabled = 0, layout = 0, octave = 0;
@@ -145,7 +145,7 @@ function onScene(args) {
 	const sc = CFG.scene[i];
 	if (sc) {
 		if (vel <= 0) return;
-		if (sc.page) { page = page ? 0 : 1; FADERS = page ? sc.page : CFG.faders; drawTop(); drawScenes(); }
+		if (sc.page) { page = (page + 1) % 3; FADERS = [CFG.faders, sc.page, sc.page2][page]; drawTop(); drawScenes(); }
 		else outlet(0, sc.key, (Math.round(cur[sc.key] || 0) + 1) % (sc.n || 2));
 		return;
 	}
@@ -198,9 +198,10 @@ function store() {
 }
 function loadSnaps(a) {
 	snaps = new Array(NSLOT).fill(null);
-	if (a.length === NSLOT * CFG.oldKeys) {   // saved with v1: the new values are added
+	const n0 = a.length / NSLOT;
+	if (n0 >= CFG.oldKeys && n0 < KEYS.length) {   // saved with v1 or v2: the new values are added
 		const b = [];
-		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * CFG.oldKeys, (i + 1) * CFG.oldKeys).concat(CFG.newInit));
+		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * n0, (i + 1) * n0).concat(CFG.newInit.slice(n0 - CFG.oldKeys)));
 		a = b;
 	}
 	for (let i = 0; i < NSLOT; i++) {
@@ -247,7 +248,7 @@ function drawScenes() {
 	for (let i = 0; i < 8; i++) {
 		let c = C.off;
 		if (i === 0) c = layout ? C.amber : C.blue;
-		if (CFG.scene[i]) c = (CFG.scene[i].page ? page : cur[CFG.scene[i].key]) ? C.white : C[CFG.scene[i].color + "Dim"];
+		if (CFG.scene[i]) c = CFG.scene[i].page && page === 2 ? C.amber : (CFG.scene[i].page ? page : cur[CFG.scene[i].key]) ? C.white : C[CFG.scene[i].color + "Dim"];
 		if (i === 5) c = low ? C.amber : C.purpleDim;
 		if (low === 0 && (i === 2 || i === 3)) c = C.octave;
 		if (low === 1 && i === 6) c = holdClear ? C.orange : C.darkOrange;

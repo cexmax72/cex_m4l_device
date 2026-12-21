@@ -27,10 +27,12 @@ function io(text) {
 		'plugout~': [2, 2, [S, S]], 'sel': [2, nargs + 1], 'pattr': [1, 3],
 		'live.thisdevice': [1, 3, ['bang', 'int', 'int']],
 		'dspstate~': [1, 4, ['int', 'float', 'int', 'int']], 'if': [2, 1], 'scale': [6, 1],
-		'phasor~': [2, 1, [S]], '+~': [2, 1, [S]], '+': [2, 1], 'zl.lookup': [2, 2], 'expr': [1, 1], 'counter': [5, 4], 'opendialog': [1, 2], 'send~': [1, 0], 'receive~': [1, 1, [S]]
+		'phasor~': [2, 1, [S]], '+~': [2, 1, [S]], '+': [2, 1], 'zl.lookup': [2, 2], 'expr': [1, 1], 'counter': [5, 4], 'opendialog': [1, 2], 'send~': [1, 0], 'receive~': [1, 1, [S]],
+		'cex.tide4~': [5, 4, [S, S, S, S]], 'snapshot~': [2, 1], 'selector~': [nargs > 0 ? +w[1] + 1 : 2, 1, [S]], 'triangle~': [2, 1, [S]],
+		'noise~': [1, 1, [S]], 'sah~': [2, 1, [S]], '<~': [2, 1, [S]]
 	};
 	if (c === 'v8') {
-		const n = { _voice: [1, 3], _alloc: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _lfosync: [1, 3], _tables: [1, 2], _adwav: [1, 3], _harmshuffle: [1, 4] };
+		const n = { _voice: [1, 3], _alloc: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _lfosync: [1, 3], _tables: [1, 2], _adwav: [1, 3], _harmshuffle: [1, 4], _output: [1, 6] };
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -44,7 +46,8 @@ class Patcher {
 	constructor(rect, opts = {}) { this.rect = rect; this.opts = opts; this.boxes = []; this.lines = []; this.n = 0; }
 	add(box) {
 		// hi: objects added by a v2 get ids from 1001, so the v1 ones keep theirs (mappings in saved sets)
-		box.id = 'obj-' + (this.hi ? 1000 + (this.nhi = (this.nhi || 0) + 1) : ++this.n);
+		// hi 3: objects added by a v3, from 2001
+		box.id = 'obj-' + (this.hi === 3 ? 2000 + (this.nhi3 = (this.nhi3 || 0) + 1) : this.hi ? 1000 + (this.nhi = (this.nhi || 0) + 1) : ++this.n);
 		this.boxes.push({ box });
 		return box.id;
 	}
@@ -140,7 +143,7 @@ function applyTheme(P) {
 			b.textcolor = T.text; b.dialcolor = T.track; b.needlecolor = T.value; b.panelcolor = T.panel;
 			if (!b.activedialcolor) { b.activedialcolor = [0.6, 0.6, 0.62, 1]; b.activeneedlecolor = [0.6, 0.6, 0.62, 1]; }
 			// a dial that is switched off by "active 0" (dimoff): darker than when on
-			if (b.dimoff) { delete b.dimoff; b.needlecolor = T.track; b.textcolor = [0.42, 0.42, 0.43, 1]; b.activetextcolor = T.text; }
+			if (b.dimoff) { delete b.dimoff; b.needlecolor = T.track; }   // (textcolor is used in both states: it stays as it is)
 		} else if (b.maxclass === 'live.tab' || b.maxclass === 'live.text') {
 			both('bgcolor', T.ctrl); both('bgoncolor', T.amber); both('textcolor', T.text); both('textoncolor', T.onText);
 			b.bordercolor = T.ctrl; b.focusbordercolor = T.amber;
@@ -186,6 +189,7 @@ function xrects(C) {
 		Damp: d(677, 70), Width: d(729, 70), Drift: d(677, 119), lbl_root: [726, 126, 48, 16], root: [726, 140, 48, 18] });
 	else if (C.XP.kind === 'stereo') Object.assign(r, { UI: [737, 4, 42, 15], Width: d(676, 21), widthhint: [666, 69, 62, 14], Walk: d(728, 21), Unison: [672, 87, 50, 16], Detune: d(728, 71),
 		lbl_auto: [669, 122, 110, 15], 'Auto Shuffle': [669, 138, 110, 15] });
+	else if (C.XP.kind === 'chord' && C.XP.phase) Object.assign(r, { Chord: [670, 19, 108, 15], chordname: [672, 37, 104, 18], Shift: d(703, 56), Detune: d(677, 108), Width: d(729, 108) });
 	else if (C.XP.kind === 'chord') Object.assign(r, { Chord: XR.Chord, chordname: XR.chordname, Shift: XR.Shift, Detune: d(677, 108), Width: d(729, 108) });
 	else Object.assign(r, { Unison: C.XP.items.length === 2 ? [732, 5, 44, 15] : XR.Unison, Detune: d(703, 40), Width: d(677, 104), Offset: d(729, 104) });
 	for (const k in r) C.R[k] = [r[k], r[k]];
@@ -196,16 +200,32 @@ function xpanel(C, P, dial, ctl, place, al) {
 	if (C.XP.kind === 'motion') { motionPanel(C, P, ctl, place); P.hi = false; return; }
 	if (C.XP.kind === 'stereo') { stereoPanel(C, P, dial, ctl, place, al); P.hi = false; return; }
 	const chord = C.XP.kind === 'chord';
-	place(P.namebox(P.comment(chord ? 'Chord' : 'Unison', 1200, 1000, 80, { textcolor: TEAL }), 'lbl_x'), 'lbl_x');
+	place(P.namebox(P.comment(chord ? (C.XP.phase ? 'Output' : 'Chord') : 'Unison', 1200, 1000, 80, { textcolor: TEAL }), 'lbl_x'), 'lbl_x');
 	if (chord) {
-		ctl.Chord = P.toggle('Chord', 'Chord', 'On', 0, 400, 1000, 40, 15); place(ctl.Chord, 'Chord');
+		// v3 (C.XP.phase): Chord is a tab Off / Chord / Phase (same parameter, 0 and 1 as before)
+		ctl.Chord = C.XP.phase ? P.tab('Chord', 'Output', ['Off', 'Chord', 'Phase'], 0, 400, 1000, 108, 15, 0, 1)
+			: P.toggle('Chord', 'Chord', 'On', 0, 400, 1000, 40, 15);
+		place(ctl.Chord, 'Chord');
 		const pc = P.obj('prepend chord', 400, 1030), ad = P.obj('+ 10', 560, 1030), pt = P.obj('prepend type', 560, 1060);
-		P.link(ctl.Chord, 0, pc, 0); P.link(pc, 0, al, 0);
-		P.link(dial.Shift, 0, ad, 0); P.link(ad, 0, pt, 0); P.link(pt, 0, al, 0);
+		P.link(pc, 0, al, 0);
+		if (!C.XP.phase) { P.link(ctl.Chord, 0, pc, 0); P.link(dial.Shift, 0, ad, 0); }
+		P.link(ad, 0, pt, 0); P.link(pt, 0, al, 0);
 		const zl = P.obj('zl.lookup ' + SHIFT_NAMES.join(' '), 560, 1090), ps = P.obj('prepend set', 560, 1120);
 		const nm = P.comment('C-E-G-C', 560, 1150, 104, { textcolor: THEME.value, fontsize: 12, textjustification: 1 });
 		place(P.namebox(nm, 'chordname'), 'chordname');
 		P.link(ad, 0, zl, 0); P.link(zl, 0, ps, 0); P.link(ps, 0, nm, 0);
+		if (C.XP.phase) {
+			P.hi = 3;
+			const oj = P.obj('v8 ' + C.p + '_output.js', 400, 1200);
+			[[ctl.Chord, 'mode'], [dial.Shift, 'shift'], [dial['LFO To Shift'], 'depth']].forEach(([o, m], i) => { const q = P.obj('prepend ' + m, 400 + i * 90, 1170); P.link(o, 0, q, 0); P.link(q, 0, oj, 0); });
+			C.OUTJS = oj;
+			const s3 = P.obj('s ---tphase', 400, 1240), s4 = P.obj('s ---tshift', 490, 1240);
+			P.link(oj, 0, pc, 0); P.link(oj, 1, ad, 0); P.link(oj, 2, nm, 0); P.link(oj, 3, s3, 0); P.link(oj, 4, s4, 0); P.link(oj, 5, dial.Detune, 0);
+			P.get(dial.Detune).dimoff = 1;
+			// Width also opens the four copies of Phase in the voices
+			const sw = P.obj('s ---width', 580, 1240); P.link(dial.Width, 0, sw, 0);
+			P.hi = true;
+		}
 	} else {
 		ctl.Unison = P.tab('Unison', 'Unison', C.XP.items, 0, 400, 1000, 48, 15); place(ctl.Unison, 'Unison');
 		if (C.XP.alloc) { const pc = P.obj('prepend chord', 400, 1030); P.link(ctl.Unison, 0, pc, 0); P.link(pc, 0, al, 0); }
@@ -213,6 +233,31 @@ function xpanel(C, P, dial, ctl, place, al) {
 	}
 	P.hi = false;
 }
+// v3 (cex_instr_TideOsc): one LFO for all the voices, in the main patch: [r ---lfor] (so_lfosync.js) -> phasor~,
+// five shapes, [send~ ---<p>lfo] to the voices; sampled every 30 ms for the LFO > Shift of the chords
+function lfoMain3(C, P, dial, ctl, place) {
+	P.hi = 3;
+	place(P.namebox(P.comment('LFO', 1300, 1200, 40, { textcolor: PURPLE }), 'lbl_lfo'), 'lbl_lfo');
+	['Shift moves the', 'chord or the phase'].forEach((s, i) => place(P.namebox(P.comment(s, 1300, 1230 + i * 20, 100, { textcolor: GREY_TXT }), 'lfohint' + i), 'lfohint' + i));
+	ctl['LFO Wave'] = P.tab('LFO Wave', 'LFO Wave', ['Sine', 'Tri', 'Saw', 'Sq', 'S&H'], 0, 1300, 1260, 136, 16, 0, 1);
+	place(ctl['LFO Wave'], 'LFO Wave');
+	const lr = P.obj('r ---lfor', 1300, 1300), ph = P.obj('phasor~ 1. @lock 1', 1300, 1330);
+	P.link(lr, 0, ph, 0);
+	const q = P.obj('+~ 0.75', 1300, 1360), sn = P.obj('cycle~ 0.', 1300, 1390), tr = P.obj('triangle~ 0.5', 1390, 1390),
+		sw = P.obj('*~ 2.', 1480, 1390), sw2 = P.obj('-~ 1.', 1480, 1420), sq = P.obj('<~ 0.5', 1570, 1390), sq2 = P.obj('*~ -2.', 1570, 1420),
+		sq3 = P.obj('+~ 1.', 1570, 1450), no = P.obj('noise~', 1660, 1360), sh = P.obj('sah~ 0.5', 1660, 1390);
+	P.link(ph, 0, q, 0); P.link(q, 0, sn, 1); P.link(ph, 0, tr, 0); P.link(ph, 0, sw, 0); P.link(sw, 0, sw2, 0);
+	P.link(ph, 0, sq, 0); P.link(sq, 0, sq2, 0); P.link(sq2, 0, sq3, 0); P.link(no, 0, sh, 0); P.link(ph, 0, sh, 1);
+	const sel = P.obj('selector~ 5 1', 1300, 1490), p1 = P.obj('+ 1', 1200, 1460), snd = P.obj('send~ ---' + C.p + 'lfo', 1300, 1520);
+	P.link(ctl['LFO Wave'], 0, p1, 0); P.link(p1, 0, sel, 0);
+	[sn, tr, sw2, sq3, sh].forEach((o, i) => P.link(o, 0, sel, i + 1));
+	P.link(sel, 0, snd, 0);
+	const sp = P.obj('snapshot~ 30', 1450, 1520), pl = P.obj('prepend lfo', 1450, 1550);
+	P.link(sel, 0, sp, 0); P.link(sp, 0, pl, 0); P.link(pl, 0, C.OUTJS, 0);
+	const pic = P.v8ui(C.p + '_lfopic.js', 0, 1300, 1580, 38, 17); place(P.namebox(pic, 'lfopic'), 'lfopic');
+	const pp = P.obj('prepend shape', 1300, 1550); P.link(ctl['LFO Wave'], 0, pp, 0); P.link(pp, 0, pic, 0);
+}
+
 // cex_instr_HarmOsc v2: Width (Main on one side, Perm on the other), Walk, Unison, Auto Shuffle
 function stereoPanel(C, P, dial, ctl, place, al) {
 	place(P.namebox(P.comment('Stereo', 1200, 1000, 60, { textcolor: TEAL }), 'lbl_x'), 'lbl_x');
@@ -309,11 +354,15 @@ const AMP = [
 // =====================================================================================
 // cex_instr_TideOsc
 // =====================================================================================
+const C_P = 'to';   // prefix of cex_instr_TideOsc (send~ of its LFO)
 const TIDE = {
 	name: 'cex_instr_TideOsc', p: 'to', dir: 'cex_instr_TideOsc',
 	// v2: Chord (one note plays the four ratios of Tides 2, one voice each: chordalloc.js)
-	XP: { kind: 'chord', alloc: '16 4 ji', voices: 16 }, W: 784,
-	NEW: [['Chord', 0], ['Shift', 4], ['Detune', 0], ['Width', 0.6]],
+	// v3: Output Off / Chord / Phase (cex.tide4~: four copies of the wave shifted in phase), one LFO for all the voices
+	XP: { kind: 'chord', alloc: '16 4 ji', voices: 16, phase: true }, W: 936, LFO3: true,
+	NEW: [['Chord', 0], ['Shift', 4], ['Detune', 0], ['Width', 0.6],
+		['LFO Rate', 1], ['LFO Wave', 0], ['LFO To Shape', 0], ['LFO To Slope', 0], ['LFO To Smooth', 0], ['LFO To Shift', 0]],
+	NEW3: ['LFO Rate', 'LFO Wave', 'LFO To Shape', 'LFO To Slope', 'LFO To Smooth', 'LFO To Shift'],
 	DIALS: [
 		['Shape', 'Shape', 0, 1, 0.5, { color: TEAL }, 'voice'],
 		['Slope', 'Slope', 0, 1, 0.5, { color: TEAL }, 'voice'],
@@ -327,12 +376,18 @@ const TIDE = {
 		...AMP, ...PLAY,
 		['Shift', 'Shift', -10, 10, 4, { unit: 0, int: true, color: TEAL, v2: true }, 'chord'],
 		['Detune', 'Detune', 0, 50, 0, { unit: 9, units: '%.0f ct', color: TEAL, v2: true }, 'alloc:detune'],
-		['Width', 'Width', 0, 1, 0.6, { color: TEAL, v2: true }, 'alloc:spread']
+		['Width', 'Width', 0, 1, 0.6, { color: TEAL, v2: true }, 'alloc:spread'],
+		['LFO Rate', 'Rate', 0.01, 20, 1, { unit: 3, exp: 3, color: PURPLE, v3: true }, 'main'],
+		['LFO To Shape', 'Shape', -1, 1, 0, { color: PURPLE, v3: true }, 'voice'],
+		['LFO To Slope', 'Slope', -1, 1, 0, { color: PURPLE, v3: true }, 'voice'],
+		['LFO To Smooth', 'Smooth', -1, 1, 0, { color: PURPLE, v3: true }, 'voice'],
+		['LFO To Shift', 'Shift', -1, 1, 0, { color: PURPLE, v3: true }, 'voice']
 	],
 	BANKS: [
 		['Wave · Mod', ['Shape', 'Slope', 'Smooth', 'Mod Amt', 'Mod Attack', 'Mod Decay', 'Shape Mod', 'Smooth Mod']],
 		['Amp · Out', ['Attack', 'Decay', 'Sustain', 'Release', 'Slope Mod', 'Transp', 'Glide', 'Level']],
-		['Chord', ['Chord', 'Shift', 'Detune', 'Width', 'Shape', 'Slope', 'Smooth', 'Level']]
+		['Chord', ['Chord', 'Shift', 'Detune', 'Width', 'Shape', 'Slope', 'Smooth', 'Level']],
+		['Output · LFO', ['Chord', 'Shift', 'Width', 'LFO Rate', 'LFO To Shape', 'LFO To Slope', 'LFO To Smooth', 'LFO To Shift']]
 	],
 	// wave presets: [Shape, Slope, Smooth]
 	PRESETS: [['Saw', [0.5, 0.0, 0.5]], ['Tri', [0.5, 0.5, 0.5]], ['Pulse', [1.0, 0.5, 0.5]], ['Fold', [0.5, 0.5, 0.85]]],
@@ -354,13 +409,20 @@ const TIDE = {
 		Velo: [d(486, 92), d(556, 92)], Voices: [d(544, 92), null], Level: [d(602, 92), d(606, 92)],
 		xy: [null, [212, 20, 140, 140]], mix: [null, [358, 20, 34, 140]],
 		UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
-		Launchpad: [[486, 146, 170, 16], [406, 146, 250, 16]]
+		Launchpad: [[486, 146, 170, 16], [406, 146, 250, 16]],
+		// v3: LFO panel on the right, the same in both layouts
+		...Object.fromEntries(Object.entries({ panL: [786, 2, 148, 165], lbl_lfo: [792, 4, 30, 16], 'LFO Sync': [820, 4, 30, 15], 'LFO Div': [853, 4, 34, 15],
+			lfopic: [890, 3, 38, 17], 'LFO Wave': [792, 21, 136, 16], 'LFO Rate': [788, 41, 36, 48], 'LFO To Shape': [823, 41, 36, 48],
+			'LFO To Slope': [859, 41, 36, 48], 'LFO To Smooth': [895, 41, 36, 48], 'LFO To Shift': [788, 105, 36, 48], lfohint0: [830, 116, 100, 16], lfohint1: [830, 130, 100, 16] })
+			.map(([k, r]) => [k, [r, r]]))
 	},
 	LABELS: [['lbl_wave', 'Wave', TEAL], ['lbl_mod', 'Mod env', PURPLE], ['lbl_amp', 'Amp', GREY_TXT],
 		['lbl_play', 'Play · Out', GREY_TXT], ['lbl_xy', 'Shape × Slope', TEAL], ['lbl_mout', 'Mod · Amp · Out', GREY_TXT]],
 	lp: { top: { key: 'Wave', n: 4, stored: false }, faders: [['Shape', 0, 1], ['Slope', 0, 1], ['Smooth', 0, 1]],
 		cur: { Shape: 0.5, Slope: 0.5, Smooth: 0.5 },
-		scene: { 1: { key: 'Chord', color: 'teal' }, 4: { page: [['Shift', -10, 10], ['Detune', 0, 50], ['Width', 0, 1]], color: 'teal' } } },
+		// v3: the Chord key goes Off -> Chord -> Phase; third page of faders: LFO Rate, LFO > Shape, LFO > Shift
+		scene: { 1: { key: 'Chord', color: 'teal', n: 3 }, 4: { page: [['Shift', -10, 10], ['Detune', 0, 50], ['Width', 0, 1]],
+			page2: [['LFO_Rate', 0.01, 20], ['LFO_To_Shape', -1, 1], ['LFO_To_Shift', -1, 1]], color: 'teal' } }, v3: true },
 	// v2: columns 2 and 5 of the Launchpad = Chord on/off, second page of faders
 	tabs: [],    // stored tabs that are Launchpad keys (none: Wave is a preset tab, not stored)
 	scripts: {
@@ -369,7 +431,8 @@ const TIDE = {
 		wave: true, adsr: true
 	},
 	voice(P, js, recv) {
-		const osc = P.obj('vb.mi.tds.osc~ @range 1', 20, 360);
+		// v3: cex.tide4~ = vb.mi.tds.osc~ with four outputs shifted in phase (outlet 0 is the same as before)
+		const osc = P.obj('cex.tide4~ @range 1', 20, 360);
 		P.get(osc).patching_rect[2] = 300;
 		const lb = P.obj('loadbang', 340, 300), f0 = P.msg('freq 0', 340, 330);
 		P.link(lb, 0, f0, 0); P.link(f0, 0, osc, 0);
@@ -384,8 +447,29 @@ const TIDE = {
 			P.link(ma, 0, m, 0); P.link(m, 0, osc, i + 1); P.link(recv(n), 0, m, 1);
 		});
 		P.link(recv('Mod Amt'), 0, ma, 1);
-		const vca = P.obj('*~', 20, 420);
-		P.link(osc, 0, vca, 0); P.link(amp, 0, vca, 1); stereoOut(P, js, vca, 20, 460);
+		// v3: Phase mixes the four copies in stereo (Width); otherwise outlet 0 alone, as in v2
+		const mx = genBox(P, [
+			'Param phase(0);', 'Param width(0.6);',
+			'// four copies panned at -w, -w/3, w/3, w (equal power); 0.3536 = 1/4 * sqrt(2): with no shift and Width 0 the level of one copy',
+			'a0 = (1 - width) * 0.785398; a1 = (1 - width / 3) * 0.785398; a2 = (1 + width / 3) * 0.785398; a3 = (1 + width) * 0.785398;',
+			'l = (in1 * cos(a0) + in2 * cos(a1) + in3 * cos(a2) + in4 * cos(a3)) * 0.353553;',
+			'r = (in1 * sin(a0) + in2 * sin(a1) + in3 * sin(a2) + in4 * sin(a3)) * 0.353553;',
+			'out1 = phase * l + (1 - phase) * in1;', 'out2 = phase * r + (1 - phase) * in1;'].join('\n'), 4, 2, 20, 400);
+		[0, 1, 2, 3].forEach(j => P.link(osc, j, mx, j));
+		const tph = recv('tphase'), ou = P.obj('expr $i1 * 3 + 1', 700, 360), po = P.obj('prepend outputs', 700, 390), pp = P.obj('prepend phase', 820, 390);
+		P.link(tph, 0, ou, 0); P.link(ou, 0, po, 0); P.link(po, 0, osc, 0); P.link(tph, 0, pp, 0); P.link(pp, 0, mx, 0);
+		P.link(recv('width', 'prepend width'), 0, mx, 0);
+		P.link(recv('tshift', 'prepend shift'), 0, osc, 0);
+		// the LFO of the main patch: > Shape, > Slope, > Smooth on the signal inlets, > Shift on the phase (60 degrees between the copies at 1)
+		const lr = P.obj('receive~ ---' + C_P + 'lfo', 900, 200);
+		['LFO To Shape', 'LFO To Slope', 'LFO To Smooth', 'LFO To Shift'].forEach((n, i) => {
+			const m = P.obj('*~ 0.', 900 + i * 70, 250); P.link(lr, 0, m, 0); P.link(m, 0, osc, i + 1);
+			P.link(i === 3 ? recv(n, '* 0.25') : recv(n), 0, m, 1);
+		});
+		[0, 1].forEach(c => {
+			const v = P.obj('*~', 20 + c * 160, 440), l = P.obj('line~ 1.', 80 + c * 160, 440), g = P.obj('*~', 20 + c * 160, 480), o = P.obj('out~ ' + (c + 1), 20 + c * 160, 520);
+			P.link(mx, c, v, 0); P.link(amp, 0, v, 1); P.link(js, 3 + c, l, 0); P.link(v, 0, g, 0); P.link(l, 0, g, 1); P.link(g, 0, o, 0);
+		});
 		['Shape', 'Slope', 'Smooth'].forEach(n => P.link(recv(n, 'prepend ' + snd(n)), 0, osc, 0));
 		P.link(recv('Attack'), 0, amp, 1); P.link(recv('Decay'), 0, amp, 2);
 		P.link(recv('Sustain'), 0, amp, 3); P.link(recv('Release'), 0, amp, 4);
@@ -1259,7 +1343,7 @@ function device(C) {
 	};
 	// panels (same order as cex_instr_ModalVoice: panBG last)
 	Object.keys(C.R).filter(k => k.startsWith('pan')).sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => {
-		P.hi = k === 'panX' || k === 'panW';
+		P.hi = k === 'panL' ? 3 : k === 'panX' || (k === 'panW' && C.name === 'cex_instr_TableOsc');   // panW of TableOsc is its v3 panel
 		const p = P.panel(20 + i * 70, 820);
 		P.hi = false;
 		if (k === 'panBG') Object.assign(P.get(p), { bgcolor: THEME.bg, rounded: 0 });
@@ -1292,7 +1376,7 @@ function device(C) {
 	C.DIALS.forEach((dd, i) => {
 		const [name, short, min, max, init, opts, dest] = dd;
 		const px = 400 + (i % 8) * 60, py = 20 + Math.floor(i / 8) * 80;
-		P.hi = !!opts.v2;
+		P.hi = opts.v3 ? 3 : !!opts.v2;
 		const id = opts.num ? P.numbox(name, short, min, max, init, px, py, 42, 16) : P.dial(name, short, min, max, init, px, py, opts);
 		place(id, name);
 		dial[name] = id;
@@ -1307,6 +1391,7 @@ function device(C) {
 	if (C.XP) xpanel(C, P, dial, ctl, place, al);
 	// LFO: free in Hz, or locked to Live's tempo with Sync and a division (not in snapshots or banks)
 	if (C.R['LFO Sync']) {
+		if (C.LFO3) P.hi = 3;
 		const sy = P.toggle('LFO Sync', 'LFO Sync', 'Sync', 0, 1000, 600, 34, 14), dv = P.menu('LFO Div', 'LFO Div', DIV_LABELS, 3, 1040, 600, 56, 14);
 		place(sy, 'LFO Sync'); place(dv, 'LFO Div');
 		const lj = P.obj('v8 ' + C.p + '_lfosync.js', 1000, 680), ls = P.obj('s ---lfor', 1000, 710);
@@ -1316,6 +1401,8 @@ function device(C) {
 		P.link(lj, 0, ls, 0); P.link(lj, 1, dial['LFO Rate'], 0); P.link(lj, 2, dv, 0);
 		const td2 = P.obj('live.thisdevice', 1160, 600), dl2 = P.obj('delay 200', 1160, 625);
 		P.link(td2, 0, dl2, 0); P.link(dl2, 0, lj, 0);
+		if (C.LFO3) { P.get(dial['LFO Rate']).dimoff = 1; lfoMain3(C, P, dial, ctl, place); }
+		P.hi = false;
 	}
 	// UI layout
 	const ui = P.tab('UI', 'UI', ['A', 'B'], 0, 660, 300, 42, 15, 1); place(ui, 'UI');
@@ -1340,6 +1427,7 @@ function device(C) {
 	// stored parameters: their values go to the script (snapshot capture, LEDs) and come back on recall
 	// the controls added by a v2 go last, so the snapshots of v1 can be read
 	const isNew = n => !!C.NEW && C.NEW.some(x => x[0] === n);
+	const isNew3 = n => !!C.NEW3 && C.NEW3.includes(n);
 	const KEYS = C.tabs.concat(C.DIALS.map(dd => dd[0])).filter(n => !isNew(n)).concat((C.NEW || []).map(x => x[0]));
 	C.KEYS = KEYS.map(key);
 	const momKey = C.lp.top.mom ? [C.lp.top.mom.key] : [];
@@ -1349,7 +1437,7 @@ function device(C) {
 	P.link(lp, 0, rr, 0);
 	KEYS.forEach((n, i) => {
 		const id = ctl[n] || dial[n];
-		P.hi = isNew(n);
+		P.hi = isNew3(n) ? 3 : isNew(n);
 		const pp = P.obj('prepend param ' + key(n), 1700 + (i % 6) * 140, 100 + Math.floor(i / 6) * 30);
 		P.link(id, 0, pp, 0); P.link(pp, 0, lp, 0); P.link(rr, i, id, 0);
 		P.hi = false;
@@ -1391,7 +1479,7 @@ function writeScript(C, tpl, out, cfg) {
 	}
 	if (tpl === 'voice.js' && C.XP && C.XP.alloc) s = C.XP.kind === 'stereo' ? voiceHarm(s) : voicePlace(s);
 	if (tpl === 'launchpad.js' && C.NEW) s = launchpadV2(s);
-	if (tpl === 'launchpad.js' && C.lp.cycle) s = launchpadV3(s);
+	if (tpl === 'launchpad.js' && (C.lp.cycle || C.lp.v3)) s = launchpadV3(s, C.lp);
 	fs.writeFileSync(path.join(ROOT, C.dir, out), s, 'utf8');
 }
 
@@ -1412,14 +1500,14 @@ function launchpadV2(s) {
 
 // cex_instr_TableOsc v3: a third page of faders (CFG.scene[n].page2), a pad of row 1 that goes to the next value
 // (CFG.cycle), snapshots saved with v1 or v2 (any number of values from CFG.oldKeys on)
-function launchpadV3(s) {
+function launchpadV3(s, C3) {
 	const rep = (a, b) => { if (s.split(a).length !== 2) throw new Error('launchpadV3: ' + a); s = s.replace(a, () => b); };
 	rep('page = page ? 0 : 1; FADERS = page ? sc.page : CFG.faders;', 'page = (page + 1) % 3; FADERS = [CFG.faders, sc.page, sc.page2][page];');
 	rep('let page = 0;                // 1 = the second page of faders (CFG.scene[n].page)', 'let page = 0;                // 1, 2 = the other pages of faders (CFG.scene[n].page, page2)');
 	rep('(CFG.scene[i].page ? page : cur[CFG.scene[i].key]) ? C.white', 'CFG.scene[i].page && page === 2 ? C.amber : (CFG.scene[i].page ? page : cur[CFG.scene[i].key]) ? C.white');
-	rep('	const al = CFG.top.alt;\n', '	if (x === CFG.cycle.x) { outlet(0, CFG.cycle.key, ((cur[CFG.cycle.key] || 0) + 1) % CFG.cycle.n); return; }\n	const al = CFG.top.alt;\n');
-	rep('a[0] === CFG.top.key ||', 'a[0] === CFG.top.key || a[0] === CFG.cycle.key ||');
-	rep('	if (CFG.top.alt && m ===', '	led(CFG.cycle.x, 0, [C.dim, C.teal, C.blue, C.purple, C.amber][Math.round(cur[CFG.cycle.key] || 0)]);\n	if (CFG.top.alt && m ===');
+	if (C3.cycle) rep('	const al = CFG.top.alt;\n', '	if (x === CFG.cycle.x) { outlet(0, CFG.cycle.key, ((cur[CFG.cycle.key] || 0) + 1) % CFG.cycle.n); return; }\n	const al = CFG.top.alt;\n');
+	if (C3.cycle) rep('a[0] === CFG.top.key ||', 'a[0] === CFG.top.key || a[0] === CFG.cycle.key ||');
+	if (C3.cycle) rep('	if (CFG.top.alt && m ===', '	led(CFG.cycle.x, 0, [C.dim, C.teal, C.blue, C.purple, C.amber][Math.round(cur[CFG.cycle.key] || 0)]);\n	if (CFG.top.alt && m ===');
 	rep('	if (a.length === NSLOT * CFG.oldKeys) {   // saved with v1: the new values are added', '	const n0 = a.length / NSLOT;\n	if (n0 >= CFG.oldKeys && n0 < KEYS.length) {   // saved with v1 or v2: the new values are added');
 	rep('a.slice(i * CFG.oldKeys, (i + 1) * CFG.oldKeys).concat(CFG.newInit)', 'a.slice(i * n0, (i + 1) * n0).concat(CFG.newInit.slice(n0 - CFG.oldKeys))');
 	return s;
@@ -1443,6 +1531,12 @@ function build(C) {
 	if (C.scripts.adedit) ['adedit', 'adwav', 'adpeaks'].forEach(n => writeScript(C, n + '.js', p + '_' + n + '.js'));
 	if (C.scripts.tables) { writeScript(C, 'tables.js', p + '_tables.js'); writeScript(C, 'tableview.js', p + '_tableview.js'); }
 	if (C.R['LFO Sync']) writeScript(C, 'lfosync.js', p + '_lfosync.js');
+	if (C.LFO3) {
+		writeScript(C, 'tideoutput.js', p + '_output.js');
+		// the LFO picture of cex_instr_ShapeOsc v3
+		const pic = fs.readFileSync(path.join(ROOT, 'cex_instr_ShapeOsc', 'so_lfopic.js'), 'utf8').replace(/so_lfopic/g, p + '_lfopic').replace(/cex_instr_ShapeOsc/g, C.name);
+		fs.writeFileSync(path.join(ROOT, C.dir, p + '_lfopic.js'), pic, 'utf8');
+	}
 	writeScript(C, 'launchpad.js', p + '_launchpad.js', Object.assign({ name: C.name, keys: C.KEYS },
 		C.NEW ? { oldKeys: C.KEYS.length - C.NEW.length, newInit: C.NEW.map(x => x[1]) } : {}, C.lp));
 	console.log(C.name + ': scripts written, layout table ' + Object.keys(C.LAYOUT).length + ' objects');
