@@ -1,6 +1,6 @@
 // genera_device.js - cex_midi_RandomSeq (Marbles, MIDI effect)
 // Generates ../cex_midi_RandomSeq.amxd and the layout script ../rq_layout.js (with the layout table filled in).
-// The other scripts (rq_engine.js, rq_launchpad.js, rq_activity.js, rq_dist.js) are written by hand.
+// The other scripts (rq_engine.js, rq_launchpad.js, rq_activity.js, rq_dist.js, rq_pattern.js, rq_blocks.js) are written by hand.
 // Usage:  node genera_device.js
 // WARNING: it overwrites the generated files. If you edit the device by hand, bring the change into this generator.
 // The patcher builder comes from cex_instr_Strings/other/genera_device.js.
@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const DEVICE_W = 664;
+const DEVICE_W = 818;   // v3: Composition panel on the right (664 before)
 
 // ---------- inlets/outlets of the objects used ----------
 function io(text) {
@@ -38,7 +38,7 @@ function io(text) {
 class Patcher {
 	constructor(rect, opts = {}) { this.rect = rect; this.opts = opts; this.boxes = []; this.lines = []; this.n = 0; }
 	add(box, pres) {
-		box.id = 'obj-' + (++this.n);
+		box.id = 'obj-' + (this.hi ? this.hi++ : ++this.n);   // hi: objects added by v3, from 2001 (the older ones keep their ids)
 		if (pres) { box.presentation = 1; box.presentation_rect = pres; }
 		this.boxes.push({ box });
 		return box.id;
@@ -153,7 +153,7 @@ function applyTheme(P) {
 
 
 // ---------- definitions ----------
-const PURPLE = [0.56, 0.53, 0.91, 1], TEAL = [0.18, 0.7, 0.55, 1];
+const PURPLE = [0.56, 0.53, 0.91, 1], TEAL = [0.18, 0.7, 0.55, 1], BLUE = [0.37, 0.69, 0.86, 1];
 const GREY_TXT = [0.55, 0.55, 0.55, 1], LIGHT_TXT = [0.88, 0.88, 0.88, 1];
 
 // dials: [name, short, min, max, initial, options]; the key sent to the engine is the name with _ for spaces
@@ -187,24 +187,28 @@ const TOGGLES = [
 ];
 const MENUS = [
 	// 0-2 are Marbles; from 3 on, patterns computed by the engine
-	['T Model', 'T Model', ['Coin', 'Divide', 'Pattern', 'Euclid', 'Sieve', 'Necklace', 'De Bruijn', 'Partition', 'Markov'], 0],
+	['T Model', 'T Model', ['Coin', 'Divide', 'Pattern', 'Euclid', 'Sieve', 'Necklace', 'De Bruijn', 'Partition', 'Markov', 'Composition'], 0],
 	['Clock', 'Clock', ['1/4', '1/8', '1/16', '1/32'], 2],
 	['Scale', 'Scale', ['Live', 'Major', 'Minor', 'Penta', 'Gamelan', 'Bhairav', 'Shree'], 0]
 ];
 const KEYS = ['T_Model', 'T_Range', 'Sync', 'Clock', 'Rate', 'T_Bias', 'Jitter', 'Gate', 'Deja_T', 'Deja_X', 'Lock',
 	'Deja_vu', 'Length', 'Scale', 'X_Range', 'Spread', 'X_Bias', 'Steps', 'X_Mode', 'Output', 'Octave', 'Y_Vel',
 	'V1', 'V2', 'V3', 'Fill', 'P_Length', 'P_Rotate', 'Seed'];
+const PARTS = [1, 2, 3, 4, 5, 6, 7, 8];   // v3: durations allowed in the model Composition
+const KEYS3 = PARTS.map(p => 'Part_' + p).concat('Hits', 'Walk');
 const BANKS = [
 	['T', ['Rate', 'T Bias', 'Jitter', 'Deja vu', 'Length', 'Gate', 'T Model', 'T Range']],
 	['X', ['Spread', 'X Bias', 'Steps', 'Scale', 'X Range', 'X Mode', 'Octave', 'Y Vel']],
 	['Play', ['Sync', 'Clock', 'Output', 'Lock', 'Deja T', 'Deja X']],
 	['Voices', ['V1', 'V2', 'V3']],
-	['Pattern', ['Fill', 'P Length', 'P Rotate', 'Seed', 'Gate', 'T Model', 'T Range', 'Clock']]
+	['Pattern', ['Fill', 'P Length', 'P Rotate', 'Seed', 'Gate', 'T Model', 'T Range', 'Clock']],
+	['Compose', ['Fill', 'P Length', 'P Rotate', 'Seed', 'Hits', 'Walk', 'Gate', 'Lock']],   // v3
+	['Parts', PARTS.map(p => 'Part ' + p)]
 ];
 
 // presentation rects: [layout A, layout B] (null = hidden in that layout)
 const R = {
-	panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+	panBG: [[0, 0, 818, 169], [0, 0, 818, 169]],
 	panA1: [[2, 2, 204, 165], null], panA2: [[210, 2, 116, 165], null], panA3: [[330, 2, 200, 165], null],
 	panA4: [[534, 2, 128, 165], null],
 	panB1: [null, [2, 2, 250, 165]], panB2: [null, [256, 2, 120, 165]], panB3: [null, [380, 2, 150, 165]],
@@ -215,7 +219,7 @@ const R = {
 	'T Model': [[8, 22, 92, 16], null], Sync: [[158, 22, 44, 16], null],
 	'T Range': [[8, 42, 92, 16], null], Clock: [[104, 22, 50, 16], null],
 	Fill: [[8, 64, 46, 48], [590, 92, 46, 48]], 'P Length': [[56, 64, 46, 48], null], 'P Rotate': [[104, 64, 46, 48], null],
-	New: [[8, 117, 60, 16], null], pattern: [[74, 115, 128, 19], [120, 2, 128, 19]], RateN: [[104, 41, 50, 20], null], lbl_bpm: [[156, 42, 40, 16], null],
+	New: [[8, 117, 60, 16], [768, 4, 42, 15]], pattern: [[74, 115, 128, 19], [120, 2, 128, 19]], RateN: [[104, 41, 50, 20], null], lbl_bpm: [[156, 42, 40, 16], null],
 	Rate: [[8, 64, 46, 48], [540, 22, 46, 48]], 'T Bias': [[56, 64, 46, 48], [590, 92, 46, 48]],
 	Jitter: [[104, 64, 46, 48], null], Gate: [[152, 64, 46, 48], null],
 	status: [[8, 140, 194, 16], [8, 148, 238, 16]],
@@ -232,6 +236,13 @@ const R = {
 	UI: [[618, 4, 40, 15], [618, 4, 40, 15]],
 	act: [null, [8, 22, 238, 124]], dist: [null, [386, 22, 138, 82]]
 };
+// v3: Composition panel, the same in both layouts
+Object.entries({
+	panV3: [668, 2, 148, 165], lbl_comp: [674, 4, 90, 16], blocks: [674, 22, 136, 30], compinfo: [672, 53, 142, 16],
+	lbl_parts: [672, 70, 100, 16], lbl_hits: [672, 106, 40, 16], Hits: [714, 107, 96, 15], lbl_walk: [672, 125, 40, 16], Walk: [714, 126, 96, 15],
+	comphint: [672, 146, 142, 16]
+}).forEach(([k, r]) => { R[k] = [r, r]; });
+PARTS.forEach((p, i) => { R['Part ' + p] = [0, 1].map(() => [674 + i * 17, 87, 16, 15]); });
 // objects that share a place: 0 = models of Marbles, 1 = pattern models, -1 = always
 const BANK = k => ['Rate', 'T Bias', 'Jitter'].includes(k) ? 0 : ['Fill', 'P Length', 'P Rotate', 'New', 'pattern', 'RateN', 'lbl_bpm'].includes(k) ? 1 : -1;
 
@@ -254,7 +265,7 @@ function device() {
 		saved_attribute_attributes: { valueof: P.valueof(name, short, 2, 0, 1, init, 9,
 			{ parameter_enum: ['off', 'on'], parameter_invisible: vis }) } });
 	const P = new Patcher([60, 80, 1500, 900], { openinpresentation: 1, devicewidth: DEVICE_W });
-	Object.keys(R).filter(k => k.startsWith('pan')).sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => {
+	Object.keys(R).filter(k => k.startsWith('pan') && k !== 'panV3').sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => {
 		const p = P.panel(20 + i * 70, 1100);
 		if (k === 'panBG') Object.assign(P.get(p), { bgcolor: THEME.bg, rounded: 0 });
 		place(P, P.name(p, k), k);
@@ -340,9 +351,9 @@ function device() {
 	place(P, rn, 'RateN');
 	P.link(ctl.Rate, 0, rset, 0); P.link(rset, 0, rn, 0); P.link(rn, 0, ctl.Rate, 0);
 	// engine UI messages (outlet 3)
-	const ur = P.obj('route status scalename ev dist seed', 400, 900);
+	const ur = P.obj('route status scalename ev dist seed comp compinfo comphint compon', 400, 900);   // the last four: v3
 	P.link(ur, 4, seed, 0);
-	const pd = P.v8ui('rq_pattern.js', 0, 1120, 940, 128, 19); place(P, P.name(pd, 'pattern'), 'pattern'); P.link(ur, 5, pd, 0); P.link(en, 3, ur, 0);
+	const pd = P.v8ui('rq_pattern.js', 0, 1120, 940, 128, 19); place(P, P.name(pd, 'pattern'), 'pattern'); P.link(ur, 9, pd, 0); P.link(en, 3, ur, 0);
 	[['status', 0], ['scalename', 1]].forEach(([k, o]) => {
 		const c = P.comment('', 400 + o * 150, 940, 190, { textcolor: GREY_TXT });
 		place(P, P.name(c, k), k);
@@ -373,16 +384,40 @@ function device() {
 	P.link(td, 0, ini, 0); P.link(ini, 0, lp, 0);
 	const pen = P.obj('prepend enable', 1700, 60); P.link(lpOn, 0, pen, 0); P.link(pen, 0, lp, 0);
 	const play = P.obj('prepend layout', 1800, 60); P.link(ui, 0, play, 0); P.link(play, 0, lp, 0);
+	// v3: Composition panel
+	P.hi = 2001;
+	{
+		const X = 2900, pv = P.panel(X, 1100);
+		place(P, P.name(pv, 'panV3'), 'panV3');
+		P.boxes.unshift(P.boxes.pop());            // in front of the background panel
+		PARTS.forEach((p, i) => { const n = 'Part ' + p, id = ltext(P, n, n, String(p), p === 2 || p === 3 ? 1 : 0, X + i * 70, 20); place(P, id, n); wire(n, id); });
+		const ht = P.tab('Hits', 'Hits', ['Fill', 'Free'], 0, X, 140, 96, 15), wk = P.tab('Walk', 'Walk', ['Hold', 'Next', 'Rnd'], 1, X + 160, 140, 96, 15);
+		place(P, ht, 'Hits'); wire('Hits', ht); place(P, wk, 'Walk'); wire('Walk', wk);
+		// grey with the other models
+		const ac = P.msg('active $1', X, 240); P.link(ur, 8, ac, 0);
+		PARTS.map(p => ctl['Part ' + p]).concat(ht, wk).forEach(id => P.link(ac, 0, id, 0));
+		const bl = P.v8ui('rq_blocks.js', 0, X, 940, 136, 30), pc = P.obj('prepend comp', X, 910);
+		place(P, P.name(bl, 'blocks'), 'blocks'); P.link(ur, 5, pc, 0); P.link(pc, 0, bl, 0); P.link(ur, 9, bl, 0);
+		[['compinfo', 6], ['comphint', 7]].forEach(([k, o], i) => {
+			const c = P.comment('', X + 200 + i * 150, 940, 142, { textcolor: GREY_TXT }), ps = P.obj('prepend set', X + 200 + i * 150, 910);
+			place(P, P.name(c, k), k); P.link(ur, o, ps, 0); P.link(ps, 0, c, 0);
+		});
+		[['lbl_comp', 'Composition', BLUE], ['lbl_parts', 'Parts allowed', GREY_TXT], ['lbl_hits', 'Hits', GREY_TXT], ['lbl_walk', 'Walk', GREY_TXT]]
+			.forEach(([k, t, c], i) => place(P, P.name(P.comment(t, X + i * 100, 1060, 90, { textcolor: c }), k), k));
+	}
+	const hi3 = P.hi; P.hi = 0;
 	const idFor = k => ctl[k] || ctl[k.replace(/_/g, ' ')];
-	const rr = P.obj('route ' + KEYS.join(' ') + ' layout', 1600, 260);
+	const rr = P.obj('route ' + KEYS.concat(KEYS3).join(' ') + ' layout', 1600, 260);
 	P.link(lp, 0, rr, 0);
-	KEYS.forEach((k, i) => {
+	KEYS.concat(KEYS3).forEach((k, i) => {
+		if (i === KEYS.length) P.hi = hi3;
 		const id = idFor(k);
 		if (!id) throw new Error('no object for key ' + k);
 		const pp = P.obj('prepend param ' + k, 2000 + (i % 6) * 130, 100 + Math.floor(i / 6) * 30);
 		P.link(id, 0, pp, 0); P.link(pp, 0, lp, 0); P.link(rr, i, id, 0);
 	});
-	P.link(rr, KEYS.length, ui, 0);
+	P.hi = 0;
+	P.link(rr, KEYS.length + KEYS3.length, ui, 0);
 	const pa = P.add({ maxclass: 'newobj', text: 'pattr rq_snaps', numinlets: 1, numoutlets: 3, outlettype: ['', '', ''],
 		parameter_enable: 1, patching_rect: [1600, 320, 100, 22], varname: 'rq_snaps',
 		saved_attribute_attributes: { valueof: { parameter_longname: 'Snapshots', parameter_shortname: 'Snaps',
@@ -423,7 +458,7 @@ function write() {
 	// the bank follows T Model: 0 = Marbles, 1 = patterns
 	s = s.replace('function loadbang()', 'function model(v) { curBank = Math.round(v) > 2 ? 1 : 0; apply(); }\nfunction loadbang()')
 		.replace('(k < 0 || k === curBank)', '(k < 0 || k === curBank || (lay && name === "Rate"))')
-		.replace('// Inlet 0: layout <0|1>', '// Inlet 0: layout <0|1> | model <0-8> (the pattern models have their own controls)');
+		.replace('// Inlet 0: layout <0|1>', '// Inlet 0: layout <0|1> | model <0-9> (the pattern models have their own controls)');
 	s = s.replace(/\/\/ <LAYOUT>[\s\S]*\/\/ <\/LAYOUT>/, '// <LAYOUT>\nconst LAYOUT = {\n' + body + '\n};\n// </LAYOUT>');
 	fs.writeFileSync(path.join(ROOT, 'rq_layout.js'), s, 'utf8');
 	console.log('written cex_midi_RandomSeq (' + P.boxes.length + ' boxes, ' + P.lines.length + ' lines, ' + Object.keys(LAYOUT).length + ' layout objects)');

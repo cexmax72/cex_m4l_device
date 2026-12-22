@@ -19,7 +19,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_audio_Granular`](cex_audio_Granular/) | v3 | Audio effect | Clouds, Parasites | completo |
 | [`cex_instr_Strings`](cex_instr_Strings/) | v2 | Instrument | Rings | completo |
 | [`cex_audio_Resonator`](cex_audio_Resonator/) | v3 | Audio effect | Rings, Resonestor | completo |
-| [`cex_midi_RandomSeq`](cex_midi_RandomSeq/) | v2 | MIDI effect | Marbles e generatori di pattern | completo |
+| [`cex_midi_RandomSeq`](cex_midi_RandomSeq/) | v3 | MIDI effect | Marbles e generatori di pattern | completo |
 | [`cex_midi_DrumMap`](cex_midi_DrumMap/) | v3 | MIDI effect | Grids, Euclid, Sieve e Drift | completo |
 | [`cex_midi_Conductor`](cex_midi_Conductor/) e `cex_midi_Part` | v1 | MIDI effect (due device) | Direttore generativo ambient, da un'idea di AMBIENTWS (motore nostro) | completo |
 | [`cex_instr_Ambient`](cex_instr_Ambient/) | v1 | Instrument | Grani, corde e percussioni euclidee per musica ambient, da un'idea di AMBIENTWS (motore gen~ nostro) | completo |
@@ -156,7 +156,7 @@ Dettagli: [cex_audio_Resonator_PROGETTO.md](cex_audio_Resonator/cex_audio_Resona
 
 ---
 
-### cex_midi_RandomSeq v2
+### cex_midi_RandomSeq v3
 
 Sequencer generativo: tre voci di ritmi e note casuali quantizzate in scala, con la memoria **Déjà vu** che trasforma il caso in loop ripetibili. È un MIDI effect: va davanti a uno strumento (per esempio cex_instr_MacroVoice o cex_instr_Strings) o a un Drum Rack.
 
@@ -174,6 +174,12 @@ Sequencer generativo: tre voci di ritmi e note casuali quantizzate in scala, con
 
 ![cex_midi_RandomSeq, pattern, layout B](docs/img/cex_midi_RandomSeq_Pattern_B.png)
 
+**Composition (v3), layout A e B**
+
+![cex_midi_RandomSeq, Composition, layout A](docs/img/cex_midi_RandomSeq_Composition_A.png)
+
+![cex_midi_RandomSeq, Composition, layout B](docs/img/cex_midi_RandomSeq_Composition_B.png)
+
 - **T · rhythm:** modello (Coin, Divide, Pattern), range (/4, x1, x4), **Sync** al tempo di Live con divisione 1/4–1/32 (senza Sync, Rate in BPM), T Bias, Jitter, **Gate** (durata delle note in % del passo).
 - **Modelli a pattern (v2):** gli altri sei del menu. Un colpo suona la voce 1, una pausa la voce 3; la voce 2 suona a ogni passo. Per sentire solo il ritmo, spegni 2 e 3.
   - **Euclid:** colpi distribuiti in modo uniforme.
@@ -182,13 +188,18 @@ Sequencer generativo: tre voci di ritmi e note casuali quantizzate in scala, con
   - **De Bruijn:** un ciclo che contiene una volta ogni combinazione di colpi e pause; completo con Length 2, 4, 8, 16, 32. Fill non ha effetto.
   - **Partition:** durate dalla più lunga alla più corta (per esempio 6+3+1+1+1).
   - **Markov:** colpi e pause a gruppi, diversi a ogni giro; **Lock** tiene il giro in corso.
+- **Composition (v3):** l'ultimo modello del menu, con un pannello suo a destra. Scrive il ciclo come somma di durate in ordine: 3+3+2 e 3+2+3 sono due ritmi diversi (Partition li conta come uno solo). Ogni durata comincia con un colpo.
+  - **Parts allowed:** le durate permesse, da 1 a 8 (in partenza 2 e 3). I blocchi mostrano l'ordine in corso e quale durata sta suonando.
+  - **Hits:** **Fill** usa il numero di colpi della manopola Fill, o il più vicino possibile; **Free** lascia libero il numero di colpi.
+  - **Walk:** a ogni giro **Hold** tiene lo stesso ordine, **Next** passa al successivo fino a percorrerli tutti, **Rnd** ne sceglie uno. **Lock** ferma quello in corso.
+  - Se con le durate scelte la somma non torna, l'ultima viene accorciata e il pannello lo scrive.
 - **Fill, Length, Rotate, New (v2):** quantità di colpi, passi del ciclo (2–32), spostamento, altro pattern dello stesso tipo. Il numero del pattern (Seed) si salva col set.
 - **Déjà vu:** T e X attivano la memoria per ritmo e note, Amount la dosa (a metà ripete il loop), Length 1–16 passi, **Lock** congela il loop.
 - **X · pitch:** scala del Live set (**Live**) o una delle 6 scale di Marbles, sempre nella tonalità del Live set; estensione 2 o 5 ottave; Spread, X Bias, Steps (sopra metà quantizza alla scala); modo Ident/Bump/Tilt.
 - **Output:** **Melody** (le tre voci suonano note) o **Drums** (C1, D1, F#1 per il Drum Rack, X diventa la velocity); Octave; Y>Vel (quanto la tensione lenta Y muove la velocity); voci 1-2-3 on/off.
 - Le note escono solo con Live in Play; il MIDI in ingresso passa attraverso.
-- **Launchpad:** riga 1 modello e range di T, Déjà vu T e X; riga 2 lunghezza del loop; layout A: cinque fader (Déjà vu, T Bias, Spread, X Bias, Steps) e riga 8 per voci, Lock, Melody/Drums, Sync e ottava; layout B: fader Déjà vu e 40 snapshot. Nella colonna destra (v2): 2 = modello a pattern successivo, 3 = New, 4 e 5 = Rotate −/+; nei modelli a pattern il fader T Bias diventa Fill.
-- **Roto-Control:** pagina *T* (Rate, T Bias, Jitter, Déjà vu, Length, Gate, T Model, T Range) e pagina *X* (Spread, X Bias, Steps, Scale, X Range, X Mode, Octave, Y>Vel); poi *Play* (Sync, Clock, Output, Lock, Déjà T, Déjà X), *Voices* (V1, V2, V3) e, dalla v2, *Pattern* (Fill, Length, Rotate, Seed, Gate, T Model, T Range, Clock).
+- **Launchpad:** riga 1 modello e range di T, Déjà vu T e X; riga 2 lunghezza del loop; layout A: cinque fader (Déjà vu, T Bias, Spread, X Bias, Steps) e riga 8 per voci, Lock, Melody/Drums, Sync e ottava; layout B: fader Déjà vu e 40 snapshot. Nella colonna destra (v2): 2 = modello a pattern successivo, 3 = New, 4 e 5 = Rotate −/+; nei modelli a pattern il fader T Bias diventa Fill. Con Composition (v3) la riga 2 sceglie le durate permesse e il sesto tasto della colonna destra cambia Walk.
+- **Roto-Control:** pagina *T* (Rate, T Bias, Jitter, Déjà vu, Length, Gate, T Model, T Range) e pagina *X* (Spread, X Bias, Steps, Scale, X Range, X Mode, Octave, Y>Vel); poi *Play* (Sync, Clock, Output, Lock, Déjà T, Déjà X), *Voices* (V1, V2, V3) e, dalla v2, *Pattern* (Fill, Length, Rotate, Seed, Gate, T Model, T Range, Clock); dalla v3 *Compose* (Fill, Length, Rotate, Seed, Hits, Walk, Gate, Lock) e *Parts* (le otto durate).
 
 Dettagli: [cex_midi_RandomSeq_PROGETTO.md](cex_midi_RandomSeq/cex_midi_RandomSeq_PROGETTO.md)
 

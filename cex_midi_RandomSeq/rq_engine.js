@@ -5,9 +5,10 @@
 // On every t2 the patch also sends, before "trig 1": ticks <transport ticks>, xs <X1> <X3>.
 //
 // Outlets: 0 messages to vb.mi.mrbls~ | 1 notes (note p v dur, stop) | 2 clock (clk 0/1, clock 0-4, xyclk 0/1)
-//          3 UI (status, scalename, ev v p, dist spread bias steps, pat <bits>, pos <step>)
+//          3 UI (status, scalename, ev v p, dist spread bias steps, pat <bits>, pos <step>;
+//          v3: comp <rotate> <durations>, compinfo <text>, comphint <text>, compon 0/1)
 //
-// T models: 0-2 Coin, Divide, Pattern (Marbles); 3-8 Euclid, Sieve, Necklace, De Bruijn, Partition, Markov are patterns
+// T models: 0-2 Coin, Divide, Pattern (Marbles); 3-9 Euclid, Sieve, Necklace, De Bruijn, Partition, Markov, Composition (v3) are patterns
 // computed here: t2 of Marbles is the clock, a hit plays voice 1, a rest voice 3, voice 2 plays every step (as in Coin).
 // With these models X1-X3 are clocked by t2 (xyclk 1), so there is a new value at every step.
 // The patterns are our own code (ideas from Hollos, Creating Rhythms; nothing is taken from their GPL programs).
@@ -31,7 +32,8 @@ const S = {
 	T_Model: 0, T_Range: 1, Sync: 1, Clock: 2, Rate: 120, T_Bias: 0.5, Jitter: 0, Gate: 50,
 	Deja_T: 0, Deja_X: 0, Lock: 0, Deja_vu: 0, Length: 8, Scale: 0, X_Range: 0, Spread: 0.5,
 	X_Bias: 0.5, Steps: 0.7, X_Mode: 0, Output: 0, Octave: 3, Y_Vel: 0.3, V1: 1, V2: 1, V3: 1,
-	Fill: 0.4, P_Length: 12, P_Rotate: 0, Seed: 1
+	Fill: 0.4, P_Length: 12, P_Rotate: 0, Seed: 1,
+	Part_1: 0, Part_2: 1, Part_3: 1, Part_4: 0, Part_5: 0, Part_6: 0, Part_7: 0, Part_8: 0, Hits: 0, Walk: 1   // v3: Composition
 };
 let count = -1, songTicks = 0, stepTicks = 0, x13 = [0, 0], cycle = 0, pattern = null, info = "";
 let playing = 1, root = 0, liveIntervals = [0, 2, 4, 5, 7, 9, 11], liveName = "Major";
@@ -50,7 +52,12 @@ function anything() {
 	if (messagename === "trig") { trig(a[0], a[1], a[2]); return; }
 	if (messagename === "xs") { x13 = a; return; }
 	if (messagename === "ticks") { songTicks = a[0]; return; }
-	if (messagename === "newseed") { outlet(3, "seed", Math.floor(Math.random() * 1000)); return; }
+	if (messagename === "newseed") {
+		let s = Math.floor(Math.random() * 1000);
+		for (let i = 0; i < 50 && isComp() && comp && comp.total > 1 && firstOrder(s, comp.total) === firstOrder(Math.round(S.Seed), comp.total); i++)
+			s = Math.floor(Math.random() * 1000);   // with few orders, a new number could give the same one
+		outlet(3, "seed", s); return;
+	}
 	if (!(messagename in S)) return;
 	S[messagename] = a[0];
 	apply(messagename);
@@ -69,8 +76,11 @@ function apply(k) {
 		case "T_Model":
 			toMarbles("t_model", isPattern() ? 0 : Math.round(v));
 			outlet(2, "xyclk", isPattern() ? 1 : 0);
+			outlet(3, "compon", isComp() ? 1 : 0);
 			apply("Jitter"); renew(); break;
 		case "Fill": case "P_Length": case "P_Rotate": case "Seed": renew(); break;
+		case "Part_1": case "Part_2": case "Part_3": case "Part_4": case "Part_5": case "Part_6": case "Part_7": case "Part_8":
+		case "Hits": case "Walk": if (isComp()) renew(); break;
 		case "T_Range": toMarbles("t_range", Math.round(v)); break;
 		case "X_Mode": toMarbles("x_mode", Math.round(v)); break;
 		case "X_Range": toMarbles("x_range", Math.round(v)); break;
@@ -83,7 +93,7 @@ function deja() {
 	const lock = S.Lock ? 2 : 1;
 	toMarbles("t", S.Deja_T ? lock : 0);
 	toMarbles("x", S.Deja_X ? lock : 0);
-	if (Math.round(S.T_Model) === 8) renew();
+	if (Math.round(S.T_Model) >= 8) renew();
 }
 
 // ---------- pattern models ----------
@@ -166,6 +176,60 @@ function markov(fill, n, rnd) {
 	for (let i = 0; i < n; i++) { p.push(s); s = rnd() < (s ? fill + 0.4 * (1 - fill) : 0.6 * fill) ? 1 : 0; }
 	return p;
 }
+// ---------- Composition (v3) ----------
+// A composition writes the length of the cycle as an ordered sum of durations, all taken from the allowed ones:
+// 3+3+2 and 3+2+3 are two of them. They are not listed: ways() counts them and pickOrder() builds the one with a given
+// number (longest durations first), so also 32 steps with thousands of millions of orders cost nothing.
+let comp = null;
+function isComp() { return Math.round(S.T_Model) === 9; }
+let waysCache = {};
+function ways(parts, l, k) {            // orders that sum to l with k durations (k < 0: any number)
+	if (l < 0 || k === 0) return l === 0 && k <= 0 ? 1 : 0;
+	if (l === 0) return k < 0 ? 1 : 0;
+	const key = parts.join("") + "/" + l + "/" + k;
+	if (waysCache[key] === undefined) {
+		let c = 0;
+		for (let i = 0; i < parts.length; i++) c += ways(parts, l - parts[i], k < 0 ? -1 : k - 1);
+		waysCache[key] = c;
+	}
+	return waysCache[key];
+}
+function pickOrder(parts, l, k, i) {
+	const q = [];
+	while (l > 0) {
+		for (let j = 0; j < parts.length; j++) {
+			const c = ways(parts, l - parts[j], k < 0 ? -1 : k - 1);
+			if (i < c) { q.push(parts[j]); l -= parts[j]; if (k > 0) k--; break; }
+			i -= c;
+		}
+	}
+	return q;
+}
+function firstOrder(seed, total) { return total <= 1000 ? seed % total : Math.floor(random(seed + 1)() * total); }
+function composition(n, hits, c) {
+	let parts = [8, 7, 6, 5, 4, 3, 2, 1].filter(function (p) { return S["Part_" + p]; }), note = "";
+	if (!parts.length) { parts = [8, 7, 6, 5, 4, 3, 2, 1]; note = "none chosen: all allowed"; }
+	// when no sum gives n, one last duration is cut short, by as little as possible
+	let len = n, tail = 0;
+	for (let d = 1; !ways(parts, n, -1) && !tail && d < 8; d++)
+		for (let j = 0; j < parts.length && !tail; j++)
+			if (parts[j] > d && n >= parts[j] - d && ways(parts, n - parts[j] + d, -1)) { tail = parts[j] - d; len = n - tail; note = "last one cut to " + tail; }
+	// the number of hits asked by Fill, or the nearest one that is possible
+	let k = -1;
+	if (Math.round(S.Hits) === 0) {
+		const want = hits - (tail ? 1 : 0);
+		for (let d = 0; d <= n && k < 0; d++) {
+			if (want - d >= 0 && ways(parts, len, want - d)) k = want - d;
+			else if (want + d >= 0 && ways(parts, len, want + d)) k = want + d;
+		}
+		if (k !== want && !note) note = hits + " hits not possible: " + (k + (tail ? 1 : 0));
+	}
+	const total = ways(parts, len, k), walk = Math.round(S.Walk), first = firstOrder(Math.round(S.Seed), total);
+	const at = walk === 0 ? first : walk === 1 ? mod(first + c, total) : Math.floor(random(Math.round(S.Seed) + 1 + c * 1009)() * total);
+	const q = pickOrder(parts, len, k, at);
+	if (tail) q.push(tail);
+	return { q: q, at: at, total: total, note: note };
+}
 function build(c) {
 	const m = Math.round(S.T_Model), n = patLen(), k = Math.max(0, Math.min(n, Math.round(S.Fill * n)));
 	const seed = Math.round(S.Seed), rnd = random(seed + 1 + (m === 8 ? c * 1009 : 0));
@@ -180,15 +244,33 @@ function build(c) {
 		q.reduce(function (at, w) { p[at] = 1; return at + w; }, 0);
 		info = q.length > 9 ? q.slice(0, 8).join("+") + "+…" : q.join("+");
 	}
+	else if (m === 9) {
+		comp = composition(n, k, c);
+		p = new Array(n).fill(0);
+		comp.q.reduce(function (at, w) { p[at] = 1; return at + w; }, 0);
+		info = comp.q.length > 9 ? comp.q.slice(0, 8).join("+") + "+…" : comp.q.join("+");
+	}
 	else { p = markov(S.Fill, n, rnd); info = S.Lock ? "locked" : "new every cycle"; }
 	const r = Math.round(S.P_Rotate);
 	return p.map(function (_, i) { return p[mod(i - r, n)]; });
 }
 function renew() {
-	if (!isPattern()) { pattern = null; outlet(3, ["pat"]); status(); return; }
+	if (!isPattern()) { pattern = null; outlet(3, ["pat"]); showComp(); status(); return; }
 	pattern = build(cycle);
 	outlet(3, ["pat"].concat(pattern));
+	showComp();
 	status();
+}
+let compShown = 1;
+function showComp() {
+	if (!isComp()) {
+		if (compShown) { compShown = 0; outlet(3, "comp", 0); outlet(3, "compinfo", "T Model: Composition"); outlet(3, "comphint", ""); }
+		return;
+	}
+	compShown = 1;
+	outlet(3, ["comp", Math.round(S.P_Rotate)].concat(comp.q));
+	outlet(3, "compinfo", (comp.q.length > 7 ? comp.q.length + " hits" : comp.q.join("+")) + " · " + (comp.at + 1) + " of " + comp.total);
+	outlet(3, "comphint", comp.note || (S.Lock ? "locked" : ["Hold · always the same", "Next · one order per cycle", "Rnd · a new one per cycle"][Math.round(S.Walk)]));
 }
 function step(x2, y) {
 	if (S.Sync) {
@@ -199,8 +281,8 @@ function step(x2, y) {
 		count = n;
 	} else count++;
 	const n = patLen(), c = Math.floor(count / n), s = mod(count, n);
-	// Markov goes on at every cycle; Lock holds the cycle it is in
-	if (Math.round(S.T_Model) === 8 && c !== cycle && !S.Lock) { cycle = c; renew(); }
+	// Markov and Composition go on at every cycle; Lock holds the cycle it is in
+	if (Math.round(S.T_Model) >= 8 && c !== cycle && !S.Lock) { cycle = c; if (!isComp() || Math.round(S.Walk)) renew(); }
 	if (!pattern || pattern.length !== n) renew();
 	outlet(3, "pos", s);
 	play(1, x2, y);

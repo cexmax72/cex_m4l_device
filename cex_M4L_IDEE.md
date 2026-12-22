@@ -10,7 +10,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 | Idea | Tipo | Lavoro |
 |---|---|---|
-| [Composizioni di Hollos](#cex_midi_randomseq) | aggiunta a `cex_midi_RandomSeq` | – |
 | [Breath ed Evolve](#cex_mod_randommod) | aggiunta a `cex_mod_RandomMod` | – |
 | [Permutazioni di Mersenne](#permutazioni-di-mersenne) | modo di `cex_midi_RandomSeq` o device MIDI nuovo | – |
 | [Stretch dell'ottava](#stretch-dellottava) | aggiunta agli oscillatori | – |
@@ -21,10 +20,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 ## Aggiunte ai device esistenti
 
 I nomi dei controlli sono provvisori.
-
-### cex_midi_RandomSeq
-
-- **Composizioni di Hollos** (*Creating Rhythms*): un altro modello, accanto a Partition. Il codice C del libro è GPL: si usano solo le idee.
 
 ### cex_mod_RandomMod
 
@@ -40,7 +35,7 @@ Dal libro di van der Miesen, *Marin Mersenne and the Study of Harmony* (2025), i
 - **L'idea:** un sequencer "a permutazioni" con un **Index** da 1 a n!. Ogni numero è una melodia diversa sulle n note scelte (da 3 a 8, nella scala del Live set). La stessa melodia torna sempre con lo stesso numero, quindi si può salvare e richiamare.
   - Muovendo l'Index di poco cambiano solo le ultime note (codice di Lehmer): varianti vicine. Un salto grande dà una melodia nuova.
   - Altri controlli possibili: un Index che scorre da solo a ogni giro, la lunghezza, le ripetizioni ammesse o no.
-- **Dove:** un modello nuovo di `cex_midi_RandomSeq` (accanto a Partition e alle composizioni di Hollos) oppure un device MIDI suo. Per l'export il trascinamento di file MIDI c'è già (`cex.dragfile`).
+- **Dove:** un modello nuovo di `cex_midi_RandomSeq` (accanto a Partition e Composition) oppure un device MIDI suo. Per l'export il trascinamento di file MIDI c'è già (`cex.dragfile`).
 
 ### Stretch dell'ottava
 
