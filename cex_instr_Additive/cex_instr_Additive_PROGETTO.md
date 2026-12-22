@@ -1,8 +1,8 @@
-# cex_instr_Additive v2 — progetto
+# cex_instr_Additive v3 — progetto
 
 Instrument Max for Live con **sintesi additiva**: 32 armoniche il cui volume si disegna col mouse, in due spettri (A e B) tra cui si passa con Morph. Non viene da Mutable Instruments: il motore è scritto da noi in gen~, con lo stesso stile e gli stessi controller degli altri instrument. Idea dal capitolo 5 di Eric Lyon (*Designing Audio Objects for Max/MSP and Pd*, `oscil~`), con l'anti-aliasing del capitolo 9 di Wakefield e Taylor (*Generating Sound & Organizing Time*).
 
-**Stato (19/12/2026): v2 completa, provata in Live. La v1 è completa, provata in Live il 15/12/2026.**
+**Stato (22/12/2026): completo.** Ultima verifica: v3 provata in Max e in Live: funziona.
 
 ## Motore: additive.genexpr (gen~)
 
@@ -67,6 +67,14 @@ Layout B: editor grande, fader Morph, Tilt e Odd/Even, e LFO Rate, LFO>Mor, Env>
 
 Configurazione `ADD` in `cex_instr_TideOsc/other/genera_device.js` (`node genera_device.js additive`), modello dell'editor in `templates/adedit.js`. Le modifiche si fanno lì, non a mano in Max.
 
+## v3: Octave (stretch dell'ottava)
+
+- Casella **Oct** (parametro *Octave*), da −20 a +20 cent per ottava, parte a 0. Sta in alto in Play (A) e in Mod · Amp · Out (B).
+- Altezza = 60 + (nota − 60) × (1 + Oct / 1200): C3 resta fermo, le altre note si allontanano in proporzione. Con +4, C5 sale di 8 cent. Si calcola prima di Transp, Fine e Bend, nello script `*_alloc.js`; le note tenute seguono la casella.
+- È un'altra cosa da **Stretch**, che allarga le armoniche dentro il suono.
+- **Roto-Control:** pagina *Tuning*. **Snapshot:** quelli delle versioni precedenti si caricano con Oct a 0.
+- **Prove:** in simulazione, con Oct a 0 i messaggi alle voci sono identici alla v2 (200 sequenze casuali). In Max, con +20, C5 sale di circa 40 cent e C1 scende di circa 40 (scarto massimo 1,2 cent).
+
 ## Storia
 
 | Data | Cosa |
@@ -76,3 +84,4 @@ Configurazione `ADD` in `cex_instr_TideOsc/other/genera_device.js` (`node genera
 | 15/12/2026 | LFO a tempo: pulsante **Sync** e menu **Div** (1/1 … 1/32, terzine T, puntate D) nell'intestazione di Mod (layout A) e in basso nel layout B; nelle voci l'LFO è una fase `phasor~ @lock 1` che riceve Hz o il valore di nota (`r ---lfor`, script `*_lfosync.js`). Provato in Live dall'utente: ok. |
 | 19/12/2026 | Mockup v2 approvati; v2 costruita: Damp, Width, Drift, spettro da WAV, numeri e valori nell'editor. Motore e analisi controllati fuori da Max, poi device provato in Max: stessi livelli della v1 con i tre comandi a 0, Damp che riparte a ogni nota, Width, WAV nello spettro A o B, file mancante e rumore, layout A e B. CPU con 4 voci: 37 % di un core (34 % la v1), compresa la grafica di Max. Provata in Live dall'utente: funziona. Completo. |
 | 19/12/2026 | Corretto l'LFO libero: in Max `phasor~` con `@lock 1` resta fermo quando riceve Hz, quindi l'LFO girava solo con Sync. Ora `ad_lfosync.js` accende il lock solo con Sync. In Max l'LFO gira alla frequenza giusta in Hz e a tempo. Provato in Live dall'utente: funziona. |
+| 22/12/2026 | v3 (Octave, stretch dell'ottava): mockup approvato, costruita, provata in simulazione e in Max, poi in Live dall'utente: tutto ok. Completo. |

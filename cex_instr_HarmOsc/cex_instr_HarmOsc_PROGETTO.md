@@ -1,8 +1,8 @@
-# cex_instr_HarmOsc v2 — progetto
+# cex_instr_HarmOsc v3 — progetto
 
 Instrument Max for Live costruito su Two Bumps, un modo del firmware alternativo "parasites" di Matthias Puech per Tides 1 (codice MIT di Émilie Gillet). È un oscillatore additivo di 16 armoniche: il volume delle armoniche segue due "dossi" sullo spettro, oppure due "buche". Nome proprio: non usa il marchio né il nome del modulo.
 
-**Stato (19/12/2026): v2 completa, provata in Live.** Novità: Width, Unison, Walk, Auto Shuffle, Shuffle senza clic.
+**Stato (22/12/2026): completo.** Ultima verifica: v3 provata in Max e in Live: funziona.
 
 **v1 (13/12/2026): completa**, provata in Live dall'utente.
 
@@ -87,6 +87,14 @@ Instrument Max for Live costruito su Two Bumps, un modo del firmware alternativo
 - Modelli nuovi o estesi: `harmspec.js` (display dello spettro); `launchpad.js` accetta un pad momentaneo nella riga 1 (`CFG.top.mom`); `xy.js` disegna l'orbita anche senza la griglia (`CFG.orbit`). cex_instr_Wavetable rigenerato: il device è identico.
 - I parametri si chiamano `Bump1` e `Bump2` (nome breve "Bump 1", "Bump 2"): i nomi con lo spazio non passano nei messaggi del Launchpad.
 
+## v3: Octave (stretch dell'ottava)
+
+- Casella **Oct** (parametro *Octave*), da −20 a +20 cent per ottava, parte a 0. Sta in alto in Play (A) e in Mod · Amp · Out (B).
+- Altezza = 60 + (nota − 60) × (1 + Oct / 1200): C3 resta fermo, le altre note si allontanano in proporzione. Con +4, C5 sale di 8 cent. Si calcola prima di Transp, Fine e Bend, nello script `*_alloc.js`; le note tenute seguono la casella.
+- Si spostano le note, non le armoniche: i loro rapporti sono fissi in `vb.mi.twobumps~`.
+- **Roto-Control:** pagina *Tuning*. **Snapshot:** quelli delle versioni precedenti si caricano con Oct a 0.
+- **Prove:** in simulazione, con Oct a 0 i messaggi alle voci sono identici alla v2 (200 sequenze casuali). In Max, con +20, C5 sale di circa 40 cent e C1 scende di circa 40 (scarto massimo 1,2 cent).
+
 ## Storia
 
 | Data | Cosa |
@@ -99,3 +107,4 @@ Instrument Max for Live costruito su Two Bumps, un modo del firmware alternativo
 | 13/12/2026 | Riprovato in Live dall'utente: tutto ok. Screenshot del README rifatti con i nuovi valori iniziali. |
 | 15/12/2026 | LFO a tempo: pulsante **Sync** e menu **Div** (1/1 … 1/32, terzine T, puntate D) nell'intestazione di Mod (layout A) e in basso nel layout B; nelle voci l'LFO è una fase `phasor~ @lock 1` che riceve Hz o il valore di nota (`r ---lfor`, script `*_lfosync.js`). Provato in Live dall'utente: ok. |
 | 19/12/2026 | v2 costruita dal mockup approvato. In Max: con i valori iniziali e Main i canali sono identici e il livello è quello della v1 (entro 0.2 dB); lo Shuffle passa da un salto di 0.51 a 0.008 (come il suono senza Shuffle, misura sulla quarta differenza); Width con Main e Perm, Unison e Walk danno due canali diversi a pari livello. CPU 3–5 % (v1: 3–4 %), 5–8 % con 4 note in Unison. Trovato e corretto l'LFO fermo in Hz. Provata in Live dall'utente: funziona. Completo. |
+| 22/12/2026 | v3 (Octave, stretch dell'ottava): mockup approvato, costruita, provata in simulazione e in Max, poi in Live dall'utente: tutto ok. Completo. |

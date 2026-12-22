@@ -1,8 +1,8 @@
-# cex_instr_Wavetable v3 — progetto
+# cex_instr_Wavetable v4 — progetto
 
 Instrument Max for Live costruito sul firmware non ufficiale "sheep" di Tides 1 (codice MIT di Émilie Gillet): un oscillatore wavetable con una mappa di 8×8 onde da percorrere con X e Y, in tre banchi. Nome proprio: non usa il marchio né il nome del modulo.
 
-**Stato (21/12/2026): completo.** Ultima verifica: v3 provata in Max e in Live: funziona.
+**Stato (22/12/2026): completo.** Ultima verifica: v4 provata in Max e in Live: funziona.
 
 ## Motore: vb.mi.sheep~
 
@@ -81,6 +81,14 @@ Il device è largo 936 pixel: il pannello *Path* è a destra, uguale nei due lay
 - **Launchpad:** il quarto pad della riga 1 passa al percorso successivo; il colore dice quale. Il quinto tasto della colonna destra ha una terza pagina dei fader (LFO Rate, Orbit, Env>X). La scheda della v2 prevedeva il terzo tasto, ma è quello dell'ottava.
 - **Roto-Control:** pagina *Path* (Path, Snap, LFO Rate, Orbit, Env X, Env Y, X, Y).
 
+## v4: Octave (stretch dell'ottava)
+
+- Casella **Oct** (parametro *Octave*), da −20 a +20 cent per ottava, parte a 0. Sta in alto in Wave (A) e in Mod · Amp · Out (B).
+- Altezza = 60 + (nota − 60) × (1 + Oct / 1200): C3 resta fermo, le altre note si allontanano in proporzione. Con +4, C5 sale di 8 cent. Si calcola prima di Transp, Fine e Bend, nello script `*_alloc.js`; le note tenute seguono la casella.
+- Le due copie di Unison si spostano insieme.
+- **Roto-Control:** pagina *Tuning*. **Snapshot:** quelli delle versioni precedenti si caricano con Oct a 0.
+- **Prove:** in simulazione, con Oct a 0 i messaggi alle voci sono identici alla v3 (200 sequenze casuali). In Max, con +20, C5 sale di circa 40 cent e C1 scende di circa 40 (scarto massimo 1,2 cent).
+
 ## Storia
 
 | Data | Cosa |
@@ -100,3 +108,4 @@ Il device è largo 936 pixel: il pannello *Path* è a destra, uguale nei due lay
 - Provata in Live dall'utente: funziona.
 | 21/12/2026 | v3 (Path e Snap): mockup approvato, costruita. In Max il gen~ dà le forme previste e lo Snap a gradini; il device suona senza NaN, CPU 5–7 %, layout A e B; Launchpad e snapshot in simulazione. |
 | 21/12/2026 | v3 provata in Live dall'utente: tutto ok. Completo. |
+| 22/12/2026 | v4 (Octave, stretch dell'ottava): mockup approvato, costruita, provata in simulazione e in Max, poi in Live dall'utente: tutto ok. Completo. |

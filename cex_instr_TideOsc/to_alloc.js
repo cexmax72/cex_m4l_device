@@ -11,6 +11,7 @@
 //
 // Inlet 0: note <pitch> <velocity> | voices <notes> | mono 0/1 | panic
 //          chord 0/1 | type <index> | size 2..4 | detune <cents> | spread 0..1 | offset 0..1
+//          octave <-20..20>: cents added to every octave, up and down from C3 (note 60)
 //          scale <0..48> | root <0..11> | coarse <semitones>   (et only: same tables as vb.mi.brds~)
 // Outlet 0: for poly~: "target <n>" followed by "play p v", "legato p", "off" or
 //           "place <pan -1..1> <gain> <offset -1..1>" (only when it changes); "mute <n> 0/1"
@@ -104,7 +105,7 @@ const PAN = [[0], [0], [-1, 1], [0, -1, 1], [-1 / 3, 1 / 3, -1, 1]];
 const DET = [[0], [0], [-1, 1], [0, -1, 1], [1 / 3, -1 / 3, -1, 1]];
 
 let nVoices = BASE, monoMode = 0, clock = 0;
-let chordOn = 0, typeIx = 0, sizeN = TABLE === "uni" ? 2 : 4, detCt = 0, spreadAmt = 0, offsetAmt = 0, scaleIx = 0, rootPc = 0, coarseSt = 0;
+let chordOn = 0, typeIx = 0, sizeN = TABLE === "uni" ? 2 : 4, detCt = 0, spreadAmt = 0, offsetAmt = 0, scaleIx = 0, rootPc = 0, coarseSt = 0, octCt = 0;
 let gList = [];          // gList: { note, on, age } of every group
 let held = [];           // held notes in mono mode (last = current)
 let placed = [];         // last "place" sent to each voice
@@ -138,9 +139,11 @@ function nearestDegree(p) {
 		if (Math.abs(degreeValue(k) - p) < Math.abs(degreeValue(best) - p) - 1e-9 || (k < best && Math.abs(degreeValue(k) - p) <= Math.abs(degreeValue(best) - p) + 1e-9)) best = k;
 	return best;
 }
+// Octave: the notes move away from C3 in proportion. Not with a scale on (et): the engine puts every pitch back on it.
+function tune(x) { return !octCt || (TABLE === "et" && scaleIx > 0) ? x : 60 + (x - 60) * (1 + octCt / 1200); }
 function pitches(p) {
 	const n = groupSize();
-	if (n === 1 && !chordOn) return [p];
+	if (n === 1 && !chordOn) return [tune(p)];
 	let out;
 	if (TABLE === "ji") out = RATIOS[clampi(typeIx, 0, RATIOS.length - 1)].slice(0, n).map(r => p + 12 * Math.log2(r));
 	else if (TABLE === "uni") out = new Array(n).fill(p);
@@ -152,7 +155,7 @@ function pitches(p) {
 			out = c[2].slice(0, n).map(d => degreeValue(k + (typeof d === "string" ? oct[d] * len : d)) - coarseSt);
 		} else out = c[1].slice(0, n).map(s => p + s);
 	}
-	return out.map((x, i) => x + DET[n][i] * detCt / 100);
+	return out.map((x, i) => tune(x) + DET[n][i] * detCt / 100);
 }
 
 // ---- pan, level and offset of the voices ----------------------------------------------------------
@@ -234,8 +237,8 @@ function allOff() {
 function note(p, vel) { if (vel > 0) noteOn(p, vel); else noteOff(p); }
 
 // a held chord follows its controls: new pitches without a new attack
-function refresh() {
-	if (!chordOn) return;
+function refresh() { if (chordOn) retune(); }
+function retune() {
 	for (let g = 0; g < groups(); g++) if (gList[g].on) legatoGroup(g, gList[g].note);
 }
 // the grouping changes: the sounding notes stop, then the new groups
@@ -263,7 +266,8 @@ function anything() {
 	case "detune": detCt = x; refresh(); break;
 	case "spread": spreadAmt = Math.max(0, Math.min(1, x)); if (chordOn) placeAll(); break;
 	case "offset": offsetAmt = Math.max(0, Math.min(1, x)); if (chordOn) placeAll(); break;
-	case "scale": scaleIx = clampi(x, 0, SCALES.length - 1); refresh(); break;
+	case "scale": scaleIx = clampi(x, 0, SCALES.length - 1); if (octCt) retune(); else refresh(); break;
+	case "octave": { const c = Math.max(-20, Math.min(20, x)); if (c !== octCt) { octCt = c; retune(); } break; }
 	case "root": rootPc = clampi(x, 0, 11); refresh(); break;
 	case "coarse": coarseSt = x; refresh(); break;
 	}

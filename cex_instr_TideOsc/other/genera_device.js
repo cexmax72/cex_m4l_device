@@ -46,8 +46,8 @@ class Patcher {
 	constructor(rect, opts = {}) { this.rect = rect; this.opts = opts; this.boxes = []; this.lines = []; this.n = 0; }
 	add(box) {
 		// hi: objects added by a v2 get ids from 1001, so the v1 ones keep theirs (mappings in saved sets)
-		// hi 3: objects added by a v3, from 2001
-		box.id = 'obj-' + (this.hi === 3 ? 2000 + (this.nhi3 = (this.nhi3 || 0) + 1) : this.hi ? 1000 + (this.nhi = (this.nhi || 0) + 1) : ++this.n);
+		// hi 3: objects added by a v3, from 2001; hi 4: Octave, from 3001
+		box.id = 'obj-' + (this.hi === 4 ? 3000 + (this.nhi4 = (this.nhi4 || 0) + 1) : this.hi === 3 ? 2000 + (this.nhi3 = (this.nhi3 || 0) + 1) : this.hi ? 1000 + (this.nhi = (this.nhi || 0) + 1) : ++this.n);
 		this.boxes.push({ box });
 		return box.id;
 	}
@@ -104,6 +104,12 @@ class Patcher {
 		return this.add({ maxclass: 'live.numbox', themed: true, numinlets: 1, numoutlets: 2, outlettype: ['', 'float'],
 			parameter_enable: 1, patching_rect: [x, y, w, h], varname: name,
 			saved_attribute_attributes: { valueof: this.valueof(name, short, 0, min, max, init, 9, { parameter_units: name + ' %.2f' }) } });
+	}
+	// small number box with its name inside: cents added to every octave (tuning of the keys, in the voice allocator)
+	octbox(x, y) {
+		return this.add({ maxclass: 'live.numbox', themed: true, numinlets: 1, numoutlets: 2, outlettype: ['', 'float'],
+			parameter_enable: 1, patching_rect: [x, y, 52, 15], varname: 'Octave',
+			saved_attribute_attributes: { valueof: this.valueof('Octave', 'Octave', 1, -20, 20, 0, 9, { parameter_units: 'Oct %+d ct' }) } });
 	}
 	menu(name, short, items, init, x, y, w, h) {
 		return this.add({ maxclass: 'live.menu', numinlets: 1, numoutlets: 3, outlettype: ['', '', 'float'],
@@ -361,7 +367,8 @@ const TIDE = {
 	// v3: Output Off / Chord / Phase (cex.tide4~: four copies of the wave shifted in phase), one LFO for all the voices
 	XP: { kind: 'chord', alloc: '16 4 ji', voices: 16, phase: true }, W: 936, LFO3: true,
 	NEW: [['Chord', 0], ['Shift', 4], ['Detune', 0], ['Width', 0.6],
-		['LFO Rate', 1], ['LFO Wave', 0], ['LFO To Shape', 0], ['LFO To Slope', 0], ['LFO To Smooth', 0], ['LFO To Shift', 0]],
+		['LFO Rate', 1], ['LFO Wave', 0], ['LFO To Shape', 0], ['LFO To Slope', 0], ['LFO To Smooth', 0], ['LFO To Shift', 0], ['Octave', 0]],
+	OCT: [[549, 4, 52, 15], [549, 4, 52, 15]],
 	NEW3: ['LFO Rate', 'LFO Wave', 'LFO To Shape', 'LFO To Slope', 'LFO To Smooth', 'LFO To Shift'],
 	DIALS: [
 		['Shape', 'Shape', 0, 1, 0.5, { color: TEAL }, 'voice'],
@@ -387,7 +394,8 @@ const TIDE = {
 		['Wave · Mod', ['Shape', 'Slope', 'Smooth', 'Mod Amt', 'Mod Attack', 'Mod Decay', 'Shape Mod', 'Smooth Mod']],
 		['Amp · Out', ['Attack', 'Decay', 'Sustain', 'Release', 'Slope Mod', 'Transp', 'Glide', 'Level']],
 		['Chord', ['Chord', 'Shift', 'Detune', 'Width', 'Shape', 'Slope', 'Smooth', 'Level']],
-		['Output · LFO', ['Chord', 'Shift', 'Width', 'LFO Rate', 'LFO To Shape', 'LFO To Slope', 'LFO To Smooth', 'LFO To Shift']]
+		['Output · LFO', ['Chord', 'Shift', 'Width', 'LFO Rate', 'LFO To Shape', 'LFO To Slope', 'LFO To Smooth', 'LFO To Shift']],
+		['Tuning', ['Octave', 'Fine', 'Transp', 'Glide', 'Bend', 'Detune', 'Voices', 'Level']]
 	],
 	// wave presets: [Shape, Slope, Smooth]
 	PRESETS: [['Saw', [0.5, 0.0, 0.5]], ['Tri', [0.5, 0.5, 0.5]], ['Pulse', [1.0, 0.5, 0.5]], ['Fold', [0.5, 0.5, 0.85]]],
@@ -396,7 +404,7 @@ const TIDE = {
 		panW: [[2, 2, 178, 165], [2, 2, 200, 165]], panA2: [[184, 2, 160, 165], null], panA3: [[348, 2, 128, 165], null],
 		panA4: [[480, 2, 182, 165], null], panB2: [null, [206, 2, 190, 165]], panB3: [null, [400, 2, 262, 165]],
 		lbl_wave: [[8, 4, 60, 16], [8, 4, 60, 16]], lbl_mod: [[190, 4, 80, 16], null], lbl_amp: [[354, 4, 60, 16], null],
-		lbl_play: [[486, 4, 80, 16], null], lbl_xy: [null, [212, 4, 120, 14]], lbl_mout: [null, [406, 4, 140, 14]],
+		lbl_play: [[486, 4, 60, 16], null], lbl_xy: [null, [212, 4, 120, 14]], lbl_mout: [null, [406, 4, 140, 14]],
 		wave: [[8, 20, 166, 50], [8, 20, 188, 104]],
 		Shape: [d(8, 74), null], Slope: [d(50, 74), null], Smooth: [d(92, 74), null], Fine: [d(134, 74), null],
 		Wave: [[8, 128, 166, 16], [8, 130, 188, 18]],
@@ -568,7 +576,8 @@ const WT = {
 	// v2: Unison (the second copy of a note is a second voice: chordalloc.js)
 	// v3: Path (shape of the LFO on the map) and Snap, panel on the right
 	XP: { kind: 'uni', alloc: '8 4 uni', voices: 8, items: ['1', '2'] }, W: 936, PATH3: true,
-	NEW: [['Unison', 0], ['Detune', 12], ['Width', 0.7], ['Offset', 0.15], ['Path', 0], ['Snap', 0]],
+	NEW: [['Unison', 0], ['Detune', 12], ['Width', 0.7], ['Offset', 0.15], ['Path', 0], ['Snap', 0], ['Octave', 0]],
+	OCT: [[161, 4, 52, 15], [556, 4, 52, 15]],
 	NEW3: ['Path', 'Snap'],
 	BANKS_NAMES: ['Harmonic', 'PWM', 'Wave map'],
 	DIALS: [
@@ -593,7 +602,8 @@ const WT = {
 		['Wave · Mix', ['X', 'Y', 'Smooth', 'Bank', 'Wave', 'Square', 'Bit', 'Orbit']],
 		['Mod · Amp', ['Env Attack', 'Env Decay', 'Env X', 'Env Y', 'LFO Rate', 'Attack', 'Release', 'Level']],
 		['Unison', ['Unison', 'Detune', 'Width', 'Offset', 'X', 'Y', 'Orbit', 'Level']],
-		['Path', ['Path', 'Snap', 'LFO Rate', 'Orbit', 'Env X', 'Env Y', 'X', 'Y']]
+		['Path', ['Path', 'Snap', 'LFO Rate', 'Orbit', 'Env X', 'Env Y', 'X', 'Y']],
+		['Tuning', ['Octave', 'Fine', 'Transp', 'Glide', 'Bend', 'Detune', 'Voices', 'Level']]
 	],
 	R: {
 		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
@@ -606,7 +616,7 @@ const WT = {
 		panB4: [null, [430, 2, 232, 165]],
 		lbl_wave: [[8, 4, 60, 16], null], lbl_bank: [null, [8, 4, 60, 16]], lbl_mix: [[230, 4, 40, 16], [312, 4, 40, 14]],
 		lbl_mod: [[290, 4, 40, 16], null], lbl_amp: [[444, 4, 40, 16], null], lbl_play: [[544, 4, 80, 16], null],
-		lbl_xy: [null, [108, 4, 80, 14]], lbl_mout: [null, [436, 4, 140, 14]],
+		lbl_xy: [null, [108, 4, 80, 14]], lbl_mout: [null, [436, 4, 112, 14]],
 		Bank: [[8, 22, 70, 60], [8, 22, 84, 138]],
 		xy: [[84, 22, 130, 60], [108, 20, 188, 140]],
 		X: [d(8, 90), null], Y: [d(60, 90), null], Smooth: [d(112, 90), d(436, 22)], Fine: [d(164, 90), null],
@@ -708,7 +718,8 @@ const HARM = {
 	name: 'cex_instr_HarmOsc', p: 'ho', dir: 'cex_instr_HarmOsc',
 	// v2: Stereo column (Width, Walk, Unison, Auto Shuffle)
 	XP: { kind: 'stereo', alloc: '8 4 uni', voices: 8, outs: 7 }, W: 784,
-	NEW: [['Width', 0], ['Walk', 0], ['Detune', 12], ['Unison', 0], ['Auto Shuffle', 0]],
+	NEW: [['Width', 0], ['Walk', 0], ['Detune', 12], ['Unison', 0], ['Auto Shuffle', 0], ['Octave', 0]],
+	OCT: [[608, 2, 52, 15], [604, 3, 52, 15]],
 	DIALS: [
 		['Bump1', 'Bump 1', 0, 1, 0.25, { color: TEAL }, 'voice'],
 		['Bump2', 'Bump 2', 0, 1, 0.6, { color: TEAL }, 'voice'],
@@ -731,7 +742,8 @@ const HARM = {
 	BANKS: [
 		['Harm · Mix', ['Bump1', 'Bump2', 'Shape', 'Harmonics', 'Main', 'Perm', 'Bit', 'Sub']],
 		['Mod · Amp', ['Env Attack', 'Env Decay', 'Env B1', 'Env B2', 'LFO Rate', 'Attack', 'Release', 'Level']],
-		['Stereo · Shuffle', ['Width', 'Auto Shuffle', 'Unison', 'Detune', 'Walk', 'Orbit', 'LFO Rate', 'Shape']]
+		['Stereo · Shuffle', ['Width', 'Auto Shuffle', 'Unison', 'Detune', 'Walk', 'Orbit', 'LFO Rate', 'Shape']],
+		['Tuning', ['Octave', 'Fine', 'Transp', 'Glide', 'Bend', 'Detune', 'Voices', 'Level']]
 	],
 	R: {
 		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
@@ -739,7 +751,7 @@ const HARM = {
 		panA4: [[460, 2, 92, 165], null], panA5: [[556, 2, 106, 165], null],
 		panB1: [null, [2, 2, 196, 165]], panB2: [null, [202, 2, 136, 165]], panB3: [null, [342, 2, 320, 165]],
 		lbl_harm: [[8, 4, 70, 16], [8, 4, 70, 14]], lbl_mix: [[226, 4, 40, 16], [208, 4, 40, 14]],
-		lbl_mod: [[322, 4, 40, 16], null], lbl_amp: [[466, 4, 40, 16], null], lbl_play: [[560, 4, 54, 16], null],
+		lbl_mod: [[322, 4, 40, 16], null], lbl_amp: [[466, 4, 40, 16], null], lbl_play: [[560, 4, 40, 16], null],
 		lbl_mout: [null, [348, 4, 140, 14]],
 		Harmonics: [[8, 22, 100, 16], [80, 4, 112, 14]],
 		Quality: [[112, 22, 98, 16], [572, 22, 84, 16]],
@@ -760,7 +772,7 @@ const HARM = {
 		'LFO Sync': [[364, 4, 32, 14], [480, 146, 32, 16]], 'LFO Div': [[400, 4, 52, 14], [516, 146, 52, 16]]
 	},
 	LABELS: [['lbl_harm', 'Harmonics', TEAL], ['lbl_mix', 'Mix', TEAL], ['lbl_mod', 'Mod', PURPLE],
-		['lbl_amp', 'Amp', GREY_TXT], ['lbl_play', 'Play · Out', GREY_TXT], ['lbl_mout', 'Mod · Amp · Out', GREY_TXT]],
+		['lbl_amp', 'Amp', GREY_TXT], ['lbl_play', 'Play', GREY_TXT], ['lbl_mout', 'Mod · Amp · Out', GREY_TXT]],
 	lp: { top: { key: 'Harmonics', n: 3, stored: true, mom: { x: 3, key: 'Shuffle' } },
 		faders: [['Bump1', 0, 1], ['Bump2', 0, 1], ['Shape', -0.9, 1]],
 		cur: { Harmonics: 1, Bump1: 0.25, Bump2: 0.6, Shape: -0.6 },
@@ -1044,7 +1056,8 @@ const ADD = {
 	name: 'cex_instr_Additive', p: 'ad', dir: 'cex_instr_Additive',
 	// v2: Damp, Width, Drift, and a spectrum from a WAV file
 	XP: { kind: 'motion', voices: 4 }, W: 784,
-	NEW: [['Damp', 0], ['Width', 0], ['Drift', 0]],
+	NEW: [['Damp', 0], ['Width', 0], ['Drift', 0], ['Octave', 0]],
+	OCT: [[608, 2, 52, 15], [604, 3, 52, 15]],
 	DIALS: [
 		['Morph', 'Morph', 0, 1, 0, { color: TEAL }, 'voice'],
 		['Tilt', 'Tilt', -1, 1, 0, { color: TEAL }, 'voice'],
@@ -1065,7 +1078,8 @@ const ADD = {
 	BANKS: [
 		['Shape', ['Morph', 'Tilt', 'Odd Even', 'Stretch', 'Partials', 'Env Morph', 'LFO Morph', 'Level']],
 		['Mod · Amp', ['Env Attack', 'Env Decay', 'Env Tilt', 'LFO Rate', 'Attack', 'Decay', 'Release', 'Transp']],
-		['Motion', ['Damp', 'Width', 'Drift', 'Morph', 'Stretch', 'Env Tilt', 'Attack', 'Release']]
+		['Motion', ['Damp', 'Width', 'Drift', 'Morph', 'Stretch', 'Env Tilt', 'Attack', 'Release']],
+		['Tuning', ['Octave', 'Fine', 'Transp', 'Glide', 'Bend', 'Drift', 'Voices', 'Level']]
 	],
 	R: {
 		panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
@@ -1073,7 +1087,7 @@ const ADD = {
 		panA4: [[460, 2, 92, 165], null], panA5: [[556, 2, 106, 165], null],
 		panB1: [null, [2, 2, 330, 165]], panB2: [null, [336, 2, 92, 165]], panB3: [null, [432, 2, 230, 165]],
 		lbl_harm: [[8, 4, 70, 16], [8, 4, 70, 14]], lbl_shape: [[226, 4, 50, 16], [342, 4, 50, 14]],
-		lbl_mod: [[322, 4, 40, 16], null], lbl_amp: [[466, 4, 40, 16], null], lbl_play: [[560, 4, 54, 16], null],
+		lbl_mod: [[322, 4, 40, 16], null], lbl_amp: [[466, 4, 40, 16], null], lbl_play: [[560, 4, 40, 16], null],
 		lbl_mout: [null, [438, 4, 140, 14]],
 		Edit: [[150, 4, 60, 14], [196, 4, 60, 14]],
 		Copy: [[110, 146, 100, 16], [260, 4, 66, 14]],
@@ -1093,7 +1107,7 @@ const ADD = {
 		'LFO Sync': [[364, 4, 32, 14], [524, 146, 32, 16]], 'LFO Div': [[400, 4, 52, 14], [560, 146, 52, 16]]
 	},
 	LABELS: [['lbl_harm', 'Harmonics', TEAL], ['lbl_shape', 'Shape', TEAL], ['lbl_mod', 'Mod', PURPLE],
-		['lbl_amp', 'Amp', GREY_TXT], ['lbl_play', 'Play · Out', GREY_TXT], ['lbl_mout', 'Mod · Amp · Out', GREY_TXT]],
+		['lbl_amp', 'Amp', GREY_TXT], ['lbl_play', 'Play', GREY_TXT], ['lbl_mout', 'Mod · Amp · Out', GREY_TXT]],
 	lp: { top: { key: 'Wave', n: 6, width: 6, stored: false, toggle: { x: 6, key: 'Edit' }, mom: { x: 7, key: 'Copy' } },
 		faders: [['Morph', 0, 1], ['Tilt', -1, 1], ['Odd Even', -1, 1]],
 		cur: { Edit: 0, Morph: 0, Tilt: 0, 'Odd Even': 0 },
@@ -1469,6 +1483,14 @@ function device(C) {
 		if (C.LFO3) { P.get(dial['LFO Rate']).dimoff = 1; lfoMain3(C, P, dial, ctl, place); }
 		P.hi = false;
 	}
+	if (C.OCT) {                             // Octave: tuning of the keys, in the voice allocator
+		C.R.Octave = C.OCT;
+		P.hi = 4;
+		const oc = P.octbox(860, 420), po = P.obj('prepend octave', 860, 450);
+		P.hi = false;
+		place(oc, 'Octave'); ctl.Octave = oc;
+		P.link(oc, 0, po, 0); P.link(po, 0, al, 0);
+	}
 	// UI layout
 	const ui = P.tab('UI', 'UI', ['A', 'B'], 0, 660, 300, 42, 15, 1); place(ui, 'UI');
 	const lay = P.obj('v8 ' + C.p + '_layout.js', 660, 360), pl = P.obj('prepend layout', 660, 330);
@@ -1502,7 +1524,7 @@ function device(C) {
 	P.link(lp, 0, rr, 0);
 	KEYS.forEach((n, i) => {
 		const id = ctl[n] || dial[n];
-		P.hi = isNew3(n) ? 3 : isNew(n);
+		P.hi = n === 'Octave' ? 4 : isNew3(n) ? 3 : isNew(n);
 		const pp = P.obj('prepend param ' + key(n), 1700 + (i % 6) * 140, 100 + Math.floor(i / 6) * 30);
 		P.link(id, 0, pp, 0); P.link(pp, 0, lp, 0); P.link(rr, i, id, 0);
 		P.hi = false;
@@ -1543,6 +1565,8 @@ function writeScript(C, tpl, out, cfg) {
 		s = s.replace(/\/\/ <LAYOUT>[\s\S]*\/\/ <\/LAYOUT>/, '// <LAYOUT>\nconst LAYOUT = {\n' + body + '\n};\n// </LAYOUT>');
 	}
 	if (tpl === 'voice.js' && C.XP && C.XP.alloc) s = C.XP.kind === 'stereo' ? voiceHarm(s) : voicePlace(s);
+	if (tpl === 'alloc.js' && C.OCT) s = allocOctave(s);
+	if (tpl === 'launchpad.js' && C.OCT && !C.lp.v3 && !C.lp.cycle) { s = snapsAnyVersion(launchpadV2(s)); fs.writeFileSync(path.join(ROOT, C.dir, out), s, 'utf8'); return; }
 	if (tpl === 'xy.js' && C.PATH3) s = xyPath(s);
 	if (tpl === 'pathview.js') s += '\n' + fs.readFileSync(path.join(TPL, 'pathshape.js'), 'utf8');
 	if (tpl === 'launchpad.js' && C.NEW) s = launchpadV2(s);
@@ -1575,8 +1599,25 @@ function launchpadV3(s, C3) {
 	if (C3.cycle) rep('	const al = CFG.top.alt;\n', '	if (x === CFG.cycle.x) { outlet(0, CFG.cycle.key, ((cur[CFG.cycle.key] || 0) + 1) % CFG.cycle.n); return; }\n	const al = CFG.top.alt;\n');
 	if (C3.cycle) rep('a[0] === CFG.top.key ||', 'a[0] === CFG.top.key || a[0] === CFG.cycle.key ||');
 	if (C3.cycle) rep('	if (CFG.top.alt && m ===', '	led(CFG.cycle.x, 0, [C.dim, C.teal, C.blue, C.purple, C.amber][Math.round(cur[CFG.cycle.key] || 0)]);\n	if (CFG.top.alt && m ===');
+	return snapsAnyVersion(s);
+}
+
+// snapshots saved with any older version: the values that are missing are added
+function snapsAnyVersion(s) {
+	const rep = (a, b) => { if (s.split(a).length !== 2) throw new Error('snapsAnyVersion: ' + a); s = s.replace(a, () => b); };
 	rep('	if (a.length === NSLOT * CFG.oldKeys) {   // saved with v1: the new values are added', '	const n0 = a.length / NSLOT;\n	if (n0 >= CFG.oldKeys && n0 < KEYS.length) {   // saved with v1 or v2: the new values are added');
 	rep('a.slice(i * CFG.oldKeys, (i + 1) * CFG.oldKeys).concat(CFG.newInit)', 'a.slice(i * n0, (i + 1) * n0).concat(CFG.newInit.slice(n0 - CFG.oldKeys))');
+	return s;
+}
+
+// alloc.js with "octave <-20..20>" (cex_instr_Additive): same rule as chordalloc.js
+function allocOctave(s) {
+	const rep = (a, b, n = 1) => { if (s.split(a).length !== n + 1) throw new Error('allocOctave: ' + a); s = s.split(a).join(b); };
+	rep('function noteOn(p, vel) {', '// Octave: cents added to every octave, up and down from C3 (note 60). The held notes follow.\nlet octCt = 0;\nfunction tune(x) { return octCt ? 60 + (x - 60) * (1 + octCt / 1200) : x; }\nfunction setOctave(x) {\n	const c = Math.max(-20, Math.min(20, Number(x) || 0));\n	if (c === octCt) return;\n	octCt = c;\n	for (let i = 0; i < MAXV; i++) if (vList[i].on) send(i, ["legato", tune(vList[i].note)]);\n}\n\nfunction noteOn(p, vel) {');
+	rep('legato ? ["legato", p] : ["play", p, vel]', 'legato ? ["legato", tune(p)] : ["play", tune(p), vel]');
+	rep('send(v, ["play", p, vel]);', 'send(v, ["play", tune(p), vel]);');
+	rep('send(0, ["legato", q]);', 'send(0, ["legato", tune(q)]);');
+	rep('	else if (messagename === "panic") allOff();', '	else if (messagename === "octave") setOctave(a[0]);\n	else if (messagename === "panic") allOff();');
 	return s;
 }
 

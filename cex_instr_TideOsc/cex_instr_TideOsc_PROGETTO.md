@@ -1,8 +1,8 @@
-# cex_instr_TideOsc v3 — progetto
+# cex_instr_TideOsc v4 — progetto
 
 Instrument Max for Live costruito sull'oscillatore di Tides 2 (generatore di rampe di Émilie Gillet, codice MIT): una forma d'onda sola, scolpita da Shape, Slope e Smooth, con un inviluppo di modulazione che la muove. Nome proprio: non usa il marchio né il nome del modulo.
 
-**Stato (21/12/2026): completo.** Ultima verifica: v3 provata in Max e in Live: funziona.
+**Stato (22/12/2026): completo.** Ultima verifica: v4 provata in Max e in Live: funziona.
 
 ## Motore: vb.mi.tds.osc~
 
@@ -78,6 +78,14 @@ Il device è largo 936 pixel: il pannello *LFO* è a destra, uguale nei due layo
 - **Launchpad:** il secondo tasto a destra passa da Off a Chord a Phase. Il quinto ha una terza pagina dei fader (LFO Rate, LFO > Shape, LFO > Shift) ed è arancione in quella pagina.
 - **Roto-Control:** pagina *Output · LFO* (Output, Shift, Width, LFO Rate, LFO > Shape, LFO > Slope, LFO > Smooth, LFO > Shift).
 
+## v4: Octave (stretch dell'ottava)
+
+- Casella **Oct** (parametro *Octave*), da −20 a +20 cent per ottava, parte a 0. Sta in alto in Play · Out (A) e in Mod · Amp · Out (B).
+- Altezza = 60 + (nota − 60) × (1 + Oct / 1200): C3 resta fermo, le altre note si allontanano in proporzione. Con +4, C5 sale di 8 cent. Si calcola prima di Transp, Fine e Bend, nello script `*_alloc.js`; le note tenute seguono la casella.
+- Vale anche per le note del modo Chord; in Phase le quattro copie hanno la stessa altezza, quindi si sposta la nota intera.
+- **Roto-Control:** pagina *Tuning*. **Snapshot:** quelli delle versioni precedenti si caricano con Oct a 0.
+- **Prove:** in simulazione, con Oct a 0 i messaggi alle voci sono identici alla v3 (200 sequenze casuali). In Max, con +20, C5 sale di circa 40 cent e C1 scende di circa 40 (scarto massimo 1,2 cent).
+
 ## Storia
 
 | Data | Cosa |
@@ -95,3 +103,4 @@ Il device è largo 936 pixel: il pannello *LFO* è a destra, uguale nei due layo
 - Provata in Live dall'utente: funziona.
 | 21/12/2026 | v3 (Output Phase con `cex.tide4~` e LFO): mockup approvato, costruita. In Max: l'uscita 0 di `cex.tide4~` è identica a `vb.mi.tds.osc~`, le copie sono sfasate come previsto; Phase stereo (L−R −24 dB con Width 0,8), l'LFO su Shift fa girare le copie e in Chord cambia accordo a tempo; snapshot e Launchpad in simulazione; layout A e B. |
 | 21/12/2026 | v3 provata in Live dall'utente: tutto ok. Completo. |
+| 22/12/2026 | v4 (Octave, stretch dell'ottava): mockup approvato, costruita, provata in simulazione e in Max, poi in Live dall'utente: tutto ok. Completo. |

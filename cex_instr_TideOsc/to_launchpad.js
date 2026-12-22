@@ -21,7 +21,7 @@ inlets = 1;
 outlets = 4;
 
 // <CONFIG> (written by other/genera_device.js)
-const CFG = {"name":"cex_instr_TideOsc","keys":["Shape","Slope","Smooth","Mod_Attack","Mod_Decay","Mod_Amt","Shape_Mod","Slope_Mod","Smooth_Mod","Attack","Decay","Sustain","Release","Fine","Transp","Glide","Bend","Velo","Voices","Level","Chord","Shift","Detune","Width","LFO_Rate","LFO_Wave","LFO_To_Shape","LFO_To_Slope","LFO_To_Smooth","LFO_To_Shift"],"oldKeys":20,"newInit":[0,4,0,0.6,1,0,0,0,0,0],"top":{"key":"Wave","n":4,"stored":false},"faders":[["Shape",0,1],["Slope",0,1],["Smooth",0,1]],"cur":{"Shape":0.5,"Slope":0.5,"Smooth":0.5},"scene":{"1":{"key":"Chord","color":"teal","n":3},"4":{"page":[["Shift",-10,10],["Detune",0,50],["Width",0,1]],"page2":[["LFO_Rate",0.01,20],["LFO_To_Shape",-1,1],["LFO_To_Shift",-1,1]],"color":"teal"}},"v3":true};
+const CFG = {"name":"cex_instr_TideOsc","keys":["Shape","Slope","Smooth","Mod_Attack","Mod_Decay","Mod_Amt","Shape_Mod","Slope_Mod","Smooth_Mod","Attack","Decay","Sustain","Release","Fine","Transp","Glide","Bend","Velo","Voices","Level","Chord","Shift","Detune","Width","LFO_Rate","LFO_Wave","LFO_To_Shape","LFO_To_Slope","LFO_To_Smooth","LFO_To_Shift","Octave"],"oldKeys":20,"newInit":[0,4,0,0.6,1,0,0,0,0,0,0],"top":{"key":"Wave","n":4,"stored":false},"faders":[["Shape",0,1],["Slope",0,1],["Smooth",0,1]],"cur":{"Shape":0.5,"Slope":0.5,"Smooth":0.5},"scene":{"1":{"key":"Chord","color":"teal","n":3},"4":{"page":[["Shift",-10,10],["Detune",0,50],["Width",0,1]],"page2":[["LFO_Rate",0.01,20],["LFO_To_Shape",-1,1],["LFO_To_Shift",-1,1]],"color":"teal"}},"v3":true};
 // </CONFIG>
 const KEYS = CFG.keys;
 const TOPW = CFG.top.width || 4;

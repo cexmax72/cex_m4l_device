@@ -1,8 +1,8 @@
-# cex_instr_ShapeOsc v3 — progetto
+# cex_instr_ShapeOsc v4 — progetto
 
 Instrument Max for Live ispirato a Braids (macro-oscillatore di Émilie Gillet, codice MIT). Nome proprio: non usa il marchio né il nome del modulo.
 
-**Stato (21/12/2026): completo.** Ultima verifica: v3 provata in Max e in Live: funziona.
+**Stato (22/12/2026): completo.** Ultima verifica: v4 provata in Max e in Live: funziona.
 
 ## Motore: vb.mi.brds~
 
@@ -85,6 +85,15 @@ Il device è largo 936 pixel: il pannello nuovo *LFO · Pitch Env* è a destra d
 - **Launchpad:** il quinto tasto della colonna destra ha una terza pagina dei due fader, con LFO Rate (curva come il dial) e Pitch Env Amount (da −48 a +48); il tasto è arancione in questa pagina.
 - **Roto-Control:** pagina *LFO · Pitch* (LFO Rate, LFO Shape, LFO Timbre, LFO Color, LFO Pitch, PEnv Amount, PEnv Decay, LFO Sync).
 
+## v4: Octave (stretch dell'ottava)
+
+- Casella **Oct** (parametro *Octave*), da −20 a +20 cent per ottava, parte a 0. Sta accanto a Pitch (A) e in alto in Envelope (B).
+- Altezza = 60 + (nota − 60) × (1 + Oct / 1200): C3 resta fermo, le altre note si allontanano in proporzione. Con +4, C5 sale di 8 cent. Si calcola prima di Transp (Coarse), Fine e Bend, nello script `*_alloc.js`; le note tenute seguono la casella.
+- Vale anche per le note di Chord.
+- **Con Scale accesa non agisce** e la casella è grigia: il quantizzatore di `vb.mi.brds~` riporterebbe ogni nota sulla scala.
+- **Roto-Control:** pagina *Tuning*. **Snapshot:** quelli delle versioni precedenti si caricano con Oct a 0.
+- **Prove:** in simulazione, con Oct a 0 i messaggi alle voci sono identici alla v3 (200 sequenze casuali). In Max, con +20, C5 sale di circa 40 cent e C1 scende di circa 40 (scarto massimo 1,2 cent).
+
 ## Storia
 
 | Data | Cosa |
@@ -106,3 +115,4 @@ Il device è largo 936 pixel: il pannello nuovo *LFO · Pitch Env* è a destra d
 - Nelle prove in Max, più patch di prova aperte insieme si disturbano: fuori da Live i nomi `---` delle send/receive non sono unici. In Live ogni device ha i suoi.
 | 21/12/2026 | v3 (LFO con Sync e Div su Timbre, Color e altezza; Pitch Env per nota): mockup approvato, costruita. Launchpad in simulazione (snapshot di v1 e v2, terza pagina dei fader). In Max: vibrato di ±2 st a 5 Hz, Pitch Env +24 st che torna alla nota in circa 120 ms, Kick in Strike a ogni nota, LFO S&H a tempo su Timbre, CPU 5–10 %, layout A e B. |
 | 21/12/2026 | v3 provata in Live dall'utente: tutto ok. Completo. |
+| 22/12/2026 | v4 (Octave, stretch dell'ottava): mockup approvato, costruita, provata in simulazione e in Max, poi in Live dall'utente: tutto ok. Completo. |

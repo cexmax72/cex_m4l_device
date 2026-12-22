@@ -21,7 +21,7 @@ inlets = 1;
 outlets = 4;
 
 // <CONFIG> (written by other/genera_device.js)
-const CFG = {"name":"cex_instr_Additive","keys":["Edit","Morph","Tilt","Odd_Even","Stretch","Partials","Env_Attack","Env_Decay","LFO_Rate","Env_Morph","Env_Tilt","LFO_Morph","Attack","Decay","Sustain","Release","Fine","Transp","Glide","Bend","Velo","Voices","Level","Damp","Width","Drift"],"oldKeys":23,"newInit":[0,0,0],"top":{"key":"Wave","n":6,"width":6,"stored":false,"toggle":{"x":6,"key":"Edit"},"mom":{"x":7,"key":"Copy"}},"faders":[["Morph",0,1],["Tilt",-1,1],["Odd Even",-1,1]],"cur":{"Edit":0,"Morph":0,"Tilt":0,"Odd Even":0},"scene":{"1":{"page":[["Damp",0,1],["Width",0,1],["Drift",0,20]],"color":"purple"}}};
+const CFG = {"name":"cex_instr_Additive","keys":["Edit","Morph","Tilt","Odd_Even","Stretch","Partials","Env_Attack","Env_Decay","LFO_Rate","Env_Morph","Env_Tilt","LFO_Morph","Attack","Decay","Sustain","Release","Fine","Transp","Glide","Bend","Velo","Voices","Level","Damp","Width","Drift","Octave"],"oldKeys":23,"newInit":[0,0,0,0],"top":{"key":"Wave","n":6,"width":6,"stored":false,"toggle":{"x":6,"key":"Edit"},"mom":{"x":7,"key":"Copy"}},"faders":[["Morph",0,1],["Tilt",-1,1],["Odd Even",-1,1]],"cur":{"Edit":0,"Morph":0,"Tilt":0,"Odd Even":0},"scene":{"1":{"page":[["Damp",0,1],["Width",0,1],["Drift",0,20]],"color":"purple"}}};
 // </CONFIG>
 const KEYS = CFG.keys;
 const TOPW = CFG.top.width || 4;
@@ -198,9 +198,10 @@ function store() {
 }
 function loadSnaps(a) {
 	snaps = new Array(NSLOT).fill(null);
-	if (a.length === NSLOT * CFG.oldKeys) {   // saved with v1: the new values are added
+	const n0 = a.length / NSLOT;
+	if (n0 >= CFG.oldKeys && n0 < KEYS.length) {   // saved with v1 or v2: the new values are added
 		const b = [];
-		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * CFG.oldKeys, (i + 1) * CFG.oldKeys).concat(CFG.newInit));
+		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * n0, (i + 1) * n0).concat(CFG.newInit.slice(n0 - CFG.oldKeys)));
 		a = b;
 	}
 	for (let i = 0; i < NSLOT; i++) {

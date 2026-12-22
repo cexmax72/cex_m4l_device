@@ -21,7 +21,7 @@ inlets = 1;
 outlets = 4;
 
 // <CONFIG> (written by other/genera_device.js)
-const CFG = {"name":"cex_instr_Wavetable","keys":["Bank","X","Y","Smooth","Wave","Square","Bit","Env_Attack","Env_Decay","LFO_Rate","Env_X","Env_Y","Orbit","Attack","Decay","Sustain","Release","Fine","Transp","Glide","Bend","Velo","Voices","Level","Unison","Detune","Width","Offset","Path","Snap"],"oldKeys":24,"newInit":[0,12,0.7,0.15,0,0],"top":{"key":"Bank","n":3,"stored":true},"faders":[["X",0,1],["Y",0,1],["Smooth",-1,1]],"cur":{"Bank":0,"X":0.35,"Y":0.6,"Smooth":0},"scene":{"1":{"key":"Unison","color":"teal","n":2},"4":{"page":[["Detune",0,50],["Width",0,1],["Offset",0,1]],"page2":[["LFO_Rate",0.01,20],["Orbit",0,1],["Env_X",-1,1]],"color":"teal"}},"cycle":{"x":3,"key":"Path","n":5}};
+const CFG = {"name":"cex_instr_Wavetable","keys":["Bank","X","Y","Smooth","Wave","Square","Bit","Env_Attack","Env_Decay","LFO_Rate","Env_X","Env_Y","Orbit","Attack","Decay","Sustain","Release","Fine","Transp","Glide","Bend","Velo","Voices","Level","Unison","Detune","Width","Offset","Path","Snap","Octave"],"oldKeys":24,"newInit":[0,12,0.7,0.15,0,0,0],"top":{"key":"Bank","n":3,"stored":true},"faders":[["X",0,1],["Y",0,1],["Smooth",-1,1]],"cur":{"Bank":0,"X":0.35,"Y":0.6,"Smooth":0},"scene":{"1":{"key":"Unison","color":"teal","n":2},"4":{"page":[["Detune",0,50],["Width",0,1],["Offset",0,1]],"page2":[["LFO_Rate",0.01,20],["Orbit",0,1],["Env_X",-1,1]],"color":"teal"}},"cycle":{"x":3,"key":"Path","n":5}};
 // </CONFIG>
 const KEYS = CFG.keys;
 const TOPW = CFG.top.width || 4;

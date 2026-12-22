@@ -10,7 +10,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 | Idea | Tipo | Lavoro |
 |---|---|---|
-| [Stretch dell'ottava](#stretch-dellottava) | aggiunta agli oscillatori | – |
 | [Materiali storici](#materiali-storici) | preset di `cex_instr_ModalVoice` e `cex_audio_Resonator` | – |
 | [Versioni VST3](#versioni-vst3) | port | – |
 | [Device congelati per Mac](#device-congelati-per-mac) | distribuzione | – |
@@ -18,14 +17,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 ## Idee dal libro su Mersenne
 
 Dal libro di van der Miesen, *Marin Mersenne and the Study of Harmony* (2025), in `X:\Documentazione`. È un libro di storia della scienza e della musica: dà le idee, non il DSP.
-
-### Stretch dell'ottava
-
-- **Da dove viene:** l'esperimento delle corde 1000:2001: l'orecchio non distingue un'ottava leggermente larga da quella esatta (cap. 1, "The Science of Harmonics", pp. 81–95). Sono le "ottave stirate" dell'accordatura dei pianoforti.
-- **L'idea:** un controllo **Stretch** che allarga o stringe un poco l'ottava, per esempio da −20 a +20 cent per ottava. Agirebbe sulle note degli accordi e sui rapporti degli oscillatori:
-  - il Chord di `cex_instr_TideOsc`, con i rapporti di intonazione naturale;
-  - le armoniche di `cex_instr_Additive` e di `cex_instr_HarmOsc`;
-  - il Chord di ShapeOsc e Wavetable (allocatore condiviso `chordalloc.js`).
 
 ### Materiali storici
 

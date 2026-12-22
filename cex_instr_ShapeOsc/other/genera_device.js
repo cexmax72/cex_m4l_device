@@ -21,7 +21,7 @@ function io(text) {
 		'in': [0, 1], 'out~': [1, 0], 'loadbang': [1, 1], 'prepend': [1, 1], 'route': [2, nargs + 1],
 		't': [1, nargs], 'r': [0, 1], 's': [1, 0], 'line': [3, 3], 'line~': [2, 2, [S, 'bang']],
 		'*~': [2, 1, [S]], 'vb.mi.brds~': [5, 1, [S]], 'poly~': [1, 1, [S]], 'midiin': [1, 1], 'midiparse': [1, 8],
-		'xbendin': [1, 2], '-': [2, 1], '+': [2, 1], '/': [2, 1], '*': [2, 1], '!/': [2, 1], 'minimum': [2, 1], 'dbtoa': [1, 1],
+		'xbendin': [1, 2], '-': [2, 1], '+': [2, 1], '==': [2, 1], '/': [2, 1], '*': [2, 1], '!/': [2, 1], 'minimum': [2, 1], 'dbtoa': [1, 1],
 		'plugout~': [2, 2, [S, S]], 'sel': [2, 2], 'delay': [2, 1], 'degrade~': [3, 1, [S]],
 		'dspstate~': [1, 4, ['int', 'float', 'int', 'int']],
 		'phasor~': [2, 1, [S]], 'cycle~': [2, 1, [S]], 'triangle~': [2, 1, [S]], 'selector~': [nargs > 0 ? +w[1] + 1 : 2, 1, [S]], 'noise~': [1, 1, [S]],
@@ -42,7 +42,7 @@ class Patcher {
 	constructor(rect, opts = {}) { this.rect = rect; this.opts = opts; this.boxes = []; this.lines = []; this.n = 0; }
 	add(box, pres) {
 		// hi: objects added by the v2 get ids from 1001, so the v1 ones keep theirs (mappings in saved sets)
-		box.id = 'obj-' + (this.hi ? 1000 + (this.nhi = (this.nhi || 0) + 1) : ++this.n);
+		box.id = 'obj-' + (this.hi === 4 ? 3000 + (this.nhi4 = (this.nhi4 || 0) + 1) : this.hi ? 1000 + (this.nhi = (this.nhi || 0) + 1) : ++this.n);
 		if (pres) { box.presentation = 1; box.presentation_rect = pres; }
 		this.boxes.push({ box });
 		return box.id;
@@ -92,6 +92,12 @@ class Patcher {
 				opts.unit !== undefined ? opts.unit : 1, extra) } };
 		if (opts.color) { b.activedialcolor = opts.color; b.activeneedlecolor = opts.color; }
 		return this.add(b);
+	}
+	// small number box with its name inside: cents added to every octave (tuning of the keys, in the voice allocator)
+	octbox(x, y) {
+		return this.add({ maxclass: 'live.numbox', numinlets: 1, numoutlets: 2, outlettype: ['', 'float'],
+			parameter_enable: 1, patching_rect: [x, y, 52, 15], varname: 'Octave',
+			saved_attribute_attributes: { valueof: this.valueof('Octave', 'Octave', 1, -20, 20, 0, 9, { parameter_units: 'Oct %+d ct' }) } });
 	}
 	menu(name, short, items, init, x, y) {
 		return this.add({ maxclass: 'live.menu', numinlets: 1, numoutlets: 3, outlettype: ['', '', 'float'],
@@ -212,7 +218,8 @@ const BANKS = [
 	['Tone', ['Model', 'Timbre', 'Color', 'Env T', 'Env C', 'Coarse', 'Fine', 'Drift']],
 	['Env/Out', ['Attack', 'Decay', 'Sustain', 'Release', 'Rate', 'Bits', 'Level', 'Glide']],
 	['Chord', ['Chord', 'Chord Type', 'Chord Notes', 'Detune', 'Width', 'Timbre', 'Color', 'Level']],
-	['LFO · Pitch', ['LFO Rate', 'LFO Shape', 'LFO Timbre', 'LFO Color', 'LFO Pitch', 'PEnv Amount', 'PEnv Decay', 'LFO Sync']]
+	['LFO · Pitch', ['LFO Rate', 'LFO Shape', 'LFO Timbre', 'LFO Color', 'LFO Pitch', 'PEnv Amount', 'PEnv Decay', 'LFO Sync']],
+	['Tuning', ['Octave', 'Fine', 'Coarse', 'Glide', 'Bend', 'Detune', 'Voices', 'Level']]
 ];
 
 // presentation rects: [layout A, layout B] (null = hidden in that layout)
@@ -237,7 +244,7 @@ const R = {
 	hint1: [[8, 74, 184, 16], [78, 124, 214, 16]], hint2: [[8, 90, 184, 16], [78, 140, 214, 16]],
 	'Env Mode': [[8, 112, 184, 16], [548, 96, 108, 16]],
 	Scale: [[8, 136, 100, 15], null], Root: [[112, 136, 80, 15], null],
-	lbl_tone: [[208, 4, 60, 16], null], lbl_pitch: [[208, 84, 60, 16], null],
+	lbl_tone: [[208, 4, 60, 16], null], lbl_pitch: [[208, 84, 36, 16], null], Octave: [[246, 81, 52, 15], [556, 4, 52, 15]],
 	lbl_env: [[412, 4, 60, 16], [452, 4, 60, 16]], lbl_lofi: [[412, 84, 60, 16], null],
 	lbl_play: [[508, 84, 60, 16], null], lbl_voices: [[612, 82, 46, 14], null], lbl_xy: [null, [308, 4, 100, 14]],
 	Timbre: [[208, 20, 44, 48], null], Color: [[256, 20, 44, 48], null],
@@ -385,6 +392,14 @@ function device() {
 	place(P, ch, 'Chord');
 	const ct = P.menu('Chord Type', 'Type', CHORD_TYPES, 8, 460, 1000); place(P, ct, 'Chord Type');
 	const cn = P.tab('Chord Notes', 'Notes', ['2', '3', '4'], 2, 600, 1000, 64, 15); place(P, cn, 'Chord Notes');
+	// Octave: tuning of the keys, in the allocator; with a Scale on the engine puts every pitch back on it, so the box rests
+	P.hi = 4;
+	const oc = P.octbox(1180, 1000), ocp = P.obj('prepend octave', 1180, 1030), oz = P.obj('== 0', 1300, 1000), oa = P.obj('prepend active', 1300, 1030),
+		os = P.obj('sel 1', 1420, 1000), o1 = P.msg('textcolor 0.92 0.92 0.92 1.', 1420, 1030), o0 = P.msg('textcolor 0.38 0.38 0.38 1.', 1420, 1060);   // the box has no colour of its own for "off"
+	P.hi = true;
+	place(P, oc, 'Octave');
+	P.link(oc, 0, ocp, 0); P.link(ocp, 0, al, 0); P.link(sc, 0, oz, 0); P.link(oz, 0, oa, 0); P.link(oa, 0, oc, 0);
+	P.link(oz, 0, os, 0); P.link(os, 0, o1, 0); P.link(os, 1, o0, 0); P.link(o1, 0, oc, 0); P.link(o0, 0, oc, 0);
 	const cs = P.obj('+ 2', 600, 1060);
 	P.link(cn, 0, cs, 0);
 	[[ch, 'chord'], [ct, 'type'], [cs, 'size'], [sc, 'scale'], [rt0, 'root'], [dial.Coarse, 'coarse']].forEach(([o, m], i) => {
@@ -474,17 +489,17 @@ function device() {
 	const play = P.obj('prepend layout', 1500, 60); P.link(ui, 0, play, 0); P.link(play, 0, lp, 0);
 	const pmod = P.obj('prepend model', 1600, 60); P.link(mm, 0, pmod, 0); P.link(pmod, 0, lp, 0);
 	// stored parameters: their values go to the script (snapshot capture) and come back on recall
-	const ctl = { Model: mm, 'Env Mode': em, Scale: sc, Root: rt0, Voices: vo, Chord: ch, 'Chord Type': ct, 'Chord Notes': cn, 'LFO Shape': lsh };
+	const ctl = { Model: mm, 'Env Mode': em, Scale: sc, Root: rt0, Voices: vo, Chord: ch, 'Chord Type': ct, 'Chord Notes': cn, 'LFO Shape': lsh, Octave: oc };
 	const KEYS = ['Model', 'Timbre', 'Color', 'Env T', 'Env C', 'Attack', 'Decay', 'Sustain', 'Release', 'Env Mode',
 		'Coarse', 'Fine', 'Drift', 'Glide', 'Scale', 'Root', 'Rate', 'Bits', 'Level', 'Velocity', 'Voices', 'Bend',
 		'Chord', 'Chord Type', 'Chord Notes', 'Detune', 'Width',   // v2: see NEWINIT in so_launchpad.js
-		'LFO Rate', 'LFO Shape', 'LFO Timbre', 'LFO Color', 'LFO Pitch', 'PEnv Amount', 'PEnv Decay'];   // v3 (Sync and Div are not in snapshots)
+		'LFO Rate', 'LFO Shape', 'LFO Timbre', 'LFO Color', 'LFO Pitch', 'PEnv Amount', 'PEnv Decay', 'Octave'];   // v3, v4 (Sync and Div are not in snapshots)
 	const key = n => n.replace(/ /g, '_');
 	const rr = P.obj('route ' + KEYS.map(key).join(' '), 1300, 260);
 	P.link(lp, 2, rr, 0);
 	KEYS.forEach((n, i) => {
 		const id = ctl[n] || dial[n];
-		P.hi = i >= 22;   // v2 and v3 keys
+		P.hi = n === 'Octave' ? 4 : i >= 22;   // v2 and v3 keys
 		const pp = P.obj('prepend param ' + key(n), 1700 + (i % 6) * 130, 100 + Math.floor(i / 6) * 30);
 		P.hi = false;
 		P.link(id, 0, pp, 0); P.link(pp, 0, lp, 0); P.link(rr, i, id, 0);

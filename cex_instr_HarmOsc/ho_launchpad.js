@@ -21,7 +21,7 @@ inlets = 1;
 outlets = 4;
 
 // <CONFIG> (written by other/genera_device.js)
-const CFG = {"name":"cex_instr_HarmOsc","keys":["Harmonics","Quality","Bump1","Bump2","Shape","Main","Perm","Bit","Sub","Env_Attack","Env_Decay","LFO_Rate","Env_B1","Env_B2","Orbit","Attack","Decay","Sustain","Release","Fine","Transp","Glide","Bend","Velo","Voices","Level","Width","Walk","Detune","Unison","Auto_Shuffle"],"oldKeys":26,"newInit":[0,0,12,0,0],"top":{"key":"Harmonics","n":3,"stored":true,"mom":{"x":3,"key":"Shuffle"}},"faders":[["Bump1",0,1],["Bump2",0,1],["Shape",-0.9,1]],"cur":{"Harmonics":1,"Bump1":0.25,"Bump2":0.6,"Shape":-0.6},"scene":{"1":{"key":"Auto_Shuffle","color":"teal","n":7},"4":{"page":[["Width",0,1],["Walk",0,1],["Detune",0,50]],"color":"teal"}}};
+const CFG = {"name":"cex_instr_HarmOsc","keys":["Harmonics","Quality","Bump1","Bump2","Shape","Main","Perm","Bit","Sub","Env_Attack","Env_Decay","LFO_Rate","Env_B1","Env_B2","Orbit","Attack","Decay","Sustain","Release","Fine","Transp","Glide","Bend","Velo","Voices","Level","Width","Walk","Detune","Unison","Auto_Shuffle","Octave"],"oldKeys":26,"newInit":[0,0,12,0,0,0],"top":{"key":"Harmonics","n":3,"stored":true,"mom":{"x":3,"key":"Shuffle"}},"faders":[["Bump1",0,1],["Bump2",0,1],["Shape",-0.9,1]],"cur":{"Harmonics":1,"Bump1":0.25,"Bump2":0.6,"Shape":-0.6},"scene":{"1":{"key":"Auto_Shuffle","color":"teal","n":7},"4":{"page":[["Width",0,1],["Walk",0,1],["Detune",0,50]],"color":"teal"}}};
 // </CONFIG>
 const KEYS = CFG.keys;
 const TOPW = CFG.top.width || 4;
@@ -198,9 +198,10 @@ function store() {
 }
 function loadSnaps(a) {
 	snaps = new Array(NSLOT).fill(null);
-	if (a.length === NSLOT * CFG.oldKeys) {   // saved with v1: the new values are added
+	const n0 = a.length / NSLOT;
+	if (n0 >= CFG.oldKeys && n0 < KEYS.length) {   // saved with v1 or v2: the new values are added
 		const b = [];
-		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * CFG.oldKeys, (i + 1) * CFG.oldKeys).concat(CFG.newInit));
+		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * n0, (i + 1) * n0).concat(CFG.newInit.slice(n0 - CFG.oldKeys)));
 		a = b;
 	}
 	for (let i = 0; i < NSLOT; i++) {

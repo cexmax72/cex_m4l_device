@@ -22,10 +22,10 @@ outlets = 5;
 const KEYS = ["Model", "Timbre", "Color", "Env_T", "Env_C", "Attack", "Decay", "Sustain", "Release", "Env_Mode",
 	"Coarse", "Fine", "Drift", "Glide", "Scale", "Root", "Rate", "Bits", "Level", "Velocity", "Voices", "Bend",
 	"Chord", "Chord_Type", "Chord_Notes", "Detune", "Width",
-	"LFO_Rate", "LFO_Shape", "LFO_Timbre", "LFO_Color", "LFO_Pitch", "PEnv_Amount", "PEnv_Decay"];
-// values of the keys added after v1, for the snapshots saved with v1 (22 keys) or v2 (27 keys)
+	"LFO_Rate", "LFO_Shape", "LFO_Timbre", "LFO_Color", "LFO_Pitch", "PEnv_Amount", "PEnv_Decay", "Octave"];
+// values of the keys added after v1, for the snapshots saved with v1 (22 keys), v2 (27 keys) or v3 (34 keys)
 const OLDKEYS = 22;
-const NEWINIT = [0, 8, 2, 0, 0.6, 1, 0, 0, 0, 0, 0, 80];
+const NEWINIT = [0, 8, 2, 0, 0.6, 1, 0, 0, 0, 0, 0, 80, 0];
 // [key, max, min, exponent]: value = min + (max - min) * (x / 7)^exponent; a max other than 1 with min 0 is an integer
 const PAGES = [[["Timbre", 1], ["Color", 1]], [["Chord_Type", 13], ["Width", 1]], [["LFO_Rate", 40, 0.01, 3], ["PEnv_Amount", 48, -48, 1]]];
 function faderValue(f, x) {

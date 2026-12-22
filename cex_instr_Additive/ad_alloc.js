@@ -28,13 +28,23 @@ function send(v, msg) {
 	outlet(0, msg);
 }
 
+// Octave: cents added to every octave, up and down from C3 (note 60). The held notes follow.
+let octCt = 0;
+function tune(x) { return octCt ? 60 + (x - 60) * (1 + octCt / 1200) : x; }
+function setOctave(x) {
+	const c = Math.max(-20, Math.min(20, Number(x) || 0));
+	if (c === octCt) return;
+	octCt = c;
+	for (let i = 0; i < MAXV; i++) if (vList[i].on) send(i, ["legato", tune(vList[i].note)]);
+}
+
 function noteOn(p, vel) {
 	if (monoMode) {
 		const legato = held.length > 0;
 		held = held.filter(n => n !== p);
 		held.push(p);
 		vList[0] = { note: p, on: 1, age: ++clock };
-		send(0, legato ? ["legato", p] : ["play", p, vel]);
+		send(0, legato ? ["legato", tune(p)] : ["play", tune(p), vel]);
 		return;
 	}
 	let v = vList.findIndex((o, i) => i < nVoices && o.on && o.note === p);
@@ -45,7 +55,7 @@ function noteOn(p, vel) {
 		v = best;
 	}
 	vList[v] = { note: p, on: 1, age: ++clock };
-	send(v, ["play", p, vel]);
+	send(v, ["play", tune(p), vel]);
 }
 
 function noteOff(p) {
@@ -56,7 +66,7 @@ function noteOff(p) {
 		if (held.length) {
 			const q = held[held.length - 1];
 			vList[0].note = q;
-			send(0, ["legato", q]);
+			send(0, ["legato", tune(q)]);
 		} else {
 			vList[0].on = 0;
 			send(0, ["off"]);
@@ -87,5 +97,6 @@ function anything() {
 	const a = arrayfromargs(arguments);
 	if (messagename === "voices") voices_(a[0]);
 	else if (messagename === "mono") { allOff(); monoMode = a[0] ? 1 : 0; }
+	else if (messagename === "octave") setOctave(a[0]);
 	else if (messagename === "panic") allOff();
 }
