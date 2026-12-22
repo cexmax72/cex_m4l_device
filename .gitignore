@@ -3,3 +3,5 @@ _debug_*
 dist/
 cex_externals/build/
 cex_externals/externals/
+# campioni Splice di cex_amen_break: licenza personale, non vanno nel repository
+cex_amen_break/samples/

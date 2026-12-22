@@ -34,6 +34,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_instr_Terrain` | nessuno: wave terrain, idea da Wakefield e Taylor | nostro, **gen~** | completo (v1) |
 | `cex_instr_Pulsar` | nessuno: pulsar synthesis, modello di Roads | nostro, **gen~** | completo (v1) |
 | `cex_instr_OrbitDrum` | Drum machine circolare: 8 anelli indipendenti, 16 pattern con Fill, campionatore (idea da Patterning 3, codice e grafica nostri) | gen~ nostro (`sequencer.genexpr`, `voice.genexpr`, `fx.genexpr`) | completo (v2) |
+| `cex_amen_break` | Amen break: griglia di 4 battute, Chop, kit selezionabili | gen~ nostro (`sequencer.genexpr`, `voice.genexpr`, `fx.genexpr`) | completo (v1) |
 
 ## Effetti (audio effect)
 
@@ -186,3 +187,4 @@ Tutte le idee e le proposte ancora aperte (device nuovi, aggiunte ai device esis
 | 22/12/2026 | `cex_midi_Permute` v1 (melodie numerate: tutti gli ordini di 8 note, Walk Hold/Next/Swap/Rnd, note della scala o della tastiera, trascinamento di clip MIDI), dall'idea delle permutazioni di Mersenne: mockup approvato, costruito e provato in simulazione e in Max, poi in Live dall'utente: funziona. Completo. |
 | 22/12/2026 | Octave (stretch dell'ottava, da −20 a +20 cent) in `cex_instr_TideOsc`, `cex_instr_ShapeOsc` e `cex_instr_Wavetable` (v4), `cex_instr_HarmOsc` e `cex_instr_Additive` (v3), dall'esperimento delle corde di Mersenne: mockup approvato, costruito e provato in simulazione e in Max, poi in Live dall'utente: funziona. Completo. |
 | 22/12/2026 | Material in `cex_instr_ModalVoice` v3 e `cex_audio_Resonator` v4 (otto materiali, Inharm, Buzz; nuovi external `cex.elmnts~` e `cex.rngs~`), dai materiali storici di Mersenne: mockup approvato, costruito e provato in simulazione e in Max, poi in Live dall'utente: funziona. Completi. |
+| 22/12/2026 | `cex_amen_break` v1 (amen break: 4 battute, 8 pattern, Chop, quattro banchi di suoni più User, clip MIDI), da uno screenshot dell'utente: mockup approvato, 15 campioni Splice scaricati (fuori da git), costruito e provato in simulazione e in Max, poi in Live dall'utente: funziona. Completo. |
