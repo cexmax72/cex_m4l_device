@@ -3,8 +3,8 @@
 // (trig <part 0-2> <accent 0/1>, tick), drives vb.mi.grds~ and turns the triggers into MIDI notes.
 //
 // Outlets: 0 messages to vb.mi.grds~ (x, y, chaos, bd, sd, hh go to the float inlets; the rest to inlet 0)
-//          1 notes (note p v dur, stop) | 2 clock (sel 1/2, freq hz, swing <5 thresholds of the square>, run 0/1, ph 0)
-//          3 UI (status s, hit part step accent, pos step, clear)
+//          1 notes (note p v dur, later p v dur ms (v3), stop) | 2 clock (sel 1/2, freq hz, swing <5 thresholds of the square>, run 0/1, ph 0)
+//          3 UI (status s, take n (v3), hit part step accent kind, pos step, clear); kind: 0 as written, 1 drop, 2 ghost, 3 late, 4 roll
 //
 // Notes about vb.mi.grds~ (from its source):
 // - the patch clocks it from outside (ext_clock 1, resolution 1 = 8 PPQN): one clock pulse = one step = 1/32 (with Sync, Div makes it 1/16 or 1/8),
@@ -25,7 +25,8 @@ const S = {
 	BD_Rot: 0, SD_Rot: 0, HH_Rot: 0,
 	BD_M1: 3, BD_S1: 0, BD_Op: 0, BD_M2: 8, BD_S2: 6,
 	SD_M1: 8, SD_S1: 4, SD_Op: 0, SD_M2: 16, SD_S2: 15,
-	HH_M1: 2, HH_S1: 0, HH_Op: 1, HH_M2: 3, HH_S2: 1
+	HH_M1: 2, HH_S1: 0, HH_Op: 1, HH_M2: 3, HH_S2: 1,
+	Drift: 0, Drop: 50, Ghost: 50, Late: 50, Roll: 30, BD_Drift: 0, SD_Drift: 1, HH_Drift: 1, Repeat: 0, Take: 1   // v3
 };
 let cyc = [-1, -1, -1];   // position of each part in its own cycle (Euclid and Sieve)
 let playing = 1, hasLive = 0, step = -1, lastTick = 0;
@@ -125,6 +126,7 @@ function reset() {
 	toGrids("reset");
 	outlet(2, "ph", 0);
 	step = -1; cyc = [-1, -1, -1]; pending = [];
+	count = -1; hitAt = [-9, -9, -9]; times = []; ghostTask.cancel();
 	outlet(3, "clear");
 }
 
@@ -132,10 +134,19 @@ function reset() {
 function tick() {
 	step = (step + 1) % 32;
 	lastTick = Date.now();
+	count++; total++;
+	times.push(lastTick);
+	if (times.length > 4) pulse = Math.max(5, Math.min(1000, (lastTick - times.shift()) / 4));   // four pulses: the swing cancels out
 	outlet(3, "pos", step);
-	pending.forEach(function (h) { if (lastTick - h[2] < 8) outlet(3, "hit", h[0], step, h[1]); });
+	pending.forEach(function (h) { if (lastTick - h[2] < pulse / 2) outlet(3, "hit", h[0], step, h[1], h[3]); });
 	pending = [];
-	if (playing && step % 2 === 0) computed();
+	if (playing && step % 2 === 0) {
+		computed();
+		if (S.Drift > 0 && S.Ghost > 0) {
+			if (Math.round(S.Mode)) ghosts();
+			else ghostTask.schedule(10);      // Map: Grids may still send the hits of this step
+		}
+	}
 }
 function trig(part, acc) { if (playing && Math.round(S.Mode) === 0) play(part, acc); }
 function play(part, acc) {
@@ -143,10 +154,66 @@ function play(part, acc) {
 	if (!S[p + "_On"]) return;
 	const accent = acc > 0.5 && S.Accents ? 1 : 0;
 	const vel = accent ? S.Acc_Vel : S.Vel;
-	outlet(1, "note", Math.round(S[p + "_Note"]), Math.max(1, Math.min(127, Math.round(vel))), 60);
+	const kind = S.Drift > 0 ? drifted(part, accent, vel) : 0;
+	if (!kind) note(part, vel, 60, 0);
 	const now = Date.now();
-	if (step >= 0 && now - lastTick < 8) outlet(3, "hit", part, step, accent);
-	else pending.push([part, accent, now]);
+	if (onTick(now)) outlet(3, "hit", part, step, accent, kind);
+	else pending.push([part, accent, now, kind]);
+}
+// a trigger of Grids can come a little before or after the tick of its step: it belongs to the nearest one
+function onTick(now) { return step >= 0 && now - lastTick < pulse / 2; }
+function note(part, vel, dur, ms) {
+	const n = Math.round(S[PARTS[part] + "_Note"]), v = Math.max(1, Math.min(127, Math.round(vel)));
+	if (ms > 0) outlet(1, "later", n, v, Math.round(dur), Math.round(ms));
+	else outlet(1, "note", n, v, Math.round(dur));
+}
+
+// ---------- Drift (v3): dropped hits, ghost notes, late hits and rolls ----------
+// Every chance is a number taken from (Take, position, part, kind), not from a generator that runs on: so with
+// Repeat the same irregularities come back every 1, 2 or 4 bars, whatever the parts play, also after the set is reopened.
+let count = -1, total = 0;                 // clock pulses since the last reset, and since the device was loaded
+let hitAt = [-9, -9, -9];                  // pulse of the last hit of each part (also if dropped): no ghost there
+let times = [], pulse = 62.5;              // measured length of a clock pulse in ms (half a step of Euclid)
+const salt = Math.floor(Math.random() * 1e6);
+const ghostTask = new Task(function () { if (playing) ghosts(); }, this);
+function chance(at, part, kind) {          // 0..1; "at" is a value of count
+	const bars = [0, 1, 2, 4][Math.round(S.Repeat)] || 0;
+	const where = bars ? mod(at, bars * 32) : at - count + total + salt;
+	let h = (Math.imul(Math.round(S.Take) + 1, 0x9E3779B1) ^ Math.imul(where + 1, 0x85EBCA6B) ^ Math.imul(part * 16 + kind + 1, 0xC2B2AE35)) >>> 0;
+	h = Math.imul(h ^ (h >>> 15), 0x2C1B3C6D); h = Math.imul(h ^ (h >>> 12), 0x297A2D39);
+	return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+}
+// a hit of the pattern: plays it changed and returns what it did (0 = nothing: the caller plays it as written)
+function drifted(part, accent, vel) {
+	const at = onTick(Date.now()) ? count : count + 1;
+	hitAt[part] = at;
+	if (!S[PARTS[part] + "_Drift"]) return 0;
+	const d = S.Drift / 100;
+	if (chance(at, part, 0) < d * S.Drop / 100 * (accent ? 0.5 : 1)) return 1;
+	if (chance(at, part, 1) < d * S.Roll / 100 * 0.4) {                      // 2-4 notes in one sixteenth, fading
+		const n = 2 + Math.floor(chance(at, part, 2) * 3), gap = 2 * pulse / n;
+		for (let i = 0; i < n; i++) note(part, vel * (1 - 0.5 * i / (n - 1)), Math.min(60, gap * 0.8), i * gap);
+		return 4;
+	}
+	if (chance(at, part, 3) < d * S.Late / 100) {                            // at most half a sixteenth
+		note(part, vel, 60, Math.max(1, pulse * (0.2 + 0.8 * chance(at, part, 4))));
+		return 3;
+	}
+	return 0;
+}
+function ghosts() {
+	const g = S.Drift / 100 * S.Ghost / 100 * 0.4;
+	for (let i = 0; i < 3; i++) {
+		const p = PARTS[i];
+		if (!S[p + "_On"] || !S[p + "_Drift"] || hitAt[i] === count || chance(count, i, 5) >= g) continue;
+		note(i, S.Vel * (0.3 + 0.2 * chance(count, i, 6)), 60, 0);
+		outlet(3, "hit", i, step, 0, 2);
+	}
+}
+function newtake() {
+	let n = Math.round(S.Take);
+	while (n === Math.round(S.Take)) n = 1 + Math.floor(Math.random() * 250);   // an integer parameter of Live has at most 256 values
+	outlet(3, "take", n);                    // to the hidden number box, which sends it back and is saved with the set
 }
 
 // ---------- Live transport ----------
@@ -178,7 +245,7 @@ function onLive(args) {
 	const was = playing;
 	playing = Number(a[1]) ? 1 : 0;
 	if (!was && playing) reset();
-	if (was && !playing) outlet(1, "stop");
+	if (was && !playing) { ghostTask.cancel(); outlet(1, "stop"); }
 	run();
 	status();
 }

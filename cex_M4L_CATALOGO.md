@@ -53,7 +53,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 
 | Device | Modulo di riferimento | Motore | Stato oggetto |
 |---|---|---|---|
-| `cex_midi_DrumMap` | Grids: sequencer di batteria topografico (codice GPL 3) | vb.mi `grds~` (compilato), Euclid e Sieve in `dm_engine.js` | completo (v2) |
+| `cex_midi_DrumMap` | Grids: sequencer di batteria topografico (codice GPL 3) | vb.mi `grds~` (compilato), Euclid, Sieve e Drift in `dm_engine.js` | completo (v3) |
 | `cex_midi_RandomSeq` | Marbles: ritmi (t) e note quantizzate (x) casuali | vb.mi `mrbls~`, sei modelli a pattern in `rq_engine.js` | completo (v2) |
 | `cex_midi_Conductor` e `cex_midi_Part` | nessuno: direttore generativo ambient, da un'idea di AMBIENTWS | nostro, `cd_engine.js` (v8) | completo (v1) |
 | `cex_mod_TideMod` | Tides: LFO, inviluppi, forme d'onda, Quantize in scala (versioni MIDI e Audio) | vb.mi `tds~` (compilato) | completo |
@@ -179,3 +179,4 @@ Tutte le idee e le proposte ancora aperte (device nuovi, aggiunte ai device esis
 | 21/12/2026 | `cex_audio_ModalFx` v3 (Material: Bar, Plate, Membrane, Bell, Tube, Custom da WAV; Inharm): mockup approvato, costruita e provata in simulazione e in Max, poi in Live dall'utente: funziona. Completo. |
 | 21/12/2026 | `cex_audio_Resonator` v3 (modello Comb, port del Resonestor di Parasites in gen~: 2 voci di 4 corde a pettine su 17 accordi; Scatter, Harm, Drive, Stereo, Freeze): mockup approvato, costruita e provata in simulazione e in Max, poi in Live dall'utente: funziona. Completo. |
 | 21/12/2026 | `cex_audio_Granular` v3 (pannello Grain: Window Clouds/Ramps con le finestre di Parasites, Reverse 0–100 %; nuovo external `cex.clds~` in `cex_externals`): mockup approvato, costruita e provata in simulazione e in Max, poi in Live dall'utente: funziona. Completo. |
+| 22/12/2026 | `cex_midi_DrumMap` v3 (Drift: Drop, Ghost, Late, Roll per parte, Repeat, New): mockup approvato, costruita e provata in simulazione e in Max, poi in Live dall'utente: funziona. Corretti due difetti del modo Map: Chaos a 0 lasciava la casualità al 50 % e gli accenti a volte erano letti sbagliati. Completo. |

@@ -6,10 +6,10 @@
 //   row 1      Map, Euclid, Sync, Reset, BD on, SD on, HH on, Accents
 //   layout A   rows 2-4: faders BD, SD, HH (density, or fill in Euclid); rows 5-7: faders X, Y, Chaos (Map) or Rotate BD, SD, HH (Euclid, Sieve); row 8: Swing
 //   layout B   rows 2-3: faders X and Y (Map) or Rotate BD, SD; rows 4-8: 40 snapshots (tap = recall; hold Save + tap = store; hold Clear + tap = erase)
-// Right column (top to bottom): 1 layout A/B, 2 Sieve on/off, 7 Clear (B), 8 Save (B)
+// Right column (top to bottom): 1 layout A/B, 2 Sieve on/off, 3 Drift on/off, 4 new Drift (v3), 7 Clear (B), 8 Save (B)
 //
 // Inlet 0: init | enable 0/1 | layout 0/1 | param key v | snaps <list>
-// Outlets: 0 controls and recall (key v, routed to the objects; layout n to the UI tab; Rst to Reset) | 1 storage for [pattr]
+// Outlets: 0 controls and recall (key v, routed to the objects; layout n to the UI tab; Rst to Reset; New to New) | 1 storage for [pattr]
 
 autowatch = 1;
 inlets = 1;
@@ -18,7 +18,9 @@ outlets = 2;
 const KEYS = ["Mode", "Sync", "Rate", "Swing", "X", "Y", "Chaos", "BD", "SD", "HH", "BD_Len", "SD_Len", "HH_Len",
 	"BD_On", "SD_On", "HH_On", "Accents", "Vel", "Acc_Vel", "BD_Note", "SD_Note", "HH_Note",
 	"BD_Rot", "SD_Rot", "HH_Rot", "BD_M1", "BD_S1", "BD_Op", "BD_M2", "BD_S2", "SD_M1", "SD_S1", "SD_Op", "SD_M2", "SD_S2",
-	"HH_M1", "HH_S1", "HH_Op", "HH_M2", "HH_S2"];
+	"HH_M1", "HH_S1", "HH_Op", "HH_M2", "HH_S2",
+	"Drift", "Drop", "Ghost", "Late", "Roll", "BD_Drift", "SD_Drift", "HH_Drift", "Repeat", "Take"];   // v3
+const V2_KEYS = 40, V3_INIT = [0, 50, 50, 50, 30, 0, 1, 1, 0, 1];   // the same for the snapshots saved by v2: Drift 0
 const V1_KEYS = 22;   // snapshots saved by v1 hold only the first 22 keys: the others take these values
 const V2_INIT = [0, 0, 0, 3, 0, 0, 8, 6, 8, 4, 0, 16, 15, 2, 0, 1, 3, 1];
 const ROT = ["BD_Rot", "SD_Rot", "HH_Rot"];
@@ -32,9 +34,10 @@ const C = { off: 0, dim: 1, white: 3, amber: 9, red: 5, darkRed: 7, orange: 9, d
 let ready = 0, enabled = 0, layout = 0;
 let mat = null, scn = null, matId = 0, scnId = 0, surface = null;
 const cur = { Mode: 0, Sync: 1, Swing: 0, X: 0.5, Y: 0.5, Chaos: 0, BD: 0.5, SD: 0.5, HH: 0.5,
-	BD_On: 1, SD_On: 1, HH_On: 1, Accents: 1 };
+	BD_On: 1, SD_On: 1, HH_On: 1, Accents: 1, Drift: 0 };
+let lastDrift = 40;   // what the Drift button turns on
 let snaps = new Array(NSLOT).fill(null), curSnap = -1;
-let holdSave = 0, holdClear = 0;
+let holdSave = 0, holdClear = 0, newDown = 0;
 
 // ---------- messages ----------
 function init() { ready = 1; update(); }
@@ -43,7 +46,7 @@ function anything() {
 	const a = arrayfromargs(arguments);
 	switch (messagename) {
 		case "layout": layout = a[0] ? 1 : 0; drawAll(); break;
-		case "param": cur[a[0]] = a[1]; drawAll(); break;
+		case "param": cur[a[0]] = a[1]; if (a[0] === "Drift" && a[1] > 0) lastDrift = a[1]; drawAll(); break;
 		case "snaps": loadSnaps(a); break;
 	}
 }
@@ -122,6 +125,8 @@ function onScene(args) {
 	const vel = a[1], i = Math.max(a[2], a[3]);
 	if (i === 0 && vel > 0) { outlet(0, "layout", layout ? 0 : 1); return; }   // the UI tab sends "layout" back
 	if (i === 1 && vel > 0) { outlet(0, "Mode", Math.round(cur.Mode) === 2 ? 0 : 2); return; }
+	if (i === 2 && vel > 0) { outlet(0, "Drift", cur.Drift > 0 ? 0 : lastDrift); return; }
+	if (i === 3) { newDown = vel > 0 ? 1 : 0; if (newDown) outlet(0, "New", 1); }
 	if (layout === 1 && i === 7) holdSave = vel > 0 ? 1 : 0;
 	if (layout === 1 && i === 6) holdClear = vel > 0 ? 1 : 0;
 	drawScenes();
@@ -147,10 +152,10 @@ function store() {
 }
 function loadSnaps(a) {
 	snaps = new Array(NSLOT).fill(null);
-	const n = a.length === NSLOT * V1_KEYS ? V1_KEYS : KEYS.length;
+	const n = a.length === NSLOT * V1_KEYS ? V1_KEYS : a.length === NSLOT * V2_KEYS ? V2_KEYS : KEYS.length;
 	for (let i = 0; i < NSLOT; i++) {
 		const s = a.slice(i * n, (i + 1) * n);
-		if (s.length === n && s[0] !== EMPTY) snaps[i] = n === V1_KEYS ? s.concat(V2_INIT) : s;
+		if (s.length === n && s[0] !== EMPTY) snaps[i] = n === V1_KEYS ? s.concat(V2_INIT, V3_INIT) : n === V2_KEYS ? s.concat(V3_INIT) : s;
 	}
 	drawGrid();
 }
@@ -192,6 +197,8 @@ function drawScenes() {
 		let c = C.off;
 		if (i === 0) c = layout ? C.amber : C.blue;
 		if (i === 1) c = Math.round(cur.Mode) === 2 ? C.amber : C.darkOrange;
+		if (i === 2) c = cur.Drift > 0 ? C.snap : C.blueDim;
+		if (i === 3) c = newDown ? C.white : C.blueDim;
 		if (layout === 1 && i === 6) c = holdClear ? C.orange : C.darkOrange;
 		if (layout === 1 && i === 7) c = holdSave ? C.red : C.darkRed;
 		sceneLed(i, c);

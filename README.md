@@ -20,7 +20,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_Strings`](cex_instr_Strings/) | v2 | Instrument | Rings | completo |
 | [`cex_audio_Resonator`](cex_audio_Resonator/) | v3 | Audio effect | Rings, Resonestor | completo |
 | [`cex_midi_RandomSeq`](cex_midi_RandomSeq/) | v2 | MIDI effect | Marbles e generatori di pattern | completo |
-| [`cex_midi_DrumMap`](cex_midi_DrumMap/) | v2 | MIDI effect | Grids, Euclid e Sieve | completo |
+| [`cex_midi_DrumMap`](cex_midi_DrumMap/) | v3 | MIDI effect | Grids, Euclid, Sieve e Drift | completo |
 | [`cex_midi_Conductor`](cex_midi_Conductor/) e `cex_midi_Part` | v1 | MIDI effect (due device) | Direttore generativo ambient, da un'idea di AMBIENTWS (motore nostro) | completo |
 | [`cex_instr_Ambient`](cex_instr_Ambient/) | v1 | Instrument | Grani, corde e percussioni euclidee per musica ambient, da un'idea di AMBIENTWS (motore gen~ nostro) | completo |
 | [`cex_instr_Terrain`](cex_instr_Terrain/) | v1 | Instrument | Wave terrain: orbite su una mappa di altezze, anche presa da un WAV (motore gen~ nostro) | completo |
@@ -297,7 +297,7 @@ Dettagli: [cex_instr_Pulsar_PROGETTO.md](cex_instr_Pulsar/cex_instr_Pulsar_PROGE
 
 ---
 
-### cex_midi_DrumMap v2
+### cex_midi_DrumMap v3
 
 Sequencer di batteria: cassa, rullante e charleston letti da una mappa di ritmi (X/Y), in modo euclideo oppure con un crivello (Sieve). È un MIDI effect: va davanti a un Drum Rack.
 
@@ -319,12 +319,14 @@ Sequencer di batteria: cassa, rullante e charleston letti da una mappa di ritmi 
 - **Euclid:** BD, SD, HH diventano il Fill, e Length (1–32) la lunghezza di ogni pattern.
 - **Sieve (v2):** ogni parte ha due griglie "ogni n passi, a partire dal passo s" (per esempio 3 · 0 = passi 0, 3, 6…). **∪** suona i passi di una o dell'altra, **∩** solo quelli comuni. Length decide dopo quanti passi si ricomincia. BD, SD, HH a 0.50 suonano il crivello com'è scritto; sotto tolgono colpi, sopra riempiono i vuoti.
 - **Rotate (v2):** sposta il pattern di ogni parte, in Euclid e in Sieve (positivo = più tardi).
+- **Drift (v3):** irregolarità casuali sopra il ritmo, in tutti e tre i modi. **Drift** è la quantità generale (0 % = il ritmo com'è scritto); **Drop** toglie colpi (quelli accentati la metà delle volte), **Ghost** aggiunge colpi fantasma piano nei vuoti, sui sedicesimi, **Late** ritarda i colpi al massimo di mezzo sedicesimo, **Roll** li trasforma in rulli di 2–4 note. **BD, SD, HH** scelgono le parti (in partenza SD e HH).
+- **Repeat e New (v3):** con Repeat a 1, 2 o 4 battute le stesse irregolarità tornano a ogni giro, anche dopo aver riaperto il set; con Off cambiano sempre. **New** ne estrae di nuove. In Map serve Chaos a 0 perché il giro sia davvero uguale: Chaos varia il ritmo di partenza.
 - **Clock:** con **Sync** segue il trasporto di Live e **Div** sceglie la durata del passo (1/32: una battuta = 32 passi; 1/16; 1/8); senza Sync, Rate in BPM (Div diventa grigio, e Rate quando Sync è acceso). **Swing** sposta il 2° e il 4° trentaduesimo di ogni ottavo. **Reset** riporta il pattern al passo 1 (succede anche quando Live parte).
 - **Output:** mute di BD, SD, HH; **Acc** usa gli accenti di Grids, o quelli del crivello (passi comuni alle due griglie) (velocity **Acc Vel**, altrimenti **Vel**); note del Drum Rack (default C1, D1, F#1).
-- Il layout B mostra l'ultima battuta suonata (colpi in arancione, accenti più chiari) con il passo corrente.
+- Il layout B mostra l'ultima battuta suonata (colpi in arancione, accenti più chiari) con il passo corrente. In v3 mostra anche cosa ha fatto Drift: contorno vuoto = colpo tolto, blu basso = fantasma, mezza cella = in ritardo, strisce = rullo.
 - Le note escono solo con Live in Play; il MIDI in ingresso passa attraverso.
-- **Launchpad:** riga 1 Map, Euclid, Sync, Reset, mute BD/SD/HH, Accenti; layout A: fader BD, SD, HH, X, Y, Chaos, Swing; layout B: fader X e Y e 40 snapshot. In Euclid e Sieve i fader X, Y, Chaos diventano Rotate; il secondo tasto della colonna destra accende Sieve.
-- **Roto-Control:** pagina *Map* (X, Y, Chaos, BD, SD, HH, Swing, Mode) e pagina *Out* (BD Len, SD Len, HH Len, Vel, Acc Vel, Rate, Sync, Accents) e pagina *Notes* (BD Note, SD Note, HH Note, BD On, SD On, HH On, Div); in v2 anche *Cycle* (Length e Rotate), *Sieve 1* e *Sieve 2*.
+- **Launchpad:** riga 1 Map, Euclid, Sync, Reset, mute BD/SD/HH, Accenti; layout A: fader BD, SD, HH, X, Y, Chaos, Swing; layout B: fader X e Y e 40 snapshot. In Euclid e Sieve i fader X, Y, Chaos diventano Rotate; nella colonna destra il secondo tasto accende Sieve, il terzo accende e spegne Drift, il quarto è New (v3).
+- **Roto-Control:** pagina *Map* (X, Y, Chaos, BD, SD, HH, Swing, Mode) e pagina *Out* (BD Len, SD Len, HH Len, Vel, Acc Vel, Rate, Sync, Accents) e pagina *Notes* (BD Note, SD Note, HH Note, BD On, SD On, HH On, Div); in v2 anche *Cycle* (Length e Rotate), *Sieve 1* e *Sieve 2*; in v3 *Drift* (Drift, Drop, Ghost, Late, Roll e i tre tasti BD, SD, HH).
 
 Dettagli: [cex_midi_DrumMap_PROGETTO.md](cex_midi_DrumMap/cex_midi_DrumMap_PROGETTO.md)
 

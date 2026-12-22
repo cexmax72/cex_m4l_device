@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const DEVICE_W = 664;
+const DEVICE_W = 818;   // v3: Drift panel on the right (664 before)
 
 // ---------- inlets/outlets of the objects used ----------
 function io(text) {
@@ -19,9 +19,9 @@ function io(text) {
 	const S = 'signal';
 	const tab = {
 		'loadbang': [1, 1], 'prepend': [1, 1], 'route': [2, nargs + 1], 't': [1, nargs], 'sel': [2, 2],
-		'vb.mi.grds~': [8, 8, [S, S, S, S, S, S, S, S]], '*~': [2, 1, [S]], '+~': [2, 1, [S]], '>=~': [2, 1, [S]], 'edge~': [1, 2, ['bang', 'bang']], 'snapshot~': [2, 1],
+		'vb.mi.grds~': [8, 8, [S, S, S, S, S, S, S, S]], '*~': [2, 1, [S]], '+~': [2, 1, [S]], '>=~': [2, 1, [S]], 'edge~': [1, 2, ['bang', 'bang']], 'append': [1, 1], 'f': [2, 1], 'snapshot~': [2, 1], 'delay~': [2, 1, [S]],
 		'phasor~': [2, 1, [S]], 'selector~': [Number(w[1]) + 1, 1, [S]], 'delta~': [1, 1, [S]], '<~': [2, 1, [S]],
-		'makenote': [3, 2], 'unpack': [1, nargs], 'pack': [nargs, 1], 'midiformat': [7, 1], 'midiout': [1, 0],
+		'makenote': [3, 2], 'unpack': [1, nargs], 'pack': [nargs, 1], 'pipe': [nargs, nargs - 1], 'midiformat': [7, 1], 'midiout': [1, 0],
 		'+': [2, 1], '==': [2, 1],
 		'midiin': [1, 1], 'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
 	};
@@ -39,7 +39,7 @@ function io(text) {
 class Patcher {
 	constructor(rect, opts = {}) { this.rect = rect; this.opts = opts; this.boxes = []; this.lines = []; this.n = 0; }
 	add(box, pres) {
-		box.id = 'obj-' + (++this.n);
+		box.id = 'obj-' + (this.hi ? this.hi++ : ++this.n);   // hi: objects added by v3, from 2001 (the older ones keep their ids)
 		if (pres) { box.presentation = 1; box.presentation_rect = pres; }
 		this.boxes.push({ box });
 		return box.id;
@@ -154,7 +154,7 @@ function applyTheme(P) {
 
 
 // ---------- definitions ----------
-const AMBER = [0.94, 0.66, 0.12, 1], PURPLE = [0.56, 0.53, 0.91, 1], TEAL = [0.18, 0.7, 0.55, 1];
+const AMBER = [0.94, 0.66, 0.12, 1], PURPLE = [0.56, 0.53, 0.91, 1], TEAL = [0.18, 0.7, 0.55, 1], BLUE = [0.37, 0.69, 0.86, 1];
 const GREY_TXT = [0.55, 0.55, 0.55, 1];
 
 // dials: [name, short, min, max, initial, options]; the key sent to the engine is the name with _ for spaces
@@ -192,18 +192,22 @@ const KEYS = ['Mode', 'Sync', 'Rate', 'Swing', 'X', 'Y', 'Chaos', 'BD', 'SD', 'H
 	'BD_On', 'SD_On', 'HH_On', 'Accents', 'Vel', 'Acc_Vel', 'BD_Note', 'SD_Note', 'HH_Note',
 	'BD_Rot', 'SD_Rot', 'HH_Rot', 'BD_M1', 'BD_S1', 'BD_Op', 'BD_M2', 'BD_S2', 'SD_M1', 'SD_S1', 'SD_Op', 'SD_M2', 'SD_S2',
 	'HH_M1', 'HH_S1', 'HH_Op', 'HH_M2', 'HH_S2'];
+// v3: Drift. Take is the hidden number of the variation, changed by New
+const DRIFT_DIALS = [['Drift', 0], ['Drop', 50], ['Ghost', 50], ['Late', 50], ['Roll', 30]];
+const KEYS3 = ['Drift', 'Drop', 'Ghost', 'Late', 'Roll', 'BD_Drift', 'SD_Drift', 'HH_Drift', 'Repeat', 'Take'];
 const BANKS = [
 	['Map', ['X', 'Y', 'Chaos', 'BD', 'SD', 'HH', 'Swing', 'Mode']],
 	['Out', ['BD Len', 'SD Len', 'HH Len', 'Vel', 'Acc Vel', 'Rate', 'Sync', 'Accents']],
 	['Notes', ['BD Note', 'SD Note', 'HH Note', 'BD On', 'SD On', 'HH On', 'Div']],
 	['Cycle', ['BD Len', 'SD Len', 'HH Len', 'BD Rot', 'SD Rot', 'HH Rot', 'Swing', 'Mode']],
 	['Sieve 1', ['BD M1', 'BD S1', 'BD M2', 'BD S2', 'SD M1', 'SD S1', 'SD M2', 'SD S2']],
-	['Sieve 2', ['HH M1', 'HH S1', 'HH M2', 'HH S2', 'BD Op', 'SD Op', 'HH Op', 'Mode']]
+	['Sieve 2', ['HH M1', 'HH S1', 'HH M2', 'HH S2', 'BD Op', 'SD Op', 'HH Op', 'Mode']],
+	['Drift', ['Drift', 'Drop', 'Ghost', 'Late', 'Roll', 'BD Drift', 'SD Drift', 'HH Drift']]   // v3
 ];
 
 // presentation rects: [layout A, layout B] (null = hidden in that layout)
 const R = {
-	panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+	panBG: [[0, 0, 818, 169], [0, 0, 818, 169]],
 	panA1: [[2, 2, 170, 165], null], panA2: [[176, 2, 170, 165], null], panA3: [[350, 2, 150, 165], null],
 	panA4: [[504, 2, 158, 165], null],
 	panB1: [null, [2, 2, 130, 165]], panB2: [null, [136, 2, 394, 165]], panB3: [null, [534, 2, 128, 165]],
@@ -229,6 +233,14 @@ const R = {
 	xy: [null, [8, 22, 118, 118]], steps: [null, [142, 22, 382, 96]],
 	lbl_sv: [null, [8, 4, 80, 16]], lbl_hint: [[8, 122, 160, 16], [8, 122, 120, 16]]
 };
+// v3: Drift panel, the same in both layouts
+Object.entries({
+	panV3: [668, 2, 148, 165], lbl_drift: [674, 4, 60, 16], New: [768, 4, 42, 15],
+	Drift: [670, 20, 44, 48], Drop: [718, 20, 44, 48], Ghost: [766, 20, 44, 48], Late: [670, 71, 44, 48], Roll: [718, 71, 44, 48],
+	'BD Drift': [770, 74, 40, 14], 'SD Drift': [770, 90, 40, 14], 'HH Drift': [770, 106, 40, 14],
+	lbl_rep: [674, 125, 44, 16], Repeat: [714, 125, 96, 15], lbl_rephint: [674, 146, 140, 16]
+}).forEach(([k, r]) => { R[k] = [r, r]; });
+R.legend = [null, [358, 125, 168, 14]];
 ['BD', 'SD', 'HH'].forEach((p, i) => {
 	const ya = 46 + i * 25, yb = 30 + i * 30;
 	R['lbl_s' + p] = [[8, ya, 26, 16], [5, yb, 24, 16]];
@@ -258,7 +270,7 @@ function device() {
 		saved_attribute_attributes: { valueof: P.valueof(name, short, 2, 0, 1, init, 9,
 			{ parameter_enum: ['off', 'on'], parameter_invisible: vis }) } });
 	const P = new Patcher([60, 80, 1500, 900], { openinpresentation: 1, devicewidth: DEVICE_W });
-	Object.keys(R).filter(k => k.startsWith('pan')).sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => {
+	Object.keys(R).filter(k => k.startsWith('pan') && k !== 'panV3').sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => {
 		const p = P.panel(20 + i * 70, 1100);
 		if (k === 'panBG') Object.assign(P.get(p), { bgcolor: THEME.bg, rounded: 0 });
 		place(P, P.name(p, k), k);
@@ -268,7 +280,8 @@ function device() {
 	const en = P.obj('v8 dm_engine.js', 400, 300), gr = P.obj('vb.mi.grds~', 20, 420);
 	const rg = P.obj('route x y chaos bd sd hh', 400, 360);
 	P.link(en, 0, rg, 0);
-	for (let i = 0; i < 6; i++) P.link(rg, i, gr, i + 1);
+	// v3: through [f], because the external reads only floats here: a whole 0 or 1 from the script was ignored (Chaos 0 stayed at its 50 % start value)
+	for (let i = 0; i < 6; i++) { P.hi = 2111 + i; const fl = P.obj('f', 420 + i * 40, 390); P.hi = 0; P.link(rg, i, fl, 0); P.link(fl, 0, gr, i + 1); }
 	P.link(rg, 6, gr, 0);
 	const td0 = P.obj('live.thisdevice', 400, 240), ini0 = P.msg('init', 400, 268);
 	P.link(td0, 0, ini0, 0); P.link(ini0, 0, en, 0);
@@ -303,15 +316,17 @@ function device() {
 		const eg = P.obj('edge~', x0, y0), tr = P.obj('t b b', x0, y0 + 30);
 		const sa = P.obj('snapshot~', x0 + 60, y0 + 60);
 		const mv = P.msg(String(v), x0, y0 + 60), pk = P.obj('pack 0 0.', x0, y0 + 90), pt = P.obj('prepend trig', x0, y0 + 120);
-		P.link(gr, v, eg, 0); P.link(eg, 0, tr, 0);
+		// v3: the trigger is seen one signal vector (64 samples) after the accent rises: read together, snapshot~ sometimes gave the accent of the hit before
+		P.hi = 2101 + v; const dl = P.obj('delay~ 64 64', x0, y0 - 25); P.hi = 0;
+		P.link(gr, v, dl, 0); P.link(dl, 0, eg, 0); P.link(eg, 0, tr, 0);
 		P.link(gr, 3 + v, sa, 0);
 		P.link(tr, 1, sa, 0); P.link(tr, 0, mv, 0);
 		P.link(sa, 0, pk, 1); P.link(mv, 0, pk, 0); P.link(pk, 0, pt, 0); P.link(pt, 0, en, 0);
 	}
 	// notes out (outlet 1): note p v d | stop
-	const nr = P.obj('route note stop', 400, 660), up = P.obj('unpack 0 0 0', 400, 690), mk = P.obj('makenote 100 60', 400, 720);
+	const nr = P.obj('route note stop later', 400, 660), up = P.obj('append 0', 400, 690), mk = P.obj('makenote 100 60', 400, 720);
 	const stp = P.msg('stop', 520, 690), pk2 = P.obj('pack 0 0', 400, 750), mf = P.obj('midiformat', 400, 780), mo = P.obj('midiout', 400, 810);
-	P.link(en, 1, nr, 0); P.link(nr, 0, up, 0); P.link(up, 2, mk, 2); P.link(up, 1, mk, 1); P.link(up, 0, mk, 0);
+	P.link(en, 1, nr, 0); P.link(nr, 0, up, 0);   // v3: every note goes through the pipe of the Drift panel, below (0 ms when it is not late)
 	P.link(nr, 1, stp, 0); P.link(stp, 0, mk, 0);
 	P.link(mk, 1, pk2, 1); P.link(mk, 0, pk2, 0); P.link(pk2, 0, mf, 0); P.link(mf, 0, mo, 0);
 	const mi = P.obj('midiin', 600, 780); P.link(mi, 0, mo, 0);
@@ -361,12 +376,12 @@ function device() {
 	const rsel = P.obj('t b', 900, 450), rmsg = P.msg('reset', 900, 480);   // a click on live.text (button) sends a bang, not 1
 	P.link(rst, 0, rsel, 0); P.link(rsel, 0, rmsg, 0); P.link(rmsg, 0, en, 0);
 	// engine UI messages (outlet 3): status -> comment; the rest -> step display
-	const ur = P.obj('route status', 400, 900); P.link(en, 3, ur, 0);
+	const ur = P.obj('route status take', 400, 900); P.link(en, 3, ur, 0);   // take: v3
 	const stc = P.comment('', 400, 940, 300, { textcolor: GREY_TXT });
 	place(P, P.name(stc, 'status'), 'status');
 	const ps = P.obj('prepend set', 400, 920); P.link(ur, 0, ps, 0); P.link(ps, 0, stc, 0);
 	const steps = P.v8ui('dm_steps.js', 0, 700, 940, 382, 96); place(P, P.name(steps, 'steps'), 'steps');
-	P.link(ur, 1, steps, 0);
+	P.link(ur, 2, steps, 0);
 	// XY pad: display of X and Y, drag -> the dials
 	const xy = P.v8ui('dm_xy.js', 1, 1100, 940, 118, 118); place(P, P.name(xy, 'xy'), 'xy');
 	const sx = P.obj('prepend setx', 1100, 900), sy = P.obj('prepend sety', 1200, 900), rxy = P.obj('route x y', 1100, 1070);
@@ -395,17 +410,52 @@ function device() {
 	P.link(td, 0, ini, 0); P.link(ini, 0, lp, 0);
 	const pen = P.obj('prepend enable', 1700, 60); P.link(lpOn, 0, pen, 0); P.link(pen, 0, lp, 0);
 	const play = P.obj('prepend layout', 1800, 60); P.link(ui, 0, play, 0); P.link(play, 0, lp, 0);
+	// v3: Drift panel
+	P.hi = 2001;
+	{
+		const X = 2900, pv = P.panel(X, 1100);
+		place(P, P.name(pv, 'panV3'), 'panV3');
+		P.boxes.unshift(P.boxes.pop());            // in front of the background panel
+		DRIFT_DIALS.forEach(([n, init], i) => { const id = P.dial(n, n, 0, 100, init, X + i * 90, 20, { int: 1, unit: 5, color: i ? undefined : BLUE }); place(P, id, n); wire(n, id); });
+		['BD', 'SD', 'HH'].forEach((p, i) => { const id = ltext(P, p + ' Drift', p + ' Drift', p, i ? 1 : 0, X + i * 90, 140); place(P, id, p + ' Drift'); wire(p + ' Drift', id); });
+		const rp = P.tab('Repeat', 'Repeat', ['Off', '1', '2', '4'], 0, X + 280, 140, 96, 15); place(P, rp, 'Repeat'); wire('Repeat', rp);
+		// Take: which variation; hidden, saved with the set and in the snapshots
+		const tk = P.add({ maxclass: 'live.numbox', numinlets: 1, numoutlets: 2, outlettype: ['', 'float'], parameter_enable: 1,
+			patching_rect: [X, 240, 44, 15], varname: 'Take',
+			saved_attribute_attributes: { valueof: P.valueof('Take', 'Take', 1, 1, 250, 1, 0, { parameter_invisible: 1 }) } });
+		wire('Take', tk); P.link(ur, 1, tk, 0);
+		const nw = P.add({ maxclass: 'live.text', numinlets: 1, numoutlets: 2, outlettype: ['', ''], parameter_enable: 0,
+			mode: 0, text: 'New', texton: 'New', patching_rect: [X + 100, 240, 42, 15], varname: 'New' });
+		place(P, nw, 'New');
+		const nb = P.obj('t b', X + 100, 270), nm = P.msg('newtake', X + 100, 300); P.link(nw, 0, nb, 0); P.link(nb, 0, nm, 0); P.link(nm, 0, en, 0);
+		P.newMsg = nm;
+		// notes, late notes and rolls: p v dur ms -> pipe -> makenote; emptied when Live stops
+		const pi = P.obj('pipe 0 0 0 0', X, 690), cl = P.msg('clear', X + 140, 660);
+		// whole lists into the pipe: from there on everything runs in the scheduler, like the note-offs of makenote, so on and off cannot mix
+		P.link(nr, 2, pi, 0); P.link(up, 0, pi, 0);
+		for (let i = 2; i >= 0; i--) P.link(pi, i, mk, i);
+		P.link(nr, 1, cl, 0); P.link(cl, 0, pi, 0);
+		const lg = P.v8ui('dm_legend.js', 0, X, 940, 168, 14); place(P, P.name(lg, 'legend'), 'legend');
+		place(P, P.name(P.comment('Drift', X, 1060, 60, { textcolor: BLUE }), 'lbl_drift'), 'lbl_drift');
+		place(P, P.name(P.comment('Repeat', X + 90, 1060, 60, { textcolor: GREY_TXT }), 'lbl_rep'), 'lbl_rep');
+		place(P, P.name(P.comment('bars · Off = never the same', X + 180, 1060, 140, { textcolor: GREY_TXT }), 'lbl_rephint'), 'lbl_rephint');
+	}
+	const hi3 = P.hi; P.hi = 0;
 	const idFor = k => ctl[k] || ctl[k.replace(/_/g, ' ')];
-	const rr = P.obj('route ' + KEYS.join(' ') + ' layout Rst', 1600, 260);
+	const rr = P.obj('route ' + KEYS.concat(KEYS3).join(' ') + ' layout Rst New', 1600, 260);
 	P.link(lp, 0, rr, 0);
-	KEYS.forEach((k, i) => {
+	KEYS.concat(KEYS3).forEach((k, i) => {
+		if (i === KEYS.length) P.hi = hi3;
 		const id = idFor(k);
 		if (!id) throw new Error('no object for key ' + k);
 		const pp = P.obj('prepend param ' + k, 2000 + (i % 6) * 130, 100 + Math.floor(i / 6) * 30);
 		P.link(id, 0, pp, 0); P.link(pp, 0, lp, 0); P.link(rr, i, id, 0);
 	});
-	P.link(rr, KEYS.length, ui, 0);
-	P.link(rr, KEYS.length + 1, rmsg, 0);
+	P.hi = 0;
+	const nk = KEYS.length + KEYS3.length;
+	P.link(rr, nk, ui, 0);
+	P.link(rr, nk + 1, rmsg, 0);
+	P.link(rr, nk + 2, P.newMsg, 0);
 	const pa = P.add({ maxclass: 'newobj', text: 'pattr dm_snaps', numinlets: 1, numoutlets: 3, outlettype: ['', '', ''],
 		parameter_enable: 1, patching_rect: [1600, 320, 100, 22], varname: 'dm_snaps',
 		saved_attribute_attributes: { valueof: { parameter_longname: 'Snapshots', parameter_shortname: 'Snaps',

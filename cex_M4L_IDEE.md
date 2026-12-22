@@ -1,6 +1,6 @@
 # cex_M4L — idee e proposte ancora aperte
 
-Aggiornato il 21/12/2026. Raccoglie in un posto solo tutto quello che nei documenti del repository è ancora da fare: idee per device nuovi, aggiunte ai device esistenti, versioni VST3 e questioni tecniche. Quello che è già costruito non compare qui: sta nel [README](README.md) e nella cronologia del [catalogo](cex_M4L_CATALOGO.md).
+Aggiornato il 22/12/2026. Raccoglie in un posto solo tutto quello che nei documenti del repository è ancora da fare: idee per device nuovi, aggiunte ai device esistenti, versioni VST3 e questioni tecniche. Quello che è già costruito non compare qui: sta nel [README](README.md) e nella cronologia del [catalogo](cex_M4L_CATALOGO.md).
 
 Quando un'idea viene costruita si toglie da questo documento e si aggiunge una riga alla cronologia del catalogo. Per ogni idea scelta il giro è il solito: mockup A/B, costruzione, prova in Max, prova in Live.
 
@@ -10,7 +10,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 | Idea | Tipo | Lavoro |
 |---|---|---|
-| [Drift](#cex_midi_drummap) | aggiunta a `cex_midi_DrumMap` | – |
 | [Composizioni di Hollos](#cex_midi_randomseq) | aggiunta a `cex_midi_RandomSeq` | – |
 | [Breath ed Evolve](#cex_mod_randommod) | aggiunta a `cex_mod_RandomMod` | – |
 | [Permutazioni di Mersenne](#permutazioni-di-mersenne) | modo di `cex_midi_RandomSeq` o device MIDI nuovo | – |
@@ -22,10 +21,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 ## Aggiunte ai device esistenti
 
 I nomi dei controlli sono provvisori.
-
-### cex_midi_DrumMap
-
-- **Drift** (da AMBIENTWS): colpi tolti, colpi fantasma, ritardi e rulli.
 
 ### cex_midi_RandomSeq
 
@@ -71,6 +66,15 @@ Da fare più avanti. Servono per usare alcuni device anche in Bitwig. Max non co
 - **Passi:** esportare il motore; progetto JUCE (VST3, eventualmente CLAP); parametri con gli stessi nomi e intervalli; voci e MIDI in C++; pannello dai mockup; preset al posto degli snapshot; prove in Bitwig e Live contro il device M4L.
 - **Controller:** Roto-Control con i parametri del plug-in; l'integrazione del Launchpad si perde (usa le API di Live).
 - **Prima di distribuire:** controllare le licenze di JUCE, VST3 e del codice esportato da Max.
+- **Libro guida:** Hollemans, *The Complete Beginner's Guide to Audio Plug-in Development* (2024), in `X:\Documentazione`. Costruisce un delay completo con JUCE, quindi segue quasi lo stesso percorso di GrainDelay; il [codice](https://github.com/TheAudioProgrammer/getting-started-book) è MIT. Capitoli utili:
+  - 3, 5, 6: JUCE, Visual Studio, host di prova;
+  - 8: parametri, salvataggio, valori senza scatti;
+  - 10, 11: pannello e stile delle manopole;
+  - 15: sincronia con il tempo e valori di nota;
+  - 16, 18: linea di ritardo, interpolazione, cambio del tempo con dissolvenza;
+  - 17: dati dall'audio al pannello;
+  - 19: pluginval, prestazioni, licenze.
+  - Non copre synth, MIDI e polifonia (per quelli l'autore ha un altro libro, *Creating Synthesizer Plug-Ins with C++ and JUCE*), né il codice di `gen~`. È scritto per JUCE 7.0.9: controllare le differenze con la versione che useremo.
 
 ## Questioni tecniche aperte
 
