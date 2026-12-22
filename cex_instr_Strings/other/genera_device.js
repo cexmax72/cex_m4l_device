@@ -11,6 +11,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
 const DEVICE_W = 664;
 const COMB = require('./comb.js');   // the Comb model of the Resonator v3
+const MAT = require(path.resolve(__dirname, '..', '..', 'cex_instr_ModalVoice', 'other', 'material.js'));   // Material panel (v4 of the Resonator)
 const MF = require(path.resolve(__dirname, '..', '..', 'cex_audio_Filter', 'other', 'midifrom.js'));   // MIDI From panel (v2 of the Resonator)
 
 // ---------- inlets/outlets of the objects used ----------
@@ -23,13 +24,13 @@ function io(text) {
 		'in': [0, 1], 'out~': [1, 0], 'loadbang': [1, 1], 'prepend': [1, 1], 'route': [2, nargs + 1],
 		't': [1, nargs], 'r': [0, 1], 's': [1, 0], 'line': [3, 3], 'line~': [2, 2, [S, 'bang']],
 		'click~': [2, 1, [S]], '*~': [2, 1, [S]], '!-~': [2, 1, [S]], '+~': [2, 1, [S]], '-~': [2, 1, [S]],
-		'vb.mi.rngs~': [8, 2, [S, S]], 'plugin~': [2, 2, [S, S]], 'metro': [2, 1, ['bang']], 'sig~': [1, 1, [S]], 'noise~': [1, 1, [S]], 'midiin': [1, 1], 'midiparse': [1, 8],
+		'vb.mi.rngs~': [8, 2, [S, S]], 'cex.rngs~': [8, 2, [S, S]], 'plugin~': [2, 2, [S, S]], 'metro': [2, 1, ['bang']], 'sig~': [1, 1, [S]], 'noise~': [1, 1, [S]], 'midiin': [1, 1], 'midiparse': [1, 8],
 		'xbendin': [1, 2], 'zl.lookup': [2, 2], '-': [2, 1], '/': [2, 1], '*': [2, 1], 'dbtoa': [1, 1], 'plugout~': [2, 2, [S, S]],
 		'poly~': [2, 2, [S, S]], 'in~': [0, 1, [S]],
 		'sel': [2, 2], 'delay': [2, 1], 'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
 	};
 	if (c === 'v8') {
-		const n = { rs_engine: [1, 7], _engine: [1, 6], _layout: [1, 0], _launchpad: [1, 4] };   // rs: 7 with Comb (v3)
+		const n = { rs_engine: [1, 7], _engine: [1, 6], _layout: [1, 0], _material: [1, 5], _launchpad: [1, 4] };   // rs: 7 with Comb (v3)
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -40,9 +41,9 @@ function io(text) {
 
 // ---------- patcher builder ----------
 class Patcher {
-	constructor(rect, opts = {}) { this.rect = rect; this.opts = opts; this.boxes = []; this.lines = []; this.n = 0; this.hi = false; this.hn = 1000; this.h3 = 2000; }
+	constructor(rect, opts = {}) { this.rect = rect; this.opts = opts; this.boxes = []; this.lines = []; this.n = 0; this.hi = false; this.hn = 1000; this.h3 = 2000; this.h4 = 3000; }
 	add(box, pres) {
-		box.id = 'obj-' + (this.hi === 3 ? ++this.h3 : this.hi ? ++this.hn : ++this.n);   // hi: objects added by a v2 (3: by a v3), so the older ones keep their ids
+		box.id = 'obj-' + (this.hi === 4 ? ++this.h4 : this.hi === 3 ? ++this.h3 : this.hi ? ++this.hn : ++this.n);   // hi: objects added by a v2 (3: by a v3, 4: by a v4), so the older ones keep their ids
 		if (pres) { box.presentation = 1; box.presentation_rect = pres; }
 		this.boxes.push({ box });
 		return box.id;
@@ -245,7 +246,8 @@ const KINDS = {
 			['Resonator', ['Structure', 'Brightness', 'Damping', 'Position', 'Freq', 'Fine', 'Dry Wet', 'Width']],
 			['Exciter/Out', ['Model', 'Synth', 'Poly', 'In', 'Strum', 'Level']],
 			['MIDI', ['MIDI', 'Gate', 'Transp', 'Poly', 'Structure', 'Damping', 'Dry Wet', 'Level']],
-			['Comb', ['Structure', 'Damping', 'Position', 'Scatter', 'Harm', 'Drive', 'Stereo', 'Dry Wet']]
+			['Comb', ['Structure', 'Damping', 'Position', 'Scatter', 'Harm', 'Drive', 'Stereo', 'Dry Wet']],
+			MAT.BANK(['Dry Wet'])
 		],
 		keys: ['Model', 'Synth', 'Structure', 'Brightness', 'Damping', 'Position', 'Freq', 'Fine', 'Poly', 'In',
 			'Dry_Wet', 'Strum', 'Width', 'Level'],
@@ -254,6 +256,9 @@ const KINDS = {
 		// v3: the Comb model (comb.js), panel on the right
 		comb: true, models: MODELS.concat('Comb', ' ', '  '), modelLines: 3,   // 9 cells (a live.tab splits in rows only when they divide the items): the last two are empty
 		NEW3: [['Scatter', 0.35], ['Harm', 0], ['Drive', 0.1], ['Stereo', 0.75], ['Freeze', 0]],
+		// v4: Material of the Modal model; its panel takes the place of the Comb panel (banks of rs_layout.js: 0 Material, 1 Comb)
+		material: true, NEW4: [['Material', 0], ['Inharm', 0], ['Buzz', 0.5]],
+		bank: Object.assign({}, ...Object.keys(MAT.RECTS).map(k => ({ [k]: 0 })), ...['Scatter', 'Harm', 'Drive', 'Stereo', 'Freeze', 'panCh', 'lbl_comb', 'chord', 'cinfo', 'chint1', 'chint2', 'chint3'].map(k => ({ [k]: 1 }))),
 		rects: {
 			Freq: [[192, 92, 46, 48], [532, 20, 44, 48]], Fine: [[238, 92, 46, 48], [580, 20, 44, 48]],
 			In: [[436, 20, 44, 48], [320, 92, 44, 48]], 'Dry Wet': [[484, 20, 44, 48], [372, 92, 44, 48]],
@@ -266,6 +271,7 @@ const KINDS = {
 			lbl_comb: MF.both([792, 4, 40, 16]), Freeze: MF.both([890, 4, 38, 15]),
 			chord: MF.both([792, 23, 136, 16]), cinfo: MF.both([792, 38, 136, 14]),
 			Scatter: MF.both([788, 56, 44, 48]), Harm: MF.both([836, 56, 44, 48]), Drive: MF.both([884, 56, 44, 48]), Stereo: MF.both([788, 110, 44, 48]),
+			...MAT.RECTS,
 			chint1: MF.both([838, 116, 96, 14]), chint2: MF.both([838, 130, 96, 14]), chint3: MF.both([838, 144, 96, 14])
 		}
 	}
@@ -304,8 +310,9 @@ function device(K) {
 		box.varname = box.varname || key;
 		box.presentation = 1;
 		box.presentation_rect = a || b;
-		if (!a) box.hidden = 1;
-		LAYOUT[box.varname] = [a, b, -1];
+		const bank = K.bank && K.bank[key] !== undefined ? K.bank[key] : -1;
+		if (!a || bank > 0) box.hidden = 1;
+		LAYOUT[box.varname] = [a, b, bank];
 		return id;
 	};
 	const ltext = (P, name, short, label, mode, x, y, vis = 0) => P.add({ maxclass: 'live.text', numinlets: 1,
@@ -325,7 +332,7 @@ function device(K) {
 	});
 
 	// engine and Rings
-	const en = P.obj(`v8 ${pre}_engine.js`, 400, 400), rg = P.obj('vb.mi.rngs~', 20, 400);
+	const en = P.obj(`v8 ${pre}_engine.js`, 400, 400), rg = P.obj(K.material ? 'cex.rngs~' : 'vb.mi.rngs~', 20, 400);
 	// outlet 0: model, easter, polyphony, brightness, frequency go unchanged to Rings
 	P.link(en, 0, rg, 0);
 	// signal values and inlet modes (outlet 2)
@@ -394,7 +401,9 @@ function device(K) {
 		dial[name] = id;
 		if (target.startsWith('r:') || target.startsWith('e:')) {
 			const pp = P.obj('prepend ' + target.slice(2), x, y + 56);
-			P.link(id, 0, pp, 0); P.link(pp, 0, target[0] === 'r' ? rg : en, 0);
+			if (K.material && name === 'Structure') P._struct = pp;     // v4: through rs_material.js
+			else P.link(id, 0, pp, 0);
+			P.link(pp, 0, target[0] === 'r' ? rg : en, 0);
 		} else if (target.startsWith('c:')) {
 			const pp = P.obj('prepend ' + target.slice(2), x, y + 56);
 			P.link(id, 0, pp, 0); (P._cq = P._cq || []).push(pp);   // -> gen~ of Comb, see combWire()
@@ -435,6 +444,7 @@ function device(K) {
 	}
 	const midiCtl = K.midi ? midiFrom(P, place, ltext, { en, rg, dial, aL, bL, aR, bR }) : {};
 	if (K.comb) Object.assign(midiCtl, combWire(P, place, ltext, { en, dial }));
+	if (K.material) Object.assign(midiCtl, materialWire(P, place, { en, rg, dial, md, sy }));
 	if (K.excbody) {
 		P.hi = true;
 		const ex = P.tab('Exciter', 'Exciter', ['Pluck', 'Mallet', 'Bow', 'Blow'], 0, 3000, 300, 108, 31, 0, 2); place(P, ex, 'Exciter');
@@ -461,6 +471,7 @@ function device(K) {
 	const ui = P.tab('UI', 'UI', ['A', 'B'], 0, 1000, 300, 40, 15, 1); place(P, ui, 'UI');
 	const lay = P.obj(`v8 ${pre}_layout.js`, 1000, 360), pla = P.obj('prepend layout', 1000, 330);
 	P.link(ui, 0, pla, 0); P.link(pla, 0, lay, 0);
+	if (P._bank) P.link(P._bank, 0, lay, 0);
 	// Launchpad Mini MK3 through the Live API
 	const lpOn = P.add({ maxclass: 'live.text', numinlets: 1, numoutlets: 2, outlettype: ['', ''], parameter_enable: 1,
 		mode: 1, text: 'Launchpad', texton: 'Launchpad', patching_rect: [1600, 20, 76, 16], varname: 'Launchpad',
@@ -475,13 +486,13 @@ function device(K) {
 	const ctl = { Model: md, Synth: sy, Poly: pl };
 	if (sm) ctl.Strum = sm;
 	Object.assign(ctl, midiCtl);
-	const KEYS = K.keys.concat((K.NEW || []).map(n => n[0]), (K.NEW3 || []).map(n => n[0]));   // the controls of the v2 go last (old snapshots), then the v3
+	const KEYS = K.keys.concat((K.NEW || []).map(n => n[0]), (K.NEW3 || []).map(n => n[0]), (K.NEW4 || []).map(n => n[0]));   // the controls of the v2 go last (old snapshots), then the v3 and the v4
 	const key = n => n.replace(/ /g, '_');
 	const idFor = k => ctl[k] || dial[k] || dial[k.replace(/_/g, ' ')];
 	const rr = P.obj('route ' + KEYS.join(' '), 1600, 260);
 	P.link(lp, 0, rr, 0);
 	KEYS.forEach((k, i) => {
-		P.hi = i >= K.keys.length + (K.NEW || []).length ? 3 : i >= K.keys.length;
+		P.hi = i >= K.keys.length + (K.NEW || []).length + (K.NEW3 || []).length ? 4 : i >= K.keys.length + (K.NEW || []).length ? 3 : i >= K.keys.length;
 		const id = idFor(k);
 		if (!id) throw new Error('no object for key ' + k);
 		const pp = P.obj('prepend param ' + key(k), 2000 + (i % 6) * 130, 100 + Math.floor(i / 6) * 30);
@@ -521,10 +532,11 @@ function midiFrom(P, place, ltext, o) {
 	const same = both.map((m, i) => { const p = P.obj('prepend ' + m, X + 200 + i * 110, 550); P.link(all, i, p, 0); return p; });
 	[1, 2, 3].forEach(i => {
 		const v = P.obj('poly~ rs_voice 1', X + i * 140, 620);
+		(P._polys = P._polys || []).push(v);
 		P.link(r, i, v, 0); P.link(P._ig, 0, v, 1);        // messages | audio
 		same.forEach(p => P.link(p, 0, v, 0));
 		['Structure', 'Brightness', 'Damping', 'Position'].forEach(n => {
-			if (i === 1) { o[n] = P.obj('prepend ' + n.toLowerCase(), X + 500, 400 + 30 * ['S', 'B', 'D', 'P'].indexOf(n[0])); P.link(dial[n], 0, o[n], 0); }
+			if (i === 1) { o[n] = P.obj('prepend ' + n.toLowerCase(), X + 500, 400 + 30 * ['S', 'B', 'D', 'P'].indexOf(n[0])); if (n === 'Structure') P._struct2 = o[n]; else P.link(dial[n], 0, o[n], 0); }
 			P.link(o[n], 0, v, 0);
 		});
 		P.link(v, 0, o.aL, 0); P.link(v, 1, o.bL, 0); P.link(v, 1, o.aR, 0); P.link(v, 0, o.bR, 0);
@@ -534,6 +546,45 @@ function midiFrom(P, place, ltext, o) {
 	place(P, P.name(nt, 'note'), 'note'); P.link(r, 4, nt, 0);
 	P.hi = false;
 	return { MIDI: on, Gate: gt, Transp: tr };
+}
+// ---------- Material (v4 of cex_audio_Resonator) ----------
+// rs_material.js sends the modes to all the Rings; Structure goes through it, because with a material it is Inharm
+function materialWire(P, place, o) {
+	P.hi = 4;
+	const X = 4400, mt = MAT.build(P, place, 'rs', X, 60);
+	P.link(mt.js, 0, P._struct, 0); P.link(mt.js, 0, P._struct2, 0);
+	[o.rg, ...P._polys].forEach(v => P.link(mt.js, 1, v, 0));
+	P.link(mt.geoActive, 0, o.dial.Structure, 0);
+	[[o.dial.Structure, 'geo'], [o.md, 'model'], [o.sy, 'synth']].forEach(([id, k], i) => { const p = P.obj('prepend ' + k, X + 500 + i * 110, 300); P.link(id, 0, p, 0); P.link(p, 0, mt.js, 0); });
+	const mn = P.obj('prepend matname', X + 500, 340), bk = P.obj('prepend bank', X + 640, 340), [r, i] = mt.ui('matname');
+	P.link(r, i, mn, 0); P.link(mn, 0, o.en, 0); P.link(mt.back, 2, bk, 0); P._bank = bk;
+	P.hi = false;
+	return mt.ctl;
+}
+// engine: name of the material in the hints; layout: the panel on the right; Launchpad: Modal again = next material, Structure rows = Inharm
+function materialScript(t, s, K) {
+	const rep = (a, b) => { if (s.split(a).length !== 2) throw new Error('materialScript: ' + a); s = s.replace(a, () => b); };
+	if (t === 'engine') {
+		rep('//   width v | drywet v\n', '//   width v | drywet v\n//   matname <name> (material of the Modal model, - = none; v4)\n');
+		rep('	const h = syn ? SYNTH_HINTS', '	const mat = !syn && model === 0 && matName !== "-";\n	const h = mat ? [matName, "Brightness · high modes", "Position · where it is hit"] : syn ? SYNTH_HINTS');
+		rep('	outlet(1, "hint1", "set", h[0]);', '	outlet(1, "hint1", "set", h[0]);\n	outlet(1, "hint1", "textcolor", mat ? [0.88, 0.88, 0.88, 1] : [0.55, 0.55, 0.55, 1]);');
+		rep('let freq = 48,', 'let matName = "-";                              // material (v4)\nlet freq = 48,');
+		rep('		case "poly":', '		case "matname": matName = a.join(" "); showModel(); break;\n		case "poly":');
+	}
+	if (t === 'layout') rep('function loadbang()', 'function bank(k) { curBank = k ? 1 : 0; apply(); }          // right panel: 0 Material, 1 Comb\nfunction loadbang()');
+	if (t === 'launchpad') {
+		rep('the 6 models (pad 6: Verb, again: Comb)', 'the 6 models (pad 1: Modal, again: next material; pad 6: Verb, again: Comb)');
+		rep('//   rows 2-3   16 Structure steps (in the Chords model they are the chords)', '//   rows 2-3   16 Structure steps (in the Chords model they are the chords); with a material they are Inharm (0 in the middle)');
+		rep('const NSLOT = 40', 'const NMAT = ' + MAT.NAMES.length + ';                        // materials, with Off\nconst NSLOT = 40');
+		rep('if (/^(Model|Synth|Poly|Structure)$/', 'if (/^(Model|Synth|Poly|Structure|Material|Inharm)$/');
+		rep('// ---------- input ----------\n', '// ---------- input ----------\nfunction matOn() { return Math.round(cur.Model) === 0 && !cur.Synth && cur.Material > 0; }\n');
+		rep('	if (y < 3) { if (vel > 0) outlet(0, "Structure",', '	if (y < 3 && matOn()) { const i = (y - 1) * 8 + x; if (vel > 0) outlet(0, "Inharm", i < 8 ? (i - 7) / 7 : (i - 8) / 7); return; }\n	if (y < 3) { if (vel > 0) outlet(0, "Structure",');
+		rep('	if (x === 5 && Math.round(cur.Model) >= 5)', '	if (x === 0 && Math.round(cur.Model) === 0) outlet(0, "Material", (Math.round(cur.Material || 0) + 1) % NMAT);   // v4\n	else if (x === 5 && Math.round(cur.Model) >= 5)');
+		rep('led(x, 0, x === m ? C.white :', 'led(x, 0, x === m ? (matOn() && x === 0 ? C.amber : C.white) :');
+		rep('	const s = Math.round(cur.Structure', '	if (matOn()) {\n		const v = Math.round((cur.Inharm || 0) * 7), k = v < 0 ? v + 7 : v + 8;\n		for (let i = 0; i < 16; i++) led(i % 8, 1 + Math.floor(i / 8), i === k || (v === 0 && i === 7) ? C.white : (v < 0 ? i > k && i < 8 : i >= 8 && i < k) ? C.amber : C.dim);\n		return;\n	}\n	const s = Math.round(cur.Structure');
+		rep('		a = b;\n	}\n	for', '		a = b;\n	} else if (a.length === NSLOT * (old + 8)) {   // saved with v3: the values of the v4 are added\n		const b = [], add = NEW.slice(8).map(x => x[1]);\n		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * (old + 8), (i + 1) * (old + 8)).concat(add));\n		a = b;\n	}\n	for');
+	}
+	return s;
 }
 // ---------- Comb (v3 of cex_audio_Resonator) ----------
 // gen~ of the Comb model (comb.js); the engine (outlet 6) gives pitch, chord, triggers and "on" (model 7)
@@ -598,7 +649,7 @@ function combScript(t, s, K) {
 // one more Rings with one voice: gate on its input, fade on its output (before the mute)
 function voicePatch() {
 	const P = new Patcher([100, 100, 640, 420]);
-	const ain = P.obj('in~ 2', 20, 20), m = P.obj('in 1', 120, 20), r = P.obj('route gate out fm strum', 120, 60), rg = P.obj('vb.mi.rngs~', 20, 220);
+	const ain = P.obj('in~ 2', 20, 20), m = P.obj('in 1', 120, 20), r = P.obj('route gate out fm strum', 120, 60), rg = P.obj('cex.rngs~', 20, 220);
 	P.link(m, 0, r, 0);
 	const ramp = (out, ms, x) => { const a = P.msg('$1 ' + ms, x, 95), l = P.obj('line~', x, 125); P.link(r, out, a, 0); P.link(a, 0, l, 0); return l; };
 	const g = ramp(0, 15, 120), f = ramp(1, 30, 200), gx = P.obj('*~ 0.', 20, 170);
@@ -640,7 +691,7 @@ function excScript(t, s, K) {
 }
 // Launchpad: the controls of a v2 go last in the snapshots, the old ones get their initial values
 function newKeys(rep, K) {
-	rep('const NSLOT = 40', 'const NEW = ' + JSON.stringify(K.NEW.concat(K.NEW3 || [])) + ';   // controls added by the v2: the last values of a snapshot\nconst NSLOT = 40');
+	rep('const NSLOT = 40', 'const NEW = ' + JSON.stringify(K.NEW.concat(K.NEW3 || [], K.NEW4 || [])) + ';   // controls added by the v2: the last values of a snapshot\nconst NSLOT = 40');
 	rep('	snaps = new Array(NSLOT).fill(null);\n	for', '	snaps = new Array(NSLOT).fill(null);\n	const old = KEYS.length - NEW.length;\n	if (a.length === NSLOT * old) {               // saved with v1: the new values are added\n		const b = [], add = NEW.map(x => x[1]);\n		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * old, (i + 1) * old).concat(add));\n		a = b;\n	}\n	for');
 }
 // the scripts of the Resonator: engine with the MIDI notes, Launchpad with MIDI and Gate on the right column
@@ -696,10 +747,11 @@ function writeDevice(K) {
 	for (const t of ['engine', 'layout', 'xy', 'voices', 'launchpad']) {
 		let s = fs.readFileSync(path.join(tdir, t + '.js'), 'utf8')
 			.replace(/__P__/g, K.prefix).replace(/__DEVICE__/g, K.device).replace(/__KIND__/g, kind)
-			.replace(/__KEYS__/g, JSON.stringify(K.keys.concat((K.NEW || []).map(n => n[0]), (K.NEW3 || []).map(n => n[0])).map(k => k.replace(/ /g, '_'))))
+			.replace(/__KEYS__/g, JSON.stringify(K.keys.concat((K.NEW || []).map(n => n[0]), (K.NEW3 || []).map(n => n[0]), (K.NEW4 || []).map(n => n[0])).map(k => k.replace(/ /g, '_'))))
 			.replace(/__BASE__/g, String(K.base));
 		if (K.midi) s = midiScript(t, s, K);
 		if (K.comb) s = combScript(t, s, K);
+		if (K.material) s = materialScript(t, s, K);
 		if (K.excbody) s = excScript(t, s, K);
 		if (t === 'layout') {
 			const body = Object.entries(LAYOUT).map(([k, v]) => '\t' + JSON.stringify(k) + ': ' + JSON.stringify(v)).join(',\n');
@@ -710,6 +762,7 @@ function writeDevice(K) {
 	console.log('written', K.device, '(' + P.boxes.length + ' boxes, ' + P.lines.length + ' lines, ' + Object.keys(LAYOUT).length + ' layout objects)');
 }
 
+MAT.write(path.join(ROOT, 'cex_audio_Resonator'), 'rs', 'cex_audio_Resonator', 'Structure');
 writeDevice(KINDS.strings);
 writeDevice(KINDS.resonator);
 voicePatch();

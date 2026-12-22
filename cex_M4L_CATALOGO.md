@@ -22,7 +22,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 |---|---|---|---|
 | `cex_instr_MacroVoice` | Plaits: macro-oscillatore a 24 motori | vb.mi `plts~` | **completo** (Live, Launchpad, Roto-Control) |
 | `cex_instr_ShapeOsc` | Braids: macro-oscillatore, oltre 40 modelli; Chord (v2), LFO e Pitch Env (v3); Octave (v4) | vb.mi `brds~` (compilato) | **completo** (v4) |
-| `cex_instr_ModalVoice` | Elements: voce modale con exciter (arco, soffio, colpo); WAV come colpo, LFO, Freeze (v2) | vb.mi `elmnts~` (compilato), gen~ | **completo** |
+| `cex_instr_ModalVoice` | Elements: voce modale con exciter (arco, soffio, colpo); WAV come colpo, LFO, Freeze (v2), Material (v3) | `cex.elmnts~` (da vb.mi `elmnts~`), gen~ | **completo** |
 | `cex_instr_Strings` | Rings come synth: risonatore con eccitazione interna | vb.mi `rngs~` | **completo** |
 | `cex_instr_TideOsc` | Tides come oscillatore; Chord (v2), Phase e LFO (v3); Octave (v4) | vb.mi `tds.osc~` e `cex.tide4~` (nostro, quattro uscite) | **completo** (v4) |
 | `cex_instr_Wavetable` | wavetable "easter egg" di Tides; Unison (v2), Path e Snap (v3); Octave (v4) | vb.mi `sheep~` (compilato) | **completo** (v4) |
@@ -42,7 +42,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_audio_Granular` | Clouds: granulare, stretch, looping, spettrale | vb.mi `clds~` | **completo** (Live, Launchpad, Roto-Control) |
 | `cex_audio_Spectral` | Clouds, phase vocoder, più Scrub | vb.mi `pvoc~` (compilato) + gen~ in `pfft~` | **completo** |
 | `cex_audio_Reverb` | riverbero di Clouds; Oliverb di Parasites (v2) | vb.mi `verb~` (compilato), gen~ | **completo** |
-| `cex_audio_Resonator` | Rings come effetto | vb.mi `rngs~` | **completo** |
+| `cex_audio_Resonator` | Rings come effetto; MIDI From (v2), Comb (v3), Material (v4) | `cex.rngs~` (da vb.mi `rngs~`), gen~ | **completo** |
 | `cex_audio_ModalFx` | risonatore di Elements; MIDI From (v2), Material, Inharm e Custom (v3) | vb.mi `reson~` (compilato) | **completo** (v3) |
 | `cex_audio_CrossMod` | Warps: meta-modulatore e vocoder, con sidechain; Doppler, Cheby, Bits (v2) | vb.mi `wrps~` (compilato), gen~ | completo |
 | `cex_audio_Filter` | Ripples: filtro BP2/LP2/LP4, più Moog | vb.mi `rppls~` (compilato, build Windows corretta) + gen~ | **completo** |
@@ -185,3 +185,4 @@ Tutte le idee e le proposte ancora aperte (device nuovi, aggiunte ai device esis
 | 22/12/2026 | `cex_mod_RandomMod` v3 (pannello Flow: Evolve muove piano i comandi, Breath mette silenzi periodici con Zero o Hold): mockup approvato, costruita e provata in simulazione e in Max (MIDI e Audio), poi in Live dall'utente: funziona. Completo. |
 | 22/12/2026 | `cex_midi_Permute` v1 (melodie numerate: tutti gli ordini di 8 note, Walk Hold/Next/Swap/Rnd, note della scala o della tastiera, trascinamento di clip MIDI), dall'idea delle permutazioni di Mersenne: mockup approvato, costruito e provato in simulazione e in Max, poi in Live dall'utente: funziona. Completo. |
 | 22/12/2026 | Octave (stretch dell'ottava, da −20 a +20 cent) in `cex_instr_TideOsc`, `cex_instr_ShapeOsc` e `cex_instr_Wavetable` (v4), `cex_instr_HarmOsc` e `cex_instr_Additive` (v3), dall'esperimento delle corde di Mersenne: mockup approvato, costruito e provato in simulazione e in Max, poi in Live dall'utente: funziona. Completo. |
+| 22/12/2026 | Material in `cex_instr_ModalVoice` v3 e `cex_audio_Resonator` v4 (otto materiali, Inharm, Buzz; nuovi external `cex.elmnts~` e `cex.rngs~`), dai materiali storici di Mersenne: mockup approvato, costruito e provato in simulazione e in Max, poi in Live dall'utente: funziona. Completi. |

@@ -83,7 +83,7 @@
 			{
 				"box": {
 					"maxclass": "newobj",
-					"text": "vb.mi.rngs~",
+					"text": "cex.rngs~",
 					"numinlets": 8,
 					"numoutlets": 2,
 					"outlettype": [
@@ -93,7 +93,7 @@
 					"patching_rect": [
 						20,
 						220,
-						89,
+						75,
 						22
 					],
 					"id": "obj-4"

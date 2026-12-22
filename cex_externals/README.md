@@ -31,6 +31,12 @@ Compilato con le sorgenti di `stmlib` e `tides2` di `X:\Strumenti\vb.mi-dev\sour
 
 Compilato con le sorgenti di `stmlib` e `clouds` di `X:\Strumenti\vb.mi-dev\source\mutableSources32`; le copie di `clouds/dsp/grain.h`, `granular_sample_player.h` e `parameters.h` in questa cartella prendono il posto di quelle originali. Usato da [cex_audio_Granular](../cex_audio_Granular) v3. Sorgente in [source/projects/cex.clds_tilde](source/projects/cex.clds_tilde).
 
+## cex.elmnts~ e cex.rngs~
+
+`vb.mi.elmnts~` e `vb.mi.rngs~` (Volker Böhm, codice di Elements e Rings di Émilie Gillet, MIT) con una tabella di modi per il risonatore modale: `modes <rapporto livello durata …>` (senza numeri torna la formula originale) e `buzz <0..1>` (ponticello che batte). Con una tabella Geometry (Structure in Rings) diventa Inharm: 0,5 = rapporti della tabella. Tutti gli altri messaggi sono gli stessi; senza tabella le uscite sono identiche agli originali.
+
+La tabella è in [source/common/cex_material.h](source/common/cex_material.h), comune ai due. Le copie di `elements/dsp/resonator.*` e `rings/dsp/resonator.*` in queste cartelle prendono il posto di quelle originali in `X:\Strumenti\vb.mi-dev\source\mutableSources64`. Usati da [cex_instr_ModalVoice](../cex_instr_ModalVoice) v3 e [cex_audio_Resonator](../cex_audio_Resonator) v4. Sorgenti in [cex.elmnts_tilde](source/projects/cex.elmnts_tilde) e [cex.rngs_tilde](source/projects/cex.rngs_tilde).
+
 ## Compilare (Windows)
 
 Servono CMake e i Build Tools di Visual Studio 2022 (CMake è dentro i Build Tools) e l'SDK di Max (`max-sdk-base`; qui si usa quello di `X:\Strumenti\vb.mi-dev\source\max-sdk-base`, con `-DMAX_SDK_BASE=` se è altrove):

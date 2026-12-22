@@ -18,7 +18,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_MacroVoice`](cex_instr_MacroVoice/) | v2 | Instrument | Plaits | completo |
 | [`cex_audio_Granular`](cex_audio_Granular/) | v3 | Audio effect | Clouds, Parasites | completo |
 | [`cex_instr_Strings`](cex_instr_Strings/) | v2 | Instrument | Rings | completo |
-| [`cex_audio_Resonator`](cex_audio_Resonator/) | v3 | Audio effect | Rings, Resonestor | completo |
+| [`cex_audio_Resonator`](cex_audio_Resonator/) | v4 | Audio effect | Rings, Resonestor | completo |
 | [`cex_midi_RandomSeq`](cex_midi_RandomSeq/) | v3 | MIDI effect | Marbles e generatori di pattern | completo |
 | [`cex_midi_DrumMap`](cex_midi_DrumMap/) | v3 | MIDI effect | Grids, Euclid, Sieve e Drift | completo |
 | [`cex_midi_Conductor`](cex_midi_Conductor/) e `cex_midi_Part` | v1 | MIDI effect (due device) | Direttore generativo ambient, da un'idea di AMBIENTWS (motore nostro) | completo |
@@ -27,7 +27,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_Terrain`](cex_instr_Terrain/) | v1 | Instrument | Wave terrain: orbite su una mappa di altezze, anche presa da un WAV (motore gen~ nostro) | completo |
 | [`cex_instr_Pulsar`](cex_instr_Pulsar/) | v1 | Instrument | Pulsar synthesis: treni di impulsi con tre formanti, fra nota e ritmo (motore gen~ nostro) | completo |
 | [`cex_instr_ShapeOsc`](cex_instr_ShapeOsc/) | v4 | Instrument | Braids | completo |
-| [`cex_instr_ModalVoice`](cex_instr_ModalVoice/) | v2 | Instrument | Elements | completo |
+| [`cex_instr_ModalVoice`](cex_instr_ModalVoice/) | v3 | Instrument | Elements | completo |
 | [`cex_instr_TideOsc`](cex_instr_TideOsc/) | v4 | Instrument | Tides 2 (oscillatore) | completo |
 | [`cex_instr_Wavetable`](cex_instr_Wavetable/) | v4 | Instrument | Tides 1 (firmware wavetable) | completo |
 | [`cex_instr_HarmOsc`](cex_instr_HarmOsc/) | v3 | Instrument | Tides 1 "parasites" (Two Bumps) | completo |
@@ -129,9 +129,9 @@ Dettagli: [cex_instr_Strings_PROGETTO.md](cex_instr_Strings/cex_instr_Strings_PR
 
 ---
 
-### cex_audio_Resonator v3
+### cex_audio_Resonator v4
 
-Lo stesso risonatore come effetto: l'audio della traccia eccita le corde, il modale o la voce FM, che risuonano sulla nota scelta con **Freq** o, dalla v2, sulle note di un'altra traccia. La v3 aggiunge **Comb**, un settimo modello con 4 corde a pettine accordate su un accordo.
+Lo stesso risonatore come effetto: l'audio della traccia eccita le corde, il modale o la voce FM, che risuonano sulla nota scelta con **Freq** o, dalla v2, sulle note di un'altra traccia. La v3 aggiunge **Comb**, un settimo modello con 4 corde a pettine accordate su un accordo. La v4 aggiunge **Material** al modello Modal.
 
 **Layout A – Panel**
 
@@ -147,11 +147,17 @@ Lo stesso risonatore come effetto: l'audio della traccia eccita le corde, il mod
   - Con **Voices** a 2 o 4 suona gli accordi: ogni nota ha un risonatore suo.
   - **Gate:** l'audio entra nel risonatore solo mentre tieni le note, poi la risonanza si spegne da sola. Senza Gate l'ultimo accordo resta, finché non ne suoni un altro.
   - **Transp** (±24 st) traspone le note; **Fine** vale ancora, **Freq** no. Accanto c'è il nome dell'ultima nota.
-- **Comb** (v3, settimo modello e pannello a destra): due voci di 4 filtri a pettine che si alternano a ogni attacco, dal Resonestor di Parasites (licenza MIT).
+- **Material** (v4, pannello a destra con il modello Modal): il risonatore prende i modi di un materiale: Hand bell, Lead bell, Church bell, Singing bowl, Glass, Wood block, Cedar plate, Trumpet marine. Con Off suona come prima.
+  - **Inharm** stringe o allarga i modi e prende il posto di Structure, che diventa grigia. **Buzz** è il ronzio del ponticello e vale solo con Trumpet marine.
+  - Brightness, Damping e Position lavorano sopra il materiale. Con Voices a 2 o 4 il motore ha meno modi per nota: i materiali più ricchi perdono i più acuti.
+- **Comb** (v3, settimo modello e pannello a destra al posto di Material): due voci di 4 filtri a pettine che si alternano a ogni attacco, dal Resonestor di Parasites (licenza MIT).
   - Structure sceglie l'accordo (17, con le note scritte nel pannello), Brightness il timbro, Damping la durata (0,05–20 s), Position il colpo di rumore iniziale.
   - **Scatter** sfasa l'ingresso delle corde, **Harm** sposta la seconda presa, **Drive** fa tremare la lunghezza delle corde, **Stereo** le apre a destra e sinistra (sotto la metà: le due voci sui due lati), **Freeze** tiene il suono all'infinito.
-- **Launchpad:** come cex_instr_Strings; la tastiera imposta Freq e fa uno strum, con MIDI From acceso suona le note (anche accordi). Nella v2: secondo tasto della colonna destra MIDI From acceso/spento, quinto tasto Gate. Nella v3 il sesto tasto della riga 1 alterna Verb e Comb.
-- **Roto-Control:** pagina *Resonator* (Structure, Brightness, Damping, Position, Freq, Fine, Dry/Wet, Width) e pagina *Exciter/Out* (Model, Synth, Poly, In, Strum, Level); pagina *MIDI* (MIDI, Gate, Transp, Poly, Structure, Damping, Dry/Wet, Level); pagina *Comb* (Structure, Damping, Position, Scatter, Harm, Drive, Stereo, Dry/Wet).
+
+  ![cex_audio_Resonator, pannello Comb](docs/img/cex_audio_Resonator_Comb.png)
+
+- **Launchpad:** come cex_instr_Strings; la tastiera imposta Freq e fa uno strum, con MIDI From acceso suona le note (anche accordi). Nella v2: secondo tasto della colonna destra MIDI From acceso/spento, quinto tasto Gate. Nella v3 il sesto tasto della riga 1 alterna Verb e Comb. Nella v4 premere Modal quando è già acceso passa al materiale dopo; con un materiale le righe 2–3 regolano Inharm.
+- **Roto-Control:** pagina *Resonator* (Structure, Brightness, Damping, Position, Freq, Fine, Dry/Wet, Width) e pagina *Exciter/Out* (Model, Synth, Poly, In, Strum, Level); pagina *MIDI* (MIDI, Gate, Transp, Poly, Structure, Damping, Dry/Wet, Level); pagina *Comb* (Structure, Damping, Position, Scatter, Harm, Drive, Stereo, Dry/Wet); pagina *Material* (Material, Inharm, Buzz, Damping, Brightness, Position, Dry/Wet, Level).
 
 Dettagli: [cex_audio_Resonator_PROGETTO.md](cex_audio_Resonator/cex_audio_Resonator_PROGETTO.md)
 
@@ -403,9 +409,9 @@ Dettagli: [cex_instr_ShapeOsc_PROGETTO.md](cex_instr_ShapeOsc/cex_instr_ShapeOsc
 
 ---
 
-### cex_instr_ModalVoice v2
+### cex_instr_ModalVoice v3
 
-Voce modale polifonica: un eccitatore (arco, soffio, colpo) fa suonare un risonatore modale o a corda, con riverbero stereo. Il motore ha una voce sola: il device ne mette fino a 4 in parallelo. La v2 aggiunge un WAV come colpo, un LFO, il nome dell'accordo e Freeze.
+Voce modale polifonica: un eccitatore (arco, soffio, colpo) fa suonare un risonatore modale o a corda, con riverbero stereo. Il motore ha una voce sola: il device ne mette fino a 4 in parallelo. La v2 aggiunge un WAV come colpo, un LFO, il nome dell'accordo e Freeze. La v3 aggiunge **Material**.
 
 **Layout A – Panel**
 
@@ -423,10 +429,13 @@ Voce modale polifonica: un eccitatore (arco, soffio, colpo) fa suonare un risona
   - **Drop WAV / Open** caricano un suono breve (al massimo 4 secondi) che ogni nota usa come colpo, al livello **WAV**. Si somma a Strike: per sentire solo il WAV, Strike va a 0.
   - **LFO** con sei forme (Sine, Tri, Saw, Square, Step, Random), in Hz o con **Sync** e un valore di nota. **>Geo**, **>Pos** e **>Bright** dicono quanto muove Geometry, Position e Brightness.
   - **Freeze** tiene la coda del riverbero delle voci che stanno suonando; le note nuove suonano sopra.
+- **Material** (v3, pannello a destra, con il modello Modal): il risonatore prende i modi di un materiale: Hand bell, Lead bell, Church bell, Singing bowl, Glass, Wood block, Cedar plate, Trumpet marine. Con Off suona come prima.
+  - **Inharm** stringe o allarga i modi e prende il posto di Geometry, che diventa grigia; la seguono anche >Geo e il pad del layout B.
+  - **Buzz** è il ronzio del ponticello e vale solo con Trumpet marine: si sente bene con Bow e Blow.
 - Con il modello **Strings** Geometry sceglie uno fra 11 accordi, e il nome si legge sotto i modelli (nel layout B, sul pad). Con l'LFO su **Step** e >Geo a 0.4 esce una sequenza di quattro accordi a tempo.
 - Il layout B ha i tasti grandi dei modelli, tre fader per mescolare Bow, Blow e Strike, **Timbre** (muove insieme i tre timbri) e il pad XY Geometry/Brightness.
-- **Launchpad:** riga 1 modelli e numero di voci; righe 2–4 fader Bow, Blow e Strike; righe 5–8 tastiera nella scala del Live set, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot, il secondo è Freeze.
-- **Roto-Control:** pagina *Exciter* (Bow, Blow, Strike, Contour, Flow, Mallet, Bow T, Strike T), pagina *Resonator* (Geometry, Brightness, Damping, Position, Space, Blow T, Transp, Level) e pagina *Motion* (LFO Rate, LFO Shape, >Geo, >Pos, >Bright, Freeze, WAV, Space).
+- **Launchpad:** riga 1 modelli e numero di voci; righe 2–4 fader Bow, Blow e Strike; righe 5–8 tastiera nella scala del Live set, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot, il secondo è Freeze. Premere Modal quando è già acceso passa al materiale dopo.
+- **Roto-Control:** pagina *Exciter* (Bow, Blow, Strike, Contour, Flow, Mallet, Bow T, Strike T), pagina *Resonator* (Geometry, Brightness, Damping, Position, Space, Blow T, Transp, Level), pagina *Motion* (LFO Rate, LFO Shape, >Geo, >Pos, >Bright, Freeze, WAV, Space) e pagina *Material* (Material, Inharm, Buzz, Damping, Brightness, Position, Space, Level).
 
 Dettagli: [cex_instr_ModalVoice_PROGETTO.md](cex_instr_ModalVoice/cex_instr_ModalVoice_PROGETTO.md)
 
@@ -1068,7 +1077,7 @@ cex_m4l_device/
 ├── vb.mi-win64/                oggetti vb.mi compilati per Windows, install.ps1, patch del sorgente
 ├── versioni.js                 versione di ogni device e script che la mostra nel titolo in Live
 ├── congela_device.js           crea in dist/ le copie congelate dei device (dist/ è esclusa da git)
-├── cex_externals/              external in C (cex.bufread~, cex.dragfile, cex.tide4~), con CMake e l'SDK di Max
+├── cex_externals/              external in C (cex.bufread~, cex.dragfile, cex.tide4~, cex.clds~, cex.elmnts~, cex.rngs~), con CMake e l'SDK di Max
 ├── cex_instr_MacroVoice/
 │   ├── cex_instr_MacroVoice.amxd     il device
 │   ├── mv_*.js, mv_voice.maxpat
@@ -1086,7 +1095,7 @@ cex_m4l_device/
 │   └── other/                  generatore dei due device Rings e modelli degli script
 ├── cex_audio_Resonator/
 │   ├── cex_audio_Resonator.amxd
-│   ├── rs_*.js
+│   ├── rs_*.js, cex.rngs~.mxe64
 │   ├── rs_voice.maxpat         un Rings in più per ogni nota di un accordo
 │   └── cex_audio_Resonator_PROGETTO.md
 ├── cex_midi_RandomSeq/
@@ -1132,9 +1141,9 @@ cex_m4l_device/
 │   └── other/genera_device.js
 ├── cex_instr_ModalVoice/
 │   ├── cex_instr_ModalVoice.amxd
-│   ├── mo_*.js, mo_voice.maxpat
+│   ├── mo_*.js, mo_voice.maxpat, cex.elmnts~.mxe64
 │   ├── cex_instr_ModalVoice_PROGETTO.md
-│   └── other/                  generatore e LFO (gen~)
+│   └── other/                  generatore, LFO (gen~), tabella dei materiali
 ├── cex_instr_TideOsc/
 │   ├── cex_instr_TideOsc.amxd
 │   ├── to_*.js, to_voice.maxpat

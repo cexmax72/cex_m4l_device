@@ -7,6 +7,7 @@
 //   bend x (-1..1) | bendrange st | transp st | fine ct | bright v | velo v | noise v
 //   freq n | strum i (Resonator: 0 Auto, 1 1/4, 2 1/8, 3 1/16, 4 Off) | tick (Resonator metro)
 //   width v | drywet v
+//   matname <name> (material of the Modal model, - = none; v4)
 //   cstruct v (Structure, for the chord of Comb; v3)
 //   midi 0/1 | mnote p v (notes of another track) | gate 0/1 | mtransp st (v2, MIDI From)
 // Outlets:
@@ -41,16 +42,19 @@ const SYNC = [null, "4n", "8n", "16n", null];
 let model = 0, synth = 0, poly = 0, active = 0;
 let note = 60, bendX = 0, bendRange = 2, transp = 0, fine = 0;
 let bright = 0.5, velo = 0.5, noise = 0, lastVel = 100;
+let matName = "-";                              // material (v4)
 let freq = 48, strumMode = 0, width = 0.7, drywet = 1;
 
 // ---------- model and hints ----------
 function showModel() {
 	const m = MODELS[model], syn = synth && model < 6;      // Synth does not apply to Comb
 	const name = syn ? "Synth · " + SYNTH[model] : (model + 1) + " · " + m[0];
-	const h = syn ? SYNTH_HINTS : m.slice(1).map(t => KIND === "resonator" ? t.replace("excitation colour", "input filter") : t);
+	const mat = !syn && model === 0 && matName !== "-";
+	const h = mat ? [matName, "Brightness · high modes", "Position · where it is hit"] : syn ? SYNTH_HINTS : m.slice(1).map(t => KIND === "resonator" ? t.replace("excitation colour", "input filter") : t);
 	outlet(1, "name", "set", name);
 	outlet(1, "sname", "set", syn ? "S · " + SYNTH[model] : (model + 1) + " · " + SHORT[model]);
 	outlet(1, "hint1", "set", h[0]);
+	outlet(1, "hint1", "textcolor", mat ? [0.88, 0.88, 0.88, 1] : [0.55, 0.55, 0.55, 1]);
 	outlet(1, "hint2", "set", h[1]);
 	outlet(1, "hint3", "set", h[2]);
 }
@@ -65,6 +69,7 @@ function anything() {
 		case "prev": outlet(4, "model", (model + 6) % 7); break;
 		case "next": outlet(4, "model", (model + 1) % 7); break;
 		case "cstruct": cstruct = v; combChord(); break;
+		case "matname": matName = a.join(" "); showModel(); break;
 		case "poly": poly = clamp(Math.round(v), 0, 2); active = 0; if (midi) midiSetup(); else { outlet(0, "polyphony", POLY[poly]); voices(); } break;
 		case "note": if (midi) key(v, Number(a[1])); else if (a.length > 1 && Number(a[1]) > 0) play(v, Number(a[1])); break;
 		case "mnote": if (midi) key(v, Number(a[1])); break;

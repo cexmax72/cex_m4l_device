@@ -10,19 +10,8 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 | Idea | Tipo | Lavoro |
 |---|---|---|
-| [Materiali storici](#materiali-storici) | preset di `cex_instr_ModalVoice` e `cex_audio_Resonator` | – |
 | [Versioni VST3](#versioni-vst3) | port | – |
 | [Device congelati per Mac](#device-congelati-per-mac) | distribuzione | – |
-
-## Idee dal libro su Mersenne
-
-Dal libro di van der Miesen, *Marin Mersenne and the Study of Harmony* (2025), in `X:\Documentazione`. È un libro di storia della scienza e della musica: dà le idee, non il DSP.
-
-### Materiali storici
-
-- **Da dove viene:** le campane fuse con metalli diversi (oro, argento, rame, ottone, stagno, piombo, antimonio), i blocchi di 12 legni e la serie armonica della tromba (cap. 1 e 2).
-- **L'idea:** preset o un menu **Material** con nomi e caratteri di questi materiali (campanella, blocco di legno, tromba marina…) in `cex_instr_ModalVoice` e `cex_audio_Resonator`, accanto al Material di `cex_audio_ModalFx` (fatto nella v3).
-- **Attenzione:** il libro non dà dati utilizzabili, perché Mersenne stesso non ne ricavò risultati coerenti. I rapporti dei modi vanno presi da un testo di acustica, come per ModalFx.
 
 ## Versioni VST3
 

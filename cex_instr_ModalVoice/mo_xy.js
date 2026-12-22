@@ -1,6 +1,7 @@
 // mo_xy.js - cex_instr_ModalVoice (from cex_instr_Strings/other/templates/xy.js)
-// XY pad of layout B (object [v8ui]): X = Geometry, Y = Brightness (bottom = 0).
+// XY pad of layout B (object [v8ui]): X = Geometry (Inharm with a material, v3), Y = Brightness (bottom = 0).
 // Inlet 0: setx v | sety v (display only, from the dials) | chord <name> (Strings model, from mo_motion.js)
+//          axis <name of X> <material> (v3, from mo_material.js)
 // Outlet 0: x v | y v (to the dials, which are the real parameters)
 
 autowatch = 1;
@@ -10,7 +11,7 @@ mgraphics.init();
 mgraphics.relative_coords = 0;
 mgraphics.autofill = 0;
 
-let tx = 0.4, ty = 0.6, name = "";
+let tx = 0.4, ty = 0.6, name = "", axisX = "Geometry", mat = "";
 const PURPLE = [0.69, 0.66, 0.93];
 
 function paint() {
@@ -27,11 +28,12 @@ function paint() {
 	g.set_source_rgba(0.5, 0.5, 0.5, 1);
 	g.select_font_face("Arial");
 	g.set_font_size(10);
-	g.move_to(4, h - 4); g.show_text("Geometry");
+	g.move_to(4, h - 4); g.show_text(axisX);
 	g.move_to(4, 12); g.show_text("Brightness");
-	if (name) {
+	const label = mat || name;
+	if (label) {
 		g.set_source_rgba(0.92, 0.92, 0.92, 1);
-		g.move_to(w - 6 - g.text_measure(name)[0], 13); g.show_text(name);
+		g.move_to(w - 6 - g.text_measure(label)[0], 13); g.show_text(label);
 	}
 	g.set_source_rgba(PURPLE[0], PURPLE[1], PURPLE[2], 1);
 	g.ellipse(x - 5, y - 5, 10, 10);
@@ -50,5 +52,6 @@ function onclick(x, y) { drag(x, y); }
 function ondrag(x, y) { drag(x, y); }
 
 function chord() { name = arrayfromargs(arguments).join(" "); mgraphics.redraw(); }
+function axis() { const a = arrayfromargs(arguments); axisX = a[0]; mat = a[1] || ""; mgraphics.redraw(); }
 function setx(v) { tx = v; mgraphics.redraw(); }
 function sety(v) { ty = v; mgraphics.redraw(); }

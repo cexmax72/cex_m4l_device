@@ -4,7 +4,7 @@
 // them back with release_control when the "Launchpad" switch is off or the device is deleted.
 //
 // Grid (rows from the top):
-//   row 1      pads 1-4 the models (Modal, String, Strings, Ominous), pads 5-8 Voices 1-4
+//   row 1      pads 1-4 the models (Modal, again: next material (v3); String, Strings, Ominous), pads 5-8 Voices 1-4
 //   rows 2-4   horizontal faders (8 steps) for Bow, Blow and Strike
 //   rows 5-8   keyboard in the key and scale of the Live set (rows a fourth apart)
 //              or, with pad 6 of the right column, 32 snapshots (tap = recall; hold Save + tap = store; hold Clear + tap = erase)
@@ -19,8 +19,10 @@ inlets = 1;
 outlets = 4;
 
 const KEYS = ["Model","Bow","Blow","Strike","Contour","Flow","Mallet","Bow_T","Blow_T","Strike_T","Geometry","Brightness","Damping","Position","Space","Fine","Transp","Glide","Bend","Velo","Voices","Level",
-	"WAV","LFO_Rate","LFO_Geo","LFO_Pos","LFO_Bright","LFO_Shape","LFO_Sync","LFO_Div"];
-const OLDKEYS = 22, NEWINIT = [0.8, 0.3, 0, 0, 0, 0, 0, 2];   // v1 had the first 22 values
+	"WAV","LFO_Rate","LFO_Geo","LFO_Pos","LFO_Bright","LFO_Shape","LFO_Sync","LFO_Div",
+	"Material","Inharm","Buzz"];
+const OLDKEYS = [22, 30], NEWINIT = [0.8, 0.3, 0, 0, 0, 0, 0, 2, 0, 0, 0.5];   // v1 had the first 22 values, v2 the first 30
+const NMAT = 9;                       // materials, with Off
 const NSLOT = 32, EMPTY = -99999;
 const C = { off: 0, dim: 1, white: 3, amber: 9, red: 5, darkRed: 7, orange: 9, darkOrange: 11,
 	purple: 49, purpleDim: 51, teal: 33, tealDim: 35, green: 21, greenDim: 23, blue: 45, blueDim: 47,
@@ -44,7 +46,7 @@ function anything() {
 	const a = arrayfromargs(arguments);
 	switch (messagename) {
 		case "layout": layout = a[0] ? 1 : 0; drawScenes(); break;
-		case "param": cur[a[0]] = a[1]; if (/^(Model|Voices|Bow|Blow|Strike)$/.test(a[0])) drawTop(); else if (a[0] === "Freeze") drawScenes(); break;
+		case "param": cur[a[0]] = a[1]; if (/^(Model|Material|Voices|Bow|Blow|Strike)$/.test(a[0])) drawTop(); else if (a[0] === "Freeze") drawScenes(); break;
 		case "snaps": loadSnaps(a); break;
 	}
 }
@@ -118,7 +120,8 @@ function onPad(args) {
 	else if (vel > 0) snapPad((y - 4) * 8 + x);
 }
 function topPad(x) {
-	if (x < 4) outlet(0, "Model", x);
+	if (x === 0 && Math.round(cur.Model) === 0) outlet(0, "Material", (Math.round(cur.Material || 0) + 1) % NMAT);
+	else if (x < 4) outlet(0, "Model", x);
 	else outlet(0, "Voices", x - 3);
 }
 function onScene(args) {
@@ -175,9 +178,10 @@ function store() {
 	outlet(1, ["set"].concat(flat));
 }
 function loadSnaps(a) {
-	if (a.length === NSLOT * OLDKEYS) {        // saved with v1: the new values are added
-		const b = [];
-		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * OLDKEYS, (i + 1) * OLDKEYS).concat(NEWINIT));
+	const old = OLDKEYS.find(n => a.length === NSLOT * n);
+	if (old) {                                 // saved with v1 or v2: the new values are added
+		const b = [], add = NEWINIT.slice(old - OLDKEYS[0]);
+		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * old, (i + 1) * old).concat(add));
 		a = b;
 	}
 	snaps = new Array(NSLOT).fill(null);
@@ -194,7 +198,7 @@ function sceneLed(i, c) { if (scn) scn.call("send_value", i, 0, c); }
 function drawTop() {
 	if (!mat) return;
 	const m = Math.round(cur.Model), v = Math.round(cur.Voices);
-	for (let x = 0; x < 4; x++) led(x, 0, x === m ? C.white : C.purpleDim);
+	for (let x = 0; x < 4; x++) led(x, 0, x === m ? (x === 0 && cur.Material > 0 ? C.amber : C.white) : C.purpleDim);
 	for (let x = 4; x < 8; x++) led(x, 0, x - 3 === v ? C.teal : x - 3 < v ? C.tealDim : C.dim);
 	FADERS.forEach((f, i) => {
 		const n = Math.round((cur[f] || 0) * 7);

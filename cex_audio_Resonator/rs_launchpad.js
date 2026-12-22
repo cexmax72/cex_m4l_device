@@ -4,8 +4,8 @@
 // them back with release_control when the "Launchpad" switch is off or the device is deleted.
 //
 // Grid (rows from the top):
-//   row 1      the 6 models (pad 6: Verb, again: Comb), Synth, Poly (cycles 1/2/4 voices)
-//   rows 2-3   16 Structure steps (in the Chords model they are the chords)
+//   row 1      the 6 models (pad 1: Modal, again: next material; pad 6: Verb, again: Comb), Synth, Poly (cycles 1/2/4 voices)
+//   rows 2-3   16 Structure steps (in the Chords model they are the chords); with a material they are Inharm (0 in the middle)
 //   rows 4-8   keyboard in the key and scale of the Live set (rows a fourth apart)
 //              or, with pad 6 of the right column, 40 snapshots (tap = recall; hold Save + tap = store; hold Clear + tap = erase)
 // Right column (top to bottom): 1 layout A/B, 2 MIDI From on/off, 5 its Gate, 3 octave up, 4 octave down (keyboard), 6 keyboard/snapshots, 7 Clear, 8 Save (snapshots)
@@ -18,8 +18,9 @@ autowatch = 1;
 inlets = 1;
 outlets = 4;
 
-const KEYS = ["Model","Synth","Structure","Brightness","Damping","Position","Freq","Fine","Poly","In","Dry_Wet","Strum","Width","Level","MIDI","Gate","Transp","Scatter","Harm","Drive","Stereo","Freeze"];
-const NEW = [["MIDI",0],["Gate",0],["Transp",0],["Scatter",0.35],["Harm",0],["Drive",0.1],["Stereo",0.75],["Freeze",0]];   // controls added by the v2: the last values of a snapshot
+const KEYS = ["Model","Synth","Structure","Brightness","Damping","Position","Freq","Fine","Poly","In","Dry_Wet","Strum","Width","Level","MIDI","Gate","Transp","Scatter","Harm","Drive","Stereo","Freeze","Material","Inharm","Buzz"];
+const NEW = [["MIDI",0],["Gate",0],["Transp",0],["Scatter",0.35],["Harm",0],["Drive",0.1],["Stereo",0.75],["Freeze",0],["Material",0],["Inharm",0],["Buzz",0.5]];   // controls added by the v2: the last values of a snapshot
+const NMAT = 9;                        // materials, with Off
 const NSLOT = 40, EMPTY = -99999;
 const C = { off: 0, dim: 1, white: 3, amber: 9, red: 5, darkRed: 7, orange: 9, darkOrange: 11,
 	purple: 49, purpleDim: 51, teal: 33, tealDim: 35, green: 21, greenDim: 23, blue: 45, blueDim: 47,
@@ -43,7 +44,7 @@ function anything() {
 	const a = arrayfromargs(arguments);
 	switch (messagename) {
 		case "layout": layout = a[0] ? 1 : 0; drawScenes(); break;
-		case "param": cur[a[0]] = a[1]; if (/^(Model|Synth|Poly|Structure)$/.test(a[0])) drawTop(); else if (a[0] === "MIDI" || a[0] === "Gate") drawScenes(); break;
+		case "param": cur[a[0]] = a[1]; if (/^(Model|Synth|Poly|Structure|Material|Inharm)$/.test(a[0])) drawTop(); else if (a[0] === "MIDI" || a[0] === "Gate") drawScenes(); break;
 		case "snaps": loadSnaps(a); break;
 	}
 }
@@ -106,17 +107,20 @@ function readScale() {
 }
 
 // ---------- input ----------
+function matOn() { return Math.round(cur.Model) === 0 && !cur.Synth && cur.Material > 0; }
 function onPad(args) {
 	const a = [].concat(args);
 	if (a[0] !== "value" || a.length < 4) return;
 	const vel = a[1], x = a[2], y = a[3];
 	if (y === 0) { if (vel > 0) topPad(x); return; }
+	if (y < 3 && matOn()) { const i = (y - 1) * 8 + x; if (vel > 0) outlet(0, "Inharm", i < 8 ? (i - 7) / 7 : (i - 8) / 7); return; }
 	if (y < 3) { if (vel > 0) outlet(0, "Structure", ((y - 1) * 8 + x) / 15 * 0.9995); return; }
 	if (low === 0 || (vel <= 0 && held[x + "," + y] !== undefined)) keyPad(x, y, vel);   // a key held while the snapshots open ends on its own release
 	else if (vel > 0) snapPad((y - 3) * 8 + x);
 }
 function topPad(x) {
-	if (x === 5 && Math.round(cur.Model) >= 5) outlet(0, "Model", Math.round(cur.Model) === 5 ? 6 : 5);   // v3: Verb <-> Comb
+	if (x === 0 && Math.round(cur.Model) === 0) outlet(0, "Material", (Math.round(cur.Material || 0) + 1) % NMAT);   // v4
+	else if (x === 5 && Math.round(cur.Model) >= 5) outlet(0, "Model", Math.round(cur.Model) === 5 ? 6 : 5);   // v3: Verb <-> Comb
 	else if (x < 6) outlet(0, "Model", x);
 	else if (x === 6) outlet(0, "Synth", cur.Synth ? 0 : 1);
 	else outlet(0, "Poly", (Math.round(cur.Poly) + 1) % 3);
@@ -181,6 +185,10 @@ function loadSnaps(a) {
 		const b = [], add = NEW.slice(3).map(x => x[1]);
 		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * (old + 3), (i + 1) * (old + 3)).concat(add));
 		a = b;
+	} else if (a.length === NSLOT * (old + 8)) {   // saved with v3: the values of the v4 are added
+		const b = [], add = NEW.slice(8).map(x => x[1]);
+		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * (old + 8), (i + 1) * (old + 8)).concat(add));
+		a = b;
 	}
 	for (let i = 0; i < NSLOT; i++) {
 		const s = a.slice(i * KEYS.length, (i + 1) * KEYS.length);
@@ -195,9 +203,14 @@ function sceneLed(i, c) { if (scn) scn.call("send_value", i, 0, c); }
 function drawTop() {
 	if (!mat) return;
 	const m = Math.round(cur.Model);
-	for (let x = 0; x < 6; x++) led(x, 0, x === m ? C.white : x === 5 && m === 6 ? C.amber : C.purpleDim);
+	for (let x = 0; x < 6; x++) led(x, 0, x === m ? (matOn() && x === 0 ? C.amber : C.white) : x === 5 && m === 6 ? C.amber : C.purpleDim);
 	led(6, 0, cur.Synth ? C.amber : C.dim);
 	led(7, 0, POLY_LED[Math.round(cur.Poly)] || C.tealDim);
+	if (matOn()) {
+		const v = Math.round((cur.Inharm || 0) * 7), k = v < 0 ? v + 7 : v + 8;
+		for (let i = 0; i < 16; i++) led(i % 8, 1 + Math.floor(i / 8), i === k || (v === 0 && i === 7) ? C.white : (v < 0 ? i > k && i < 8 : i >= 8 && i < k) ? C.amber : C.dim);
+		return;
+	}
 	const s = Math.round(cur.Structure / 0.9995 * 15);
 	for (let i = 0; i < 16; i++) led(i % 8, 1 + Math.floor(i / 8), i === s ? C.white : i < s ? C.purple : C.purpleDim);
 }

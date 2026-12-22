@@ -1,13 +1,14 @@
-# cex_audio_Resonator v3 — progetto
+# cex_audio_Resonator v4 — progetto
 
 Audio effect Max for Live basato su Rings: il segnale della traccia eccita il risonatore (corde, modale, FM…), che "risuona" sulla nota scelta.
 
-**Stato (21/12/2026): completo.** Ultima verifica: v3 provata in Max e in Live: funziona.
+**Stato (22/12/2026): completo.** Ultima verifica: v4 (Material) provata in Max e in Live: funziona.
 
 Device gemello: [cex_instr_Strings](../cex_instr_Strings/cex_instr_Strings_PROGETTO.md). Motore, modelli e suggerimenti sono gli stessi: vedi lì.
 
 ## Differenze rispetto a cex_instr_Strings
 
+- Dalla v4 il motore è `cex.rngs~`, la nostra copia di `vb.mi.rngs~` con la tabella dei modi (sorgente in `cex_externals`); cex_instr_Strings usa ancora l'originale.
 - L'audio della traccia entra in `vb.mi.rngs~` (eccitatore esterno, `int 1` sull'ingresso 0).
 - Un audio effect in Live non riceve MIDI dalla propria traccia: la nota si imposta con **Freq** (dial in note, C-1…G8) e **Fine**, oppure dal Launchpad. Dalla v2 può arrivare da un'altra traccia (MIDI From, sotto).
 - **Strum:** Auto = Rings rileva gli attacchi del segnale (strum interno); 1/4, 1/8, 1/16 = strum a tempo con Live; Off = risonanza continua senza nuovi strum.
@@ -75,6 +76,19 @@ Settimo modello del tab **Model**, solo in questo device. Non è un modello di R
 - **Roto-Control:** pagina *Comb* (Structure, Damping, Position, Scatter, Harm, Drive, Stereo, Dry/Wet).
 - **Snapshot:** quelli salvati con la v1 e con la v2 si caricano; i controlli nuovi prendono i valori iniziali.
 
+## v4: Material
+
+Menu di otto materiali per il modello Modal, nel pannello a destra. Material e Comb si danno il cambio nello stesso posto: con Comb si vede Comb, con gli altri modelli Material (grigio se il modello non è Modal, o con Synth).
+
+- **Dati** (`cex_instr_ModalVoice/other/materials.js`, comune ai due device): per ogni modo il rapporto con la nota, il livello e la durata. I rapporti vengono dalla [tabella dei modi di Csound](https://csound.com/manual/misc/modalfreq/); Church bell da Fletcher 1993 come in cex_audio_ModalFx; Trumpet marine è la serie armonica. Livelli e durate sono nostri, non misurati.
+- **Motore:** l'external riceve `modes <rapporto livello durata …>` e `buzz <0–1>`. Senza numeri usa la formula di prima: 27 confronti fuori da Max con il codice originale danno uscite identiche.
+- **Inharm:** ogni rapporto è elevato a 1 + 0,15 × Inharm. Passa dall'ingresso di Structure, dove 0,5 = rapporti della tabella; per questo con un materiale Structure è grigia.
+- **Buzz:** solo Trumpet marine, un ponticello che batte: aggiunge armoniche acute quando la corda vibra forte.
+- **Voci in più:** i modi vanno anche ai tre `poly~ rs_voice`, quindi gli accordi di MIDI From hanno il materiale. Con Voices a 2 o 4 Rings usa meno modi per voce.
+- **Launchpad:** Modal premuto di nuovo = materiale dopo (ambra con un materiale); le righe 2–3 regolano Inharm, con lo 0 al centro.
+- **Roto-Control:** pagina *Material* (Material, Inharm, Buzz, Damping, Brightness, Position, Dry/Wet, Level).
+- **Snapshot:** quelli della v1, v2 e v3 si caricano con Material su Off.
+
 ## Storia
 
 | Data | Cosa |
@@ -85,6 +99,7 @@ Settimo modello del tab **Model**, solo in questo device. Non è un modello di R
 | 13/12/2026 | Layout B: nome del modello corto, perché quello lungo non si leggeva (correzione nel generatore condiviso). |
 | 21/12/2026 | v3 (modello Comb): mockup approvato, costruita. In Max con colpi di rumore: le altezze dell'accordo sono quelle attese entro il 2 % (accordo maggiore su C2: picchi a 167, 196, 258 Hz per 165, 196, 262), Freeze tiene il suono fermo per 4 s, Stereo apre il canale destro e sinistro, il ritorno a Modal funziona. Nessun NaN, CPU circa 8–10 %. Snapshot di 14, 17 e 22 valori caricati (simulazione). Poi provata in Live dall'utente: funziona. Completo. |
 | 19/12/2026 | v2 (MIDI From): mockup approvato, costruita. In Max con rumore in ingresso: un accordo di tre note dà le tre altezze giuste, Gate e nota sostituita funzionano, con MIDI spento torna il suono della v1. Snapshot della v1 caricati correttamente. Poi provata in Live dall'utente: funziona. Completo. |
+| 22/12/2026 | v4 (Material): mockup approvato, costruita. In Max con colpi in ingresso: modi giusti, Buzz solo con Trumpet marine, un accordo di tre note da MIDI From con il materiale su ogni voce, Comb e gli altri modelli come prima. In simulazione, 20.000 messaggi casuali: lo script del motore si comporta come nella v3. Provata in Live dall'utente: funziona. Completo. |
 
 ## Come funziona
 
@@ -99,5 +114,6 @@ Settimo modello del tab **Model**, solo in questo device. Non è un modello di R
 |---|---|
 | `cex_audio_Resonator.amxd` | il device (audio effect) |
 | `rs_engine.js`, `rs_layout.js`, `rs_xy.js`, `rs_voices.js`, `rs_launchpad.js` | script generati dai modelli in `cex_instr_Strings/other/templates` (la parte MIDI è `enginemidi.js`) |
+| `cex.rngs~.mxe64`, `rs_material.js`, `rs_modes.js` | external e script di Material (v4), dai modelli in `cex_instr_ModalVoice/other` |
 | `rs_voice.maxpat` | un Rings in più, per le note oltre la prima (v2) |
 | `cex_instr_Strings/other/comb.js`, `templates/enginecomb.js` | codice del `gen~` di Comb e parte del motore per Comb (v3) |

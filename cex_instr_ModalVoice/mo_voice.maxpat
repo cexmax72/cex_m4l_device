@@ -65,7 +65,7 @@
 			{
 				"box": {
 					"maxclass": "newobj",
-					"text": "vb.mi.elmnts~",
+					"text": "cex.elmnts~",
 					"numinlets": 16,
 					"numoutlets": 3,
 					"outlettype": [
@@ -1196,6 +1196,24 @@
 					],
 					"id": "obj-1012"
 				}
+			},
+			{
+				"box": {
+					"maxclass": "newobj",
+					"text": "r ---material",
+					"numinlets": 0,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						20,
+						290,
+						103,
+						22
+					],
+					"id": "obj-2001"
+				}
 			}
 		],
 		"lines": [
@@ -2035,6 +2053,18 @@
 					],
 					"destination": [
 						"obj-1006",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-2001",
+						0
+					],
+					"destination": [
+						"obj-3",
 						0
 					]
 				}

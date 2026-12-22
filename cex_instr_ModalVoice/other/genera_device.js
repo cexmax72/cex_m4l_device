@@ -1,5 +1,5 @@
 // genera_device.js - cex_instr_ModalVoice
-// Generates the Max for Live instrument cex_instr_ModalVoice.amxd (v2: Motion column, objects with ids from 1001), the voice patch mo_voice.maxpat (for poly~)
+// Generates the Max for Live instrument cex_instr_ModalVoice.amxd (v2: Motion column, objects with ids from 1001; v3: Material panel, ids from 2001), the voice patch mo_voice.maxpat (for poly~)
 // and the layout table in mo_layout.js. Usage:  node genera_device.js
 // WARNING: it overwrites the generated files. If you edit the device by hand in Max, do not run it again
 // (or bring the changes here). The patcher builder comes from cex_instr_MacroVoice (via cex_instr_ShapeOsc).
@@ -8,7 +8,8 @@ const fs = require('fs');
 const path = require('path');
 
 const OUTDIR = path.resolve(__dirname, '..');
-const DEVICE_W = 784;
+const DEVICE_W = 936;
+const MAT = require('./material.js');   // v3: Material panel, shared with cex_audio_Resonator
 
 // ---------- inlets/outlets of the objects used ----------
 function io(text) {
@@ -19,13 +20,13 @@ function io(text) {
 	const tab = {
 		'in': [0, 1], 'out~': [1, 0], 'loadbang': [1, 1], 'prepend': [1, 1], 'route': [2, nargs + 1],
 		't': [1, nargs], 'r': [0, 1], 's': [1, 0], 'line': [3, 3], 'line~': [2, 2, [S, 'bang']],
-		'*~': [2, 1, [S]], 'vb.mi.elmnts~': [16, 3, [S, S, '']], 'poly~': [1, 2, [S, S]], 'sig~': [1, 1, [S]], 'midiin': [1, 1], 'midiparse': [1, 8],
+		'*~': [2, 1, [S]], 'cex.elmnts~': [16, 3, [S, S, '']], 'poly~': [1, 2, [S, S]], 'sig~': [1, 1, [S]], 'midiin': [1, 1], 'midiparse': [1, 8],
 		'xbendin': [1, 2], '-': [2, 1], '/': [2, 1], '*': [2, 1], '!/': [2, 1], 'minimum': [2, 1], 'dbtoa': [1, 1],
 		'plugout~': [2, 2, [S, S]], 'sel': [2, nargs + 1], 'delay': [2, 1], 'gate': [2, 1], '>=': [2, 1],
 		'pattr': [1, 3], 'phasor~': [2, 1, [S]], 'send~': [1, 0], 'receive~': [1, 1, [S]], 'play~': [1, 2, [S, 'bang']], 'snapshot~': [2, 1], 'buffer~': [1, 2, ['float', 'bang']], 'opendialog': [1, 2], 'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
 	};
 	if (c === 'v8') {
-		const n = { mo_voice: [1, 5], mo_motion: [1, 6], mo_wav: [1, 3], mo_alloc: [1, 1], mo_layout: [1, 0], mo_launchpad: [1, 4] };
+		const n = { mo_voice: [1, 5], mo_motion: [1, 6], mo_wav: [1, 3], mo_alloc: [1, 1], mo_layout: [1, 0], mo_material: [1, 5], mo_launchpad: [1, 4] };
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -215,7 +216,8 @@ const DIV_LABELS = ['1/1', '1/2', '1/4', '1/8', '1/16', '1/32', '1/2T', '1/4T', 
 const BANKS = [
 	['Exciter', ['Bow', 'Blow', 'Strike', 'Contour', 'Flow', 'Mallet', 'Bow T', 'Strike T']],
 	['Resonator', ['Geometry', 'Brightness', 'Damping', 'Position', 'Space', 'Blow T', 'Transp', 'Level']],
-	['Motion', ['LFO Rate', 'LFO Shape', 'LFO Geo', 'LFO Pos', 'LFO Bright', 'Freeze', 'WAV', 'Space']]
+	['Motion', ['LFO Rate', 'LFO Shape', 'LFO Geo', 'LFO Pos', 'LFO Bright', 'Freeze', 'WAV', 'Space']],
+	MAT.BANK(['Space'])
 ];
 
 // presentation rects: [layout A, layout B] (null = hidden in that layout)
@@ -224,7 +226,7 @@ const EA = X3(108, 58), RA = X3(304, 58), PA = X3(492, 60), RB = X3(486, 56);
 const d = (x, y, h = 48) => [x, y, 44, h];
 const both = r => [r, r], m3 = (x, y) => both([x, y, 38, 48]);
 const R = {
-	panBG: both([0, 0, 784, 169]),
+	panBG: both([0, 0, 936, 169]), panV3: both([786, 2, 148, 165]), ...MAT.RECTS,
 	panA1: [[2, 2, 96, 165], [2, 2, 96, 165]], panA2: [[102, 2, 190, 165], null], panA3: [[296, 2, 186, 165], null],
 	panA4: [[486, 2, 176, 165], null],
 	panB2: [null, [102, 2, 170, 165]], panB3: [null, [276, 2, 200, 165]], panB4: [null, [480, 2, 182, 165]],
@@ -270,7 +272,7 @@ function voicePatch() {
 	const inl = P.obj('in 1', 20, 20);   // inside poly~ messages arrive only through [in], not [inlet]
 	const js = P.obj('v8 mo_voice.js', 20, 70);
 	P.link(inl, 0, js, 0);
-	const el = P.obj('vb.mi.elmnts~', 20, 330);
+	const el = P.obj('cex.elmnts~', 20, 330);
 	P.get(el).patching_rect[2] = 400;
 	const ln = P.obj('line 60. 5', 20, 130), pn = P.obj('prepend note', 20, 160);
 	P.link(js, 0, ln, 0); P.link(ln, 0, pn, 0); P.link(pn, 0, el, 0);
@@ -308,6 +310,8 @@ function voicePatch() {
 	P.link(js, 3, vg, 1); P.link(js, 4, st, 0); P.link(st, 0, pl, 0); P.link(pl, 0, vg, 0); P.link(vg, 0, wl, 0); P.link(wl, 0, el, 1);
 	const rw = P.obj('r ---wavlevel', 340, 230); P.link(rw, 0, wl, 1);
 	const rs = P.obj('r ---mowset', 340, 140), sm = P.msg('set ---mowav', 340, 170); P.link(rs, 0, sm, 0); P.link(sm, 0, pl, 0);
+	P.hi = 2001;                              // v3: modes and buzz of the material
+	const rmat = P.obj('r ---material', 20, 290); P.link(rmat, 0, el, 0);
 	fs.writeFileSync(path.join(OUTDIR, 'mo_voice.maxpat'), JSON.stringify(P.toJSON(), null, '\t') + '\n', 'utf8');
 	console.log('written mo_voice.maxpat');
 }
@@ -373,7 +377,7 @@ function motionPanel(P, dial, mm, hint2, xy) {
 function device() {
 	const P = new Patcher([60, 80, 1500, 900], { openinpresentation: 1, devicewidth: DEVICE_W });
 	// panels
-	Object.keys(R).filter(k => k.startsWith('pan') && k !== 'panV2').sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => { const p = P.panel(20 + i * 70, 760); if (k === 'panBG') Object.assign(P.get(p), { bgcolor: THEME.bg, rounded: 0 }); place(P, P.name(p, k), k); });
+	Object.keys(R).filter(k => k.startsWith('pan') && k !== 'panV2' && k !== 'panV3').sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => { const p = P.panel(20 + i * 70, 760); if (k === 'panBG') Object.assign(P.get(p), { bgcolor: THEME.bg, rounded: 0 }); place(P, P.name(p, k), k); });
 	// MIDI, allocation, voices, output
 	const mi = P.obj('midiin', 20, 20), mp = P.obj('midiparse', 20, 50), pn = P.obj('prepend note', 20, 80);
 	const al = P.obj('v8 mo_alloc.js', 20, 110), poly = P.obj('poly~ mo_voice 4', 20, 150);
@@ -394,7 +398,7 @@ function device() {
 		const id = P.dial(name, short, min, max, init, 400 + (i % 7) * 60, 20 + Math.floor(i / 7) * 70, opts);
 		place(P, id, name);
 		dial[name] = id;
-		if (dest !== 'main') { const s = P.obj('s ---' + snd(name), 400 + (i % 7) * 60, 70 + Math.floor(i / 7) * 70); if (name !== 'Space') P.link(id, 0, s, 0); }   // Space goes through mo_motion.js
+		if (dest !== 'main') { const s = P.obj('s ---' + snd(name), 400 + (i % 7) * 60, 70 + Math.floor(i / 7) * 70); if (name === 'Geometry') P._geo = s; else if (name !== 'Space') P.link(id, 0, s, 0); }   // Space goes through mo_motion.js, Geometry through mo_material.js
 	});
 	P.link(dial.Bend, 0, mul, 1);
 	P.link(dial.Level, 0, db, 0);
@@ -415,7 +419,8 @@ function device() {
 		const hint = P.comment(HINTS[0][j], 20, 600 + j * 24, 86, { textcolor: j ? LIGHT_TXT : GREY_TXT });
 		place(P, P.name(hint, 'hint' + (j + 1)), 'hint' + (j + 1));
 		hintId.push(hint);
-		HINTS.forEach((h, i) => { const m = P.msg('set ' + h[j], 20 + i * 180, 540 + j * 26); if (h[j]) P.link(hs, i, m, 0); P.link(m, 0, hint, 0); });   // the name of the chord comes from mo_motion.js
+		HINTS.forEach((h, i) => { const m = P.msg('set ' + h[j], 20 + i * 180, 540 + j * 26); if (h[j] && i) P.link(hs, i, m, 0);   // Modal: mo_material.js
+		 P.link(m, 0, hint, 0); });   // the name of the chord comes from mo_motion.js
 	});
 	// voices, UI layout
 	const vo = P.numbox('Voices', 'Voices', 1, 4, 2, 600, 180); place(P, vo, 'Voices');
@@ -424,10 +429,11 @@ function device() {
 	const lay = P.obj('v8 mo_layout.js', 660, 260), pl = P.obj('prepend layout', 660, 220);
 	P.link(ui, 0, pl, 0); P.link(pl, 0, lay, 0);
 	// section labels
+	const lblId = {};
 	[['lbl_model', 'Model', AMBER], ['lbl_exc', 'Exciter', TEAL], ['lbl_res', 'Resonator', PURPLE], ['lbl_play', 'Play · Out', GREY_TXT],
 		['lbl_voices', 'Voices', GREY_TXT], ['lbl_mix', 'Exciter mix', TEAL], ['lbl_xy', 'Geometry × Brightness', PURPLE],
 		['lbl_resout', 'Resonator · Out', PURPLE]]
-		.forEach(([k, t, c], i) => place(P, P.name(P.comment(t, 1200, 520 + i * 24, 120, { textcolor: c }), k), k));
+		.forEach(([k, t, c], i) => { lblId[k] = P.comment(t, 1200, 520 + i * 24, 120, { textcolor: c }); place(P, P.name(lblId[k], k), k); });
 	// exciter mixer (layout B): three faders that drive Bow, Blow and Strike
 	const mx = P.v8ui('mo_mix.js', 1, 820, 600, 104, 140); place(P, P.name(mx, 'mix'), 'mix');
 	const mr = P.obj('route Bow Blow Strike', 820, 760);
@@ -436,12 +442,21 @@ function device() {
 	// XY pad (Geometry / Brightness, layout B)
 	const xy = P.v8ui('mo_xy.js', 1, 820, 400, 188, 140); place(P, P.name(xy, 'xy'), 'xy');
 	const xr = P.obj('route x y', 820, 560);
-	P.link(xy, 0, xr, 0); P.link(xr, 0, dial.Geometry, 0); P.link(xr, 1, dial.Brightness, 0);
+	P.link(xy, 0, xr, 0); P.link(xr, 1, dial.Brightness, 0);
 	const tp = P.obj('prepend setx', 1040, 400), cp = P.obj('prepend sety', 1040, 430);
-	P.link(dial.Geometry, 0, tp, 0); P.link(dial.Brightness, 0, cp, 0); P.link(tp, 0, xy, 0); P.link(cp, 0, xy, 0);
+	P.link(dial.Brightness, 0, cp, 0); P.link(tp, 0, xy, 0); P.link(cp, 0, xy, 0);
 	P.hi = 1001;
 	const ctl2 = motionPanel(P, dial, mm, hintId[1], xy);
-	P.hi2 = P.hi; P.hi = 0;
+	P.hi2 = P.hi;
+	// v3: Material. Geometry and the x of the pad go through mo_material.js
+	P.hi = 2001;
+	place(P, P.name(P.panel(20, 1600), 'panV3'), 'panV3'); P.boxes.unshift(P.boxes.pop());   // in front of the background panel only
+	const mt = MAT.build(P, place, 'mo', 20, 1650), smt = P.obj('s ---material', 160, 1800);
+	P.link(mt.js, 0, P._geo, 0); P.link(mt.js, 1, smt, 0); P.link(mt.geoActive, 0, dial.Geometry, 0); P.link(mt.back, 1, dial.Geometry, 0);
+	const uil = (k, id) => { const [r, o] = mt.ui(k); P.link(r, o, id, 0); };
+	uil('h1', hintId[0]); uil('h2', hintId[1]); uil('title', lblId.lbl_xy); uil('xy', xy); uil('setx', tp);
+	[[dial.Geometry, 0, 'geo'], [mm, 0, 'model'], [xr, 0, 'padx']].forEach(([id, o, k], i) => { const p = P.obj('prepend ' + k, 500 + i * 110, 1730); P.link(id, o, p, 0); P.link(p, 0, mt.js, 0); });
+	P.hi3 = P.hi; P.hi = 0;
 	// parameter banks (Live / Roto-Control)
 	P.opts.parameters = { parameterbanks: {}, inherited_shortname: 1 };
 	BANKS.forEach(([n, list], i) => { P.opts.parameters.parameterbanks[String(i)] = { index: i, name: n, parameters: list }; });
@@ -462,8 +477,9 @@ function device() {
 		'Brightness', 'Damping', 'Position', 'Space', 'Fine', 'Transp', 'Glide', 'Bend', 'Velo', 'Voices', 'Level'];
 	// v2: new values at the end; Freeze is not in the snapshots
 	const KEYS2 = ['WAV', 'LFO Rate', 'LFO Geo', 'LFO Pos', 'LFO Bright', 'LFO Shape', 'LFO Sync', 'LFO Div', 'Freeze'];
+	const KEYS3 = ['Material', 'Inharm', 'Buzz'];   // v3, after Freeze in the route
 	const key = n => n.replace(/ /g, '_');
-	const rr = P.obj('route ' + KEYS.concat(KEYS2).map(key).join(' '), 1300, 260);
+	const rr = P.obj('route ' + KEYS.concat(KEYS2, KEYS3).map(key).join(' '), 1300, 260);
 	P.link(lp, 0, rr, 0);
 	KEYS.forEach((n, i) => {
 		const id = ctl[n] || dial[n];
@@ -474,6 +490,11 @@ function device() {
 	KEYS2.forEach((n, i) => {
 		const pp = P.obj('prepend param ' + key(n), 1700 + (i % 6) * 130, 260 + Math.floor(i / 6) * 30);
 		P.link(ctl2[n], 0, pp, 0); P.link(pp, 0, lp, 0); P.link(rr, KEYS.length + i, ctl2[n], 0);
+	});
+	P.hi = P.hi3;
+	KEYS3.forEach((n, i) => {
+		const pp = P.obj('prepend param ' + n, 1700 + i * 130, 340);
+		P.link(mt.ctl[n], 0, pp, 0); P.link(pp, 0, lp, 0); P.link(rr, KEYS.length + KEYS2.length + i, mt.ctl[n], 0);
 	});
 	P.hi = 0;
 	P.link(lp, 2, ui, 0);
@@ -510,6 +531,7 @@ function writeLayoutTable() {
 	console.log('written layout table in mo_layout.js (' + Object.keys(LAYOUT).length + ' objects)');
 }
 
+MAT.write(OUTDIR, 'mo', 'cex_instr_ModalVoice', 'Geometry');
 voicePatch();
 writeAmxd(device(), 'cex_instr_ModalVoice.amxd');
 writeLayoutTable();

@@ -1,12 +1,16 @@
-# cex_instr_ModalVoice v2 — progetto
+# cex_instr_ModalVoice v3 — progetto
 
 Instrument Max for Live ispirato a Elements (voce modale di Émilie Gillet, codice MIT): un eccitatore (arco, soffio, colpo) che fa suonare un risonatore modale o a corda, con riverbero. Nome proprio: non usa il marchio né il nome del modulo.
 
-**Stato (19/12/2026): v2 completa, provata in Live.** Novità: WAV come colpo, LFO, nome dell'accordo, Freeze.
+**Stato (22/12/2026): v3 completa, provata in Live.** Novità: Material.
+
+**v2 (19/12/2026): completa**, provata in Live: WAV come colpo, LFO, nome dell'accordo, Freeze.
 
 **v1 (12/12/2026): completa**, provata in Max e in Live.
 
-## Motore: vb.mi.elmnts~
+## Motore: cex.elmnts~
+
+Dalla v3 il device usa `cex.elmnts~`, la nostra copia di `vb.mi.elmnts~` con la tabella dei modi (sorgente in `cex_externals`). Il `.mxe64` sta nella cartella del device. Quello che segue vale per tutti e due.
 
 - Compilato da `X:\Strumenti\vb.mi-dev` (MSBuild, Release x64) e installato in `Documenti\Max 9\Packages\vb.mi\externals`.
 - Gira alla frequenza di Live (si reinizializza quando cambia), a blocchi interni piccoli; uscita con soft limiter.
@@ -48,6 +52,17 @@ Instrument Max for Live ispirato a Elements (voce modale di Émilie Gillet, codi
 - **Accordi del modello Strings** (Geometry da 0 a 1, undici posizioni): octaves, min 7, minor, min add9, min add11, fifths, maj add11, maj add9, major, maj 7, sus 4. Il nome (`mo_motion.js`) usa lo stesso arrotondamento dell'oggetto e segue l'LFO.
 - **Freeze:** manda Space oltre la soglia di 1.1 dell'oggetto; si aggancia in circa 0.2 secondi, quindi va premuto mentre il suono c'è ancora. Ogni voce ha il suo riverbero: si congelano le code di quelle che stanno suonando. Freeze non è negli snapshot, così si può cambiare suono sopra una coda congelata.
 
+## Novità della v3: Material
+
+Pannello a destra (device largo 936 pixel), uguale nei due layout; agisce solo con il modello Modal.
+
+- **Dati** (`cex_instr_ModalVoice/other/materials.js`, comune ai due device): per ogni modo il rapporto con la nota, il livello e la durata. I rapporti vengono dalla [tabella dei modi di Csound](https://csound.com/manual/misc/modalfreq/); Church bell da Fletcher 1993 come in cex_audio_ModalFx; Trumpet marine è la serie armonica. Livelli e durate sono nostri, non misurati.
+- **Motore:** l'external riceve `modes <rapporto livello durata …>` e `buzz <0–1>`. Senza numeri usa la formula di prima: 27 confronti fuori da Max con il codice originale danno uscite identiche.
+- **Inharm:** ogni rapporto è elevato a 1 + 0,15 × Inharm. Passa dall'ingresso di Geometry, dove 0,5 = rapporti della tabella; per questo con un materiale Geometry è grigia.
+- **Buzz:** solo Trumpet marine, un ponticello che batte: aggiunge armoniche acute quando la corda vibra forte.
+- **`mo_material.js`** decide che cosa mandare alle voci (dial Geometry o Inharm) e aggiorna testi, disegno dei modi e pad XY. **>Geo** e il pad muovono Inharm.
+- **Snapshot:** Material, Inharm e Buzz sono in fondo; quelli della v1 e della v2 si caricano con Material su Off.
+
 ## Layout
 
 - **A · Panel**:
@@ -65,7 +80,7 @@ Instrument Max for Live ispirato a Elements (voce modale di Émilie Gillet, codi
 
 ## Launchpad Mini MK3
 
-- **Riga 1**: i 4 modelli; pad 5–8 = Voices 1–4.
+- **Riga 1**: i 4 modelli (Modal premuto di nuovo = materiale dopo, ambra con un materiale); pad 5–8 = Voices 1–4.
 - **Righe 2–4**: fader orizzontali (8 passi) per Bow, Blow e Strike.
 - **Righe 5–8**:
   - tastiera nella scala del Live set, in tutti e due i layout, come in cex_instr_Strings;
@@ -78,6 +93,7 @@ Instrument Max for Live ispirato a Elements (voce modale di Émilie Gillet, codi
 - **Pagina Exciter**: Bow, Blow, Strike, Contour, Flow, Mallet, Bow T, Strike T.
 - **Pagina Resonator**: Geometry, Brightness, Damping, Position, Space, Blow T, Transp, Level.
 - **Pagina Motion** (v2): LFO Rate, LFO Shape, LFO Geo, LFO Pos, LFO Bright, Freeze, WAV, Space.
+- **Pagina Material** (v3): Material, Inharm, Buzz, Damping, Brightness, Position, Space, Level.
 
 ## Storia
 
@@ -89,10 +105,11 @@ Instrument Max for Live ispirato a Elements (voce modale di Émilie Gillet, codi
 | 12/12/2026 | Segnato come completo. |
 | 19/12/2026 | v2 costruita dal mockup approvato. In Max: con i valori iniziali i quattro modelli hanno gli stessi livelli della v1 (entro 0.2 dB, salvo le code); il WAV a 0.8 suona circa come Strike a 0.8; Step a tempo ripete la stessa sequenza di accordi; Freeze tiene la coda. CPU 7–8 %, come la v1. Provata in Live dall'utente: funziona. Completo. |
 | 19/12/2026 | Corretto l'LFO libero: in Max `phasor~` con `@lock 1` resta fermo quando riceve Hz, quindi l'LFO girava solo con Sync. Ora `mo_motion.js` accende il lock solo con Sync. In Max l'LFO gira alla frequenza giusta in Hz e a tempo. Provato in Live dall'utente: funziona. |
+| 22/12/2026 | v3 (Material): mockup approvato, costruita. In Max: rapporti dei modi giusti (campanella 1, 1.80, 2.99; campana 0.5, 1, 1.2, 1.5, 2), Buzz solo con Trumpet marine, accordi di tre note con il materiale su ogni voce, Off e gli altri modelli come prima. Provata in Live dall'utente: funziona. Completo. |
 
 ## Note di costruzione
 
-- Generatore: `other/genera_device.js` (dal generatore di cex_instr_ShapeOsc). Scrive `cex_instr_ModalVoice.amxd`, `mo_voice.maxpat` e la tabella dei layout in `mo_layout.js`.
+- Generatore: `other/genera_device.js` (dal generatore di cex_instr_ShapeOsc). Scrive `cex_instr_ModalVoice.amxd`, `mo_voice.maxpat`, la tabella dei layout in `mo_layout.js` e, da `other/material.js` e `other/templates`, `mo_material.js` e `mo_modes.js`.
 - **Gate**: Elements riconosce una nota nuova solo da un fronte di salita del gate tra due blocchi. Quando una voce già suonata viene riassegnata, `mo_voice.js` manda `play 0` e dopo 4 ms `play 1`.
 - **Model**: `live.tab` a 4 righe; il valore va alle voci come `model 0–2` (con `minimum 2`) e `easteregg 0/1` (con `>= 3`).
 - **Space**: nell'oggetto il valore è moltiplicato per 1,11 e da 1,1 in su congela il riverbero; il device lo scala per 0,98, così il dial al massimo non congela.
