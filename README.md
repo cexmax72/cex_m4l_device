@@ -22,6 +22,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_midi_RandomSeq`](cex_midi_RandomSeq/) | v3 | MIDI effect | Marbles e generatori di pattern | completo |
 | [`cex_midi_DrumMap`](cex_midi_DrumMap/) | v3 | MIDI effect | Grids, Euclid, Sieve e Drift | completo |
 | [`cex_midi_Conductor`](cex_midi_Conductor/) e `cex_midi_Part` | v1 | MIDI effect (due device) | Direttore generativo ambient, da un'idea di AMBIENTWS (motore nostro) | completo |
+| [`cex_midi_Permute`](cex_midi_Permute/) | v1 | MIDI effect | Melodie numerate: tutti gli ordini possibili di 8 note (motore nostro) | completo |
 | [`cex_instr_Ambient`](cex_instr_Ambient/) | v1 | Instrument | Grani, corde e percussioni euclidee per musica ambient, da un'idea di AMBIENTWS (motore gen~ nostro) | completo |
 | [`cex_instr_Terrain`](cex_instr_Terrain/) | v1 | Instrument | Wave terrain: orbite su una mappa di altezze, anche presa da un WAV (motore gen~ nostro) | completo |
 | [`cex_instr_Pulsar`](cex_instr_Pulsar/) | v1 | Instrument | Pulsar synthesis: treni di impulsi con tre formanti, fra nota e ritmo (motore gen~ nostro) | completo |
@@ -234,6 +235,28 @@ Un direttore generativo per musica ambient: compone cinque parti (melodia, basso
 - **Modulatori del Part:** LFO, Random ed Envelope, più Velocity, Pitch e i movimenti del Conductor (Evolve, Breath, Chord), su **8 mapping** verso qualsiasi parametro di Live, salvati con il set.
 
 Dettagli: [cex_midi_Conductor_PROGETTO.md](cex_midi_Conductor/cex_midi_Conductor_PROGETTO.md)
+
+---
+
+### cex_midi_Permute v1
+
+Suona fino a 8 note scelte, una volta ciascuna, in un ordine che ha un numero: con 8 note gli ordini sono 40 320, e lo stesso numero ridà sempre la stessa melodia. Va messo davanti a uno strumento.
+
+**Layout A**
+
+![cex_midi_Permute, layout A](docs/img/cex_midi_Permute_A.png)
+
+**Layout B**
+
+![cex_midi_Permute, layout B](docs/img/cex_midi_Permute_B.png)
+
+- **Note:** gradi della scala (di Live o dal menu) oppure le note tenute sulla tastiera, con Latch.
+- **Griglia:** un clic porta una nota su un passo, scambiandola con quella che c'era.
+- **Walk:** Hold, Next, Swap (due note vicine si scambiano, come nelle campane inglesi) e Rnd; Change dice quante note alla fine possono cambiare, Every ogni quanti cicli.
+- **Ritmo:** valore di nota, Sync, Gate, Rests, Velocity e Accent.
+- **Trascinamento:** la melodia in corso o le prossime 8 diventano clip MIDI in Live (solo Windows).
+
+Dettagli: [cex_midi_Permute_PROGETTO.md](cex_midi_Permute/cex_midi_Permute_PROGETTO.md)
 
 ---
 
@@ -1070,6 +1093,11 @@ cex_m4l_device/
 │   ├── cex_midi_DrumMap.amxd
 │   ├── dm_*.js
 │   ├── cex_midi_DrumMap_PROGETTO.md
+│   └── other/genera_device.js
+├── cex_midi_Permute/
+│   ├── cex_midi_Permute.amxd
+│   ├── pm_*.js, cex.dragfile.mxe64
+│   ├── cex_midi_Permute_PROGETTO.md
 │   └── other/genera_device.js
 ├── cex_midi_Conductor/
 │   ├── cex_midi_Conductor.amxd

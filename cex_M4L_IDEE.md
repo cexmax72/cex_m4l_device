@@ -10,7 +10,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 | Idea | Tipo | Lavoro |
 |---|---|---|
-| [Permutazioni di Mersenne](#permutazioni-di-mersenne) | modo di `cex_midi_RandomSeq` o device MIDI nuovo | – |
 | [Stretch dell'ottava](#stretch-dellottava) | aggiunta agli oscillatori | – |
 | [Materiali storici](#materiali-storici) | preset di `cex_instr_ModalVoice` e `cex_audio_Resonator` | – |
 | [Versioni VST3](#versioni-vst3) | port | – |
@@ -19,14 +18,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 ## Idee dal libro su Mersenne
 
 Dal libro di van der Miesen, *Marin Mersenne and the Study of Harmony* (2025), in `X:\Documentazione`. È un libro di storia della scienza e della musica: dà le idee, non il DSP.
-
-### Permutazioni di Mersenne
-
-- **Da dove viene:** Mersenne scrisse a mano tutte le 40.320 permutazioni delle 8 note dell'ottava (manoscritto fr. 24256, 672 pagine), come tavola da cui scegliere melodie (cap. 5, "Tables for Composing", pp. 268–292).
-- **L'idea:** un sequencer "a permutazioni" con un **Index** da 1 a n!. Ogni numero è una melodia diversa sulle n note scelte (da 3 a 8, nella scala del Live set). La stessa melodia torna sempre con lo stesso numero, quindi si può salvare e richiamare.
-  - Muovendo l'Index di poco cambiano solo le ultime note (codice di Lehmer): varianti vicine. Un salto grande dà una melodia nuova.
-  - Altri controlli possibili: un Index che scorre da solo a ogni giro, la lunghezza, le ripetizioni ammesse o no.
-- **Dove:** un modello nuovo di `cex_midi_RandomSeq` (accanto a Partition e Composition) oppure un device MIDI suo. Per l'export il trascinamento di file MIDI c'è già (`cex.dragfile`).
 
 ### Stretch dell'ottava
 
