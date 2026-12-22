@@ -57,7 +57,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_midi_RandomSeq` | Marbles: ritmi (t) e note quantizzate (x) casuali | vb.mi `mrbls~`, sette modelli a pattern in `rq_engine.js` | completo (v3) |
 | `cex_midi_Conductor` e `cex_midi_Part` | nessuno: direttore generativo ambient, da un'idea di AMBIENTWS | nostro, `cd_engine.js` (v8) | completo (v1) |
 | `cex_mod_TideMod` | Tides: LFO, inviluppi, forme d'onda, Quantize in scala (versioni MIDI e Audio) | vb.mi `tds~` (compilato) | completo |
-| `cex_mod_RandomMod` | Two Drunks (Tides 1 "parasites"): random walk e clock casuali; v2 con Bernoulli, Urn, Lorenz e Quantize (versioni MIDI e Audio) | vb.mi `twodrunks~` (compilato) | completo |
+| `cex_mod_RandomMod` | Two Drunks (Tides 1 "parasites"): random walk e clock casuali; v2 con Bernoulli, Urn, Lorenz e Quantize; v3 con Evolve e Breath (versioni MIDI e Audio) | vb.mi `twodrunks~` (compilato) | completo (v3) |
 | `cex_mod_Segments` | Stages: generatore di segmenti (rampe, step, hold, loop), versioni MIDI e Audio | **gen~** | completo |
 | `cex_mod_Keyframer` | Frames: interpolazione di keyframe su 4 canali, versioni MIDI e Audio | **gen~** | completo |
 | `cex_mod_Euclid` | nessuno: quattro ritmi euclidei, versioni MIDI e Audio | nostro, **gen~** | completo (v1) |
@@ -181,3 +181,4 @@ Tutte le idee e le proposte ancora aperte (device nuovi, aggiunte ai device esis
 | 21/12/2026 | `cex_audio_Granular` v3 (pannello Grain: Window Clouds/Ramps con le finestre di Parasites, Reverse 0–100 %; nuovo external `cex.clds~` in `cex_externals`): mockup approvato, costruita e provata in simulazione e in Max, poi in Live dall'utente: funziona. Completo. |
 | 22/12/2026 | `cex_midi_DrumMap` v3 (Drift: Drop, Ghost, Late, Roll per parte, Repeat, New): mockup approvato, costruita e provata in simulazione e in Max, poi in Live dall'utente: funziona. Corretti due difetti del modo Map: Chaos a 0 lasciava la casualità al 50 % e gli accenti a volte erano letti sbagliati. Completo. |
 | 22/12/2026 | `cex_midi_RandomSeq` v3 (modello Composition: somme ordinate di durate permesse, Hits Fill/Free, Walk Hold/Next/Rnd): mockup approvato, costruita e provata in simulazione e in Max, poi in Live dall'utente: funziona. Completo. |
+| 22/12/2026 | `cex_mod_RandomMod` v3 (pannello Flow: Evolve muove piano i comandi, Breath mette silenzi periodici con Zero o Hold): mockup approvato, costruita e provata in simulazione e in Max (MIDI e Audio), poi in Live dall'utente: funziona. Completo. |

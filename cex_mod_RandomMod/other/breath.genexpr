@@ -1,0 +1,26 @@
+// cex_mod_RandomMod v3 - Breath: the four outputs go to rest and come back (own code).
+// During a breath each output fades to 0 (Zero) or to the value it had when the breath began (Hold).
+// in1-4 the outputs of the models, out1-4 the same after the breath; with no breath they pass untouched
+Param on(0, min=0, max=1);         // 1 = breath (from the _flow.js script)
+Param hold(0, min=0, max=1);       // read when a breath begins
+Param fade(1, min=0, max=10);      // seconds, in and out
+History rest(0);                     // 0 = playing, 1 = at rest
+History h1(0);
+History h2(0);
+History h3(0);
+History h4(0);
+
+o = on > 0.5;
+a = rest;
+r1 = h1; r2 = h2; r3 = h3; r4 = h4;
+if (o && a <= 0) {
+	r1 = in1 * hold; r2 = in2 * hold; r3 = in3 * hold; r4 = in4 * hold;
+}
+h1 = r1; h2 = r2; h3 = r3; h4 = r4;
+a = clamp(a + (o * 2 - 1) / (max(fade, 0.01) * samplerate), 0, 1);
+rest = a;
+w = a * a * (3 - 2 * a);
+out1 = in1 + (r1 - in1) * w;
+out2 = in2 + (r2 - in2) * w;
+out3 = in3 + (r3 - in3) * w;
+out4 = in4 + (r4 - in4) * w;

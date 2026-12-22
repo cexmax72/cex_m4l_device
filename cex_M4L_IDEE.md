@@ -10,20 +10,11 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 | Idea | Tipo | Lavoro |
 |---|---|---|
-| [Breath ed Evolve](#cex_mod_randommod) | aggiunta a `cex_mod_RandomMod` | – |
 | [Permutazioni di Mersenne](#permutazioni-di-mersenne) | modo di `cex_midi_RandomSeq` o device MIDI nuovo | – |
 | [Stretch dell'ottava](#stretch-dellottava) | aggiunta agli oscillatori | – |
 | [Materiali storici](#materiali-storici) | preset di `cex_instr_ModalVoice` e `cex_audio_Resonator` | – |
 | [Versioni VST3](#versioni-vst3) | port | – |
 | [Device congelati per Mac](#device-congelati-per-mac) | distribuzione | – |
-
-## Aggiunte ai device esistenti
-
-I nomi dei controlli sono provvisori.
-
-### cex_mod_RandomMod
-
-- **Breath** ed **Evolve** (da AMBIENTWS) come modo del device: silenzi periodici e parametri che vanno piano verso mete casuali.
 
 ## Idee dal libro su Mersenne
 

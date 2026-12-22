@@ -21,7 +21,7 @@ inlets = 1;
 outlets = 4;
 
 // <CONFIG> (written by other/genera_device.js)
-const CFG = {"name":"cex_audio_RandomMod","keys":["Ramp","Sync","Rate","Interp","Random","Step","Width","Ratio","Thresh","Amount","Depth_1","Depth_2","Depth_3","Depth_4","Model","Macro","Q_1","Q_2","Q_3","Q_4","Scale","Soft","Oct","Complex"],"oldKeys":14,"newInit":[0,0,0,0,0,0,0,0,2,0.5],"scene":{"1":{"key":"Q_1","color":"orange"},"2":{"key":"Q_2","color":"teal"},"3":{"key":"Q_3","color":"purple"},"4":{"key":"Q_4","color":"blue"}},"top":[{"type":"set","key":"Ramp","val":0,"color":"purple"},{"type":"set","key":"Ramp","val":1,"color":"purple"},{"type":"set","key":"Ramp","val":2,"color":"purple"},{"type":"cycle","key":"Model","n":4,"colors":["amber","teal","purple","blue"]},{"type":"toggle","key":"Sync","color":"blue"},{"type":"toggle","key":"Macro","color":"purple"},{"type":"hold","key":"Freeze","mode":"_mom","color":"blue"},{"type":"hold","key":"Trig","mode":"_mom","color":"red"}],"fader":{"key":"Rate","min":0.02,"max":40,"exp":true},"xy":{"x":{"key":"Interp","min":0,"max":1},"y":{"key":"Random","min":0,"max":1}},"cur":{"Ramp":1,"Sync":0,"Trig":0,"Freeze":0,"_mom":1,"Rate":1,"Interp":0.5,"Random":0.5}};
+const CFG = {"name":"cex_audio_RandomMod","keys":["Ramp","Sync","Rate","Interp","Random","Step","Width","Ratio","Thresh","Amount","Depth_1","Depth_2","Depth_3","Depth_4","Model","Macro","Q_1","Q_2","Q_3","Q_4","Scale","Soft","Oct","Complex","Breath_Mode","Ev_Rate","Ev_Interp","Ev_Random","Ev_Step","Ev_Width","Evolve","Time","Breath","Length","Fade"],"oldKeys":14,"newInit":[0,0,0,0,0,0,0,0,2,0.5,0,0,1,1,1,0,0,12000,0,6000,1000],"v2Keys":24,"scene":{"1":{"key":"Q_1","color":"orange"},"2":{"key":"Q_2","color":"teal"},"3":{"key":"Q_3","color":"purple"},"4":{"key":"Q_4","color":"blue"},"5":{"key":"Breathe","color":"blue"}},"top":[{"type":"set","key":"Ramp","val":0,"color":"purple"},{"type":"set","key":"Ramp","val":1,"color":"purple"},{"type":"set","key":"Ramp","val":2,"color":"purple"},{"type":"cycle","key":"Model","n":4,"colors":["amber","teal","purple","blue"]},{"type":"toggle","key":"Sync","color":"blue"},{"type":"toggle","key":"Macro","color":"purple"},{"type":"hold","key":"Freeze","mode":"_mom","color":"blue"},{"type":"hold","key":"Trig","mode":"_mom","color":"red"}],"fader":{"key":"Rate","min":0.02,"max":40,"exp":true},"xy":{"x":{"key":"Interp","min":0,"max":1},"y":{"key":"Random","min":0,"max":1}},"cur":{"Ramp":1,"Sync":0,"Trig":0,"Freeze":0,"_mom":1,"Rate":1,"Interp":0.5,"Random":0.5}};
 // </CONFIG>
 const KEYS = CFG.keys;
 const Y0 = CFG.row4 ? 4 : 3;          // first row of the XY pad / snapshots
@@ -138,7 +138,7 @@ function onScene(args) {
 	if (a[0] !== "value" || a.length < 4) return;
 	const vel = a[1], i = Math.max(a[2], a[3]);
 	if (i === 0 && vel > 0) { outlet(2, layout ? 0 : 1); return; }     // the UI tab sends "layout" back
-	if (CFG.scene[i]) { if (vel > 0) outlet(0, CFG.scene[i].key, cur[CFG.scene[i].key] ? 0 : 1); return; }
+	if (CFG.scene[i]) { const sc = CFG.scene[i]; if (vel > 0) outlet(0, sc.key, sc.n ? ((cur[sc.key] || 0) + 1) % sc.n : cur[sc.key] ? 0 : 1); return; }
 	if (layout === 1 && i === 7) holdSave = vel > 0 ? 1 : 0;
 	if (layout === 1 && i === 6) holdClear = vel > 0 ? 1 : 0;
 	drawScenes(); uiState();
@@ -168,6 +168,10 @@ function loadSnaps(a) {
 	if (a.length === NSLOT * CFG.oldKeys) {   // saved with v1: the new values are added
 		const b = [];
 		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * CFG.oldKeys, (i + 1) * CFG.oldKeys).concat(CFG.newInit));
+		a = b;
+	} else if (a.length === NSLOT * CFG.v2Keys) {   // saved with v2
+		const b = [];
+		for (let i = 0; i < NSLOT; i++) b.push.apply(b, a.slice(i * CFG.v2Keys, (i + 1) * CFG.v2Keys).concat(CFG.newInit.slice(CFG.v2Keys - CFG.oldKeys)));
 		a = b;
 	}
 	for (let i = 0; i < NSLOT; i++) {

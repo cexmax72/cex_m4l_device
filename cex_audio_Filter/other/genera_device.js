@@ -28,14 +28,14 @@ function io(text) {
 		'vb.mi.rppls~': [3, 3, [S, S, S]], 'vb.mi.verb~': [2, 2, [S, S]],
 		'vb.mi.reson~': [1, 3, [S, S, '']], 'vb.mi.wrps~': [6, 2, [S, S]], 'vb.mi.pvoc~': [2, 2, [S, S]], 'vb.mi.tds~': [7, 4, [S, S, S, S]], 'vb.mi.twodrunks~': [7, 4, [S, S, S, S]],
 		'<~': [2, 1, [S]], '>~': [2, 1, [S]], 'click~': [1, 1, [S]], 'borax': [3, 9], 'midiin': [1, 1, ['int']], 'midiout': [1, 0],
-		'midiparse': [1, 8], 'stripnote': [2, 2, ['int', 'int']], 'unpack': [1, nargs], 'qmetro': [2, 1, ['bang']], 'live.map': [1, 5], 'live.modulate~': [2, 1], '>': [2, 1], 'snapshot~': [2, 1, ['float']],
+		'midiparse': [1, 8], 'stripnote': [2, 2, ['int', 'int']], 'unpack': [1, nargs], 'qmetro': [2, 1, ['bang']], 'metro': [2, 1, ['bang']], 'live.map': [1, 5], 'live.modulate~': [2, 1], '>': [2, 1], 'snapshot~': [2, 1, ['float']],
 		'translate': [1, 1], 'live.routing': [1, 5], 'delay': [2, 1, ['bang']], 'iter': [1, 1], 'zl.lookup': [2, 2],
 		'-': [2, 1], '/': [2, 1], '*': [2, 1], '+': [2, 1], '!=': [2, 1], 'dbtoa': [1, 1], 'abs': [1, 1],
 		'scale': [6, 1], 'pack': [nargs, 1], 'pak': [nargs, 1], 'pattr': [1, 3], 'expr': [/\$[if]2/.test(text) ? 2 : 1, 1],
 		'line': [3, 3], 'mtof': [1, 1], 'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
 	};
 	if (c === 'v8') {
-		const n = { _lfo: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _tidemap: [1, 4], _quantmap: [1, 1], _polywaves: [1, 0], _bufops: [1, 2], _midi: [1, 3], _predly: [1, 2], _modesay: [1, 7], _material: [1, 6] };
+		const n = { _lfo: [1, 1], _layout: [1, 0], _launchpad: [1, 4], _tidemap: [1, 4], _quantmap: [1, 1], _flow: [1, 7], _polywaves: [1, 0], _bufops: [1, 2], _midi: [1, 3], _predly: [1, 2], _modesay: [1, 7], _material: [1, 6] };
 		for (const k in n) if (text.includes(k)) return [n[k][0], n[k][1], new Array(n[k][1]).fill('')];
 		throw new Error('unknown v8: ' + text);
 	}
@@ -1563,12 +1563,67 @@ const TIDEMOD_MIDI = tideMod('midi'), TIDEMOD_AUDIO = tideMod('audio');
 // with Sync, Ratio = cycles of the main clock per beat (frequency_ratios_ of the generator, both ways)
 const DRUNK_RATIOS = ['1/16', '1/12', '1/8', '1/6', '1/4', '1/3', '1/2', '3/5', '2/3', '3/4', '4/5', '1',
 	'5/4', '4/3', '3/2', '5/3', '2', '3', '4', '6', '8', '12', '16'];
+// v3: the Flow panel (Evolve and Breath), the same in the two layouts. templates/flow.js decides, breath.genexpr fades.
+const FLOW_DIALS = [['Evolve', 'Evolve', 0, 100, 0, { unit: 5, color: BLUE }], ['Time', 'Time', 2000, 60000, 12000, { unit: 2, exp: 2 }],
+	['Breath', 'Breath', 0, 100, 0, { unit: 5, color: BLUE }], ['Length', 'Length', 1000, 20000, 6000, { unit: 2, exp: 2 }],
+	['Fade', 'Fade', 0, 5000, 1000, { unit: 2, exp: 2 }]];
+const FLOW_CTL = ['Rate', 'Interp', 'Random', 'Step', 'Width'];
+const FLOW_TOGGLES = FLOW_CTL.map((n, i) => ['Ev ' + n, 'Ev ' + n, ['Rate', 'Intp', 'Rnd', 'Step', 'Wid'][i], [0, 1, 1, 1, 0][i]]);
+const FLOW_KEYS = FLOW_DIALS.map(x => x[0]).concat(['Breath Mode'], FLOW_TOGGLES.map(x => x[0]));
+const both = r => [r, r];
+const FLOW_RECTS = { panFlow: both([668, 2, 148, 165]), lbl_flow: both([674, 4, 60, 16]), Evolve: both(d(670, 20)), Time: both(d(718, 20)), flowtime: both([764, 24, 50, 34]),
+	flowbars: both([674, 87, 138, 3]), Breath: both(d(670, 93)), Length: both(d(718, 93)), Fade: both(d(766, 93)),
+	'Breath Mode': both([674, 146, 72, 16]), breathe: both([752, 146, 58, 16]) };
+FLOW_TOGGLES.forEach((x, i) => { FLOW_RECTS[x[0]] = both([674 + i * 27.6, 71, 26, 14]); });
+function flowEngine(C, P, dial, ctl, src) {
+	const fl = P.obj('v8 ' + C.p + '_flow.js', 3400, 300), lb = P.obj('loadbang', 3400, 200), on = P.msg('1', 3400, 225), mt = P.obj('metro 30', 3400, 250);
+	P.link(lb, 0, on, 0); P.link(on, 0, mt, 0); P.link(mt, 0, fl, 0);
+	const say = (s, name, i) => { const p = P.obj('prepend ' + name, 3500 + (i % 6) * 130, 150 + Math.floor(i / 6) * 30); P.link(s, 0, p, 0); P.link(p, 0, fl, 0); };
+	['Evolve', 'Time', 'Breath', 'Length', 'Fade'].forEach((n, i) => say(dial[n], 'set ' + n, i));
+	say(ctl['Breath Mode'], 'set Hold', 5); say(ctl.Sync, 'set Sync', 6);
+	FLOW_CTL.forEach((n, i) => { say(ctl['Ev ' + n], 'set ' + n, 7 + i); say(src[n], 'from ' + n, 12 + i); });
+	const rt = P.obj('route ' + FLOW_CTL.join(' '), 3400, 340), eff = {};
+	P.link(fl, 0, rt, 0);
+	FLOW_CTL.forEach((n, i) => {
+		// $f1 the control, $f2 the reach of Evolve, $f3 its position in the reach: with a reach of 0 the control passes as it is
+		const x = 3400 + i * 200, un = P.obj('unpack 0. 0.', x, 370), pk = P.obj('pak 0. 0. 0.', x, 400),
+			ex = P.obj(i ? 'expr max(0.\\,$f1-$f2)+$f3*(min(1.\\,$f1+$f2)-max(0.\\,$f1-$f2))'
+				: 'expr max(0.02\\,$f1*pow(2.\\,-3.*$f2))*pow(min(40.\\,$f1*pow(2.\\,3.*$f2))/max(0.02\\,$f1*pow(2.\\,-3.*$f2))\\,$f3)', x, 430);
+		P.link(rt, i, un, 0); P.link(un, 1, pk, 2); P.link(un, 0, pk, 1); P.link(src[n], 0, pk, 0); P.link(pk, 0, ex, 0);
+		eff[n] = ex;
+	});
+	const g = genBox(P, fs.readFileSync(path.join(ROOT, 'cex_mod_RandomMod', 'other', 'breath.genexpr'), 'utf8'), 4, 4, 20, 480);
+	P.link(fl, 1, g, 0); P.link(fl, 6, ctl['Ev Rate'], 0);
+	C.flowjs = fl;
+	return { eff, breath: g };
+}
+function flowPanel(C, P, place) {
+	P.hi = 3;
+	const box = n => P.boxes.find(b => b.box.varname === n).box.id;
+	const t = P.v8ui(C.p + '_flowview.js', 0, 3400, 500, 50, 34), b = P.v8ui(C.p + '_flowview.js', 0, 3500, 500, 138, 3);
+	P.get(t).ignoreclick = P.get(b).ignoreclick = 1; place(P.namebox(t, 'flowtime'), 'flowtime'); place(P.namebox(b, 'flowbars'), 'flowbars');
+	P.link(C.flowjs, 3, t, 0); P.link(C.flowjs, 2, b, 0); P.link(C.flowjs, 5, box('xy'), 0);
+	// the button is lit during every breath, also those that come by themselves; it is not a parameter, so Live's undo stays clean
+	const bt = P.btn('Breathe', 3400, 560, 58, 16); place(P.namebox(bt, 'breathe'), 'breathe');
+	const tb = P.obj('t b', 3400, 590), m = P.msg('breathe', 3400, 620), r = P.obj('route breathing', 3600, 560), s = P.obj('sel 1 0', 3600, 590);
+	P.link(bt, 0, tb, 0); P.link(tb, 0, m, 0); P.link(m, 0, C.flowjs, 0); P.link(C.flowjs, 4, r, 0); P.link(r, 0, s, 0);
+	[[BLUE, THEME.onText], [THEME.ctrl, THEME.text]].forEach(([bg, tx], i) => {
+		const c = P.msg(['bgcolor', 'activebgcolor'].map(k => k + ' ' + bg.join(' ')).concat(['textcolor', 'activetextcolor'].map(k => k + ' ' + tx.join(' '))).join(', '), 3600, 620 + i * 30);
+		P.link(s, i, c, 0); P.link(c, 0, bt, 0);
+	});
+	C.flowbtn = { m, r };
+	P.hi = false;
+}
+function flowLaunchpad(C, P, { rr, lp, other }) {   // right column, sixth button
+	const r = P.obj('route Breathe', 3400, 650), tb = P.obj('t b', 3400, 680), pp = P.obj('prepend param Breathe', 3600, 650);
+	P.link(rr, other, r, 0); P.link(r, 0, tb, 0); P.link(tb, 0, C.flowbtn.m, 0); P.link(C.flowbtn.r, 0, pp, 0); P.link(pp, 0, lp, 0);
+}
 function randomMod(kind) {
 	const audio = kind === 'audio';
 	const tag = audio ? 'Audio' : 'MIDI';
 	const C = {
 		name: 'cex_' + (audio ? 'audio' : 'midi') + '_RandomMod', p: audio ? 'ra' : 'rm', dir: 'cex_mod_RandomMod', kind: audio ? 'thru' : 'midi', type: audio ? 'aaaa' : 'mmmm',
-		quant: true, NEW: ['Model', 'Macro', 'Complex'].concat(QUANT_KEYS),
+		W: 818, flow: true, quant: true, NEW: ['Model', 'Macro', 'Complex'].concat(QUANT_KEYS, FLOW_KEYS), NEW3: FLOW_KEYS,
 		DIALS: [
 			['Rate', 'Rate', 0.02, 40, 1, { unit: 3, exp: 3, color: AMBER }],
 			['Interp', 'Interp', 0, 1, 0.5, { color: AMBER }],
@@ -1577,19 +1632,21 @@ function randomMod(kind) {
 			['Width', 'Width', 0, 1, 0.5, { color: AMBER }],
 			['Ratio', 'Ratio', 0, 0, 11, { enum: mus(DRUNK_RATIOS), color: PURPLE }]
 		].concat(audio ? [['Thresh', 'Thresh', -60, 0, -30, { unit: 4, color: RED }]] : [], [
-			['Amount', 'Amount', 0, 1, 1, { color: TEAL }]], MAP_DIALS, QUANT_DIALS, [['Complex', 'Complex', 0, 1, 0.5, { color: PURPLE }]]),
-		TABS: [['Ramp', ['AD', 'Loop', 'AR'], 1], ['Model', ['Drunks', 'Bernoulli', 'Urn', 'Lorenz'], 0]],
-		TOGGLES: [['Sync', 'Sync', 'Sync', 0], ['Trig', 'Trig', 'Trig', 0, RED], ['Freeze', 'Freeze', 'Freeze', 0, BLUE], ['Macro', 'Macro', 'Macro', 0, PURPLE]].concat(quantToggles()),
+			['Amount', 'Amount', 0, 1, 1, { color: TEAL }]], MAP_DIALS, QUANT_DIALS, [['Complex', 'Complex', 0, 1, 0.5, { color: PURPLE }]], FLOW_DIALS),
+		TABS: [['Ramp', ['AD', 'Loop', 'AR'], 1], ['Model', ['Drunks', 'Bernoulli', 'Urn', 'Lorenz'], 0], ['Breath Mode', ['Zero', 'Hold'], 0]],
+		TOGGLES: [['Sync', 'Sync', 'Sync', 0], ['Trig', 'Trig', 'Trig', 0, RED], ['Freeze', 'Freeze', 'Freeze', 0, BLUE], ['Macro', 'Macro', 'Macro', 0, PURPLE]].concat(quantToggles(), FLOW_TOGGLES),
 		EXTRA_KEYS: ['Trig', 'Freeze'],
 		BANKS: [
 			['Drunks', ['Rate', 'Interp', 'Random', 'Step', 'Width', 'Ramp', 'Sync', 'Freeze']],
 			['Map', ['Depth 1', 'Depth 2', 'Depth 3', 'Depth 4', 'Amount', 'Ratio', 'Trig'].concat(audio ? ['Thresh'] : [])],
 			['Quantize', QUANT_KEYS],
-			['Model', ['Model', 'Macro', 'Complex']]
+			['Model', ['Model', 'Macro', 'Complex']],
+			['Flow', ['Evolve', 'Time', 'Breath', 'Length', 'Fade', 'Breath Mode']],
+			['Evolve', FLOW_TOGGLES.map(x => x[0])]
 		],
 		FADERS: [['Rate', 0.02, 40, true], ['Step', 0, 1], ['Width', 0, 1], ['Amount', 0, 1]],
 		R: {
-			panBG: [[0, 0, 664, 169], [0, 0, 664, 169]],
+			panBG: [[0, 0, 818, 169], [0, 0, 818, 169]],
 			panT: [[2, 2, 250, 165], null], panS: [[256, 2, 150, 165], null], panM: [[410, 2, 252, 165], null],
 			panXY: [null, [2, 2, 290, 165]], panP: [null, [296, 2, 366, 165]],
 			lbl_t: [[8, 4, 120, 16], null], lbl_s: [[262, 4, 60, 16], null], lbl_m: [[416, 4, 60, 16], null],
@@ -1608,8 +1665,9 @@ function randomMod(kind) {
 		LABELS: [['lbl_t', 'Drunks · ' + tag, AMBER], ['lbl_s', 'Outputs', GREY_TXT], ['lbl_m', 'Map', GREY_TXT],
 			['lbl_o1', '1 2 walks · 3 4 clocks', GREY_TXT], ['lbl_o2', 'order ↔ chaos', GREY_TXT],
 			['lbl_xy', 'Interp × Random', AMBER], ['lbl_p', 'Performance · ' + tag, GREY_TXT]],
+		LABELS3: [['lbl_flow', 'Flow', BLUE]],
 		lp: {
-			scene: [1, 2, 3, 4].reduce((o, n) => { o[n] = { key: 'Q_' + n, color: ['orange', 'teal', 'purple', 'blue'][n - 1] }; return o; }, {}),
+			scene: [1, 2, 3, 4].reduce((o, n) => { o[n] = { key: 'Q_' + n, color: ['orange', 'teal', 'purple', 'blue'][n - 1] }; return o; }, { 5: { key: 'Breathe', color: 'blue' } }),
 			top: [{ type: 'set', key: 'Ramp', val: 0, color: 'purple' }, { type: 'set', key: 'Ramp', val: 1, color: 'purple' },
 				{ type: 'set', key: 'Ramp', val: 2, color: 'purple' },
 				{ type: 'cycle', key: 'Model', n: 4, colors: ['amber', 'teal', 'purple', 'blue'] },
@@ -1623,7 +1681,7 @@ function randomMod(kind) {
 		scripts: { xy: { x: 0.5, y: 0.5, lx: 'Interp', ly: 'Random', color: AMBER_UI, grid: true },
 			mix: { names: ['Rate', 'Step', 'Width', 'Amount'], labels: ['Rate', 'Step', 'Width', 'Amt'],
 				init: [Math.log(1 / 0.02) / Math.log(2000), 0.5, 0.5, 1], color: AMBER_UI },
-			extra: ['tidescope', 'tidemap', 'quantmap'] },
+			extra: ['tidescope', 'tidemap', 'quantmap', 'flow', 'flowview'] },
 		engine(P, dial, ctl, pin) {
 			const t = P.obj('vb.mi.twodrunks~', 20, 400);
 			P.get(t).patching_rect[2] = 260;
@@ -1636,6 +1694,10 @@ function randomMod(kind) {
 				P.link(ctl.Macro, 0, pk, 0); P.link(dial.Complex, 0, pk, 1); P.link(dial[n], 0, pk, 2); P.link(ctl.Model, 0, pk, 3);
 				P.link(pk, 0, ex, 0); eff[n] = ex;
 			});
+			P.hi = 3;
+			const flow = flowEngine(C, P, dial, ctl, { Rate: dial.Rate, Interp: dial.Interp, Random: eff.Random, Step: eff.Step, Width: dial.Width });
+			Object.assign(eff, flow.eff);          // from here on: the controls after Evolve
+			P.hi = true;
 			const mo = P.obj('expr 1-$i1', 1200, 150), pa = P.obj('prepend active', 1200, 175), pb = P.obj('prepend active', 1340, 175);
 			P.link(ctl.Macro, 0, mo, 0); P.link(mo, 0, pa, 0); P.link(pa, 0, dial.Random, 0); P.link(pa, 0, dial.Step, 0);
 			P.link(ctl.Macro, 0, pb, 0); P.link(pb, 0, dial.Complex, 0);
@@ -1645,7 +1707,7 @@ function randomMod(kind) {
 				const s = P.obj('scale 0. 1. -1. 1.', 300 + i * 120, 270), p = P.obj('prepend ' + m, 300 + i * 120, 300);
 				P.link(eff[n] || dial[n], 0, s, 0); P.link(s, 0, p, 0); P.link(p, 0, t, 0);
 			});
-			const pw = P.obj('prepend pw', 660, 300); P.link(dial.Width, 0, pw, 0); P.link(pw, 0, t, 0);
+			const pw = P.obj('prepend pw', 660, 300); P.link(eff.Width, 0, pw, 0); P.link(pw, 0, t, 0);
 			const rm = P.obj('prepend ramp_mode', 780, 300); P.link(ctl.Ramp, 0, rm, 0); P.link(rm, 0, t, 0);
 			// pitch in semitones (note 0 = 8.1758 Hz): from Rate, or with Sync the Ratio index
 			// (generator: ratio index = (pitch - 48) / 4, negative = inverted ratio)
@@ -1654,7 +1716,7 @@ function randomMod(kind) {
 				pf = P.obj('prepend freq', 900, 300);
 			P.get(ex).patching_rect[2] = 420;
 			P.link(ctl.Sync, 0, st, 0); P.link(st, 1, t, 6); P.link(st, 0, pk, 0);
-			P.link(dial.Rate, 0, pk, 1); P.link(dial.Ratio, 0, pk, 2); P.link(pk, 0, ex, 0); P.link(ex, 0, pf, 0); P.link(pf, 0, t, 0);
+			P.link(eff.Rate, 0, pk, 1); P.link(dial.Ratio, 0, pk, 2); P.link(pk, 0, ex, 0); P.link(ex, 0, pf, 0); P.link(pf, 0, t, 0);
 			// trigger input enabled; clock (Live's transport, one pulse per beat) only with Sync:
 			// without sync a clock edge would pick a random range
 			const lb = P.obj('loadbang', 20, 200), one = P.msg('1', 20, 230);
@@ -1674,8 +1736,8 @@ function randomMod(kind) {
 			const send = (src, name, i) => { const p = P.obj('prepend ' + name, 1200 + i * 100, 300); P.link(src, 0, p, 0); P.link(p, 0, g, 0); };
 			const rz = P.obj('zl.lookup ' + DRUNK_RATIOS.map(x => { const [a, b] = x.split('/'); return +(b ? a / b : +a).toFixed(5); }).join(' '), 1200, 270);
 			P.link(dial.Ratio, 0, rz, 0);
-			[[ctl.Model, 'model'], [ctl.Ramp, 'ramp'], [ctl.Sync, 'sync'], [dial.Rate, 'rhz'], [rz, 'ratio'], [dial.Interp, 'intp'],
-				[eff.Random, 'rnd'], [eff.Step, 'stp'], [dial.Width, 'wid']].forEach(([s, n], i) => send(s, n, i));
+			[[ctl.Model, 'model'], [ctl.Ramp, 'ramp'], [ctl.Sync, 'sync'], [eff.Rate, 'rhz'], [rz, 'ratio'], [eff.Interp, 'intp'],
+				[eff.Random, 'rnd'], [eff.Step, 'stp'], [eff.Width, 'wid']].forEach(([s, n], i) => send(s, n, i));
 			// what the panel says: model in the title, meaning of outputs 3 and 4
 			this._say = [['lbl_t', ['Drunks', 'Bernoulli', 'Urn', 'Lorenz'].map(m => m + ' · ' + tag)],
 				['lbl_o1', ['1 2 walks · 3 4 clocks', '3 clock 1 · 4 clock 2', '3 each draw · 4 refill', '3 clock · 4 lobe']]].map(([lb, names], i) => {
@@ -1689,13 +1751,15 @@ function randomMod(kind) {
 				if (c === 0) { const m = P.obj('-~ 0.5', x, 490), m2 = P.obj('*~ 2.', x, 520); P.link(t, 0, m, 0); P.link(m, 0, m2, 0); P.link(m2, 0, cl, 0); }
 				else P.link(t, SRC[c], cl, 0);
 				P.link(cl, 0, g, 3 + c);
-				return { id: g, port: c };
+				P.link(g, c, flow.breath, c);
+				return { id: flow.breath, port: c };
 			});
 			return [];
 		},
-		extras(P, dial, ctl, place) { modExtras(C, P, dial, ctl, place, 'Interp', 'Random'); }
+		extras(P, dial, ctl, place) { modExtras(C, P, dial, ctl, place, 'Interp', 'Random'); flowPanel(C, P, place); },
+		finish(P, x) { P.hi = 3; flowLaunchpad(C, P, x); P.hi = false; }
 	};
-	Object.assign(C.R, QUANT_RECTS);
+	Object.assign(C.R, QUANT_RECTS, FLOW_RECTS);
 	C.afterLabels = function (P) { this._say.forEach(([lb, ps]) => P.link(ps, 0, P.boxes.find(b => b.box.varname === lb).box.id, 0)); };
 	if (audio) C.R.Thresh = [d(310, 114), null];
 	mapSlots(C);
@@ -2111,7 +2175,7 @@ function device(C) {
 		return id;
 	};
 	Object.keys(C.R).filter(k => k.startsWith('pan')).sort((a, b) => (a === 'panBG') - (b === 'panBG')).forEach((k, i) => {
-		P.hi = k === 'panMat' ? 3 : k === 'panM2';
+		P.hi = k === 'panMat' || k === 'panFlow' ? 3 : k === 'panM2';
 		const p = P.panel(20 + i * 70, 1000);
 		P.hi = false;
 		if (k === 'panBG') Object.assign(P.get(p), { bgcolor: THEME.bg, rounded: 0 });
@@ -2146,6 +2210,8 @@ function device(C) {
 	const lay = P.obj('v8 ' + C.p + '_layout.js', 660, 80), pl = P.obj('prepend layout', 660, 50);
 	P.link(ui, 0, pl, 0); P.link(pl, 0, lay, 0);
 	C.LABELS.concat(C.LABELS2 || []).forEach(([k, t, c], i) => { P.hi = i >= C.LABELS.length; place(P.namebox(P.comment(t, 1200, 1300 + i * 24, 120, { textcolor: c }), k), k); });
+	P.hi = 3;
+	(C.LABELS3 || []).forEach(([k, t, c], i) => place(P.namebox(P.comment(t, 1340, 1300 + i * 24, 120, { textcolor: c }), k), k));
 	P.hi = false;
 	if (C.MODE) layoutModes(C, P, ctl, lay);
 	if (C.afterLabels) C.afterLabels(P);
@@ -2283,11 +2349,21 @@ function drawEuc() {
 	return s;
 }
 
+// XY pad of cex_mod_RandomMod v3: a hollow dot where Evolve has taken the two controls
+function xyGhost(s) {
+	const rep = (a, b) => { if (s.split(a).length !== 2) throw new Error('xyGhost: ' + a); s = s.replace(a, () => b); };
+	rep('// Inlet 0: setx v |', '// Inlet 0: ghost <show 0/1> <x> <y> (where Evolve has taken them) | setx v |');
+	rep('let tx = CFG.x,', 'let gh = 0, gx = 0, gy = 0;\nlet tx = CFG.x,');
+	rep('	g.set_source_rgba(C[0], C[1], C[2], 1);\n	g.ellipse(', '	if (gh) {\n		g.set_source_rgba(0.37, 0.72, 0.85, 1);\n		g.set_line_width(1);\n		g.move_to(x, y); g.line_to(px(gx), py(gy)); g.stroke();\n		g.set_source_rgba(0.11, 0.11, 0.11, 1);\n		g.ellipse(px(gx) - 4.5, py(gy) - 4.5, 9, 9); g.fill();\n		g.set_source_rgba(0.37, 0.72, 0.85, 1);\n		g.set_line_width(1.6);\n		g.ellipse(px(gx) - 4.5, py(gy) - 4.5, 9, 9); g.stroke();\n	}\n	g.set_source_rgba(C[0], C[1], C[2], 1);\n	g.ellipse(');
+	return s + '\nfunction ghost(on, x, y) { gh = on; gx = x; gy = y; mgraphics.redraw(); }\n';
+}
+
 function writeScript(C, tpl, out, cfg) {
 	let s = fs.readFileSync(path.join(TPL, tpl), 'utf8').replace(/__P__/g, C.p).replace(/__DEV__/g, C.name);
 	if (tpl === 'launchpad.js' && C.NEW) s = launchpadV2(s);
 	if (tpl === 'launchpad.js' && C.NEW3) s = launchpadV3(s);
 	if (tpl === 'launchpad.js' && C.euclid) s = launchpadEuclid(s);
+	if (tpl === 'xy.js' && C.flow) s = xyGhost(s);
 	if (tpl === 'tidescope.js' && C.euclid) s = s.replace('mid = lh * c + lh / 2, amp = lh / 2 - 3', 'mid = lh * c + lh - 3, amp = lh - 6').replace('(values -1..1', '(values 0..1');
 	if (tpl === 'launchpad.js' && C.lp.alt) s = s.replace(/CFG\.fader/g, 'face().fader').replace(/CFG\.xy/g, 'face().xy').replace(/\] \|\| face\(\)\.xy/g, '] ?? face().xy')
 		.replace('let ready = 0,', '// CFG.alt: the fader and the XY pad when the tab CFG.alt.key is on 1\nfunction face() { return CFG.alt && cur[CFG.alt.key] ? CFG.alt : CFG; }\n\nlet ready = 0,');

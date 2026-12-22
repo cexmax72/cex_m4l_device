@@ -1,7 +1,7 @@
 // rm_xy.js - cex_midi_RandomMod (from cex_instr_ModalVoice/mo_xy.js)
 // XY pad (object [v8ui]). The pad only drives the dials, which are the real parameters.
 // With CFG.grid it draws the 8x8 wave map of the wavetable and the LFO orbit (a circle).
-// Inlet 0: setx v | sety v | orbit r (display only, from the dials)
+// Inlet 0: ghost <show 0/1> <x> <y> (where Evolve has taken them) | setx v | sety v | orbit r (display only, from the dials)
 // Outlet 0: x v | y v (to the dials)
 
 autowatch = 1;
@@ -15,6 +15,7 @@ mgraphics.autofill = 0;
 const CFG = {"x":0.5,"y":0.5,"lx":"Interp","ly":"Random","color":[0.94,0.66,0.12],"grid":true};
 // </CONFIG>
 
+let gh = 0, gx = 0, gy = 0;
 let tx = CFG.x, ty = CFG.y, orb = 0;
 
 function dims() {   // presentation size (box.rect is the patching rect)
@@ -57,6 +58,16 @@ function paint() {
 		g.move_to(4, h - 4); g.show_text(CFG.lx);
 		g.move_to(4, 12); g.show_text(CFG.ly);
 	}
+	if (gh) {
+		g.set_source_rgba(0.37, 0.72, 0.85, 1);
+		g.set_line_width(1);
+		g.move_to(x, y); g.line_to(px(gx), py(gy)); g.stroke();
+		g.set_source_rgba(0.11, 0.11, 0.11, 1);
+		g.ellipse(px(gx) - 4.5, py(gy) - 4.5, 9, 9); g.fill();
+		g.set_source_rgba(0.37, 0.72, 0.85, 1);
+		g.set_line_width(1.6);
+		g.ellipse(px(gx) - 4.5, py(gy) - 4.5, 9, 9); g.stroke();
+	}
 	g.set_source_rgba(C[0], C[1], C[2], 1);
 	g.ellipse(x - 5, y - 5, 10, 10);
 	g.fill();
@@ -76,3 +87,5 @@ function ondrag(x, y) { drag(x, y); }
 function setx(v) { tx = v; mgraphics.redraw(); }
 function sety(v) { ty = v; mgraphics.redraw(); }
 function orbit(v) { orb = Math.max(0, v) * 0.5; mgraphics.redraw(); }
+
+function ghost(on, x, y) { gh = on; gx = x; gy = y; mgraphics.redraw(); }

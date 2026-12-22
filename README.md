@@ -40,7 +40,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_audio_CrossMod`](cex_audio_CrossMod/) | v2 | Audio effect (sidechain) | Warps; Doppler, Cheby e Bits (gen~) da idee di Parasites | completo |
 | [`cex_audio_Spectral`](cex_audio_Spectral/) | v2 | Audio effect | Clouds (phase vocoder) + Scrub (gen~) | completo |
 | [`cex_mod_TideMod`](cex_mod_TideMod/) | v2 | MIDI effect e audio effect (modulatore) | Tides 2 | completo |
-| [`cex_mod_RandomMod`](cex_mod_RandomMod/) | v2 | MIDI effect e audio effect (modulatore casuale) | Tides 1 "parasites" (Two Drunks) | completo |
+| [`cex_mod_RandomMod`](cex_mod_RandomMod/) | v3 | MIDI effect e audio effect (modulatore casuale) | Tides 1 "parasites" (Two Drunks) | completo |
 | [`cex_audio_GrainDelay`](cex_audio_GrainDelay/) | v3 | Audio effect | Beads (gen~) | completo |
 | [`cex_audio_Dynamics`](cex_audio_Dynamics/) | v3 | Audio effect | Streams (gen~) | completo |
 | [`cex_mod_Segments`](cex_mod_Segments/) | v2 | MIDI effect e audio effect (modulatore) | Stages (gen~) | completo |
@@ -869,7 +869,7 @@ Tides 2 come modulatore: 4 uscite che modulano 4 parametri qualsiasi di Live (ta
 
 Dettagli: [cex_mod_TideMod_PROGETTO.md](cex_mod_TideMod/cex_mod_TideMod_PROGETTO.md)
 
-### cex_mod_RandomMod v2
+### cex_mod_RandomMod v3
 
 Two Drunks (firmware "parasites" di Tides 1) come modulatore casuale: due random walk e due clock casuali su 4 uscite, che modulano 4 parametri qualsiasi di Live con i tasti **Map**, come `cex_mod_TideMod`. Due versioni con gli stessi controlli: `cex_midi_RandomMod` (MIDI effect, le note fanno da Trig) e `cex_audio_RandomMod` (audio effect, i transienti fanno da Trig).
 
@@ -901,13 +901,17 @@ Two Drunks (firmware "parasites" di Tides 1) come modulatore casuale: due random
   - **Soft:** 0 = solo note esatte; salendo, il passaggio da una nota all'altra diventa un glissato; 1 = nessuna quantizzazione.
   - **oct:** quante ottave copre la modulazione sopra e sotto il valore del parametro, con Depth al 100 %.
   - La tonica è il valore a cui sta il parametro mappato. Gli intervalli sono giusti per i parametri in semitoni, a note o in Hz logaritmici; sugli altri le ottave si distribuiscono su tutto il parametro.
-- Il layout B ha il pad XY Interp × Random, i fader Rate, Step, Width e Amount, i tasti Trig e Freeze, Ramp, Sync e 8 snapshot sullo schermo.
+- **Flow (v3)**, pannello a destra uguale nei due layout, per tutti i modelli. Con Evolve e Breath a 0 il device è quello della v2.
+  - **Evolve:** i comandi scelti (**Rate, Intp, Rnd, Step, Wid**) vanno piano verso mete casuali, fino a questa distanza dalla loro manopola. **Time** è il tempo medio di un viaggio. Le manopole non girano; la barretta sotto ogni tasto mostra lo spostamento. Con Sync acceso Rate non si muove.
+  - **Breath:** quanto spesso arrivano i silenzi (al 40 % uno ogni 50 s circa). **Length** è la durata, **Fade** l'entrata e l'uscita. **Zero** porta le uscite a zero, **Hold** le ferma dove sono.
+  - **Breathe:** un silenzio subito; premuto di nuovo lo interrompe. In alto a destra c'è quanto manca al prossimo o quanto dura ancora.
+- Il layout B ha il pad XY Interp × Random, i fader Rate, Step, Width e Amount, i tasti Trig e Freeze, Ramp, Sync e 8 snapshot sullo schermo. Il cerchietto vuoto sul pad (v3) è il punto dove Evolve ha portato Interp e Random.
 - **Launchpad:**
   - riga 1: AD, Loop, AR, modello (passa al successivo), Sync, Macro, Freeze e Trig (tenuti);
   - righe 2–3: Rate in 16 passi;
   - righe 4–8: pad XY Interp × Random (layout A) o 40 snapshot (layout B);
-  - colonna destra: tasti 2–5 = Q 1–4.
-- **Roto-Control:** pagina *Drunks* (Rate, Interp, Random, Step, Width, Ramp, Sync, Freeze) e pagina *Map* (Depth 1–4, Amount, Ratio, Trig, Thresh), pagine *Quantize* (Q 1–4, Scale, Soft, Oct) e *Model* (Model, Macro, Complex).
+  - colonna destra: tasti 2–5 = Q 1–4, 6 = Breathe (v3).
+- **Roto-Control:** pagina *Drunks* (Rate, Interp, Random, Step, Width, Ramp, Sync, Freeze) e pagina *Map* (Depth 1–4, Amount, Ratio, Trig, Thresh), pagine *Quantize* (Q 1–4, Scale, Soft, Oct) e *Model* (Model, Macro, Complex); dalla v3 *Flow* (Evolve, Time, Breath, Length, Fade, Zero/Hold) e *Evolve* (i cinque tasti).
 
 Dettagli: [cex_mod_RandomMod_PROGETTO.md](cex_mod_RandomMod/cex_mod_RandomMod_PROGETTO.md)
 
