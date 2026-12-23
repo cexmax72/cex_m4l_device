@@ -34,7 +34,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_Gendy`](cex_instr_Gendy/) | v2 | Instrument | GENDYN di Xenakis (motore gen~ nostro) | completo |
 | [`cex_instr_Additive`](cex_instr_Additive/) | v3 | Instrument | Additivo a 32 armoniche disegnabili, anche prese da un WAV (motore gen~ nostro) | completo |
 | [`cex_instr_TableOsc`](cex_instr_TableOsc/) | v3 | Instrument | Oscillatore a tabella d'onda a banda limitata, banchi pronti e WAV dell'utente, Warp e Spectral (motore gen~ nostro) | completo |
-| [`cex_instr_OrbitDrum`](cex_instr_OrbitDrum/) | v2 | Instrument | Drum machine circolare a 8 anelli indipendenti, con campionatore, modulazioni ed effetti (motore gen~ nostro) | completo |
+| [`cex_instr_OrbitDrum`](cex_instr_OrbitDrum/) | v3 | Instrument | Drum machine circolare a 8 anelli indipendenti, con campionatore, modulazioni ed effetti (motore gen~ nostro) | completo |
 | [`cex_instr_amenbreak`](cex_instr_amenbreak/) | v1 | Instrument | Crea e suona ritmi amen break: griglia di 4 battute, Chop, kit selezionabili (motore gen~ nostro) | completo |
 | [`cex_audio_Filter`](cex_audio_Filter/) | v2 | Audio effect | Ripples + Moog (gen~) | completo |
 | [`cex_audio_Reverb`](cex_audio_Reverb/) | v2 | Audio effect | Clouds (riverbero) e Oliverb di Parasites (gen~) | completo |
@@ -46,7 +46,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_audio_GrainDelay`](cex_audio_GrainDelay/) | v3 | Audio effect | Beads (gen~) | completo |
 | [`cex_audio_Dynamics`](cex_audio_Dynamics/) | v3 | Audio effect | Streams (gen~) | completo |
 | [`cex_mod_Segments`](cex_mod_Segments/) | v2 | MIDI effect e audio effect (modulatore) | Stages (gen~) | completo |
-| [`cex_mod_Keyframer`](cex_mod_Keyframer/) | v2 | MIDI effect e audio effect (modulatore) | Frames (gen~) | completo |
+| [`cex_mod_Keyframer`](cex_mod_Keyframer/) | v3 | MIDI effect e audio effect (modulatore) | Frames (gen~) | completo |
 | [`cex_mod_Euclid`](cex_mod_Euclid/) | v1 | MIDI effect e audio effect (modulatore) | quattro ritmi euclidei (motore gen~ nostro) | completo |
 
 La versione si vede anche in Live, nella barra del titolo del device (per esempio `cex_instr_Gendy v2`). La scrive lo script `cex_version.js` quando il device si carica: i file `.amxd` non cambiano nome, quindi i set salvati si aprono ancora, e un device che hai rinominato tu tiene il tuo nome. Alla prima apertura di un set vecchio Live può segnarlo come modificato.
@@ -644,7 +644,7 @@ Dettagli: [cex_instr_TableOsc_PROGETTO.md](cex_instr_TableOsc/cex_instr_TableOsc
 
 ---
 
-### cex_instr_OrbitDrum v2
+### cex_instr_OrbitDrum v3
 
 Drum machine con 8 tracce ad anello: ogni anello ha la sua lunghezza, velocità e rotazione, quindi polimetrie e poliritmi sono immediati. Ogni traccia suona un campione; un kit di partenza è già dentro. Motore gen~ nostro, agganciato al trasporto di Live.
 
@@ -669,6 +669,8 @@ Drum machine con 8 tracce ad anello: ogni anello ha la sua lunghezza, velocità 
 - **Macro:** Swing, Chance, Rotate, Cutoff, Decay su tutte le tracce, e Out.
 - **Modulazioni (v2), per traccia:** due LFO a tempo, un valore casuale per colpo e la velocity, ognuno verso un parametro a scelta con la sua quantità (da −100 a +100%).
 - **Effetti (v2):** delay a tempo e riverbero su un bus comune; **Send** è la mandata della traccia, **Duck** abbassa gli effetti sotto i colpi.
+- **Automazione per traccia (v3):** nella lista dei parametri di Live ogni traccia ha i suoi, per esempio `Snare Cutoff` o `Hat Steps`: l'automazione resta su quella traccia, qualunque sia la traccia scelta sul device.
+- **Suono (v3):** i campioni brillanti restano puliti anche con Tune molto alto, e un primo passo con Time negativo suona anche quando Play parte da lì.
 - **Uscite separate (v2):** la griglia Outputs manda ogni traccia a 1/2, 3/4, 5/6 o 7/8. Per sentire le coppie da 3 a 8 serve una traccia audio di Live con **Audio From** sulla traccia di OrbitDrum e poi sulla coppia.
 - **Rec (v2):** con Live in Play scrive nel pattern le note suonate da MIDI o dal Launchpad, sul passo più vicino.
 - **To Clip (v2):** scrive il pattern in una clip MIDI nel primo slot vuoto della traccia (note da C1 a G1). Serve per portarlo su un Drum Rack: lanciata sulla stessa traccia raddoppia i colpi.
@@ -998,7 +1000,7 @@ Il generatore di segmenti di Stages come modulatore: fino a 6 segmenti (Ramp, St
 
 Dettagli: [cex_mod_Segments_PROGETTO.md](cex_mod_Segments/cex_mod_Segments_PROGETTO.md)
 
-### cex_mod_Keyframer v2
+### cex_mod_Keyframer v3
 
 Il keyframer di Frames come modulatore: salvi dei fotogrammi di 4 valori in punti diversi di **Frame** e il device li interpola, a mano, in un ciclo o un passo alla volta. Le 4 uscite (i 4 canali) modulano 4 parametri qualsiasi di Live con i tasti **Map**. Motore in **gen~** (port fatto da noi del codice di Frames). Due versioni: `cex_midi_Keyframer` e `cex_audio_Keyframer`.
 
@@ -1027,11 +1029,13 @@ Il keyframer di Frames come modulatore: salvi dei fotogrammi di 4 valori in punt
   - se Frame è su un fotogramma, i dial Ch 1–4 lo mostrano e lo modificano, come sul modulo;
   - fino a 64 fotogrammi, salvati con il set di Live.
 - **Ease 1–4:** la curva tra un fotogramma e l'altro per ogni canale: Step, Linear, In 4, Out 4, Sine, Bounce.
+- **Response 1–4 (v3):** la risposta di ogni canale, da Lin a Exp: Exp parte piano e finisce in fretta. Vale anche in Poly.
+- **Trigger (v3):** un impulso ogni volta che si raggiunge un fotogramma (in Poly a ogni ciclo del canale 1). Lo slot **T** lo collega a un parametro di Live, con durata e Depth T; nella versione MIDI può anche suonare una nota.
 - **Drive:** **Manual** (solo il dial Frame), **Loop** (Frame scorre con **Rate**, o a tempo di Live con **Sync** e **Ratio**), **Step** (ogni gate, nota, transiente o **Trig**, salta al fotogramma successivo).
 - **Display:** fotogrammi, le 4 curve, Frame (tratteggiato) e posizione; nel layout B è grande e un clic sposta Frame.
 - **Map** e **Depth** come in `cex_mod_TideMod`; **Amount** per tutte le uscite, Thresh nella versione Audio.
 - **Launchpad:** riga 1 Manual, Loop, Step, Sync, Add, Delete e Trig; righe 2–3 Frame in 16 passi; righe 4–8 pad XY Ch 1 × Ch 2 (layout A) o 40 snapshot (layout B); colonna destra: tasto 2 = Frames/Poly, tasto 3 = Freeze. In Poly le righe 2–3 sono Rate e il pad XY è Shape × Ph Spr.
-- **Roto-Control:** pagina *Frames* (Frame, Ch 1–4, Rate, Drive, Amount) e pagina *Map* (Depth 1–4, Ratio, Sync, Trig, Add o Thresh), pagina *Poly* (Mode, Shape, Sh Spr, Ph Spr, Couple, Rate, Freeze, Sync).
+- **Roto-Control:** pagina *Frames* (Frame, Ch 1–4, Rate, Drive, Amount) e pagina *Map* (Depth 1–4, Ratio, Sync, Trig, Add o Thresh), pagina *Poly* (Mode, Shape, Sh Spr, Ph Spr, Couple, Rate, Freeze, Sync), pagina *Response* (Resp 1–4, Trig Len, Trig Note, Depth T).
 
 Dettagli: [cex_mod_Keyframer_PROGETTO.md](cex_mod_Keyframer/cex_mod_Keyframer_PROGETTO.md)
 

@@ -5,6 +5,8 @@
 // pan level), ma = amount. Outputs: 1-8 four stereo pairs (pr = pair of the track), 9-10 send to the effects
 Buffer smp("cex_od_s");
 Buffer st("cex_od_st");
+Buffer mips("cex_od_m");    // the sample again, one, two... octaves darker and shorter (od_engine.js): no aliasing when it is played faster
+Param mip(0);
 Param trk(0);
 Param tune(0);
 Param start(0);
@@ -132,8 +134,28 @@ x0 = 0;
 x1 = 0;
 if (ph < len - 1) {
 	am = env * g * fin;
-	x0 = peek(smp, ph, 0, interp="linear") * am;
-	x1 = peek(smp, ph, ch, interp="linear") * am;
+	x0 = peek(smp, ph, 0, interp="linear");
+	x1 = peek(smp, ph, ch, interp="linear");
+	if (mip > 0.5 && inc > 1.14) {
+		// level q = the sample at 1/2^q of its rate; between two levels a crossfade
+		oc = log2(inc);
+		q0 = floor(oc);
+		wm = clamp((oc - q0 - 0.2) / 0.3, 0, 1);
+		q1 = min(q0 + 1, mip);
+		q0 = min(q0, mip);
+		if (q0 > 0.5) {
+			at = peek(mips, q0, 0) + ph * pow(2, -q0);
+			x0 = peek(mips, at, 0, interp="cubic");
+			x1 = peek(mips, at, ch, interp="cubic");
+		}
+		if (wm > 0) {
+			at = peek(mips, q1, 0) + ph * pow(2, -q1);
+			x0 = x0 + (peek(mips, at, 0, interp="cubic") - x0) * wm;
+			x1 = x1 + (peek(mips, at, ch, interp="cubic") - x1) * wm;
+		}
+	}
+	x0 = x0 * am;
+	x1 = x1 * am;
 }
 if (pho < len - 1 && go > 0.00001) {
 	x0 = x0 + peek(smp, pho, 0, interp="linear") * go;

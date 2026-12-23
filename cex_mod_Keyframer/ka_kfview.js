@@ -4,6 +4,7 @@
 // Inlet 0:  buf <name>      buffer~ to write (channel 1 position, 2-5 values)
 //           f <frame>        current Frame        c <ch 1-4> <value>   channel dial (edits the keyframe under Frame)
 //           e <ch 1-4> <0-5> easing (drawing)     p <pos>              position from the engine
+//           r <ch 1-4> <0-100> response (drawing)  hit <i> keyframe i was reached (red mark)
 //           add | del | clear
 // Outlet 0: nk <n> (to gen~), frame <v> (click on the display), set <ch> <value> (dials follow the keyframe)
 
@@ -17,7 +18,10 @@ mgraphics.autofill = 0;
 const TOL = 0.01, MAXK = 64;
 let keys = [];              // [{t, v: [4]}] sorted by t
 let bufname = null, frame = 0, pos = 0;
-const chv = [0.5, 0.5, 0.5, 0.5], eas = [1, 1, 1, 1];
+const chv = [0.5, 0.5, 0.5, 0.5], eas = [1, 1, 1, 1], rsp = [0, 0, 0, 0];
+let lit = -1;
+const off = new Task(() => { lit = -1; mgraphics.redraw(); });
+function resp(v, r) { return r > 0 ? v + ((Math.pow(1000, v) - 1) / 999 - v) * r / 100 : v; }   // as in keyframer.genexpr
 const COLS = [[0.94, 0.66, 0.12], [0.36, 0.79, 0.65], [0.69, 0.66, 0.93], [0.37, 0.72, 0.85]];
 
 function dims() {
@@ -78,9 +82,13 @@ function paint() {
 	for (let c = 0; c < 4; c++) {
 		g.set_source_rgba(COLS[c][0], COLS[c][1], COLS[c][2], 0.95); g.set_line_width(1.4);
 		const N = Math.max(40, Math.floor(w));
-		for (let s = 0; s <= N; s++) { const x = s / N, y = Y(evalAt(x, c)); if (s === 0) g.move_to(0, y); else g.line_to(x * w, y); }
+		for (let s = 0; s <= N; s++) { const x = s / N, y = Y(resp(evalAt(x, c), rsp[c])); if (s === 0) g.move_to(0, y); else g.line_to(x * w, y); }
 		g.stroke();
 	}
+	keys.forEach((q, i) => {
+		if (i === lit) g.set_source_rgba(1, 0.33, 0.25, 1); else g.set_source_rgba(0.85, 0.31, 0.25, 0.4);
+		g.rectangle(Math.max(0, Math.min(w - 6, q.t * w - 3)), 0, 6, i === lit ? 6 : 3); g.fill();
+	});
 	// frame (dashed) and position
 	g.set_source_rgba(0.6, 0.6, 0.6, 1); g.set_line_width(1);
 	for (let y = 0; y < h; y += 6) { g.move_to(frame * w, y); g.line_to(frame * w, Math.min(h, y + 3)); }
@@ -113,6 +121,8 @@ function c(ch, v) {
 	else mgraphics.redraw();
 }
 function e(ch, v) { ch = Math.floor(ch) - 1; if (ch >= 0 && ch < 4) { eas[ch] = Math.round(v); mgraphics.redraw(); } }
+function r(ch, v) { ch = Math.floor(ch) - 1; if (ch >= 0 && ch < 4) { rsp[ch] = v; mgraphics.redraw(); } }
+function hit(i) { lit = i | 0; off.cancel(); off.schedule(200); mgraphics.redraw(); }
 function p(v) { pos = v; mgraphics.redraw(); }
 function add() {
 	const i = under();

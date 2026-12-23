@@ -1,6 +1,8 @@
-# cex_instr_OrbitDrum v2 — progetto
+# cex_instr_OrbitDrum v3 — progetto
 
 Drum machine Max for Live (**instrument**) con 8 tracce ad anello: ogni traccia ha lunghezza, velocità e rotazione proprie, un campionatore interno e valori diversi per ogni passo.
+
+**Stato (23/12/2026): v3 completa, provata in simulazione, in Max e in Live dall'utente.**
 
 **Stato (19/12/2026): v2 completa, provata in simulazione, in Max e in Live.**
 Prima prova in Live: muto. Al caricamento un `live.drop` vuoto manda la parola `none`, presa per un file: il kit interno non veniva caricato. Corretto in `od_engine.js` (`none` = nessun file; se un file non si legge torna il suono interno).
@@ -18,7 +20,7 @@ L'idea del sequencer circolare con anelli indipendenti viene da Patterning 3 (Ol
 - **Per ogni passo:** Vel, Prob, Time (da −1/2 a +1/2 passo), Rat (1–8 colpi, ognuno più debole del 12%), Pitch (±24 semitoni), Cut (±4 ottave), Pan.
 - **Rotate / Auto Rot:** Rotate sposta l'anello; Auto Rot lo sposta di altrettanti passi a ogni giro.
 - **Pattern:** 16, ognuno con una versione **Fill** (la prima volta è una copia del pattern). Il pattern nuovo parte alla battuta successiva, il Fill subito. I passi e le impostazioni dell'anello sono del pattern; il suono è della traccia, uguale in tutti i pattern.
-- **Voce:** un `gen~` per traccia (`other/voice.genexpr`): lettura lineare del campione mono o stereo, Tune, Start, Decay, Drive, passa-basso a 12 dB (SVF), Pan, Level. Un nuovo colpo sfuma il precedente in pochi ms.
+- **Voce:** un `gen~` per traccia (`other/voice.genexpr`): lettura del campione mono o stereo (dalla v3 senza aliasing), Tune, Start, Decay, Drive, passa-basso a 12 dB (SVF), Pan, Level. Un nuovo colpo sfuma il precedente in pochi ms.
 - **Kit iniziale:** otto suoni calcolati dallo script, quindi il device suona anche senza campioni.
 - **Salvataggio:** pattern, impostazioni, suoni e mute in un pattr nascosto (`od_store`), due interi per ogni passo modificato. I percorsi dei campioni li salvano gli otto `live.drop` (parametri di tipo file).
 - **Note MIDI:** da C1 a G1 (36–43) suonano le tracce, senza i valori dei passi.
@@ -32,6 +34,15 @@ L'idea del sequencer circolare con anelli indipendenti viene da Patterning 3 (Ol
 - **Rec:** l'engine legge passo e posizione nel passo da `---ost`. Un passo ancora da venire viene scritto dopo che è passato, altrimenti suonerebbe due volte. Non si registra se il pattern mostrato non è quello che suona. Rec si spegne quando il set si riapre.
 - **To Clip:** `create_clip` e `add_new_notes` della Live API. La clip dura quanto serve perché tutti gli anelli tornino all'inizio, al massimo 16 battute. Comprende swing, Time, ratchet, rotazioni e condizioni; la probabilità diventa quella della nota. Restano fuori Pitch, Cut, Pan e la macro Chance.
 - **Salvataggio:** formato 2; i dati del formato 1 (v1) si aprono ancora.
+
+## v3
+
+Nessun comando nuovo sul pannello: la v3 toglie i tre limiti noti della v2.
+
+- **Parametri per traccia:** ogni traccia ha i suoi 15 parametri di Live, da `Kick Steps` a `Perc Mute` (120 in tutto). Non si vedono sul device: si scelgono nella lista dell'automazione di Live e nel Roto-Control. Un'automazione su `Snare Cutoff` agisce quindi sul rullante, qualunque sia la traccia scelta. Le manopole del pannello restano quelle della traccia scelta e i due valori si seguono.
+- L'engine scrive un parametro solo quando il valore cambia davvero, perché una scrittura sospende la sua automazione in Live. Steps, Rate, Rotate, Auto Rot e Swing sono del pattern: se due pattern hanno valori diversi, il cambio di pattern li riscrive.
+- **Tune senza aliasing:** `od_engine.js` prepara cinque copie del campione, ognuna a metà della frequenza della precedente (passa-basso half-band a 63 coefficienti, `buffer~ ---om0`…`7`), e la voce legge quella adatta all'altezza, con una dissolvenza tra due copie. Fino a circa +2 semitoni legge il campione originale, come nella v2. I file oltre 30 secondi restano a lettura lineare.
+- **Primo passo in anticipo:** se Play parte su un passo con Time negativo, il colpo suona subito. Nel loop di Live i colpi anticipati del primo passo del loop suonano prima del salto (nella v2 sparivano), e quelli del passo dopo la fine del loop non suonano più.
 
 ## Layout
 
@@ -57,12 +68,11 @@ L'idea del sequencer circolare con anelli indipendenti viene da Patterning 3 (Ol
 - **Sound:** Start, Cutoff, Reso, Drive, Pan, Chance, M Cutoff, M Decay.
 - **Play:** Track, Pattern, Fill, Mode, M Swing, M Rotate, Out, Lane.
 - **FX:** Send, Time, Feedbk, Delay, Reverb, Size, Duck, Rec.
+- **Kick … Perc (v3):** una pagina per traccia con Tune, Decay, Cutoff, Drive, Pan, Level, Send, Mute.
 
 ## Limiti noti
 
-- Le manopole di traccia e suono agiscono sulla traccia scelta: un'automazione su Steps o Cutoff segue quindi la selezione. Pattern, Fill, macro e Out si automatizzano senza problemi.
-- Il primo passo non può suonare in anticipo (Time negativo) quando Live parte da quel punto.
-- Con Tune molto in alto i campioni brillanti possono dare aliasing (lettura lineare).
+- Le automazioni sulle manopole del pannello (`Tune`, `Steps`…) seguono la traccia scelta: per una traccia fissa si usano i parametri con il suo nome (v3).
 
 ## File
 
@@ -77,3 +87,5 @@ L'idea del sequencer circolare con anelli indipendenti viene da Patterning 3 (Ol
 | 19/12/2026 | Studio delle funzioni dalla pagina pubblica, mockup A/B e Window approvati. |
 | 19/12/2026 | v1 costruita. Simulazione del sequencer: polimetria, swing, anticipo e ritardo, ratchet, rotazione, loop, cambio di pattern corretti. In Max: colpi sulla griglia, campione stereo a 32 kHz intonato giusto, CPU circa 4%, salvataggio e riapertura dei dati identici (in node). In gen~ `e` è una costante riservata. `live.tab` non fa una griglia 4×4: i pattern sono disegnati da `od_view.js`. |
 | 19/12/2026 | v2: condizioni, modulazioni, effetti, uscite separate, Rec, To Clip, layout C. Simulazione: v1 invariata, condizioni giuste, set della v1 riaperti identici, clip uguale al sequencer (errore massimo 0,0003 battiti). In Max: groove, ripetizioni del delay ogni 0,375 s a 120 BPM, pan mosso dall'LFO, tracce instradate fuori dall'uscita principale, nessun errore del device in console. Provata in Live dall'utente: funziona. |
+| 23/12/2026 | v3: parametri per traccia, Tune senza aliasing, primo passo in anticipo. Simulazione: con passi normali il sequencer dà gli stessi colpi della v2; dati riaperti identici; ids degli oggetti invariati. In Max: seno a 9 kHz con Tune +19, la frequenza falsa passa da −22 dB a meno di −70 dB; con Tune +12 il livello cambia di 2 dB; passo 1 con Time −0,3 suona all'avvio; i parametri per traccia seguono le manopole e viceversa. |
+| 23/12/2026 | v3 provata in Live dall'utente: funziona. Completo. |

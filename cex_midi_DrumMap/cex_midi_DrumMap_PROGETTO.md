@@ -14,12 +14,12 @@ Compilato l'11/12/2026 da `X:\Strumenti\vb.mi-dev` (MSBuild, Release x64) e inst
 - 8 uscite segnale 0/1: BD, SD, HH, accenti BD/SD/HH (con `config 0`), impulsi da 1/16, impulsi casuali da 1/32.
 - Messaggi: `bang` (reset a tempo), `reset`, `euclid <canale 0-2> <passi 1-32> <note>`, `info`.
 - Attributi: `mode` (Normal, Euclid), `swing`, `ext_clock`, `config` (Accents, Clock_Info), `resolution` (4, 8, 24 PPQN), `gate_mode`.
-- Con il clock interno lo swing è di Grids; con il clock esterno non c'è swing.
+- Lo swing dell'external vale solo con il suo clock interno. Il device non lo usa: lo swing lo fa il nostro clock (sotto), quindi funziona sempre.
 
 ## Come funziona
 
 - **Clock:** lo genera il device. Un `phasor~` (agganciato al trasporto di Live con Sync, oppure libero a Rate BPM) che dura un ottavo con Div 1/32, un quarto con 1/16, una metà con 1/8 passa da comparatori MSP che ne fanno un'onda quadra con quattro impulsi per ottavo, cioè un impulso ogni 1/32 (o 1/16, 1/8 secondo Div). Grids è in `ext_clock 1` e `resolution 1` (8 PPQN): un impulso = un passo, 32 passi = una battuta, tutta la risoluzione della mappa.
-- **Swing:** sposta il 2° e il 4° trentaduesimo di ogni ottavo (fino al 16% dell'ottavo). Le soglie dei comparatori le calcola `dm_engine.js`. Funziona sia con Sync sia senza.
+- **Swing:** ritarda il secondo sedicesimo di ogni ottavo (3° e 4° impulso, fino al 16% dell'ottavo). Le soglie dei comparatori le calcola `dm_engine.js`. Funziona con Sync e senza, in tutti i modi. Misura in Max a 120 BPM con Swing 100 (23/12/2026): sedicesimi di 85 e 165 ms invece di 125 e 125, in Map con Sync, in Map senza Sync e in Euclid.
 - **Gate mode:** Grids tiene alte le uscite fino alla discesa del clock, così `snapshot~` può leggere l'accento del colpo. Dalla v3 il fronte del colpo è visto 64 campioni dopo (`delay~ 64`): letti insieme, l'accento a volte era ancora quello di prima.
 - **Modo Map:** X, Y e Chaos scelgono il punto della mappa; BD, SD, HH sono le densità (ingressi float 1–6 di Grids).
 - **Modo Euclid:** BD, SD, HH diventano il Fill. Dalla v2 il pattern lo calcola `dm_engine.js` (algoritmo di Bjorklund scritto da noi), perché l'external non ha la rotazione: stessi pattern, accenti e arrotondamenti di Grids. Un passo = due impulsi del clock (1/16 con Div 1/32).
@@ -93,3 +93,4 @@ Regole scritte da zero in `dm_engine.js` (l'idea viene da AMBIENTWS, che non ha 
 | 13/12/2026 | Aggiunto **Div** (1/32, 1/16, 1/8): con Sync mancava una divisione sulla UI e il passo era sempre 1/32. Div si attiva con Sync, Rate senza. Non è negli snapshot del Launchpad, per non rompere quelli salvati. |
 | 19/12/2026 | v2: modo Sieve, Rotate per parte in Euclid e Sieve. Euclid ora calcolato nello script: identico alla tabella di Grids (1024 voci) e alla v1 su 200.000 impulsi con Fill e Length che cambiano. Snapshot della v1 (22 valori) ancora leggibili. In Max: pattern uguali alla simulazione, note entro 1-2 ms tranne i primi colpi alla partenza del trasporto, uguale nel modo Map; nessun errore del device in console. Provata in Live dall'utente: funziona. |
 | 22/12/2026 | v3: Drift (Drop, Ghost, Late, Roll per parte, Repeat, New), pannello a destra (664 → 818 px). Simulazione: con Drift a 0 lo script si comporta come la v2 su 50.000 impulsi; snapshot di v1 (22 valori) e v2 (40) ancora leggibili, con Drift a 0. In Max trovati e corretti due difetti già presenti nella v2, nel modo Map: Chaos a 0 lasciava la casualità al 50 % e gli accenti a volte erano letti sbagliati. Dopo la correzione, con Chaos a 0, 5 battute confrontate sono identiche, con e senza Drift (Repeat 1). Provata in Live dall'utente: funziona. |
+| 23/12/2026 | Controllato il limite "con il clock esterno non c'è swing": riguarda solo l'external, non il device. Swing misurato in Max con Sync, senza Sync e in Euclid: funziona. Corretta la documentazione, device invariato. |

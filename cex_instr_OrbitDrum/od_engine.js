@@ -20,12 +20,15 @@ const SNDG = ["tune", "start", "decay", "cut", "res", "drv", "pan", "lev", "snd"
 const MOD = ["L1_Rate", "L1_Shape", "L2_Rate", "L2_Shape", "M1_To", "M1_Amt", "M1_On", "M2_To", "M2_Amt", "M2_On", "M3_To", "M3_Amt", "M3_On", "M4_To", "M4_Amt", "M4_On"];
 const MOD0 = [5, 0, 7, 0, 3, 0, 1, 6, 0, 1, 0, 0, 1, 2, 0, 1];
 const LBEATS = [1 / 8, 1 / 4, 1 / 3, 1 / 2, 2 / 3, 1, 2, 0, 0, 0, 0];   // 1/32 1/16 1/8T 1/8 1/4T 1/4 1/2, then 1 2 4 8 bars
+// every track has its own parameters too, for automation: Kick Steps ... Perc Mute (no control on the device)
+const TNAMES = ["Kick", "Snare", "Hat", "Open", "Clap", "Tom", "Rim", "Perc"], TPAR = SEQ.concat(SND, ["Mute"]), NTP = TPAR.length;
+const PATCHER = this.patcher;
 const RATES = [1 / 4, 1 / 3, 1 / 2, 2 / 3, 1, 3 / 2, 2, 3, 4];
 
 let D = new Float64Array(DSIZE), Q = [], S = [], M = [], pair = new Array(NT).fill(0), mute = new Array(NT).fill(0);
 let rec = 0, mac = { msw: 0, mrot: 0 };
 let sel = 0, pat = 0, fill = 0, divide = 0, barLen = 4, ready = false, restored = false;
-let bd = null, bp = null, bs = null, smp = [], clip = null, hitN = 0;
+let bd = null, bp = null, bs = null, smp = [], mips = [], clip = null, hitN = 0;
 const files = new Array(NT).fill(""), pending = new Array(NT).fill(false);
 
 function idx(p, f, t, i) { return (((p * 2 + f) * NT + t) * NS + i) * NF; }
@@ -58,6 +61,30 @@ function pokeAll() {
 	for (let p = 0; p < NP; p++) for (let t = 0; t < NT; t++) { pokeTrack(p, 0, t); pokeTrack(p, 1, t); pokeSeq(p, t); }
 	if (bp) bp.poke(1, 1024, mute.concat(pair));
 }
+const tobj = {}; let shown = [];                       // shown: what the parameters hold. Only real changes are written: writing one stops its automation in Live
+function mirror(t, i) {                                // the parameter of the track shows the value, without output
+	const n = TNAMES[t] + " " + TPAR[i].replace("_", " "), o = tobj[n] || (tobj[n] = PATCHER.getnamed(n)), k = t * NTP + i;
+	const v = i < SEQ.length ? Q[pat * NT + t][i] : i < NTP - 1 ? S[t][i - SEQ.length] : mute[t];
+	if (!o || shown[k] === v) return;
+	shown[k] = v; o.message("set", v);
+}
+function mirrorAll(n) { for (let t = 0; t < NT; t++) for (let i = 0; i < n; i++) mirror(t, i); }
+function tp(k, v) {                                    // from the parameters of the tracks
+	if (!ready) return;
+	const t = Math.floor(k / NTP), i = k % NTP;
+	shown[k] = v;
+	if (i === NTP - 1) { v = v ? 1 : 0; if (mute[t] !== v) { mute[t] = v; pokeMute(t); } return; }
+	if (value(t, i, v) && t === sel) outlet(0, TPAR[i], v);
+}
+function value(t, i, v) {                              // one value of ring or sound; false = nothing new
+	const a = i < SEQ.length ? Q[pat * NT + t] : S[t], j = i < SEQ.length ? i : i - SEQ.length;
+	if (a[j] === v) return false;
+	a[j] = v;
+	if (i < SEQ.length) { pokeSeq(pat, t); dirty(); } else outlet(1, t, SNDG[j], v);
+	store();
+	return true;
+}
+function pokeMute(t) { if (bp) bp.poke(1, 1024 + t, mute[t]); store(); dirty(); }
 function dirty() { outlet(4, "dirty"); }
 function showTrack() {                                 // the dials follow the selected track
 	const q = Q[pat * NT + sel];
@@ -125,14 +152,14 @@ function restore() {
 	const a = arrayfromargs(arguments);
 	if (a.length < 100 || !unpackAll(a)) return;
 	restored = true;
-	if (ready) { pokeAll(); sendSounds(); showTrack(); dirty(); }
+	if (ready) { pokeAll(); sendSounds(); shown = []; mirrorAll(NTP); showTrack(); dirty(); }
 }
 
 // ---------- start ----------
 function bufs() {
 	const a = arrayfromargs(arguments);
 	bd = new Buffer(a[0]); bp = new Buffer(a[1]); bs = new Buffer(a[2]);
-	smp = a.slice(3).map(n => new Buffer(n));
+	smp = a.slice(3, 3 + NT).map(n => new Buffer(n)); mips = a.slice(3 + NT).map(n => new Buffer(n));
 }
 function init() {
 	if (!bd) return;
@@ -147,7 +174,7 @@ function init() {
 	outlet(6, "Rec", 0);                                // never left on by a saved set
 	watchLoop();
 	outlet(4, "pat", pat); outlet(4, "fill", fill);
-	showTrack(); dirty();
+	shown = []; mirrorAll(NTP); showTrack(); dirty();
 }
 // the loop of the arrangement: the sequencer must know where Live jumps back
 let obs = [];
@@ -191,6 +218,41 @@ function loaded(t) {
 	pending[t] = false;
 	kit[t] = 0;
 	outlet(1, t, "fsr", n / ms * 1000);
+	darker(t);
+}
+// copies of the sample at 1/2, 1/4 ... of its rate, for voice.genexpr. First 8 values: where every level starts
+const HB = (() => {                                    // half-band low-pass, 63 taps: only the odd ones are not zero
+	const h = [];
+	for (let k = 1; k < 32; k += 2) h.push(Math.sin(Math.PI * k / 2) / (Math.PI * k) * (0.42 + 0.5 * Math.cos(Math.PI * k / 32) + 0.08 * Math.cos(2 * Math.PI * k / 32)));
+	const s = 0.5 + 2 * h.reduce((a, b) => a + b, 0);
+	return h.map(v => v / s).concat(0.5 / s);
+})();
+const LEVELS = 5, LONGEST = 48000 * 30;               // longer files are read as they are
+const todo = new Set(), work = new Task(() => { const l = [...todo]; todo.clear(); l.forEach(makeDarker); });
+function darker(t) { outlet(1, t, "mip", 0); todo.add(t); work.cancel(); work.schedule(20); }
+function halve(x) {
+	const n = x.length, m = (n + 1) >> 1, y = new Float32Array(m), c = HB[16];
+	for (let i = 0; i < m; i++) {
+		let s = x[2 * i] * c;
+		for (let j = 0, k = 1; j < 16; j++, k += 2) { const a = 2 * i - k, b = 2 * i + k; s += HB[j] * ((a >= 0 ? x[a] : 0) + (b < n ? x[b] : 0)); }
+		y[i] = s;
+	}
+	return y;
+}
+function makeDarker(t) {
+	const src = smp[t], n = src ? src.framecount() : 0, nc = src ? Math.min(2, src.channelcount()) : 0;
+	if (!mips[t] || n < 64 || n > LONGEST || pending[t]) return;
+	const at = [0], pad = 8; let size = 16;
+	for (let l = 1, m = n; l <= LEVELS; l++) { m = (m + 1) >> 1; at.push(size); size += m + pad; }
+	mips[t].send("sizeinsamps", size, nc);
+	for (let c = 1; c <= nc; c++) {
+		let x = Float32Array.from(src.peek(c, 0, n));
+		const all = new Array(size).fill(0);
+		for (let l = 1; l <= LEVELS; l++) { x = halve(x); for (let i = 0; i < x.length; i++) all[at[l] + i] = x[i]; }
+		if (c === 1) for (let l = 1; l <= LEVELS; l++) all[l] = at[l];
+		mips[t].poke(c, 0, all);
+	}
+	outlet(1, t, "mip", LEVELS);
 }
 // built-in kit, computed here at 48 kHz: the device plays even without samples
 function builtin(t) {
@@ -224,21 +286,21 @@ function builtin(t) {
 	smp[t].send("sizeinsamps", n, 1);
 	smp[t].poke(1, 0, x);
 	outlet(1, t, "fsr", R);
+	darker(t);
 }
 
 // ---------- controls ----------
 function dial(name, v) {                               // a dial, for the selected track
 	if (!ready) return;
 	const a = SEQ.indexOf(name), b = SND.indexOf(name);
-	if (a >= 0) {
-		if (Q[pat * NT + sel][a] === v) return;
-		Q[pat * NT + sel][a] = v; pokeSeq(pat, sel); dirty();
-	} else if (b >= 0) { S[sel][b] = v; outlet(1, sel, SNDG[b], v); }
-	else { const m = MOD.indexOf(name); if (m < 0) return; M[sel][m] = v; sendMod(sel); }
+	if (a >= 0 || b >= 0) { const i = a >= 0 ? a : SEQ.length + b; if (value(sel, i, v)) mirror(sel, i); return; }
+	const m = MOD.indexOf(name);
+	if (m < 0) return;
+	M[sel][m] = v; sendMod(sel);
 	store();
 }
 function track(v) { sel = v; if (ready) showTrack(); }
-function pattern(v) { pat = v; if (!ready) return; needFill(); outlet(2, "pat", v); outlet(4, "pat", v); showTrack(); }
+function pattern(v) { pat = v; if (!ready) return; needFill(); outlet(2, "pat", v); outlet(4, "pat", v); mirrorAll(SEQ.length); showTrack(); }
 function filling(v) { fill = v ? 1 : 0; if (!ready) return; needFill(); outlet(2, "fill", fill); outlet(4, "fill", fill); }
 // the first time, the Fill version of a pattern starts as a copy of the pattern
 function needFill() {
@@ -254,7 +316,7 @@ function mode(v) {
 	for (let p = 0; p < NP; p++) for (let t = 0; t < NT; t++) pokeSeq(p, t);
 }
 function timesig(a, b) { if (a > 0 && b > 0) { barLen = a * 4 / b; outlet(2, "bar", barLen); mode(divide); if (ready) for (let t = 0; t < NT; t++) sendMod(t); } }
-function setmute(t) { mute[t] = mute[t] ? 0 : 1; if (bp) bp.poke(1, 1024 + t, mute[t]); store(); dirty(); }
+function setmute(t) { mute[t] = mute[t] ? 0 : 1; pokeMute(t); mirror(t, NTP - 1); }
 function setpair(t, p) { pair[t] = p; if (bp) bp.poke(1, 1032 + t, p); outlet(1, t, "pr", p); store(); dirty(); }
 function select(t) { outlet(6, "Track", t); }
 function choose(p) { outlet(6, "Pattern", p); }
@@ -292,7 +354,7 @@ function paste() {
 	if (!clip) return;
 	D.set(clip.d, idx(pat, 0, 0, 0));
 	for (let t = 0; t < NT; t++) { Q[pat * NT + t] = clip.q[t].slice(); pokeTrack(pat, 0, t); pokeTrack(pat, 1, t); pokeSeq(pat, t); }
-	store(); showTrack(); dirty();
+	store(); mirrorAll(SEQ.length); showTrack(); dirty();
 }
 // MIDI notes C1-G1 (36-43) play the tracks
 function note(p, v) {

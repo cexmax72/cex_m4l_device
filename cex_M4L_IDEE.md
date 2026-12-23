@@ -1,6 +1,6 @@
 # cex_M4L — idee e proposte ancora aperte
 
-Aggiornato il 22/12/2026. Raccoglie in un posto solo tutto quello che nei documenti del repository è ancora da fare: idee per device nuovi, aggiunte ai device esistenti, versioni VST3 e questioni tecniche. Quello che è già costruito non compare qui: sta nel [README](README.md) e nella cronologia del [catalogo](cex_M4L_CATALOGO.md).
+Aggiornato il 23/12/2026. Raccoglie in un posto solo tutto quello che nei documenti del repository è ancora da fare: idee per device nuovi, aggiunte ai device esistenti, versioni VST3 e questioni tecniche. Quello che è già costruito non compare qui: sta nel [README](README.md) e nella cronologia del [catalogo](cex_M4L_CATALOGO.md).
 
 Quando un'idea viene costruita si toglie da questo documento e si aggiunge una riga alla cronologia del catalogo. Per ogni idea scelta il giro è il solito: mockup A/B, costruzione, prova in Max, prova in Live.
 
@@ -11,7 +11,6 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 | Idea | Tipo | Lavoro |
 |---|---|---|
 | [Versioni VST3](#versioni-vst3) | port | – |
-| [Device congelati per Mac](#device-congelati-per-mac) | distribuzione | – |
 
 ## Versioni VST3
 
@@ -35,20 +34,9 @@ Da fare più avanti. Servono per usare alcuni device anche in Bitwig. Max non co
 
 ## Questioni tecniche aperte
 
-### Device congelati per Mac
-
-I device congelati contengono solo le build Windows di vb.mi. Per il Mac servirebbero anche le build `.mxo` accanto agli external.
-
-### Limiti noti
-
-Sono scritti nelle schede dei progetti come limiti, non come proposte:
-
-- `cex_instr_OrbitDrum`: le manopole di traccia e suono agiscono sulla traccia scelta, quindi la loro automazione segue la selezione; con Tune molto in alto i campioni brillanti possono dare aliasing; il primo passo non può suonare in anticipo quando Live parte da quel punto.
-- `cex_mod_Keyframer`: mancano la risposta lin/exp per canale e l'uscita di trigger del modulo.
-- `cex_midi_DrumMap`: con il clock esterno non c'è swing.
-
 ## Da non fare
 
+- **Device congelati per Mac:** tolti dalle cose da fare su richiesta dell'utente (23/12/2026).
 - **Synth a wavetable in `cex_audio_GrainDelay`:** tolto su richiesta dell'utente, da non riproporre.
 - **Modo Delay di Parasites in `cex_audio_CrossMod`:** c'è già `cex_audio_GrainDelay`.
 - **Delay a nota, gliss e operazioni sul buffer in `cex_audio_Granular`:** sono già in `cex_audio_GrainDelay`.

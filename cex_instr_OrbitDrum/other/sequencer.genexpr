@@ -65,13 +65,21 @@ if (play < 0.5) {
 } else {
 	pl = peek(lastp, t, 0);
 	dp = p - pl;
+	first = 0;
+	lb = ls * spb;
+	le = (ls + ll) * spb;
 	if (pl < -100000000) {
 		pl = p - 0.03 * spb * bps;
+		first = 1;
 		poke(fcyc, floor(p / L), t, 0);
 		poke(lcond, 1, t, 0);
 	} else if (dp < 0 || dp > 0.5) {
 		pl = p - 0.003 * spb * bps;
-		poke(rleft, 0, t, 0);
+		if (lon > 0.5 && dp < 0 && abs(dp + le - lb) < 0.1) {
+			// Live's loop: early steps of its start have already played before the jump, and a ratchet goes on
+			pl = max(pl, lb - 0.000001);
+			poke(rnext, peek(rnext, t, 0) - le + lb, t, 0);
+		} else { poke(rleft, 0, t, 0); }
 	}
 	poke(lastp, p, t, 0);
 	// ratchets of the last hit
@@ -87,20 +95,25 @@ if (play < 0.5) {
 	}
 	// the step under the playhead (on time or late) and the next one (early)
 	for (c = 0; c < 2; c += 1) {
-		k = floor(p) + c;
+		kt = floor(p) + c;
+		k = kt;
+		// the step after the end of Live's loop is the first of the loop
+		if (c > 0.5 && lon > 0.5 && p < le && abs(kt - le) < 0.001) { k = floor(lb + 0.5); }
 		off = rot + aro * floor(k / L);
 		q = k - off;
 		i = q - L * floor(q / L);
 		b = (((cpat * 2 + fill) * 8 + t) * 64 + i) * 8;
 		odd = k - 2 * floor(k / 2);
 		o = clamp(peek(dat, b + 3, 0) + odd * sw, -0.5, 0.95);
-		te = k + o;
+		te = kt + o;
 		if (c < 0.5) {
 			poke(st, i, t, 0);
 			poke(st, off, 48 + t, 0);
 			poke(st, p - k, 56 + t, 0);
 		}
-		if (te > pl && te <= p && peek(dat, b, 0) > 0.5 && mute < 0.5) {
+		// Play starts right on an early step: it plays at once
+		late = first * (c < 0.5) * (o < 0) * (p - kt < clamp(0.06 * spb * bps, 0.25, 0.5));
+		if ((te > pl || late > 0.5) && te <= p && peek(dat, b, 0) > 0.5 && mute < 0.5) {
 			cd = peek(dat, b, 0) - 1;
 			cyc = floor(k / L);
 			good = 1;

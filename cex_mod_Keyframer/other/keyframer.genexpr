@@ -7,12 +7,15 @@
 //
 // in1: gate (notes / transients / Trig)   in2: phasor~ 4n (Live's beat, for Sync)
 // out1-4: channels 0..1   out5: position 0..1   out6: step index (Step drive)
+// out7: trigger pulse 0/1   out8: keyframe that fired it
 
 //
 // v2: mode 1 = the Poly LFO of Frames (frames/poly_lfo.cc): four LFOs that read the 17 waves in buffer~ wt
 // (polywaves.js). shape picks the wave of channel 1, shspr moves the next channels along the waves; phspr > 0
 // spreads the phases (up to 1/4 cycle each), < 0 makes each channel faster than the one before; cpl bends
 // each phase with the sine of the next (> 0) or of the previous channel (< 0).
+// v3: rs1-4 = response of each channel, 0 linear to 100 exponential (60 dB), as the module does for its VCAs; and the
+// trigger: one pulse of tlen ms for every keyframe reached (Step: every step; Poly LFO: every cycle of channel 1).
 
 // ---- functions (must come before every statement) -----------------------------------------
 bounce(t) {
@@ -32,6 +35,13 @@ ease(x, curve) {
 	else if (cv == 3) { u = 1 - x; y = 1 - u * u * u * u; }
 	else if (cv == 4) y = (1 - cos(x * PI)) * 0.5;
 	else if (cv == 5) y = bounce(x);
+	return y;
+}
+
+// linear to exponential
+curved(v, r) {
+	y = v;
+	if (r > 0) y = v + ((pow(1000, v) - 1) / 999 - v) * r * 0.01;
 	return y;
 }
 
@@ -58,6 +68,20 @@ Param phspr(0, min=-1, max=1);
 Param cpl(0, min=-1, max=1);
 Param frz(0, min=0, max=1);
 Param rst(0, min=0, max=1);
+Param rs1(0, min=0, max=100);
+Param rs2(0, min=0, max=100);
+Param rs3(0, min=0, max=100);
+Param rs4(0, min=0, max=100);
+Param tlen(100, min=1, max=5000);
+History held(-1);        // keyframe where the position is resting: it fires again only after leaving it
+History ppos(0);
+History lastn(-1);
+History lastcfg(-1);
+History mute(4800);      // no triggers while a set loads, or when keyframes or modes change
+History rest(0);
+History tleft(0);
+History tidx(0);
+History lastp0(0);
 Data phs(4);
 Data sval(4);
 Data pout(4);
@@ -103,6 +127,7 @@ if (dv == 2 && n > 0) {
 }
 
 // ---- evaluation (Keyframer::Evaluate) ---------------------------------------------------------
+fire = 0;
 o1 = c1; o2 = c2; o3 = c3; o4 = c4;
 if (n > 0) {
 	// position = index of the first keyframe after pos (FindKeyframe)
@@ -142,10 +167,13 @@ if (mode > 0.5) {
 	if (rst > 0.5 && lastr <= 0.5) {
 		for (i = 0; i < 4; i += 1) { poke(phs, 0, i); }
 	}
+	fire = rst > 0.5 && lastr <= 0.5;
 	lastr = rst;
 	p0 = wrap(peek(phs, 0) + inc, 0, 1);
 	if (syn && frz <= 0.5) p0 = sph;
 	poke(phs, p0, 0);
+	if (p0 < lastp0 - 0.5) fire = 1;
+	lastp0 = p0;
 	spd = q3 < 0 ? (3 * q3 * q3 - q3) * 0.25 : 0;      // octaves between a channel and the next
 	for (i = 1; i < 4; i += 1) {
 		pn = q3 < 0 ? peek(phs, i) + inc * pow(2, spd * i) : p0 + q3 * 0.25 * i;
@@ -171,9 +199,46 @@ if (mode > 0.5) {
 	o1 = peek(pout, 0); o2 = peek(pout, 1); o3 = peek(pout, 2); o4 = peek(pout, 3);
 }
 
-out1 = o1;
-out2 = o2;
-out3 = o3;
-out4 = o4;
+// ---- trigger ------------------------------------------------------------------------------------------
+cfg = dv + mode * 4;
+if (n != lastn || cfg != lastcfg) { mute = samplerate * 0.1; held = -1; }
+lastn = n;
+lastcfg = cfg;
+if (mode < 0.5 && n > 0) {
+	if (dv == 2) { fire = rising; tidx = sidx; }
+	else {
+		// the keyframes between the last position and this one
+		lo = min(ppos, pos) - 0.0005;
+		hi = max(ppos, pos) + 0.0005;
+		jump = dv == 1 && hi - lo > 0.5;       // the loop starts again
+		got = -1;
+		for (i = 0; i < 64; i += 1) {
+			ti = peek(kf, min(i, n - 1), 0);
+			ins = jump ? (ti >= hi - 0.001) + (ti <= lo + 0.001) > 0 : (ti >= lo) * (ti <= hi);
+			got = (i < n) * ins * (i != held) > 0 ? i : got;
+		}
+		if (got >= 0) { fire = 1; held = got; tidx = got; }
+		if (held >= 0) {
+			if (abs(peek(kf, held, 0) - pos) > 0.001) held = -1;
+		}
+	}
+}
+ppos = pos;
+gap = samplerate * 0.003;
+if (mute > 0) { mute = mute - 1; fire = 0; }
+if (rest > 0) { rest = rest - 1; fire = 0; }
+if (tleft > 0) tleft = tleft - 1;
+tn = tlen * 0.001 * samplerate;
+if (fire > 0.5) {
+	tleft = tleft > 0 ? tn + gap : tn;        // a short gap when the pulse before is still high
+	rest = samplerate * 0.005;
+}
+
+out1 = curved(o1, rs1);
+out2 = curved(o2, rs2);
+out3 = curved(o3, rs3);
+out4 = curved(o4, rs4);
+out7 = tleft > 0 && tleft <= tn;
+out8 = tidx;
 out5 = pos;
 out6 = sidx;

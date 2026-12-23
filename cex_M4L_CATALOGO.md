@@ -33,7 +33,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_instr_Ambient` | nessuno: grani, corde e percussioni euclidee, da un'idea di AMBIENTWS | nostro, **gen~** | completo (v1) |
 | `cex_instr_Terrain` | nessuno: wave terrain, idea da Wakefield e Taylor | nostro, **gen~** | completo (v1) |
 | `cex_instr_Pulsar` | nessuno: pulsar synthesis, modello di Roads | nostro, **gen~** | completo (v1) |
-| `cex_instr_OrbitDrum` | Drum machine circolare: 8 anelli indipendenti, 16 pattern con Fill, campionatore (idea da Patterning 3, codice e grafica nostri) | gen~ nostro (`sequencer.genexpr`, `voice.genexpr`, `fx.genexpr`) | completo (v2) |
+| `cex_instr_OrbitDrum` | Drum machine circolare: 8 anelli indipendenti, 16 pattern con Fill, campionatore (idea da Patterning 3, codice e grafica nostri) | gen~ nostro (`sequencer.genexpr`, `voice.genexpr`, `fx.genexpr`) | completo (v3) |
 | `cex_instr_amenbreak` | Amen break: griglia di 4 battute, Chop, kit selezionabili | gen~ nostro (`sequencer.genexpr`, `voice.genexpr`, `fx.genexpr`) | completo (v1) |
 
 ## Effetti (audio effect)
@@ -61,7 +61,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_mod_TideMod` | Tides: LFO, inviluppi, forme d'onda, Quantize in scala (versioni MIDI e Audio) | vb.mi `tds~` (compilato) | completo |
 | `cex_mod_RandomMod` | Two Drunks (Tides 1 "parasites"): random walk e clock casuali; v2 con Bernoulli, Urn, Lorenz e Quantize; v3 con Evolve e Breath (versioni MIDI e Audio) | vb.mi `twodrunks~` (compilato) | completo (v3) |
 | `cex_mod_Segments` | Stages: generatore di segmenti (rampe, step, hold, loop), versioni MIDI e Audio | **gen~** | completo |
-| `cex_mod_Keyframer` | Frames: interpolazione di keyframe su 4 canali, versioni MIDI e Audio | **gen~** | completo |
+| `cex_mod_Keyframer` | Frames: interpolazione di keyframe su 4 canali, versioni MIDI e Audio | **gen~** | completo (v3) |
 | `cex_mod_Euclid` | nessuno: quattro ritmi euclidei, versioni MIDI e Audio | nostro, **gen~** | completo (v1) |
 
 ## Sorgenti per i port gen~
@@ -189,3 +189,5 @@ Tutte le idee e le proposte ancora aperte (device nuovi, aggiunte ai device esis
 | 22/12/2026 | Material in `cex_instr_ModalVoice` v3 e `cex_audio_Resonator` v4 (otto materiali, Inharm, Buzz; nuovi external `cex.elmnts~` e `cex.rngs~`), dai materiali storici di Mersenne: mockup approvato, costruito e provato in simulazione e in Max, poi in Live dall'utente: funziona. Completi. |
 | 22/12/2026 | `cex_instr_amenbreak` v1 (amen break: 4 battute, 8 pattern, Chop, quattro banchi di suoni più User, clip MIDI), da uno screenshot dell'utente: mockup approvato, 15 campioni Splice scaricati (fuori da git), costruito e provato in simulazione e in Max, poi in Live dall'utente: funziona. Completo. |
 | 23/12/2026 | Il device dell'amen break, nato come `cex_amen_break`, si chiama ora `cex_instr_amenbreak`, come gli altri instrument. Il funzionamento non cambia. |
+| 23/12/2026 | `cex_instr_OrbitDrum` v3 (parametri per traccia, Tune senza aliasing, primo passo in anticipo): costruita e provata in simulazione e in Max, poi in Live dall'utente: funziona. Completo. `cex_midi_DrumMap`: lo swing funziona con ogni clock, corretta la documentazione. |
+| 23/12/2026 | `cex_mod_Keyframer` v3 (Response lin/exp per canale, Trigger con slot T e nota MIDI): mockup approvato, costruita e provata in simulazione e in Max (MIDI e Audio), poi in Live dall'utente: funziona. Completo. |

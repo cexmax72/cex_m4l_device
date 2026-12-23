@@ -47,7 +47,8 @@ const BANKS = [
 	['Track', ['Steps', 'Rate', 'Rotate', 'Auto Rot', 'Swing', 'Tune', 'Decay', 'Level']],
 	['Sound', ['Start', 'Cutoff', 'Reso', 'Drive', 'Pan', 'Chance', 'M Cutoff', 'M Decay']],
 	['Play', ['Track', 'Pattern', 'Fill', 'Mode', 'M Swing', 'M Rotate', 'Out', 'Lane']],
-	['FX', ['Send', 'FX Time', 'FX Feedbk', 'FX Delay', 'FX Reverb', 'FX Size', 'Duck', 'Rec']]
+	['FX', ['Send', 'FX Time', 'FX Feedbk', 'FX Delay', 'FX Reverb', 'FX Size', 'Duck', 'Rec']],
+	...NAMES.map(t => [t, ['Tune', 'Decay', 'Cutoff', 'Drive', 'Pan', 'Level', 'Send', 'Mute'].map(n => t + ' ' + n)])
 ];
 const d = (x, y) => [x, y, 42, 48];
 // varname -> [layout A, layout B, layout C]
@@ -122,7 +123,7 @@ function device() {
 	[['---oda', 10], ['---opa', 10], ['---ost', 10]].forEach(([n], i) => box(P, 'buffer~ ' + n + ' 10 1', 1, 2, 20 + i * 140, 620, ['float', 'bang']));
 	const td = P.obj('live.thisdevice', 500, 20), tb = P.obj('t b b', 500, 50), dl = P.obj('delay 250', 500, 80), ini = P.msg('init', 500, 110);
 	const SM = [0, 1, 2, 3, 4, 5, 6, 7].map(t => '---os' + t);
-	const mb = P.msg('bufs ---oda ---opa ---ost ' + SM.join(' '), 600, 80);
+	const MP = SM.map(n => n.replace('---os', '---om')), mb = P.msg('bufs ---oda ---opa ---ost ' + SM.concat(MP).join(' '), 600, 80);
 	P.link(td, 0, tb, 0); P.link(tb, 1, mb, 0); P.link(mb, 0, eng, 0); P.link(tb, 0, dl, 0); P.link(dl, 0, ini, 0); P.link(ini, 0, eng, 0);
 	P.link(mb, 0, lp, 0);
 	const di = P.obj('delay 600', 1300, 80), li = P.msg('init', 1300, 110); P.link(td, 0, di, 0); P.link(di, 0, li, 0); P.link(li, 0, lp, 0);
@@ -286,6 +287,13 @@ function device() {
 	[['lbl_pat', 'Pattern', TEALT], ['lbl_mac', 'Macro', PURPLE], ['lbl_mod', 'Modulation', PURPLE], ['lbl_fx', 'Effects', TEALT], ['lbl_out', 'Outputs', GREY],
 		...SRC.map((s, i) => ['lbl_m' + (i + 1), s, [AMBER, TEALT, PURPLE, [0.52, 0.72, 0.92, 1]][i]]), ['lbl_i3', 'new value per hit', GREY], ['lbl_i4', 'of each hit', GREY]]
 		.forEach(([k, t, c], i) => place(P.comment(t, 1200, 900 + i * 24, 120, { textcolor: c }), k));
+	// v3: buffers of the darker copies of the samples, and the parameters of every track for automation
+	MP.forEach((n, t) => { box(P, 'buffer~ ' + n + ' 10 1', 1, 2, 2200, 20 + t * 30, ['float', 'bang']); const q = P.msg('mips ' + n, 2400, 20 + t * 30); P.link(rb, 0, q, 0); P.link(q, 0, mv[t], 0); });
+	NAMES.forEach((tn, t) => all.concat([['Mute', 'Mute', 0, 1, 0, { items: ['off', 'on'] }]]).forEach(([n, short, min, max, init, o], i, l) => {
+		const x = 2200 + i * 110, y = 300 + t * 110, id = P.dial(tn + ' ' + n, tn + ' ' + short, min, max, init, x, y, o);
+		if (o.items) Object.assign(P.get(id).saved_attribute_attributes.valueof, { parameter_type: 2, parameter_unitstyle: 9, parameter_enum: o.items });
+		to(id, 0, 'prepend tp ' + (t * l.length + i), eng, x, y + 56);
+	}));
 	P.opts.parameters = { parameterbanks: {}, inherited_shortname: 1 };
 	BANKS.forEach(([n, l], i) => { P.opts.parameters.parameterbanks[String(i)] = { index: i, name: n, parameters: l }; });
 	applyTheme(P);

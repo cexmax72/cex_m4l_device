@@ -18,7 +18,7 @@ autowatch = 1;
 inlets = 1;
 outlets = 4;
 
-const ids = [0, 0, 0, 0], listening = [0, 0, 0, 0];
+const ids = [0, 0, 0, 0, 0], listening = [0, 0, 0, 0, 0]   /* slot 5: the trigger */;
 
 function paramName(x) {
 	try {
@@ -36,21 +36,21 @@ function show(i) {
 	outlet(2, i + 1, listening[i] ? "click a parameter" : (ids[i] ? paramName(ids[i]) : "Map"));
 }
 function init() {
-	for (let i = 0; i < 4; i++) outlet(3, i + 1, "getid");
+	for (let i = 0; i < 5; i++) outlet(3, i + 1, "getid");
 }
 function click(n, v) {
 	if (v === 0) return;
 	const i = (n | 0) - 1;
-	if (i < 0 || i > 3) return;
+	if (i < 0 || i > 4) return;
 	if (listening[i]) { outlet(0, n, "cancel"); listening[i] = 0; show(i); return; }
 	if (ids[i]) { ids[i] = 0; outlet(1, n, "id", 0); show(i); return; }
-	for (let k = 0; k < 4; k++) if (listening[k]) { outlet(0, k + 1, "cancel"); listening[k] = 0; show(k); }
+	for (let k = 0; k < 5; k++) if (listening[k]) { outlet(0, k + 1, "cancel"); listening[k] = 0; show(k); }
 	listening[i] = 1; show(i);
 	outlet(0, n, 1);
 }
 function picked(n, word, x) {
 	const i = (n | 0) - 1;
-	if (i < 0 || i > 3) return;
+	if (i < 0 || i > 4) return;
 	listening[i] = 0;
 	ids[i] = x | 0;
 	outlet(1, n, "id", ids[i]);
@@ -58,12 +58,12 @@ function picked(n, word, x) {
 }
 function mapping(n, v) {
 	const i = (n | 0) - 1;
-	if (i < 0 || i > 3) return;
+	if (i < 0 || i > 4) return;
 	if (!v && listening[i]) { listening[i] = 0; show(i); }
 }
 function cur(n, word, x) {
 	const i = (n | 0) - 1;
-	if (i < 0 || i > 3) return;
+	if (i < 0 || i > 4) return;
 	ids[i] = x | 0;
 	show(i);
 }

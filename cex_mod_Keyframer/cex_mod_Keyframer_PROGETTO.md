@@ -1,4 +1,4 @@
-# cex_mod_Keyframer v2 — progetto
+# cex_mod_Keyframer v3 — progetto
 
 Modulatore Max for Live basato sul keyframer di Frames: salvi dei fotogrammi di 4 valori in punti diversi di **Frame**, e il device li interpola muovendo Frame a mano, in un ciclo o un passo alla volta. Le 4 uscite (i 4 canali) modulano 4 parametri qualsiasi di Live con i tasti **Map**, come in `cex_mod_TideMod`. Due versioni:
 
@@ -8,6 +8,8 @@ Modulatore Max for Live basato sul keyframer di Frames: salvi dei fotogrammi di 
 | `cex_audio_Keyframer.amxd` | Audio effect | i transienti dell'audio sopra la soglia Thresh | l'audio, invariato |
 
 Il nome della versione è scritto nell'interfaccia ("Frames · MIDI" / "Frames · Audio", "Performance · MIDI" / "Performance · Audio").
+
+**Stato (23/12/2026): v3 (Response e Trigger) completa, provata in simulazione, in Max e in Live dall'utente.**
 
 **Stato (19/12/2026): v2 (Poly LFO) completa, provata in Live dall'utente.**
 
@@ -38,8 +40,8 @@ Device gemelli (stesso generatore, `cex_audio_Filter/other/genera_device.js`): `
 
 ### Approssimazioni rispetto al modulo
 
-- Il modo Poly LFO manca nella v1 e c'è dalla v2 (sotto). Niente uscita di trigger.
-- La risposta lin/exp per canale (pensata per i VCA del modulo) non c'è: le uscite sono lineari, la forma la dà l'easing.
+- Il modo Poly LFO c'è dalla v2, la risposta lin/exp e il trigger dalla v3 (sotto).
+- Sul modulo il trigger non c'è in Poly LFO: qui segna i cicli del canale 1.
 
 ## Poly LFO (v2)
 
@@ -51,6 +53,18 @@ Device gemelli (stesso generatore, `cex_audio_Filter/other/genera_device.js`): `
 - Trig (solo il pulsante) azzera le fasi; note e transienti valgono per il modo Frames.
 - **Interfaccia:** `*_layout.js` ha due facce per layout (`FACES` nel generatore). In Poly il display mostra le quattro uscite; nel layout B i fader sono Rate, Shape, Ph Spr e Couple.
 - Gli snapshot della v1 si leggono ancora e gli id degli oggetti mappati non cambiano.
+
+## Response e Trigger (v3)
+
+- **Response 1–4:** per canale, da Lin (0, come nella v2) a Exp (100). Exp è (1000^x − 1) / 999, cioè 60 dB; i valori intermedi sono una miscela delle due, come nel modulo. Si applica dopo l'easing, in Frames e in Poly; il display disegna la curva risultante.
+- **Trigger:** un impulso di **Trig Len** ms (5–2000):
+  - Manual e Loop: ogni volta che la posizione raggiunge un fotogramma, nei due versi; se ci resta sopra non si ripete;
+  - Step: a ogni passo;
+  - Poly: a ogni ciclo del canale 1 e con Trig.
+- Non scatta quando si apre il set, si aggiunge o cancella un fotogramma o si cambia modo (0,1 s di silenzio). Tra due trigger passano almeno 5 ms.
+- **Slot T:** quinto tasto Map; l'impulso (0/1) per **Depth T** va al parametro scelto. Amount non lo tocca.
+- **Trig Note** (versione MIDI): Off o una nota con velocity 100 e durata Trig Len, aggiunta al MIDI che passa. Non fa da gate a Step. Un effetto audio di Live non può mandare MIDI, quindi nella versione Audio non c'è.
+- Il display segna in rosso i fotogrammi, più vivo quando scattano.
 
 ## Uscite
 
@@ -78,6 +92,7 @@ Le 4 uscite sono Ch 1–4 (0…1, portate a −1…1 prima di Amount e Depth). C
 - Pagina *Frames*: Frame, Ch 1–4, Rate, Drive, Amount.
 - Pagina *Map*: Depth 1–4, Ratio, Sync, Trig, Add (Thresh nella versione Audio).
 - Pagina *Poly*: Mode, Shape, Sh Spr, Ph Spr, Couple, Rate, Freeze, Sync.
+- Pagina *Response* (v3): Resp 1–4, Trig Len, Trig Note (solo MIDI), Depth T.
 
 ## File
 
@@ -95,3 +110,5 @@ Le 4 uscite sono Ch 1–4 (0…1, portate a −1…1 prima di Amount e Depth). C
 | 13/12/2026 | Provato in Live (MIDI e Audio): tutto ok. Completo. |
 | 18/12/2026 | Controllo dei motori gen~: Frame ora ha uno smoothing di circa 10 ms, come il filtro sul potenziometro del modulo (prima un salto del dial o di una mappatura faceva saltare le uscite). Con Frame fermo l'uscita è identica a prima (simulazione); in Max compila e funziona; provato in Live dall'utente: ok. |
 | 19/12/2026 | v2: modo Poly LFO. Simulata e provata in Max (MIDI e Audio), poi in Live dall'utente: funziona. Completo. |
+| 23/12/2026 | v3: Response per canale, Trigger con slot T e nota: mockup approvato. Simulazione: con Lin l'uscita è identica alla v2 campione per campione; snapshot della v1 e della v2 ancora leggibili. In Max (MIDI e Audio): trigger sui fotogrammi in Loop e a ogni ciclo in Poly, impulsi da 50 ms, note sempre chiuse, curve entro 0,0001. |
+| 23/12/2026 | v3 provata in Live dall'utente: funziona. Completo. |

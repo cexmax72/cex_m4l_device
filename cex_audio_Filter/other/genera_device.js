@@ -19,7 +19,7 @@ function io(text) {
 	const nargs = w.length - 1;
 	const S = 'signal';
 	const tab = {
-		'loadbang': [1, 1], 'prepend': [1, 1], 'route': [2, nargs + 1], 't': [1, nargs], 'sel': [2, nargs + 1],
+		'edge~': [1, 2, ['bang', 'bang']], 'i': [2, 1, ['int']], 'makenote': [3, 2, ['float', 'float']], 'noteout': [3, 0], 'loadbang': [1, 1], 'prepend': [1, 1], 'route': [2, nargs + 1], 't': [1, nargs], 'sel': [2, nargs + 1],
 		'plugin~': [nargs || 2, nargs || 2, new Array(nargs || 2).fill(S)], 'plugout~': [nargs || 2, nargs || 2, new Array(nargs || 2).fill(S)], 'line~': [2, 2, [S, 'bang']],
 		'*~': [2, 1, [S]], '+~': [2, 1, [S]], '-~': [2, 1, [S]], '!-~': [2, 1, [S]], '%~': [2, 1, [S]],
 		'abs~': [1, 1, [S]], 'noise~': [1, 1, [S]], 'phasor~': [2, 1, [S]], 'cycle~': [2, 1, [S]],
@@ -1427,10 +1427,10 @@ function modExtras(C, P, dial, ctl, place, xk, yk) {
 	const mp = P.obj('v8 ' + C.p + '_tidemap.js', 1700, 500);
 	const td = P.obj('live.thisdevice', 1700, 440), ini = P.msg('init', 1700, 470); P.link(td, 0, ini, 0); P.link(ini, 0, mp, 0);
 	if (C.quantmap) P.link(ini, 0, C.quantmap, 0);
-	const rMap = P.obj('route 1 2 3 4', 1700, 540), rId = P.obj('route 1 2 3 4', 1900, 540), rNm = P.obj('route 1 2 3 4', 2100, 540),
-		rGet = P.obj('route 1 2 3 4', 2300, 540);
+	const RT = 'route 1 2 3 4' + (C.TRIG ? ' 5' : ''), rMap = P.obj(RT, 1700, 540), rId = P.obj(RT, 1900, 540), rNm = P.obj(RT, 2100, 540), rGet = P.obj(RT, 2300, 540);
 	P.link(mp, 0, rMap, 0); P.link(mp, 1, rId, 0); P.link(mp, 2, rNm, 0); P.link(mp, 3, rGet, 0);
-	C.OUTS.forEach((o, c) => {
+	C.OUTS.concat(C.TRIG || []).forEach((o, c) => {   // C.TRIG: slot 5, the trigger pulse (cex_mod_Keyframer v3)
+		if (c === 4) P.hi = 3;
 		const n = c + 1, x = 1700 + c * 260, y = 600, ry = 22 + c * (C.quant ? 22 : 24), mx = C.mapX || 0;
 		const lm = P.obj('live.map', x, y), lmod = P.add({ maxclass: 'newobj', text: 'live.modulate~', numinlets: 2, numoutlets: 1, outlettype: [''],
 			patching_rect: [x, y + 120, 100, 22], saved_object_attributes: { _persistence: 1 } });
@@ -1442,12 +1442,13 @@ function modExtras(C, P, dial, ctl, place, xk, yk) {
 			P.hi = true; const ptg = P.obj('prepend target ' + n, x + 120, y + 150); P.hi = false;
 			P.link(lmod, 0, ptg, 0); P.link(rId, c, ptg, 0); P.link(ptg, 0, C.quantmap, 0);
 		}
-		const b = P.btn(String(n), x, y + 200, 30, 20); C.R['map' + n] = [[416 + mx, ry, 30, 20], null]; place(P.namebox(b, 'map' + n), 'map' + n);
-		P.get(b).fixedcolor = OUT_COLS[c];
+		const b = P.btn(c === 4 ? 'T' : String(n), x, y + 200, 30, 20); C.R['map' + n] = [[416 + mx, ry, 30, 20], null]; place(P.namebox(b, 'map' + n), 'map' + n);
+		P.get(b).fixedcolor = OUT_COLS[c] || RED;
 		const pc = P.obj('prepend click ' + n, x, y + 230); P.link(b, 0, pc, 0); P.link(pc, 0, mp, 0);
 		const nm = P.comment('Map', x, y + 260, C.quant ? 76 : 128, { textcolor: THEME.value, fontsize: 10 });
-		C.R['name' + n] = [[450 + mx, ry + 2, C.quant ? 76 : 128, 18], null]; place(P.namebox(nm, 'name' + n), 'name' + n);
+		C.R['name' + n] = [[450 + mx, ry + 2, C.quant || (c === 4 && C.kind === 'thru') ? 76 : 128, 18], null]; place(P.namebox(nm, 'name' + n), 'name' + n);
 		const ps = P.obj('prepend set', x, y + 290); P.link(rNm, c, ps, 0); P.link(ps, 0, nm, 0);
+		if (c === 4) { P.hi = false; return; }
 		C.R['Depth ' + n] = C.quant ? [[554, ry + 2, 102, 15], null] : [[582 + mx, ry + 2, 74, 15], null]; place(dial['Depth ' + n], 'Depth ' + n);
 	});
 	if (xk) {   // on-screen XY pad (cex_mod_Segments has none)
@@ -1905,14 +1906,16 @@ const SEGMENTS_MIDI = segmentsMod('midi'), SEGMENTS_AUDIO = segmentsMod('audio')
 //   Outputs: Ch 1-4. Same two versions as cex_mod_TideMod.
 // =====================================================================================
 const KF_EASE = ['Step', 'Linear', 'In 4', 'Out 4', 'Sine', 'Bounce'];
+const KF_RESP = Array.from({ length: 101 }, (_, i) => i === 0 ? 'Lin' : i === 100 ? 'Exp' : i + ' %');
+const KF_NOTES = ['Off'].concat(Array.from({ length: 128 }, (_, i) => ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][i % 12] + (Math.floor(i / 12) - 2)));
 const KF_RATIO_VALUES = DRUNK_RATIOS.map(r => { const [a, b] = r.split('/'); return b ? +a / +b : +a; });
 function keyframerMod(kind) {
 	const audio = kind === 'audio';
 	const tag = audio ? 'Audio' : 'MIDI';
-	const N4 = [1, 2, 3, 4];
+	const N4 = [1, 2, 3, 4], KF_NEW3 = N4.map(i => 'Resp ' + i).concat(['Trig Len'], audio ? [] : ['Trig Note'], ['Depth T']);
 	const C = {
 		name: 'cex_' + (audio ? 'audio' : 'midi') + '_Keyframer', p: audio ? 'ka' : 'km', dir: 'cex_mod_Keyframer', kind: audio ? 'thru' : 'midi', type: audio ? 'aaaa' : 'mmmm',
-		NEW: ['Mode', 'Shape', 'Sh Spr', 'Ph Spr', 'Couple', 'Freeze'], newScope: true, MODE: 'Mode',   // v2: the Poly LFO of Frames
+		NEW: ['Mode', 'Shape', 'Sh Spr', 'Ph Spr', 'Couple', 'Freeze'].concat(KF_NEW3), NEW3: KF_NEW3, newScope: true, MODE: 'Mode',   // v2: the Poly LFO of Frames; v3: Response and Trigger
 		DIALS: [
 			['Frame', 'Frame', 0, 1, 0, { color: AMBER }]].concat(
 			N4.map(i => ['Ch ' + i, 'Ch ' + i, 0, 1, 0.5, { color: OUT_COLS[i - 1] }]),
@@ -1922,7 +1925,9 @@ function keyframerMod(kind) {
 			audio ? [['Thresh', 'Thresh', -60, 0, -30, { unit: 4, color: RED }]] : [],
 			[['Amount', 'Amount', 0, 1, 1, { color: TEAL }]], MAP_DIALS,
 			[['Shape', 'Shape', 0, 1, 0.5, { color: AMBER }], ['Sh Spr', 'Sh Spr', -1, 1, 0, { color: TEAL }],
-			['Ph Spr', 'Ph Spr', -1, 1, 0.5, { color: TEAL }], ['Couple', 'Couple', -1, 1, 0, { color: PURPLE }]]),
+			['Ph Spr', 'Ph Spr', -1, 1, 0.5, { color: TEAL }], ['Couple', 'Couple', -1, 1, 0, { color: PURPLE }]],
+			N4.map(i => ['Resp ' + i, 'Resp ' + i, 0, 0, 0, { enum: KF_RESP, numbox: true }]), [['Trig Len', 'Trig Len', 5, 2000, 100, { unit: 2, numbox: true }]],
+			audio ? [] : [['Trig Note', 'Trig Note', 0, 0, 0, { enum: KF_NOTES, numbox: true }]], [['Depth T', 'Depth T', -100, 100, 100, { unit: 5, numbox: true }]]),
 		TABS: [['Drive', ['Manual', 'Loop', 'Step'], 0], ['Mode', ['Frames', 'Poly'], 0]],
 		TOGGLES: [['Sync', 'Sync', 'Sync', 0], ['Trig', 'Trig', 'Trig', 0, RED],
 			['Add', 'Add', 'Add', 0], ['Delete', 'Delete', 'Delete', 0, RED], ['Clear', 'Clear', 'Clear', 0, RED], ['Freeze', 'Freeze', 'Freeze', 0, BLUE]],
@@ -1930,7 +1935,8 @@ function keyframerMod(kind) {
 		BANKS: [
 			['Frames', ['Frame', 'Ch 1', 'Ch 2', 'Ch 3', 'Ch 4', 'Rate', 'Drive', 'Amount']],
 			['Map', ['Depth 1', 'Depth 2', 'Depth 3', 'Depth 4', 'Ratio', 'Sync', 'Trig'].concat(audio ? ['Thresh'] : ['Add'])],
-			['Poly', ['Mode', 'Shape', 'Sh Spr', 'Ph Spr', 'Couple', 'Rate', 'Freeze', 'Sync']]
+			['Poly', ['Mode', 'Shape', 'Sh Spr', 'Ph Spr', 'Couple', 'Rate', 'Freeze', 'Sync']],
+			['Response', KF_NEW3]
 		],
 		FADERS: [['Frame', 0, 1], ['Rate', 0.01, 10, true], ['Amount', 0, 1]],
 		R: {
@@ -1942,7 +1948,8 @@ function keyframerMod(kind) {
 			Frame: [d(8, 20), null],
 			Add: [[8, 72, 44, 16], [458, 22, 86, 30]], Drive: [[8, 94, 130, 16], [458, 82, 86, 16]],
 			Sync: [[142, 94, 50, 16], [458, 102, 86, 16]], Trig: [[196, 94, 50, 16], [458, 56, 86, 22]],
-			Rate: [d(8, 114), null], Delete: [[60, 132, 56, 16], null], Clear: [[120, 132, 56, 16], null],
+			Rate: [d(8, 114), null], Delete: [[56, 146, 44, 16], null], Clear: [[104, 146, 44, 16], null],
+			lbl_r: [[56, 111, 80, 16], null],
 			view: [[262, 22, 138, 88], [8, 20, 278, 140]],
 			Ratio: [d(262, 114), null], Amount: [d(358, 114), null],
 			mix: [null, [302, 22, 150, 138]], snapui: [null, [550, 22, 106, 120]],
@@ -1950,16 +1957,18 @@ function keyframerMod(kind) {
 			Shape: [d(56, 40), null], 'Sh Spr': [d(104, 40), null], 'Ph Spr': [d(152, 40), null], Couple: [d(200, 40), null],
 			scope: [[262, 22, 138, 88], [8, 20, 278, 140]], mix2: [null, [302, 22, 150, 138]],
 			lbl_t2: [[8, 4, 130, 16], null], lbl_k2: [[262, 4, 80, 16], null], lbl_v2: [null, [8, 4, 200, 14]],
-			lbl_h1: [[8, 130, 240, 16], null], lbl_h2: [[8, 144, 240, 16], null],
+			lbl_h1: [[8, 141, 50, 16], null], lbl_h2: [[8, 122, 240, 16], null],
 			UI: [[616, 4, 42, 15], [616, 4, 42, 15]],
 			Launchpad: [[416, 146, 240, 16], [458, 146, 198, 16]]
 		},
 		LABELS: [['lbl_t', 'Frames · ' + tag, AMBER], ['lbl_k', 'Keyframes', GREY_TXT], ['lbl_m', 'Map', GREY_TXT],
 			['lbl_v', 'Keyframes · click to set Frame', AMBER], ['lbl_p', 'Performance · ' + tag, GREY_TXT]],
 		LABELS2: [['lbl_t2', 'Poly LFO · ' + tag, AMBER], ['lbl_k2', 'Outputs', GREY_TXT], ['lbl_v2', 'Poly LFO · outputs', AMBER],
-			['lbl_h1', 'Four linked LFOs: shape and phase', GREY_TXT], ['lbl_h2', 'spread out from channel 1 to 4', GREY_TXT]],
+			['lbl_h1', 'Resp', GREY_TXT], ['lbl_h2', 'Four linked LFOs, spread out from 1 to 4', GREY_TXT]],
+		LABELS3: [['lbl_r', 'Response', GREY_TXT]].concat(audio ? [] : [['lbl_tr', 'Trigger', GREY_TXT]]),
 		FACES: Object.assign({ Rate: [d(8, 40), null], Sync: [[8, 102, 60, 16], [458, 82, 86, 16]], Trig: [[72, 102, 60, 16], [458, 56, 86, 22]] },
-			...['Frame', 'Add', 'Drive', 'Delete', 'Clear', 'view', 'mix', 'lbl_t', 'lbl_k', 'lbl_v'].concat(N4.map(i => 'Ch ' + i), N4.map(i => 'Ease ' + i)).map(n => ({ [n]: 0 })),
+			...['Frame', 'Add', 'Drive', 'Delete', 'Clear', 'view', 'mix', 'lbl_t', 'lbl_k', 'lbl_v', 'lbl_r'].concat(N4.map(i => 'Ch ' + i), N4.map(i => 'Ease ' + i)).map(n => ({ [n]: 0 })),
+			...N4.map(i => ({ ['Resp ' + i]: [[56 + (i - 1) * 48, 142, 44, 15], null] })),
 			...['Freeze', 'Shape', 'Sh Spr', 'Ph Spr', 'Couple', 'scope', 'mix2', 'lbl_t2', 'lbl_k2', 'lbl_v2', 'lbl_h1', 'lbl_h2'].map(n => ({ [n]: 1 }))),
 		lp: {
 			scene: { 1: { key: 'Mode', color: 'orange' }, 2: { key: 'Freeze', color: 'blue' } },
@@ -1981,7 +1990,7 @@ function keyframerMod(kind) {
 			extra: ['tidemap', 'kfview', 'tidescope', 'polywaves'] },
 		engine(P, dial, ctl, pin) {
 			const code = fs.readFileSync(path.join(ROOT, 'cex_mod_Keyframer', 'other', 'keyframer.genexpr'), 'utf8');
-			const g = genBox(P, code, 2, 6, 20, 400);
+			const g = genBox(P, code, 2, 8, 20, 400);
 			this._g = g;
 			P.add({ maxclass: 'newobj', text: 'buffer~ ---kf 10 5', numinlets: 1, numoutlets: 2, outlettype: ['float', 'bang'], patching_rect: [20, 160, 140, 22] });
 			const lb = P.obj('loadbang', 20, 100), bk = P.msg('kf ---kf', 20, 130); P.link(lb, 0, bk, 0); P.link(bk, 0, g, 0);
@@ -2008,6 +2017,18 @@ function keyframerMod(kind) {
 				P.link(g, c, m, 0); P.link(m, 0, m2, 0); P.link(m2, 0, cl, 0);
 				return cl;
 			});
+			// v3: response of each channel; trigger pulse for slot T and, in the MIDI version, a note
+			P.hi = 3;
+			N4.forEach(i => send(dial['Resp ' + i], 'rs' + i, 620 + (i - 1) * 90, 340)); send(dial['Trig Len'], 'tlen', 980, 340);
+			const dt = sigOf(P, dial['Depth T'], 1200, 520, '* 0.01'), tm = P.obj('*~', 1100, 620); P.link(g, 6, tm, 0); P.link(dt, 0, tm, 1);
+			C.TRIG = { mod: tm };
+			const eg = P.obj('edge~', 1100, 660), tb = P.obj('t b b', 1100, 690); P.link(g, 6, eg, 0); P.link(eg, 0, tb, 0); this._hit = tb;
+			if (!audio) {   // Trig Note: 0 = off, then the pitch + 1
+				const nt = P.obj('i', 1200, 720), sl = P.obj('sel 0', 1200, 750), mi = P.obj('- 1', 1240, 780), mk = P.obj('makenote 100 100', 1240, 810), no = P.obj('noteout', 1240, 840);
+				P.link(tb, 0, nt, 0); P.link(dial['Trig Note'], 0, nt, 1); P.link(nt, 0, sl, 0); P.link(sl, 1, mi, 0); P.link(mi, 0, mk, 0);
+				P.link(dial['Trig Len'], 0, mk, 2); P.link(mk, 0, no, 0); P.link(mk, 1, no, 1);
+			}
+			P.hi = false;
 			return [];
 		},
 		extras(P, dial, ctl, place) {
@@ -2020,6 +2041,10 @@ function keyframerMod(kind) {
 			const td = P.obj('live.thisdevice', 2400, 200), bm = P.msg('buf ---kf', 2400, 230); P.link(td, 0, bm, 0); P.link(bm, 0, vw, 0);
 			to(dial.Frame, 'f', 2400, 480);
 			N4.forEach(i => { to(dial['Ch ' + i], 'c ' + i, 2480 + i * 80, 480); to(dial['Ease ' + i], 'e ' + i, 2480 + i * 80, 510); });
+			P.hi = 3;
+			N4.forEach(i => to(dial['Resp ' + i], 'r ' + i, 2480 + i * 80, 540));
+			{ const sn = P.obj('snapshot~', 2820, 600), ph = P.obj('prepend hit', 2820, 630); P.link(this._g, 7, sn, 0); P.link(this._hit, 1, sn, 0); P.link(sn, 0, ph, 0); P.link(ph, 0, vw, 0); }
+			P.hi = false;
 			// Add / Delete / Clear: act on the press, then the button goes back off
 			[['Add', 'add'], ['Delete', 'del'], ['Clear', 'clear']].forEach(([k, m], j) => {
 				const x = 2400 + j * 120, sl = P.obj('sel 1', x, 560), tb = P.obj('t b b', x, 590), mm = P.msg(m, x, 620),
@@ -2038,8 +2063,11 @@ function keyframerMod(kind) {
 				saved_attribute_attributes: { valueof: { parameter_longname: 'kfstore', parameter_shortname: 'kfstore', parameter_type: 3, parameter_invisible: 1 } } });
 		}
 	};
-	if (audio) C.R.Thresh = [d(310, 114), null];
+	if (audio) { C.R.Thresh = [d(310, 114), null]; C.R['Trig Len'] = [[530, 120, 48, 15], null]; }
+	else Object.assign(C.R, { lbl_tr: [[304, 111, 54, 16], null], 'Trig Len': [[306, 127, 48, 15], null], 'Trig Note': [[306, 146, 48, 15], null] });
+	C.R['Depth T'] = [[582, 120, 74, 15], null];
 	N4.forEach(i => {
+		C.R['Resp ' + i] = [[56 + (i - 1) * 48, 126, 44, 15], null];
 		C.R['Ch ' + i] = [d(56 + (i - 1) * 48, 20), null];
 		C.R['Ease ' + i] = [[56 + (i - 1) * 48, 72, 44, 15], null];
 	});
@@ -2368,6 +2396,7 @@ function writeScript(C, tpl, out, cfg) {
 	if (tpl === 'launchpad.js' && C.lp.alt) s = s.replace(/CFG\.fader/g, 'face().fader').replace(/CFG\.xy/g, 'face().xy').replace(/\] \|\| face\(\)\.xy/g, '] ?? face().xy')
 		.replace('let ready = 0,', '// CFG.alt: the fader and the XY pad when the tab CFG.alt.key is on 1\nfunction face() { return CFG.alt && cur[CFG.alt.key] ? CFG.alt : CFG; }\n\nlet ready = 0,');
 	if (tpl === 'launchpad.js' && C.lp.alt && C.lp.alt.when) s = s.replace('CFG.alt && cur[CFG.alt.key] ?', 'CFG.alt && cur[CFG.alt.key] && cur[CFG.alt.when[0]] === CFG.alt.when[1] ?');
+	if (tpl === 'tidemap.js' && C.TRIG) s = s.replace('ids = [0, 0, 0, 0], listening = [0, 0, 0, 0]', 'ids = [0, 0, 0, 0, 0], listening = [0, 0, 0, 0, 0]   /* slot 5: the trigger */').replace(/i > 3/g, 'i > 4').replace(/< 4;/g, '< 5;');
 	if (tpl === 'tidemap.js' && C.quant) s = s.replace('s.length > 20 ? s.slice(0, 19)', 's.length > 15 ? s.slice(0, 14)').replace('d.length > 9) d = d.slice(0, 8)', 'd.length > 6) d = d.slice(0, 5)');
 	if (cfg) s = s.replace(/\/\/ <CONFIG>[\s\S]*\/\/ <\/CONFIG>/, '// <CONFIG> (written by other/genera_device.js)\nconst CFG = ' + JSON.stringify(cfg) + ';\n// </CONFIG>');
 	if (tpl === 'layout.js' && C.MODE) {
