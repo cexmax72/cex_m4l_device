@@ -1,5 +1,17 @@
 # cex_m4l_device
 
+<!-- conteggio:inizio -->
+**Device creati: 34** (39 file `.amxd`)
+
+| Tipo | Quanti |
+|---|---|
+| Instrument | 15 |
+| Audio effect | 9 |
+| MIDI effect | 5 |
+| Modulatori (versione MIDI e audio) | 5 |
+| **Totale** | **34** |
+<!-- conteggio:fine -->
+
 Device **Max for Live** per **Ableton Live 12 Suite** (Max 9), ispirati ai moduli Eurorack open source di Émilie Gillet ([pichenettes/eurorack](https://github.com/pichenettes/eurorack)), più otto instrument con motori nostri: `cex_instr_Pulsar` (pulsar synthesis), `cex_instr_Terrain` (wave terrain), `cex_instr_Ambient` (grani, corde e percussioni), `cex_instr_Gendy` (sintesi stocastica di Xenakis), `cex_instr_Additive` (additivo a armoniche disegnabili), `cex_instr_TableOsc` (tabelle d'onda a banda limitata), `cex_instr_OrbitDrum` (drum machine circolare) e `cex_instr_amenbreak` (amen break).
 
 Ogni device è pensato per suonare con le mani sui controller, non solo con il mouse:

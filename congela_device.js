@@ -106,3 +106,4 @@ const devices = fs.readdirSync(ROOT).filter(d => d.startsWith('cex_') && fs.stat
 	.flatMap(d => fs.readdirSync(path.join(ROOT, d)).filter(f => f.endsWith('.amxd') && f.includes(filter)).map(f => path.join(ROOT, d, f)));
 devices.forEach(freeze);
 console.log(devices.length + ' devices frozen into dist/');
+require('./conta_device.js').update(ROOT);      // keeps the device count in README.md current

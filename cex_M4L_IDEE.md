@@ -1,6 +1,6 @@
 # cex_M4L — idee e proposte ancora aperte
 
-Aggiornato il 23/12/2026. Raccoglie in un posto solo tutto quello che nei documenti del repository è ancora da fare: idee per device nuovi, aggiunte ai device esistenti, versioni VST3 e questioni tecniche. Quello che è già costruito non compare qui: sta nel [README](README.md) e nella cronologia del [catalogo](cex_M4L_CATALOGO.md).
+Aggiornato il 23/12/2026. Raccoglie in un posto solo tutto quello che nei documenti del repository è ancora da fare: idee per device nuovi, aggiunte ai device esistenti, versioni VST3 e CLAP e questioni tecniche. Quello che è già costruito non compare qui: sta nel [README](README.md) e nella cronologia del [catalogo](cex_M4L_CATALOGO.md).
 
 Quando un'idea viene costruita si toglie da questo documento e si aggiunge una riga alla cronologia del catalogo. Per ogni idea scelta il giro è il solito: mockup A/B, costruzione, prova in Max, prova in Live.
 
@@ -10,15 +10,15 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 | Idea | Tipo | Lavoro |
 |---|---|---|
-| [Versioni VST3](#versioni-vst3) | port | – |
+| [Versioni VST3 e CLAP](#versioni-vst3-e-clap) | port | grande |
 
-## Versioni VST3
+## Versioni VST3 e CLAP
 
-Da fare più avanti. Servono per usare alcuni device anche in Bitwig. Max non converte un device M4L: esporta solo il motore audio, quindi pannello, voci e script vanno rifatti.
+Il lavoro si fa in un repository a parte, [cex_vst3_m4l_device](https://github.com/cexmax72/cex_vst3_m4l_device), con la roadmap completa. Serve per usare i device anche in Bitwig. Max non converte un device M4L: esporta solo il motore audio, quindi pannello, voci e script vanno rifatti.
 
 - **Strada proposta:** JUCE con il codice C++ esportato da `gen~` ([progetto di esempio](https://github.com/Cycling74/gen-plugin-export)), senza comprare RNBO. Per i device con external `vb.mi` si usa direttamente il C++ di Mutable Instruments (MIT), con nomi nostri.
 - **Primo candidato:** `cex_audio_GrainDelay` (effetto, senza polifonia, tutto in `gen~`). Poi gli altri in `gen~`: Dynamics, TableOsc, Additive, Gendy, OrbitDrum.
-- **Poco adatti:** i modulatori (`cex_mod_*`), perché un VST3 non muove i parametri degli altri device.
+- **Modulatori** (`cex_mod_*`): non diventano plug-in, perché un VST3 o un CLAP non muove i parametri degli altri device. I loro motori diventano modulazioni interne degli instrument (deciso il 23/12/2026).
 - **Passi:** esportare il motore; progetto JUCE (VST3, eventualmente CLAP); parametri con gli stessi nomi e intervalli; voci e MIDI in C++; pannello dai mockup; preset al posto degli snapshot; prove in Bitwig e Live contro il device M4L.
 - **Controller:** Roto-Control con i parametri del plug-in; l'integrazione del Launchpad si perde (usa le API di Live).
 - **Prima di distribuire:** controllare le licenze di JUCE, VST3 e del codice esportato da Max.
