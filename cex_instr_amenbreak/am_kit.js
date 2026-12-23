@@ -1,4 +1,4 @@
-// am_kit.js - cex_amen_break: the five sounds of the kit (object [v8ui]): click = choose and listen.
+// am_kit.js - cex_instr_amenbreak: the five sounds of the kit (object [v8ui]): click = choose and listen.
 // Inlet 0: names <5 names> | sel <n>      Outlet 0: Sound <n> | hit <n> <velocity>
 autowatch = 1;
 inlets = 1;

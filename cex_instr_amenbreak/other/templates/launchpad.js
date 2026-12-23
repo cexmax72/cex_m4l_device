@@ -1,4 +1,4 @@
-// am_launchpad.js - cex_amen_break: Launchpad Mini MK3 through the Live API (object [v8]).
+// am_launchpad.js - cex_instr_amenbreak: Launchpad Mini MK3 through the Live API (object [v8]).
 // The controls of Live's Launchpad_Mini_MK3 script are borrowed with grab_control, as in the other devices.
 // Layout A: two rows of 8 steps for each drum (Crash, Ride, Snare, Kick) of the bar on screen: hit, ghost, off
 // Layout B: rows from the top: patterns | kits (1-5) | beats 1-8 and 9-16 of the break, while held | the five sounds |
@@ -37,7 +37,7 @@ function findSurface() {
 function idOf(res) { const a = [].concat(res || []), k = a.indexOf("id"); return k >= 0 ? a[k + 1] : a[0]; }
 function grab() {
 	surface = findSurface();
-	if (!surface) { post("cex_amen_break: no Launchpad found in Live's control surfaces\n"); return; }
+	if (!surface) { post("cex_instr_amenbreak: no Launchpad found in Live's control surfaces\n"); return; }
 	matId = idOf(surface.call("get_control", "Clip_Launch_Matrix"));
 	scnId = idOf(surface.call("get_control", "Scene_Launch_Buttons"));
 	surface.call("grab_control", "id", matId);

@@ -1,4 +1,4 @@
-// am_view.js - cex_amen_break: the grid of the break (object [v8ui]). Rows Crash Ride Snare Kick.
+// am_view.js - cex_instr_amenbreak: the grid of the break (object [v8ui]). Rows Crash Ride Snare Kick.
 // Click: hit, then ghost note, then off. Dragging goes on with the same value. While it plays, the light column
 // is the step of the break you are hearing: with Chop it jumps.      Outlet 0: put <row> <step> <0 off, 1 ghost, 2 hit>
 autowatch = 1;

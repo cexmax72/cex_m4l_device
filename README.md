@@ -1,6 +1,6 @@
 # cex_m4l_device
 
-Device **Max for Live** per **Ableton Live 12 Suite** (Max 9), ispirati ai moduli Eurorack open source di Émilie Gillet ([pichenettes/eurorack](https://github.com/pichenettes/eurorack)), più otto instrument con motori nostri: `cex_instr_Pulsar` (pulsar synthesis), `cex_instr_Terrain` (wave terrain), `cex_instr_Ambient` (grani, corde e percussioni), `cex_instr_Gendy` (sintesi stocastica di Xenakis), `cex_instr_Additive` (additivo a armoniche disegnabili), `cex_instr_TableOsc` (tabelle d'onda a banda limitata), `cex_instr_OrbitDrum` (drum machine circolare) e `cex_amen_break` (amen break).
+Device **Max for Live** per **Ableton Live 12 Suite** (Max 9), ispirati ai moduli Eurorack open source di Émilie Gillet ([pichenettes/eurorack](https://github.com/pichenettes/eurorack)), più otto instrument con motori nostri: `cex_instr_Pulsar` (pulsar synthesis), `cex_instr_Terrain` (wave terrain), `cex_instr_Ambient` (grani, corde e percussioni), `cex_instr_Gendy` (sintesi stocastica di Xenakis), `cex_instr_Additive` (additivo a armoniche disegnabili), `cex_instr_TableOsc` (tabelle d'onda a banda limitata), `cex_instr_OrbitDrum` (drum machine circolare) e `cex_instr_amenbreak` (amen break).
 
 Ogni device è pensato per suonare con le mani sui controller, non solo con il mouse:
 
@@ -35,7 +35,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_instr_Additive`](cex_instr_Additive/) | v3 | Instrument | Additivo a 32 armoniche disegnabili, anche prese da un WAV (motore gen~ nostro) | completo |
 | [`cex_instr_TableOsc`](cex_instr_TableOsc/) | v3 | Instrument | Oscillatore a tabella d'onda a banda limitata, banchi pronti e WAV dell'utente, Warp e Spectral (motore gen~ nostro) | completo |
 | [`cex_instr_OrbitDrum`](cex_instr_OrbitDrum/) | v2 | Instrument | Drum machine circolare a 8 anelli indipendenti, con campionatore, modulazioni ed effetti (motore gen~ nostro) | completo |
-| [`cex_amen_break`](cex_amen_break/) | v1 | Instrument | Crea e suona ritmi amen break: griglia di 4 battute, Chop, kit selezionabili (motore gen~ nostro) | completo |
+| [`cex_instr_amenbreak`](cex_instr_amenbreak/) | v1 | Instrument | Crea e suona ritmi amen break: griglia di 4 battute, Chop, kit selezionabili (motore gen~ nostro) | completo |
 | [`cex_audio_Filter`](cex_audio_Filter/) | v2 | Audio effect | Ripples + Moog (gen~) | completo |
 | [`cex_audio_Reverb`](cex_audio_Reverb/) | v2 | Audio effect | Clouds (riverbero) e Oliverb di Parasites (gen~) | completo |
 | [`cex_audio_ModalFx`](cex_audio_ModalFx/) | v3 | Audio effect | Elements (risonatore) | completo |
@@ -679,17 +679,17 @@ Drum machine con 8 tracce ad anello: ogni anello ha la sua lunghezza, velocità 
 
 Dettagli: [cex_instr_OrbitDrum_PROGETTO.md](cex_instr_OrbitDrum/cex_instr_OrbitDrum_PROGETTO.md)
 
-### cex_amen_break v1
+### cex_instr_amenbreak v1
 
 Instrument che crea e suona ritmi amen break a tempo con Live. Parte con la trascrizione dell'Amen e altri cinque ritmi, che si modificano sulla griglia e si salvano in 8 pattern.
 
 **Layout A (Edit):** kit, griglia di una battuta o di tutte e quattro, Chop, effetti.
 
-![cex_amen_break, layout A](docs/img/cex_amen_break_A.png)
+![cex_instr_amenbreak, layout A](docs/img/cex_instr_amenbreak_A.png)
 
 **Layout B (Performance):** le 4 battute insieme, mute, pattern grandi, Fill, Stutter e fader.
 
-![cex_amen_break, layout B](docs/img/cex_amen_break_B.png)
+![cex_instr_amenbreak, layout B](docs/img/cex_instr_amenbreak_B.png)
 
 - **Griglia:** un clic mette un colpo, il secondo lo fa leggero, il terzo lo toglie.
 - **Chop** rimescola i pezzi del break; Ghost, Roll e Drop aggiungono o tolgono colpi. New cambia le variazioni, Repeat dice ogni quanto cambiano. Lo stesso punto del brano suona sempre uguale.
@@ -697,7 +697,7 @@ Instrument che crea e suona ritmi amen break a tempo con Live. Parte con la tras
 - **Drag 4 bars to a track:** trascina in Live quello che si sente, come clip MIDI (solo Windows).
 - **Kit:** Internal, tre banchi di campioni Splice e User (WAV propri trascinati sul nome del suono). I campioni Splice hanno una licenza personale e non sono nel repository: senza, quei banchi usano i suoni interni.
 
-Dettagli: [cex_amen_break_PROGETTO.md](cex_amen_break/cex_amen_break_PROGETTO.md)
+Dettagli: [cex_instr_amenbreak_PROGETTO.md](cex_instr_amenbreak/cex_instr_amenbreak_PROGETTO.md)
 
 ---
 
@@ -1063,7 +1063,7 @@ Dettagli: [cex_mod_Euclid_PROGETTO.md](cex_mod_Euclid/cex_mod_Euclid_PROGETTO.md
 ## Requisiti
 
 - Ableton Live 12 Suite (o Live 12 con Max for Live) e Max 9.
-- Gli oggetti **vb.mi** di Volker Böhm ([v7b1/vb.mi-dev](https://github.com/v7b1/vb.mi-dev)) nelle build Windows di questo repository, in `vb.mi-win64/`: alcune hanno correzioni che il package originale non ha (`plts~`, `grds~`, `rppls~`), quindi servono queste anche se vb.mi è già installato. Senza, i device si caricano ma non suonano (in console: `vb.mi.…~: No such object`). Per ora i device funzionano solo su Windows. Fanno eccezione quelli con il motore in gen~, che non usano vb.mi: `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments`, `cex_mod_Keyframer`, `cex_instr_Gendy`, `cex_instr_Additive`, `cex_instr_TableOsc`, `cex_instr_OrbitDrum` e `cex_amen_break`.
+- Gli oggetti **vb.mi** di Volker Böhm ([v7b1/vb.mi-dev](https://github.com/v7b1/vb.mi-dev)) nelle build Windows di questo repository, in `vb.mi-win64/`: alcune hanno correzioni che il package originale non ha (`plts~`, `grds~`, `rppls~`), quindi servono queste anche se vb.mi è già installato. Senza, i device si caricano ma non suonano (in console: `vb.mi.…~: No such object`). Per ora i device funzionano solo su Windows. Fanno eccezione quelli con il motore in gen~, che non usano vb.mi: `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments`, `cex_mod_Keyframer`, `cex_instr_Gendy`, `cex_instr_Additive`, `cex_instr_TableOsc`, `cex_instr_OrbitDrum` e `cex_instr_amenbreak`.
 - Le copie congelate in `dist/` (vedi [Distribuzione](#distribuzione-device-congelati)) contengono già gli external vb.mi: con quelle non serve installare `vb.mi-win64`.
 
 ## Installazione
@@ -1199,11 +1199,11 @@ cex_m4l_device/
 │   ├── od_*.js
 │   ├── other/                  generatore, modelli degli script, motori gen~ (sequencer e voce)
 │   └── cex_instr_OrbitDrum_PROGETTO.md
-├── cex_amen_break/
-│   ├── cex_amen_break.amxd
+├── cex_instr_amenbreak/
+│   ├── cex_instr_amenbreak.amxd
 │   ├── am_*.js, cex.dragfile.mxe64
 │   ├── other/                          (generatore, motori gen~, modelli degli script)
-│   └── cex_amen_break_PROGETTO.md
+│   └── cex_instr_amenbreak_PROGETTO.md
 ├── cex_audio_Filter/
 │   ├── cex_audio_Filter.amxd
 │   ├── fl_*.js

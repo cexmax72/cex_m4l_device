@@ -1,4 +1,4 @@
-// am_drag.js - cex_amen_break: the 4 bars to drag onto a track of Live (object [v8ui], from cex_midi_Permute)
+// am_drag.js - cex_instr_amenbreak: the 4 bars to drag onto a track of Live (object [v8ui], from cex_midi_Permute)
 // am_engine.js writes the MIDI file and [cex.dragfile] gives it to the mouse.
 // Inlet 0: drop 1/0 (what happened to the last drag)      Outlet 0: drag
 autowatch = 1;

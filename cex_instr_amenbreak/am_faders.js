@@ -1,4 +1,4 @@
-// am_faders.js - cex_amen_break (from cex_midi_Permute)
+// am_faders.js - cex_instr_amenbreak (from cex_midi_Permute)
 // Vertical faders of layout B (object [v8ui]): they only drive the dials, which are the real parameters.
 // Inlet 0: show i v (from the dials)      Outlet 0: <name> v (to the dials)
 

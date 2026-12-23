@@ -1,12 +1,12 @@
-# cex_amen_break – documento di progetto
+# cex_instr_amenbreak – documento di progetto
 
 Instrument che crea e suona ritmi amen break: quattro battute di sedicesimi con cassa, rullante, colpi leggeri (ghost), ride e crash, che si possono tagliare e rimescolare a tempo con Live.
 
 **Stato:** v1 completa (22/12/2026): provata in simulazione e in Max, poi in Live dall'utente.
 
-![Layout A](../docs/img/cex_amen_break_A.png)
+![Layout A](../docs/img/cex_instr_amenbreak_A.png)
 
-![Layout B](../docs/img/cex_amen_break_B.png)
+![Layout B](../docs/img/cex_instr_amenbreak_B.png)
 
 ## File
 
@@ -49,7 +49,7 @@ Instrument che crea e suona ritmi amen break: quattro battute di sedicesimi con 
 | Funk '69, Jungle '94, Modern DnB | 5 campioni Splice ciascuno |
 | User | WAV propri: si trascinano sul nome del suono |
 
-I campioni Splice hanno una licenza personale: non sono nel repository né nella copia congelata. Il device li cerca in `samples/` accanto a sé, poi in `X:/Progetti/M4L/cex_m4l_device/cex_amen_break/samples/`. Se mancano usa i suoni interni.
+I campioni Splice hanno una licenza personale: non sono nel repository né nella copia congelata. Il device li cerca in `samples/` accanto a sé, poi in `X:/Progetti/M4L/cex_m4l_device/cex_instr_amenbreak/samples/`. Se mancano usa i suoni interni.
 
 ## Controller
 

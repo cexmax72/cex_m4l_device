@@ -1,4 +1,4 @@
-// fx.genexpr - cex_amen_break: Punch (attack of the hits), Drive, Crush (bits and rate), Tone (tilt), Room (short reverb)
+// fx.genexpr - cex_instr_amenbreak: Punch (attack of the hits), Drive, Crush (bits and rate), Tone (tilt), Room (short reverb)
 Param drv(0.2);
 Param crs(0);
 Param ton(0);

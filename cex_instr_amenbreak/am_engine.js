@@ -1,4 +1,4 @@
-// am_engine.js - cex_amen_break: patterns, variations (Chop), kits and drag as MIDI (object [v8]).
+// am_engine.js - cex_instr_amenbreak: patterns, variations (Chop), kits and drag as MIDI (object [v8]).
 // All the variations are written in advance into a buffer that gen~ plays (other/sequencer.genexpr),
 // so the timing does not depend on the interface and the same bar of the song always sounds the same.
 //
@@ -35,7 +35,7 @@ const BANKS = [null,
 	["Jungle94", "cj_kick_one_shot_live_mid_peac", "cj_snare_one_shot_live_heah", "TSP_KOAN_snare_ghost", "cj_cymbal_one_shot_live_eqd", "cj_cymbal_one_shot_live_ahman"],
 	["ModernDnB", "TSP_SL_kick_system", "TSP_SL_snare_killa", "TSP_KOAN_snare_ghost_brush_lower", "SS_CABJ_ride_sharp_turismo", "MO_YFBOB_crash_textured_softer"]];
 const USER = 4;
-const HOME = "X:/Progetti/M4L/cex_m4l_device/cex_amen_break/samples/";
+const HOME = "X:/Progetti/M4L/cex_m4l_device/cex_instr_amenbreak/samples/";
 const SLICES = [2, 4, 8], REPEATS = [1, 2, 4, 8, 0], SPEEDS = [2, 4, 8];
 
 const A = { Chop: 0.35, Ghost: 0.2, Roll: 0.15, Drop: 0, Feel: 1, Swing: 50, Chop_On: 1, Slice: 1, Repeat: 2, Speed: 1, Notes: 0 };
@@ -152,7 +152,7 @@ function watchLoop() {                                 // the sequencer must kno
 // ---------- kits ----------
 function folder() {                                   // the Splice samples stay on this computer: beside the device or in HOME
 	const p = String(PATCHER ? PATCHER.filepath || "" : "").replace(/\\/g, "/"), d = p.slice(0, p.lastIndexOf("/") + 1);
-	return d ? [d + "samples/", d + "../cex_amen_break/samples/", HOME] : [HOME];
+	return d ? [d + "samples/", d + "../cex_instr_amenbreak/samples/", HOME] : [HOME];
 }
 function exists(path) { const f = new File(path, "read"), ok = f.isopen; f.close(); return ok; }
 function loadBank() {
@@ -164,7 +164,7 @@ function loadBank() {
 		else if (dir) read(t, dir + b[0] + "/" + b[t + 1] + ".wav");
 		else builtin(t);
 	}
-	if (b && !dir) post("cex_amen_break: samples of this kit not found, internal sounds used\n");
+	if (b && !dir) post("cex_instr_amenbreak: samples of this kit not found, internal sounds used\n");
 	showNames();
 }
 const short = f => f.slice(f.lastIndexOf("/") + 1).replace(/\.[a-z0-9]+$/i, "").replace(/^(DSC_HWD|DSC_RTF|DSC_RTS|SO_VS|TS_AB|cj|TSP_KOAN|TSP_SL|SS_CABJ|MO_YFBOB)_/, "").replace(/_?one_shot|cymbal_(?=18in)/, "").replace(/_/g, " ").trim();
@@ -178,7 +178,7 @@ function read(t, f) {
 const poll = new Task(() => {
 	for (let t = 0; t < 5; t++) if (pending[t]) {
 		loaded(t);
-		if (pending[t]) { post("cex_amen_break: cannot read " + pending[t] + ", internal sound used\n"); builtin(t); showNames(); }
+		if (pending[t]) { post("cex_instr_amenbreak: cannot read " + pending[t] + ", internal sound used\n"); builtin(t); showNames(); }
 	}
 });
 function loaded(t) {
@@ -279,7 +279,7 @@ function heard() {
 function save() {                                     // what you hear now goes into the first empty pattern
 	let p = 0;
 	while (p < NP && D.subarray(at(p, 0, 0), at(p + 1, 0, 0)).some(v => v)) p++;
-	if (p === NP) { post("cex_amen_break: no empty pattern, Clear one first\n"); return; }
+	if (p === NP) { post("cex_instr_amenbreak: no empty pattern, Clear one first\n"); return; }
 	heard().forEach((q, s) => q.rows.forEach((w, r) => { D[at(p, r, s)] = !w[0] ? 0 : w[0] < 0 || w[0] === 0.5 ? 1 : 2; }));
 	brk[p] = EDITED; store();
 	outlet(6, "Pattern", p);

@@ -1,4 +1,4 @@
-// genera_device.js - cex_amen_break. Usage: node genera_device.js
+// genera_device.js - cex_instr_amenbreak. Usage: node genera_device.js
 // Writes the device, the scripts (from templates/) and the layout table. The patcher builder and the theme
 // are shared with cex_instr_TideOsc/other/genera_device.js, the faders with cex_midi_Conductor.
 // WARNING: it overwrites the generated files. If you edit the device by hand in Max, do not run it again.
@@ -8,7 +8,7 @@ const path = require('path');
 const { Patcher, THEME, applyTheme, genBox, writeAmxd } = require('../../cex_instr_TideOsc/other/genera_device.js');
 
 const DIR = path.resolve(__dirname, '..');
-const C = { name: 'cex_amen_break', dir: 'cex_amen_break', p: 'am' };
+const C = { name: 'cex_instr_amenbreak', dir: 'cex_instr_amenbreak', p: 'am' };
 const TEAL = [0.18, 0.7, 0.55, 1], TEALT = [0.36, 0.79, 0.65, 1], PURPLE = [0.69, 0.66, 0.93, 1], AMBER = [0.94, 0.66, 0.12, 1], GREY = [0.55, 0.55, 0.55, 1], RED = [0.86, 0.32, 0.26, 1], LIGHT = [0.62, 0.62, 0.64, 1];
 const SOUNDS = ['Kick', 'Snare', 'Ghost', 'Ride', 'Crash'], ROWS = ['Crash', 'Ride', 'Snare', 'Kick'];
 const key = n => n.replace(/ /g, '_');
@@ -175,7 +175,7 @@ function device() {
 		P.link(fr, i, a, 0); P.link(a, 0, ctl[n], 0); P.link(ctl[n], 0, b, 0); P.link(b, 0, s, 0); P.link(s, 0, fa, 0);
 	});
 	// the 4 bars dragged onto a track of Live
-	const dg = P.v8ui('am_drag.js', 1, 1700, 560, 128, 16), dx = box(P, 'cex.dragfile', 1, 1, 1700, 620), dr = P.obj('route temp drop', 1700, 650), dt = P.obj('prepend tempfolder', 1860, 650), dd = P.obj('prepend drop', 1860, 620), tm = P.msg('temp cex_amen_break', 1860, 590);
+	const dg = P.v8ui('am_drag.js', 1, 1700, 560, 128, 16), dx = box(P, 'cex.dragfile', 1, 1, 1700, 620), dr = P.obj('route temp drop', 1700, 650), dt = P.obj('prepend tempfolder', 1860, 650), dd = P.obj('prepend drop', 1860, 620), tm = P.msg('temp cex_instr_amenbreak', 1860, 590);
 	place(dg, 'drag'); P.link(dg, 0, eng, 0); P.link(eng, 7, dx, 0); P.link(dx, 0, dr, 0); P.link(dr, 0, dt, 0); P.link(dt, 0, eng, 0); P.link(dr, 1, dd, 0); P.link(dd, 0, dg, 0); P.link(eng, 4, dg, 0); P.link(dl, 0, tm, 0); P.link(tm, 0, dx, 0);
 
 	// ---------- MIDI notes, storage, labels ----------
@@ -203,5 +203,5 @@ for (const f of ['engine', 'view', 'kit', 'hold', 'pats', 'drag', 'launchpad', '
 	fs.writeFileSync(path.join(DIR, 'am_' + f + '.js'), s, 'utf8');
 }
 const cfg = { names: FADERS.map(f => f[0]), labels: FADERS.map(f => f[4] || f[0]), colors: FADERS.map(f => f[3]), init: [0.35, 0.15, 0.2, 64 / 76], gap: 12 };
-fs.writeFileSync(path.join(DIR, 'am_faders.js'), tpl(path.join(DIR, '..', 'cex_midi_Permute', 'pm_faders.js')).replace(/^\/\/ pm_faders\.js.*$/m, '// am_faders.js - cex_amen_break (from cex_midi_Permute)').replace(/^const CFG = .*$/m, () => 'const CFG = ' + JSON.stringify(cfg) + ';'), 'utf8');
+fs.writeFileSync(path.join(DIR, 'am_faders.js'), tpl(path.join(DIR, '..', 'cex_midi_Permute', 'pm_faders.js')).replace(/^\/\/ pm_faders\.js.*$/m, '// am_faders.js - cex_instr_amenbreak (from cex_midi_Permute)').replace(/^const CFG = .*$/m, () => 'const CFG = ' + JSON.stringify(cfg) + ';'), 'utf8');
 console.log(C.name + ': scripts written, layout table ' + Object.keys(LAYOUT).length + ' objects');

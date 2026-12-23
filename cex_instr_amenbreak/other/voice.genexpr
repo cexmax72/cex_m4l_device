@@ -1,4 +1,4 @@
-// voice.genexpr - cex_amen_break: sample player of one sound (from cex_instr_OrbitDrum).
+// voice.genexpr - cex_instr_amenbreak: sample player of one sound (from cex_instr_OrbitDrum).
 // in1 = trigger (velocity, one sample); hit = trigger from MIDI (2*counter + velocity)
 Buffer smp("cex_am_s");
 Param tune(0);

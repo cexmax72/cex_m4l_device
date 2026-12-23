@@ -1,4 +1,4 @@
-// am_hold.js - cex_amen_break: Stutter, on while the mouse is pressed (object [v8ui]).      Outlet 0: 1 / 0
+// am_hold.js - cex_instr_amenbreak: Stutter, on while the mouse is pressed (object [v8ui]).      Outlet 0: 1 / 0
 autowatch = 1;
 inlets = 1;
 outlets = 1;

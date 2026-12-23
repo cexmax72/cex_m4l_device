@@ -1,4 +1,4 @@
-// sequencer.genexpr - cex_amen_break: plays the 64 steps of the break, sample-accurate.
+// sequencer.genexpr - cex_instr_amenbreak: plays the 64 steps of the break, sample-accurate.
 // am_engine.js has already written the variations into dat, so the same bar of the song always sounds the same.
 // in1 = beat phase 0..1 ([phasor~ 4n @lock 1]); bt = song position in beats from the host (a few ms old)
 // dat: (((bank*18 + variation)*64 + step)*4 + row)*4 + field: velocity (negative = ghost), hits, delay 0..1, source step

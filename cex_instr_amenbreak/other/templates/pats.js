@@ -1,4 +1,4 @@
-// am_pats.js - cex_amen_break: the eight pattern buttons of layout B (object [v8ui]).
+// am_pats.js - cex_instr_amenbreak: the eight pattern buttons of layout B (object [v8ui]).
 // Inlet 0: pattern in use (0-7)      Outlet 0: the pattern clicked, to the tab Pattern
 autowatch = 1;
 inlets = 1;
