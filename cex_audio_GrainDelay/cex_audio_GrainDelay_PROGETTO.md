@@ -111,3 +111,4 @@ Per rigenerare: `node genera_device.js graindelay` in `cex_audio_Filter/other/`.
 | 15/12/2026 | v2 provata in Live dall'utente (Grain/Delay, Sync, Freeze, Buffer, Gliss, Launchpad, Roto-Control): tutto ok. Completo. |
 | 19/12/2026 | v3: T Rnd e Sh Rnd nel modo Delay, nomi delle manopole secondo il modo. Con i Rnd a 0 il motore dà campioni identici alla v2 (simulazione, sei impostazioni). Il synth a wavetable del mockup è stato costruito, provato in Max e poi tolto su richiesta dell'utente. |
 | 19/12/2026 | v3 provata in Live dall'utente: funziona. Completo. |
+| 24/12/2026 | Meno CPU, stesso suono: il riverbero si ferma 6 s dopo che Reverb è andato a 0, a coda finita. Confronto in C++ con Reverb aperto, chiuso e riaperto: differenze sotto 0,00000003; con Reverb a 0 il motore passa da 0,59% a 0,46% di un core. In Max il motore compila e dà la stessa uscita di quello vecchio, fianco a fianco con i valori di partenza. Provato in Live dall'utente: tutto ok. |

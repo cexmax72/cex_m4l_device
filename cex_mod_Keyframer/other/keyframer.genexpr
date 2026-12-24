@@ -132,7 +132,7 @@ o1 = c1; o2 = c2; o3 = c3; o4 = c4;
 if (n > 0) {
 	// position = index of the first keyframe after pos (FindKeyframe)
 	k = n;
-	for (i = 0; i < 64; i += 1) {
+	for (i = 0; i < n; i += 1) {
 		ti = peek(kf, min(i, n - 1), 0);
 		hit = (i < n) * (ti > pos) * (k == n);
 		k = hit ? i : k;
@@ -212,7 +212,7 @@ if (mode < 0.5 && n > 0) {
 		hi = max(ppos, pos) + 0.0005;
 		jump = dv == 1 && hi - lo > 0.5;       // the loop starts again
 		got = -1;
-		for (i = 0; i < 64; i += 1) {
+		for (i = 0; i < n; i += 1) {
 			ti = peek(kf, min(i, n - 1), 0);
 			ins = jump ? (ti >= hi - 0.001) + (ti <= lo + 0.001) > 0 : (ti >= lo) * (ti <= hi);
 			got = (i < n) * ins * (i != held) > 0 ? i : got;

@@ -55,6 +55,12 @@ warp(t, curve) {
 	return tt;
 }
 
+// c ? a : b without the operator: gen~ turns some ?: inside loops and ifs into C++ that does not compile
+pick(c, a, b) {
+	t = c != 0;
+	return t * a + (1 - t) * b;
+}
+
 Param len(4, min=1, max=6);
 Param sync(0, min=0, max=1);
 Param ratioi(2, min=0, max=9);
@@ -90,6 +96,9 @@ Data seg(7, 9);    // per segment + sentinel: 0 start kind (0 current, 1 one, 2 
                    // 3 curve, 4 portamento, 5 end, 6 sphase kind (0 sphase, 1 zero, 2 one), 7 if_rising, 8 if_falling
 Data cpl(7, 1);    // if_complete
 History lastcfg(-1);
+History ctl(0);          // samples to the next look at the controls
+History nh(4);           // number of segments and sequencer flag of the last look
+History sqh(0);
 History active(6);
 History sphase(0);
 History start(0);
@@ -122,16 +131,6 @@ History s_aux(0);
 History s_din(0);
 Data dl(576);
 
-// ---- parameters into the table ----------------------------------------------------------------
-poke(par, t1, 0, 0); poke(par, l1, 0, 1); poke(par, m1, 0, 2); poke(par, a1, 0, 3);
-poke(par, t2, 1, 0); poke(par, l2, 1, 1); poke(par, m2, 1, 2); poke(par, a2, 1, 3);
-poke(par, t3, 2, 0); poke(par, l3, 2, 1); poke(par, m3, 2, 2); poke(par, a3, 2, 3);
-poke(par, t4, 3, 0); poke(par, l4, 3, 1); poke(par, m4, 3, 2); poke(par, a4, 3, 3);
-poke(par, t5, 4, 0); poke(par, l5, 4, 1); poke(par, m5, 4, 2); poke(par, a5, 4, 3);
-poke(par, t6, 5, 0); poke(par, l6, 5, 1); poke(par, m6, 5, 2); poke(par, a6, 5, 3);
-n = clamp(floor(len + 0.5), 1, 6);
-last = n - 1;
-
 // ---- gate: notes / transients / Trig, or Live's beat with Sync ----------------------------------
 b = in2;
 if (b < lastb - 0.5) bcount = bcount + 1;
@@ -149,84 +148,104 @@ rising = gt && !lastgate;
 falling = !gt && lastgate;
 lastgate = gt;
 
-// ---- configuration (SegmentGenerator::Configure), recomputed each sample ------------------------
-cfg = n;
-for (i = 0; i < 6; i += 1) { tci = floor(peek(par, i, 0) + 0.5); lci = peek(par, i, 1) > 0.5; cfg = cfg * 6 + tci * 2 + lci; }
-changed = cfg != lastcfg;
-lastcfg = cfg;
+// the controls are looked at every 32 samples (0.7 ms): the tables only change with them
+changed = 0;
+if (ctl <= 0) {
+	ctl = 32;
+	// ---- parameters into the table ----------------------------------------------------------------
+	poke(par, t1, 0, 0); poke(par, l1, 0, 1); poke(par, m1, 0, 2); poke(par, a1, 0, 3);
+	poke(par, t2, 1, 0); poke(par, l2, 1, 1); poke(par, m2, 1, 2); poke(par, a2, 1, 3);
+	poke(par, t3, 2, 0); poke(par, l3, 2, 1); poke(par, m3, 2, 2); poke(par, a3, 2, 3);
+	poke(par, t4, 3, 0); poke(par, l4, 3, 1); poke(par, m4, 3, 2); poke(par, a4, 3, 3);
+	poke(par, t5, 4, 0); poke(par, l5, 4, 1); poke(par, m5, 4, 2); poke(par, a5, 4, 3);
+	poke(par, t6, 5, 0); poke(par, l6, 5, 1); poke(par, m6, 5, 2); poke(par, a6, 5, 3);
+	n = clamp(floor(len + 0.5), 1, 6);
+	last = n - 1;
 
-ty0 = floor(peek(par, 0, 0) + 0.5);
-l0 = peek(par, 0, 1);
-sq = (ty0 != 1) * (l0 < 0.5) * (n >= 3);
-for (i = 1; i < n; i += 1) { tsi = floor(peek(par, i, 0) + 0.5); sq = sq * (tsi == 1); }
+	// ---- configuration (SegmentGenerator::Configure) ---------------------------------------------------
+	cfg = n;
+	for (i = 0; i < 6; i += 1) { tci = floor(peek(par, i, 0) + 0.5); lci = peek(par, i, 1) > 0.5; cfg = cfg * 6 + tci * 2 + lci; }
+	changed = cfg != lastcfg;
+	lastcfg = cfg;
 
-ls = -1; le = -1; hasstep = 0; firstramp = -1;
-for (i = 0; i < n; i += 1) {
-	ti = floor(peek(par, i, 0) + 0.5);
-	hasstep = hasstep || ti == 1;
-	lpi = peek(par, i, 1);
-	if (lpi > 0.5) { if (ls == -1) ls = i; le = i; }
-	if (ti == 0 && firstramp == -1) firstramp = i;
-}
-stepinloop = 0;
-if (ls != -1) { for (i = ls; i <= le; i += 1) { tpi = floor(peek(par, i, 0) + 0.5); if (tpi == 1) stepinloop = 1; } }
+	ty0 = floor(peek(par, 0, 0) + 0.5);
+	l0 = peek(par, 0, 1);
+	sq = (ty0 != 1) * (l0 < 0.5) * (n >= 3);
+	for (i = 1; i < n; i += 1) { tsi = floor(peek(par, i, 0) + 0.5); sq = sq * (tsi == 1); }
 
-for (i = 0; i < n; i += 1) {
-	ti = floor(peek(par, i, 0) + 0.5);
-	mi = peek(par, i, 2);
-	ai = peek(par, i, 3);
-	tnext = floor(peek(par, min(i + 1, 5), 0) + 0.5);
-	mnext = peek(par, min(i + 1, 5), 2);
-	stk = 0; hast = 0; tv = 0; cu = 0.5; po = 0; en = 0; phk = 0;
-	if (ti == 0) {
-		stk = n == 1 ? 1 : 0;
-		hast = 1; tv = mi; cu = ai; po = 0; phk = 0;
-		if (i == last) en = 0;
-		else if (tnext != 0) en = mnext;
-		else if (i == firstramp) en = 1;
-		else { en = ai; cu = 0.5; }
-	} else {
-		stk = 2; en = mi; cu = 0.5;
-		if (ti == 1) {
-			po = ai; hast = 0;
-			phk = (i == ls && i == le) ? 1 : 2;
-		} else {
-			po = 0;
-			hast = (i == ls && i == le) ? 0 : 1;
-			tv = ai;
-			phk = 2;
-		}
+	ls = -1; le = -1; hasstep = 0; firstramp = -1;
+	for (i = 0; i < n; i += 1) {
+		ti = floor(peek(par, i, 0) + 0.5);
+		hasstep = hasstep || ti == 1;
+		lpi = peek(par, i, 1);
+		if (lpi > 0.5) { if (ls == -1) ls = i; le = i; }
+		if (ti == 0 && firstramp == -1) firstramp = i;
 	}
-	ic = i == le ? ls : i + 1;
-	ifa = (le == -1 || le == last || hasstep) ? -1 : le + 1;
-	iri = 0;
-	if (hasstep) {
-		if (!stepinloop && i >= ls && i <= le) {
-			iri = (le + 1) % n;
+	stepinloop = 0;
+	if (ls != -1) { for (i = ls; i <= le; i += 1) { tpi = floor(peek(par, i, 0) + 0.5); if (tpi == 1) stepinloop = 1; } }
+
+	for (i = 0; i < n; i += 1) {
+		ti = floor(peek(par, i, 0) + 0.5);
+		mi = peek(par, i, 2);
+		ai = peek(par, i, 3);
+		tnext = floor(peek(par, min(i + 1, 5), 0) + 0.5);
+		mnext = peek(par, min(i + 1, 5), 2);
+		stk = 0; hast = 0; tv = 0; cu = 0.5; po = 0; en = 0; phk = 0;
+		if (ti == 0) {
+			stk = n == 1;
+			hast = 1; tv = mi; cu = ai; po = 0; phk = 0;
+			if (i == last) en = 0;
+			else if (tnext != 0) en = mnext;
+			else if (i == firstramp) en = 1;
+			else { en = ai; cu = 0.5; }
 		} else {
-			follow = le != -1;
-			ns = i;
-			found = floor(peek(par, ns, 0) + 0.5) == 1;
-			for (k = 0; k < 16; k += 1) {
-				if (!found) {
-					ns = ns + 1;
-					if (follow && ns == le + 1) { ns = ls; follow = 0; }
-					if (ns >= n) { ns = n - 1; found = 1; }
-					else found = floor(peek(par, ns, 0) + 0.5) == 1;
-				}
+			stk = 2; en = mi; cu = 0.5;
+			if (ti == 1) {
+				po = ai; hast = 0;
+				phk = pick(i == ls && i == le, 1, 2);
+			} else {
+				po = 0;
+				hast = pick(i == ls && i == le, 0, 1);
+				tv = ai;
+				phk = 2;
 			}
-			iri = ns == le ? ls : (ns + 1) % n;
 		}
+		ic = pick(i == le, ls, i + 1);
+		ifa = pick(le == -1 || le == last || hasstep, -1, le + 1);
+		iri = 0;
+		if (hasstep) {
+			if (!stepinloop && i >= ls && i <= le) {
+				iri = (le + 1) % n;
+			} else {
+				follow = le != -1;
+				ns = i;
+				found = floor(peek(par, ns, 0) + 0.5) == 1;
+				for (k = 0; k < 16; k += 1) {
+					if (!found) {
+						ns = ns + 1;
+						if (follow && ns == le + 1) { ns = ls; follow = 0; }
+						if (ns >= n) { ns = n - 1; found = 1; }
+						else found = floor(peek(par, ns, 0) + 0.5) == 1;
+					}
+				}
+				iri = pick(ns == le, ls, (ns + 1) % n);
+			}
+		}
+		poke(seg, stk, i, 0); poke(seg, hast, i, 1); poke(seg, tv, i, 2); poke(seg, cu, i, 3); poke(seg, po, i, 4);
+		poke(seg, en, i, 5); poke(seg, phk, i, 6); poke(seg, iri, i, 7); poke(seg, ifa, i, 8);
+		poke(cpl, ic, i, 0);
 	}
-	poke(seg, stk, i, 0); poke(seg, hast, i, 1); poke(seg, tv, i, 2); poke(seg, cu, i, 3); poke(seg, po, i, 4);
-	poke(seg, en, i, 5); poke(seg, phk, i, 6); poke(seg, iri, i, 7); poke(seg, ifa, i, 8);
-	poke(cpl, ic, i, 0);
+	// sentinel (index n): rests on the end value of the last segment
+	le_end = peek(seg, last, 5);
+	poke(seg, 2, n, 0); poke(seg, 1, n, 1); poke(seg, 0, n, 2); poke(seg, 0.5, n, 3); poke(seg, 0, n, 4);
+	poke(seg, le_end, n, 5); poke(seg, 0, n, 6); poke(seg, 0, n, 7); poke(seg, -1, n, 8);
+	poke(cpl, pick(le == last, 0, -1), n, 0);
+	nh = n;
+	sqh = sq;
 }
-// sentinel (index n): rests on the end value of the last segment
-le_end = peek(seg, last, 5);
-poke(seg, 2, n, 0); poke(seg, 1, n, 1); poke(seg, 0, n, 2); poke(seg, 0.5, n, 3); poke(seg, 0, n, 4);
-poke(seg, le_end, n, 5); poke(seg, 0, n, 6); poke(seg, 0, n, 7); poke(seg, -1, n, 8);
-poke(cpl, le == last ? 0 : -1, n, 0);
+ctl = ctl - 1;
+n = nh;
+sq = sqh;
 
 if (changed) {
 	seqmode = sq;

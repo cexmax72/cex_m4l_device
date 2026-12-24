@@ -105,3 +105,4 @@ Valori di partenza: Ramp, Ramp, Hold con Loop, Ramp (un ADSR) e due Step non usa
 | 13/12/2026 | Provato in Live (MIDI e Audio): tutto ok. Completo. |
 | 18/12/2026 | v2: funzioni a segmento singolo di Stages (Decay, Tap LFO, LFO, S&H, Slew, Impulso, Gate casuale, Delay), tasti Free e Source, nome della funzione, traccia dell'uscita nel layout B; device largo 720 px. Provata in simulazione (con Length 2–6 uguale alla v1) e in Max. |
 | 18/12/2026 | v2 provata in Live dall'utente: tutto ok. Completo. |
+| 24/12/2026 | Meno CPU, stesso suono: il motore guarda i controlli ogni 32 campioni (0,7 ms) invece che a ogni campione. Uscita identica a prima (motori tradotti in C++, 300 impostazioni casuali con i cambi sulla griglia dei 32 campioni); con 6 segmenti passa da 0,91% a circa 0,21% di un core. In Max il motore compila e dà la stessa uscita di quello vecchio, fianco a fianco con i valori di partenza. Provato in Live dall'utente: tutto ok. |
