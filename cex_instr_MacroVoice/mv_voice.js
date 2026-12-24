@@ -12,7 +12,7 @@
 
 autowatch = 1;
 inlets = 1;
-outlets = 5;
+outlets = 6;
 
 let curNote = 60, freqSt = 0, bendSt = 0, glideMs = 0, gateMode = 0, veloAmt = 0.8, decayV = 0.33;
 let lastVel = 100, gateOn = 0;
@@ -22,6 +22,7 @@ function pitch(ms) { outlet(0, curNote + freqSt + bendSt, ms); }
 function releaseMs() { return 20 + decayV * decayV * 4000; }
 
 function play(p, v) {
+	wake();
 	const slide = gateOn && glideMs > 0;
 	curNote = p; lastVel = v; gateOn = 1;
 	pitch(slide ? glideMs : 0);
@@ -51,3 +52,13 @@ function mode(v) {
 	else outlet(4, velGain(lastVel), 5);
 }
 function loadbang() { outlet(3, gateMode); outlet(4, 1, 0); pitch(0); }
+
+// ---- rest (added by riposo.js): the engine is off while the voice is silent
+// "silent" comes 4 times a second from the voice patch. Outlet 5: 0 = engine on, 1 = off, to [mute~].
+let wokeAt = 0, engineOff = 0;
+function wake() { wokeAt = Date.now(); engineOff = 0; outlet(5, 0); }
+function silent() {
+	if (gateOn || Date.now() - wokeAt < 1500) return;
+	engineOff = 1;
+	outlet(5, 1);
+}

@@ -12,7 +12,7 @@
 
 autowatch = 1;
 inlets = 1;
-outlets = 7;
+outlets = 8;
 
 let curNote = 60, transpSt = 0, fineCt = 0, bendSt = 0, glideMs = 0, veloAmt = 0.5;
 let gateOn = 0, side = 1, gain = 1, widthAmt = 0, autoOn = 0, req = 0;
@@ -20,6 +20,7 @@ let gateOn = 0, side = 1, gain = 1, widthAmt = 0, autoOn = 0, req = 0;
 function pitch(ms) { outlet(0, curNote + transpSt + fineCt / 100 + bendSt, ms); }
 
 function play(p, v) {
+	wake();
 	const slide = gateOn && glideMs > 0;
 	curNote = p;
 	pitch(slide ? glideMs : 0);
@@ -45,3 +46,21 @@ function place(p, g) { side = p > 0 ? -1 : 1; gain = g; gains(); }
 function width(v) { widthAmt = Math.max(0, Math.min(1, v)); gains(); }
 function autonote(v) { autoOn = v; }
 function loadbang() { pitch(0); }
+
+// ---- rest (added by riposo.js): the engine is off while the voice is silent
+// "silent" comes 4 times a second from the voice patch. Outlet 7: 0 = engine on, 1 = off, to [mute~].
+let wokeAt = 0, engineOff = 0;
+function wake() { wokeAt = Date.now(); engineOff = 0; outlet(7, 0); }
+function silent() {
+	if (gateOn || Date.now() - wokeAt < 500) return;
+	engineOff = 1;
+	outlet(7, 1);
+}
+// a Shuffle while the engine is off: engine on for a moment (nothing sounds) and the Shuffle again
+const again = new Task(function () { outlet(6, "req", ++req); }, this);
+function missed() {
+	if (!engineOff) return;
+	wake();
+	again.cancel();
+	again.schedule(30);
+}

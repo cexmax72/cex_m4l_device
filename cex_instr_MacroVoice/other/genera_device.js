@@ -266,7 +266,8 @@ function voicePatch() {
 	P.link(m, 0, s, 0); P.link(pl, 0, s, 1);
 	P.link(s, 0, g, 0); P.link(gl, 0, g, 1);
 	const out = P.obj('out~ 1', 160, 560); P.link(g, 0, out, 0);
-	fs.writeFileSync(path.join(OUTDIR, 'mv_voice.maxpat'), JSON.stringify(P.toJSON(), null, '\t') + '\n', 'utf8');
+	const json = require(path.resolve(__dirname, '..', '..', 'riposo.js')).restPatch(P.toJSON(), { out: true });   // the engine rests when the voice is silent
+	fs.writeFileSync(path.join(OUTDIR, 'mv_voice.maxpat'), JSON.stringify(json, null, '\t') + '\n', 'utf8');
 	console.log('written mv_voice.maxpat');
 }
 

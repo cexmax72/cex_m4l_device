@@ -312,7 +312,8 @@ function voicePatch() {
 	const rs = P.obj('r ---mowset', 340, 140), sm = P.msg('set ---mowav', 340, 170); P.link(rs, 0, sm, 0); P.link(sm, 0, pl, 0);
 	P.hi = 2001;                              // v3: modes and buzz of the material
 	const rmat = P.obj('r ---material', 20, 290); P.link(rmat, 0, el, 0);
-	fs.writeFileSync(path.join(OUTDIR, 'mo_voice.maxpat'), JSON.stringify(P.toJSON(), null, '\t') + '\n', 'utf8');
+	const json = require(path.resolve(__dirname, '..', '..', 'riposo.js')).restPatch(P.toJSON(), { out: true });   // the engine rests when the voice is silent
+	fs.writeFileSync(path.join(OUTDIR, 'mo_voice.maxpat'), JSON.stringify(json, null, '\t') + '\n', 'utf8');
 	console.log('written mo_voice.maxpat');
 }
 

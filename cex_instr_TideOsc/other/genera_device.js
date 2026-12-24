@@ -10,6 +10,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
 const TPL = path.join(__dirname, 'templates');
 const DEVICE_W = 664;
+const REST = require(path.join(ROOT, 'riposo.js'));   // REST: true in a device = its engine is off while a voice is silent
 
 // ---------- inlets/outlets of the objects used ----------
 function io(text) {
@@ -365,7 +366,7 @@ const TIDE = {
 	name: 'cex_instr_TideOsc', p: 'to', dir: 'cex_instr_TideOsc',
 	// v2: Chord (one note plays the four ratios of Tides 2, one voice each: chordalloc.js)
 	// v3: Output Off / Chord / Phase (cex.tide4~: four copies of the wave shifted in phase), one LFO for all the voices
-	XP: { kind: 'chord', alloc: '16 4 ji', voices: 16, phase: true }, W: 936, LFO3: true,
+	REST: true, XP: { kind: 'chord', alloc: '16 4 ji', voices: 16, phase: true }, W: 936, LFO3: true,
 	NEW: [['Chord', 0], ['Shift', 4], ['Detune', 0], ['Width', 0.6],
 		['LFO Rate', 1], ['LFO Wave', 0], ['LFO To Shape', 0], ['LFO To Slope', 0], ['LFO To Smooth', 0], ['LFO To Shift', 0], ['Octave', 0]],
 	OCT: [[549, 4, 52, 15], [549, 4, 52, 15]],
@@ -575,7 +576,7 @@ const WT = {
 	name: 'cex_instr_Wavetable', p: 'wt', dir: 'cex_instr_Wavetable',
 	// v2: Unison (the second copy of a note is a second voice: chordalloc.js)
 	// v3: Path (shape of the LFO on the map) and Snap, panel on the right
-	XP: { kind: 'uni', alloc: '8 4 uni', voices: 8, items: ['1', '2'] }, W: 936, PATH3: true,
+	REST: true, XP: { kind: 'uni', alloc: '8 4 uni', voices: 8, items: ['1', '2'] }, W: 936, PATH3: true,
 	NEW: [['Unison', 0], ['Detune', 12], ['Width', 0.7], ['Offset', 0.15], ['Path', 0], ['Snap', 0], ['Octave', 0]],
 	OCT: [[161, 4, 52, 15], [556, 4, 52, 15]],
 	NEW3: ['Path', 'Snap'],
@@ -717,7 +718,7 @@ const WT = {
 const HARM = {
 	name: 'cex_instr_HarmOsc', p: 'ho', dir: 'cex_instr_HarmOsc',
 	// v2: Stereo column (Width, Walk, Unison, Auto Shuffle)
-	XP: { kind: 'stereo', alloc: '8 4 uni', voices: 8, outs: 7 }, W: 784,
+	REST: 'shuffle', XP: { kind: 'stereo', alloc: '8 4 uni', voices: 8, outs: 7 }, W: 784,
 	NEW: [['Width', 0], ['Walk', 0], ['Detune', 12], ['Unison', 0], ['Auto Shuffle', 0], ['Octave', 0]],
 	OCT: [[608, 2, 52, 15], [604, 3, 52, 15]],
 	DIALS: [
@@ -821,6 +822,7 @@ const HARM = {
 		P.hi = true;
 		const gv = genBox(P, harmCode('voice'), 3, 4, 300, 390), ra = P.obj('receive~ ---hoauto', 420, 360);
 		P.link(sf, 0, gv, 0); P.link(ra, 0, gv, 1); P.link(ph, 0, gv, 2); P.link(gv, 0, sh, 4);
+		P.shuffleKeep = [gv, sf];   // Shuffle and Walk go on at rest
 		P.link(gv, 2, sx, 0); P.link(gv, 3, sy, 0);
 		P.link(recv('Walk', 'prepend walk'), 0, gv, 0); P.link(recv('Bump1', 'prepend b1'), 0, gv, 0); P.link(recv('Bump2', 'prepend b2'), 0, gv, 0);
 		P.link(js, 6, gv, 0); P.link(recv('Width', 'prepend width'), 0, js, 0); P.link(recv('autonote', 'prepend autonote'), 0, js, 0);
@@ -1402,8 +1404,9 @@ function voicePatch(C) {
 	C.voice(P, js, recv);
 	['Fine', 'Transp', 'Glide', 'Velo'].forEach(n => P.link(recv(n, 'prepend ' + snd(n)), 0, js, 0));
 	P.link(recv('bend', 'prepend bend'), 0, js, 0);
-	const f = C.p + '_voice.maxpat';
-	fs.writeFileSync(path.join(ROOT, C.dir, f), JSON.stringify(P.toJSON(), null, '\t') + '\n', 'utf8');
+	const f = C.p + '_voice.maxpat', json = P.toJSON();
+	if (C.REST) REST.restPatch(json, C.REST === true ? { env: 'adsr', wide: true } : { env: 'adsr', wide: true, keep: P.shuffleKeep, missed: [P.shuffleKeep[0], 0] });   // the engine rests when the voice is silent
+	fs.writeFileSync(path.join(ROOT, C.dir, f), JSON.stringify(json, null, '\t') + '\n', 'utf8');
 	console.log(C.name + ': written ' + f);
 }
 
@@ -1567,6 +1570,7 @@ function writeScript(C, tpl, out, cfg) {
 		s = s.replace(/\/\/ <LAYOUT>[\s\S]*\/\/ <\/LAYOUT>/, '// <LAYOUT>\nconst LAYOUT = {\n' + body + '\n};\n// </LAYOUT>');
 	}
 	if (tpl === 'voice.js' && C.XP && C.XP.alloc) s = C.XP.kind === 'stereo' ? voiceHarm(s) : voicePlace(s);
+	if (tpl === 'voice.js' && C.REST) s = REST.restScript(s, { missed: C.REST === 'shuffle' });
 	if (tpl === 'alloc.js' && C.OCT) s = allocOctave(s);
 	if (tpl === 'launchpad.js' && C.OCT && !C.lp.v3 && !C.lp.cycle) { s = snapsAnyVersion(launchpadV2(s)); fs.writeFileSync(path.join(ROOT, C.dir, out), s, 'utf8'); return; }
 	if (tpl === 'xy.js' && C.PATH3) s = xyPath(s);

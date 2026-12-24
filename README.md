@@ -1113,6 +1113,7 @@ cex_m4l_device/
 ├── docs/img/                   schermate dei device
 ├── vb.mi-win64/                oggetti vb.mi compilati per Windows, install.ps1, patch del sorgente
 ├── versioni.js                 versione di ogni device e script che la mostra nel titolo in Live
+├── riposo.js                   spegne il motore delle voci mute negli instrument (meno CPU)
 ├── congela_device.js           crea in dist/ le copie congelate dei device (dist/ è esclusa da git)
 ├── cex_externals/              external in C (cex.bufread~, cex.dragfile, cex.tide4~, cex.clds~, cex.elmnts~, cex.rngs~), con CMake e l'SDK di Max
 ├── cex_instr_MacroVoice/

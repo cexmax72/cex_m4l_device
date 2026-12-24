@@ -323,7 +323,8 @@ function voicePatch() {
 	});
 	route('env_mode', 'mode', js);
 	route('bend', 'bend', js);
-	fs.writeFileSync(path.join(OUTDIR, 'so_voice.maxpat'), JSON.stringify(P.toJSON(), null, '\t') + '\n', 'utf8');
+	const json = require(path.resolve(__dirname, '..', '..', 'riposo.js')).restPatch(P.toJSON(), { env: [vca, 0] });   // the engine rests when the voice is silent
+	fs.writeFileSync(path.join(OUTDIR, 'so_voice.maxpat'), JSON.stringify(json, null, '\t') + '\n', 'utf8');
 	console.log('written so_voice.maxpat');
 }
 

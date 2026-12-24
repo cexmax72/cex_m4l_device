@@ -109,3 +109,4 @@ Il device è largo 936 pixel: il pannello *Path* è a destra, uguale nei due lay
 | 21/12/2026 | v3 (Path e Snap): mockup approvato, costruita. In Max il gen~ dà le forme previste e lo Snap a gradini; il device suona senza NaN, CPU 5–7 %, layout A e B; Launchpad e snapshot in simulazione. |
 | 21/12/2026 | v3 provata in Live dall'utente: tutto ok. Completo. |
 | 22/12/2026 | v4 (Octave, stretch dell'ottava): mockup approvato, costruita, provata in simulazione e in Max, poi in Live dall'utente: tutto ok. Completo. |
+| 24/12/2026 | Meno CPU, stesso suono: il motore della voce si spegne (`mute~`, codice comune in `riposo.js`) quando la voce è muta e si riaccende prima della nota; inviluppi e LFO restano accesi. In Max, 24 voci ferme: indicatore di CPU da 20 a 8 (2 a vuoto). Vecchia e nuova voce registrate insieme: stesso attacco, stessi livelli, code intere. Provato in Live dall'utente: tutto ok. |
