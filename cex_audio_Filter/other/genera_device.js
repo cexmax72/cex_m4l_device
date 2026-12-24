@@ -29,7 +29,7 @@ function io(text) {
 		'vb.mi.reson~': [1, 3, [S, S, '']], 'vb.mi.wrps~': [6, 2, [S, S]], 'vb.mi.pvoc~': [2, 2, [S, S]], 'vb.mi.tds~': [7, 4, [S, S, S, S]], 'vb.mi.twodrunks~': [7, 4, [S, S, S, S]],
 		'<~': [2, 1, [S]], '>~': [2, 1, [S]], 'click~': [1, 1, [S]], 'borax': [3, 9], 'midiin': [1, 1, ['int']], 'midiout': [1, 0],
 		'midiparse': [1, 8], 'stripnote': [2, 2, ['int', 'int']], 'unpack': [1, nargs], 'qmetro': [2, 1, ['bang']], 'metro': [2, 1, ['bang']], 'live.map': [1, 5], 'live.modulate~': [2, 1], '>': [2, 1], 'snapshot~': [2, 1, ['float']],
-		'translate': [1, 1], 'live.routing': [1, 5], 'delay': [2, 1, ['bang']], 'iter': [1, 1], 'zl.lookup': [2, 2],
+		'translate': [1, 1], 'live.routing': [1, 5], 'delay': [2, 1, ['bang']], 'pipe': [2, 1], 'change': [1, 3], 'mute~': [1, 1], 'iter': [1, 1], 'zl.lookup': [2, 2],
 		'-': [2, 1], '/': [2, 1], '*': [2, 1], '+': [2, 1], '!=': [2, 1], 'dbtoa': [1, 1], 'abs': [1, 1],
 		'scale': [6, 1], 'pack': [nargs, 1], 'pak': [nargs, 1], 'pattr': [1, 3], 'expr': [/\$[if]2/.test(text) ? 2 : 1, 1],
 		'line': [3, 3], 'mtof': [1, 1], 'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
@@ -131,6 +131,8 @@ class Patcher {
 		return { patcher: p };
 	}
 }
+
+const { restEngine } = require(path.join(ROOT, 'riposo.js'));   // engines that are not selected are switched off
 
 // gen~ with the GenExpr code in one codebox (nin signal inlets, nout outlets); messages "<param> <value>" go to inlet 0
 function genBox(P, code, nin, nout, x, y) {
@@ -304,7 +306,8 @@ const FILTER = {
 		const ns = P.obj('noise~', 380, 100), nz = P.obj('*~ 0.00003', 380, 125);
 		P.link(ns, 0, nz, 0);
 		const mode = P.obj('+ 1', 500, 100);
-		P.link(ctl.Mode, 0, mode, 0);
+		// 30 ms later: the engine that comes in (Ripples or Moog) starts at once and is already running at the switch
+		const late = P.obj('pipe 30', 500, 75); P.link(ctl.Mode, 0, late, 0); P.link(late, 0, mode, 0);
 		const fr = P.obj('expr log(max($f1\\,20.)/20.)/log(1000.)', 600, 100), frp = P.obj('prepend freq', 600, 125);
 		P.link(dial.Cutoff, 0, fr, 0); P.link(fr, 0, frp, 0);
 		const rsp = P.obj('prepend res', 800, 100); P.link(dial.Res, 0, rsp, 0);
@@ -349,6 +352,7 @@ const FILTER = {
 		const spL = P.obj('/ -24.', 1000, 100), spR = P.obj('/ 24.', 1080, 100), sgL = P.obj('sig~', 1000, 125), sgR = P.obj('sig~', 1080, 125);
 		P.link(dial.Spread, 0, spL, 0); P.link(dial.Spread, 0, spR, 0); P.link(spL, 0, sgL, 0); P.link(spR, 0, sgR, 0);
 		// ---- the two channels
+		const ripples = [], moog = [];
 		const wet = [0, 1].map(c => {
 			const x = 20 + c * 400;
 			const pre = P.obj('*~', x, 620), add = P.obj('+~', x, 645), rp = P.obj('vb.mi.rppls~', x, 680), se = P.obj('selector~ 4', x, 715),
@@ -364,9 +368,13 @@ const FILTER = {
 			P.link(lfo[c], 0, mg, 1); P.link(envC, 0, mg, 1); P.link(c ? sgR : sgL, 0, mg, 1);
 			P.link(envR, 0, mg, 2);
 			P.link(mg, 0, se, 4);
+			ripples.push(rp); moog.push(mg);
 			P.link(se, 0, cp, 0); P.link(cl, 0, cp, 1);
 			return cp;
 		});
+		const isR = P.obj('expr $i1!=3', 900, 560), isM = P.obj('expr $i1==3', 1200, 560);
+		P.link(ctl.Mode, 0, isR, 0); P.link(ctl.Mode, 0, isM, 0);
+		restEngine(P, ripples, 'ripples', isR, 900, 680); restEngine(P, moog, 'moog', isM, 1200, 680);
 		return wet;
 	},
 	extras(P, dial, ctl, place) {
@@ -827,15 +835,20 @@ const CROSSMOD = {
 		P.hi = true;
 		const sib = genBox(P, code('sibil'), 2, 2, 820, 290), md = genBox(P, code('modes'), 7, 4, 20, 400);
 		const send = (src, name, x, y, ...to) => { const p = P.obj('prepend ' + name, x, y); P.link(src, 0, p, 0); to.forEach(t => P.link(p, 0, t, 0)); };
-		send(ctl.Mode, 'mode', 1700, 300, sib, md); send(dial.Algo, 'p1', 1780, 300, md); send(dial.Algo, 'algo', 1860, 300, sib);
+		send(ctl.Mode, 'mode', 1700, 300, sib);
+		// 30 ms later: when X-Mod or Shift come back, Warps is already running (then the modes fade out and in, 8 ms each)
+		const late = P.obj('pipe 30', 1700, 245); P.link(ctl.Mode, 0, late, 0); send(late, 'mode', 1700, 270, md);
+		send(dial.Algo, 'p1', 1780, 300, md); send(dial.Algo, 'algo', 1860, 300, sib);
 		send(dial.Timbre, 'p2', 1940, 300, md); send(ctl.Source, 'src', 2020, 300, md); send(fq, 'freq', 2100, 300, md); send(dial.Rate, 'rate', 1700, 330, md);
 		send(dial.Radius, 'radius', 1780, 330, md); send(ctl.Space, 'space', 1860, 330, md); send(dial.Noise, 'amt', 1940, 330, sib);
 		P.link(gc, 0, md, 6);
 		this._md = md;
 		P.hi = false;
+		const warps = [];
 		[0, 1].forEach(c => {
 			const x = 20 + c * 400;
 			const w = P.obj('vb.mi.wrps~', x, 330);
+			warps.push(w);
 			P.get(w).patching_rect[2] = 200;
 			const ct = P.obj('*~', x, 250), cs = P.obj('*~', x + 50, 250), mt = P.obj('*~', x + 100, 250), ms = P.obj('*~', x + 150, 250);
 			P.link(pin, c, ct, 0); P.link(sw, 0, ct, 1); P.link(sh, 0, cs, 0); P.link(si, 0, cs, 1);
@@ -846,6 +859,9 @@ const CROSSMOD = {
 			msgs.forEach(m => P.link(m, 0, w, 0));
 			P.link(mg, 0, sib, c); P.link(sib, c, w, 0); P.link(w, 0, md, c); P.link(cg, 0, md, 2 + c); P.link(mg, 0, md, 4 + c);
 		});
+		// Warps and its noise are used only by X-Mod and Shift
+		const isW = P.obj('expr $i1<2', 900, 200); P.link(ctl.Mode, 0, isW, 0);
+		restEngine(P, [...warps, sib], 'warps', isW, 900, 330);
 		// the mixer takes one object per channel
 		P.hi = true;
 		const o = [0, 1].map(c => { const s = P.obj('*~ 1.', 20 + c * 100, 440); P.link(md, c, s, 0); return s; });

@@ -13,6 +13,42 @@
 
 const isEngine = b => /^(vb\.mi\.|cex\.)\w+~/.test(b.text || '');
 
+// moves the boxes of the set mv into the subpatcher [p name] and rewires everything; P needs only boxes and lines
+function enclose(P, mv, id, name, x, y) {
+	const ins = [], outsN = [], il = [], keepL = [];
+	const key = (arr, k) => { let i = arr.indexOf(k); if (i < 0) i = arr.push(k) - 1; return i; };
+	P.lines.forEach(l => {
+		const [a, ao] = l.patchline.source, [d, di] = l.patchline.destination;
+		if (mv.has(a) && mv.has(d)) il.push(l);
+		else if (mv.has(d)) { const i = key(ins, a + ' ' + ao); il.push({ patchline: { source: ['obj-i' + i, 0], destination: [d, di] } }); }
+		else if (mv.has(a)) { const i = key(outsN, a + ' ' + ao); keepL.push({ patchline: { source: [id, i], destination: [d, di] } }); }
+		else keepL.push(l);
+	});
+	ins.forEach((k, i) => { const [a, ao] = k.split(' '); keepL.push({ patchline: { source: [a, +ao], destination: [id, i] } }); });
+	outsN.forEach((k, i) => { const [a, ao] = k.split(' '); il.push({ patchline: { source: [a, +ao], destination: ['obj-o' + i, 0] } }); });
+	const ib = P.boxes.filter(b => mv.has(b.box.id));
+	ins.forEach((k, i) => ib.push({ box: { id: 'obj-i' + i, maxclass: 'inlet', index: i + 1, comment: '', numinlets: 0, numoutlets: 1, outlettype: [''], patching_rect: [40 + i * 40, 10, 30, 30] } }));
+	outsN.forEach((k, i) => ib.push({ box: { id: 'obj-o' + i, maxclass: 'outlet', index: i + 1, comment: '', numinlets: 1, numoutlets: 0, patching_rect: [40 + i * 40, 760, 30, 30] } }));
+	P.boxes = P.boxes.filter(b => !mv.has(b.box.id) && b.box.id !== id);
+	P.boxes.push({ box: { id: id, maxclass: 'newobj', text: 'p ' + name, numinlets: ins.length, numoutlets: outsN.length, outlettype: outsN.map(() => 'signal'), patching_rect: [x, y, 200, 22],
+		patcher: { fileversion: 1, appversion: { major: 9, minor: 0, revision: 0, architecture: 'x64', modernui: 1 }, classnamespace: 'box', rect: [100, 100, 900, 820], boxes: ib, lines: il } } });
+	P.lines = keepL;
+	return id;
+}
+
+// an engine of an effect that is not always selected: its boxes go in [p name], switched off by [mute~].
+// on = box whose outlet 0 says 1 (selected) or 0. On at once, off 60 ms later (after the switch of the sound, which the
+// device does within 30 ms), so the engine that comes in is already running and the one that goes out is not cut.
+function restEngine(P, ids, name, on, x, y) {
+	const e = enclose(P, new Set(ids), P.add({ maxclass: 'comment', text: '', numinlets: 1, numoutlets: 0, patching_rect: [x, y, 20, 20] }), name, x, y);
+	const ch = P.obj('change -1', x + 220, y - 90), sl = P.obj('sel 1 0', x + 220, y - 65), st = P.msg('stop', x + 300, y - 65), dl = P.obj('delay 60', x + 300, y - 40),
+		m0 = P.msg('0', x + 220, y - 40), m1 = P.msg('1', x + 300, y - 15), mu = P.obj('mute~', x + 220, y - 15);
+	P.link(on, 0, ch, 0); P.link(ch, 0, sl, 0);
+	P.link(sl, 0, st, 0); P.link(st, 0, dl, 0); P.link(sl, 0, m0, 0); P.link(m0, 0, mu, 0);
+	P.link(sl, 1, dl, 0); P.link(dl, 0, m1, 0); P.link(m1, 0, mu, 0); P.link(mu, 0, e, 0);
+	return e;
+}
+
 function restPatch(json, o) {
 	const P = json.patcher, box = P.boxes.map(b => b.box), app = P.appversion;
 	if (o.env === 'adsr') o = Object.assign({}, o, { env: [box.find(b => b.text === 'adsr~ 2 300 0.7 400').id, 0] });
@@ -45,25 +81,7 @@ function restPatch(json, o) {
 		const KEEP = /^(adsr~|line~|phasor~|cycle~|\+~ 0\.25|receive~|send~|out~|edge~|mute~)/;
 		const sig = b => b.maxclass === 'newobj' && /^\S+~/.test(b.text || '');
 		const mv = new Set(box.filter(b => sig(b) && !KEEP.test(b.text) && !(o.keep || []).includes(b.id)).map(b => b.id));
-		const ins = [], outsN = [], il = [], keepL = [];
-		const key = (arr, k) => { let i = arr.indexOf(k); if (i < 0) i = arr.push(k) - 1; return i; };
-		P.lines.forEach(l => {
-			const [a, ao] = l.patchline.source, [d, di] = l.patchline.destination;
-			if (mv.has(a) && mv.has(d)) il.push(l);
-			else if (mv.has(d)) { const i = key(ins, a + ' ' + ao); il.push({ patchline: { source: ['obj-i' + i, 0], destination: [d, di] } }); }
-			else if (mv.has(a)) { const i = key(outsN, a + ' ' + ao); keepL.push({ patchline: { source: ['obj-r0', i], destination: [d, di] } }); }
-			else keepL.push(l);
-		});
-		ins.forEach((k, i) => { const [a, ao] = k.split(' '); keepL.push({ patchline: { source: [a, +ao], destination: ['obj-r0', i] } }); });
-		outsN.forEach((k, i) => { const [a, ao] = k.split(' '); il.push({ patchline: { source: [a, +ao], destination: ['obj-o' + i, 0] } }); });
-		const ib = P.boxes.filter(b => mv.has(b.box.id));
-		ins.forEach((k, i) => ib.push({ box: { id: 'obj-i' + i, maxclass: 'inlet', index: i + 1, comment: '', numinlets: 0, numoutlets: 1, outlettype: [''], patching_rect: [40 + i * 40, 10, 30, 30] } }));
-		outsN.forEach((k, i) => ib.push({ box: { id: 'obj-o' + i, maxclass: 'outlet', index: i + 1, comment: '', numinlets: 1, numoutlets: 0, patching_rect: [40 + i * 40, 760, 30, 30] } }));
-		P.boxes = P.boxes.filter(b => !mv.has(b.box.id));
-		P.boxes.push({ box: { id: 'obj-r0', maxclass: 'newobj', text: 'p engine', numinlets: ins.length, numoutlets: outsN.length, outlettype: outsN.map(() => 'signal'), patching_rect: [x, y, 200, 22],
-			patcher: { fileversion: 1, appversion: app, classnamespace: 'box', rect: [100, 100, 900, 820], boxes: ib, lines: il } } });
-		P.lines = keepL;
-		return 'obj-r0';
+		return enclose(P, mv, 'obj-r0', 'engine', x, y);
 	}
 
 	function finish(engine) {
@@ -127,4 +145,4 @@ function missed() {
 	return crlf ? s.replace(/\n/g, '\r\n') : s;
 }
 
-module.exports = { restPatch, restScript };
+module.exports = { restPatch, restScript, restEngine };
