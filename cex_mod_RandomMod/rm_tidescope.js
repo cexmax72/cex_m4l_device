@@ -13,7 +13,7 @@ mgraphics.autofill = 0;
 const N = 140;
 const COL = [[0.94, 0.66, 0.12], [0.36, 0.79, 0.65], [0.69, 0.66, 0.93], [0.37, 0.72, 0.85]];
 const hist = [0, 1, 2, 3].map(() => new Array(N).fill(0));
-let pos = 0;
+let pos = 0, still = 0;
 
 function dims() {
 	const s = mgraphics.size;
@@ -42,6 +42,11 @@ function paint() {
 }
 function v() {
 	const a = arrayfromargs(arguments);
+	const last = (pos + N - 1) % N;
+	let same = true;
+	for (let c = 0; c < 4; c++) if (Math.abs((a[c] || 0) - hist[c][last]) > 0.0001) same = false;
+	still = same ? still + 1 : 0;
+	if (still > N) return;                 // four flat lines from side to side: nothing to draw
 	for (let c = 0; c < 4; c++) hist[c][pos] = a[c] || 0;
 	pos = (pos + 1) % N;
 	mgraphics.redraw();

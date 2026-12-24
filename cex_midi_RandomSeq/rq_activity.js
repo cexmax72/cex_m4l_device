@@ -11,14 +11,14 @@ mgraphics.autofill = 0;
 
 const WIN = 3000;
 const COLS = [[0.56, 0.53, 0.91], [0.18, 0.7, 0.55], [0.94, 0.66, 0.12]];
-let evs = [];
+let evs = [], busy = 1;
 
 function ev(v, p) { evs.push({ v: v, p: p, t: Date.now() }); }
 
 const tick = new Task(function () {
 	const now = Date.now();
 	evs = evs.filter(e => now - e.t < WIN);
-	mgraphics.redraw();
+	if (evs.length || busy) { busy = evs.length ? 1 : 0; mgraphics.redraw(); }   // nothing to draw without notes
 }, this);
 tick.interval = 40;
 tick.repeat();

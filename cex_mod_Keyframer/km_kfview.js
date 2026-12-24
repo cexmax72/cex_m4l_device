@@ -123,7 +123,7 @@ function c(ch, v) {
 function e(ch, v) { ch = Math.floor(ch) - 1; if (ch >= 0 && ch < 4) { eas[ch] = Math.round(v); mgraphics.redraw(); } }
 function r(ch, v) { ch = Math.floor(ch) - 1; if (ch >= 0 && ch < 4) { rsp[ch] = v; mgraphics.redraw(); } }
 function hit(i) { lit = i | 0; off.cancel(); off.schedule(200); mgraphics.redraw(); }
-function p(v) { pos = v; mgraphics.redraw(); }
+function p(v) { if (v === pos) return; pos = v; mgraphics.redraw(); }
 function add() {
 	const i = under();
 	if (i >= 0) keys[i].v = chv.slice();

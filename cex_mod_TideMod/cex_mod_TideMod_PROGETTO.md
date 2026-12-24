@@ -114,3 +114,4 @@ Device gemelli (stesso generatore): `cex_mod_RandomMod`, che condivide gate, usc
 | 13/12/2026 | Provato in Live: tutto ok. |
 | 19/12/2026 | v2 costruita: Quantize per uscita. Simulata e provata in Max (MIDI e Audio); poi in Live: funziona. |
 | 13/12/2026 | Le parti comuni con `cex_mod_RandomMod` spostate in funzioni condivise del generatore; il device rigenerato è uguale. |
+| 24/12/2026 | Meno CPU per la grafica: l'oscilloscopio si ridisegna solo quando i valori cambiano. Il disegno è identico a prima (vecchio e nuovo script confrontati passo per passo). Provato in Live dall'utente: tutto ok. |

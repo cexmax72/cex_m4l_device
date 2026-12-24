@@ -16,7 +16,7 @@ const T = [0, 0, 2, 0, 1, 1], L = [0, 0, 1, 0, 0, 0], M = [0.25, 0.4, 0.6, 0.5, 
 let N = 4, act = 6, ph = 0, val = 0;
 const NAMES = ['Ramp', 'Step', 'Hold'];
 const TR = new Array(120).fill(0);
-let fname = '', lastT = 0;
+let fname = '', lastT = 0, still = 0, dirty = 0, drawn = 0;
 
 function dims() {
 	const s = mgraphics.size;
@@ -111,9 +111,13 @@ function a(i, v) { set(A, i, v); }
 function n(v) { N = Math.max(1, Math.min(6, Math.round(v))); mgraphics.redraw(); }
 // [pak] sends a message for each of its inputs: the trace takes one point every 30 ms
 function v(ac, p, x) {
-	act = Math.round(ac); ph = p; val = x;
+	const same = Math.round(ac) === act && Math.abs(p - ph) < 0.0001 && Math.abs(x - val) < 0.0001;
+	if (!same) { act = Math.round(ac); ph = p; val = x; still = 0; dirty = 1; }
 	const now = Date.now();
-	if (now - lastT >= 30) { lastT = now; TR.shift(); TR.push(x); }
-	mgraphics.redraw();
+	if (now - lastT >= 30) {
+		lastT = now;
+		if (still <= TR.length) { still++; TR.shift(); TR.push(val); if (N === 1) dirty = 1; }   // the trace is not flat yet
+	}
+	if (dirty && now - drawn >= 15) { dirty = 0; drawn = now; mgraphics.redraw(); }
 }
 function fn() { fname = arrayfromargs(arguments).join(' '); mgraphics.redraw(); }

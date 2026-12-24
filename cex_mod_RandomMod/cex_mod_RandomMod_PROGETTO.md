@@ -138,3 +138,4 @@ Uscite: **1** Walk 1, **2** Walk 2, **3** Clock 1, **4** Clock 2 (scritto anche 
 | 13/12/2026 | Provato in Live: tutto ok. |
 | 19/12/2026 | v2 costruita: modelli Bernoulli, Urn e Lorenz, Macro e Complex, Quantize per uscita. Simulata e provata in Max (MIDI e Audio); poi in Live: funziona. |
 | 22/12/2026 | v3: pannello Flow con Evolve e Breath (664 → 818 px), cerchietto di Evolve sul pad XY. In simulazione: Breath al 40 % un silenzio ogni 51 s in media, snapshot di v1 e v2 ancora leggibili. In Max, registrando prima e dopo: fuori dai silenzi segnale identico, Zero arriva a 0, Hold resta fermo, nessun NaN. Provata in Live dall'utente: funziona. |
+| 24/12/2026 | Meno CPU per la grafica: l'oscilloscopio si ridisegna solo quando i valori cambiano. Il disegno è identico a prima (vecchio e nuovo script confrontati passo per passo). Provato in Live dall'utente: tutto ok. |

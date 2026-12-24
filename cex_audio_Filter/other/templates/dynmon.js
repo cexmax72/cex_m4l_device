@@ -26,6 +26,7 @@ const HINT = [
 ];
 const HALF = ['Attack: rise to 90 %', 'Half: -6 dB, -1 octave'];
 const hist = [0, 1, 2, 3, 4, 5].map(() => new Array(N).fill(0));
+let still = 0, drawn = 0;
 let pos = 0, fn = 0, alt = 0, mode = 0, half = 0;
 
 function dims() {
@@ -72,9 +73,16 @@ function paint() {
 }
 function v() {
 	const a = arrayfromargs(arguments);
+	const last = (pos + N - 1) % N;
+	let same = true;
+	for (let c = 0; c < 6; c++) if (Math.abs((a[c] || 0) - hist[c][last]) > 0.0001) same = false;
+	still = same ? still + 1 : 0;
+	if (still > N + 12) return;            // flat lines from side to side: nothing to draw
 	for (let c = 0; c < 6; c++) hist[c][pos] = a[c] || 0;
 	pos = (pos + 1) % N;
-	mgraphics.redraw();
+	// [pak] sends a message for each of its inputs: one drawing for all six
+	const now = Date.now();
+	if (now - drawn >= 15) { drawn = now; mgraphics.redraw(); }
 }
 function f(a, b) {
 	fn = Math.max(0, Math.min(5, Math.round(a || 0)));

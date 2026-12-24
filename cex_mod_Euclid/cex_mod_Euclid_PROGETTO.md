@@ -93,3 +93,4 @@ I ritmi come cerchi, i cursori Fill e Rotate (l'altezza piena sono gli Steps di 
 |---|---|
 | 20/12/2026 | Mockup approvato. v1 costruita e provata in simulazione e in Max. |
 | 20/12/2026 | Provata in Live dall'utente: completa. |
+| 24/12/2026 | Meno CPU per la grafica: l'oscilloscopio si ridisegna solo quando i valori cambiano. Il disegno è identico a prima (vecchio e nuovo script confrontati passo per passo). Provato in Live dall'utente: tutto ok. |
