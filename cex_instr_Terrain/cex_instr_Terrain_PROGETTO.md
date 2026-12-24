@@ -1,10 +1,10 @@
 # cex_instr_Terrain — progetto
 
-Instrument a "wave terrain" per Ableton Live 12 Suite (Max 9), versione 1. Il suono nasce da un terreno: a ogni nota un punto percorre un'orbita chiusa sulla mappa, alla frequenza della nota, e l'altezza sotto il punto è la forma d'onda.
+Instrument a "wave terrain" per Ableton Live 12 Suite (Max 9), versione 2. Il suono nasce da un terreno: a ogni nota un punto percorre un'orbita chiusa sulla mappa, alla frequenza della nota, e l'altezza sotto il punto è la forma d'onda.
 
 L'idea viene da Wakefield e Taylor, *Generating Sound & Organizing Time*, cap. 9. Motore, superfici e grafica sono scritti da noi.
 
-**Stato:** completo, confermato dall'utente in Live.
+**Stato:** v2 (Eco) completa, confermata dall'utente in Live.
 
 ## Layout
 
@@ -38,6 +38,8 @@ L'idea viene da Wakefield e Taylor, *Generating Sound & Organizing Time*, cap. 9
 
 Filtro a 12 dB per ottava LP, BP o HP, con Env (dall'inviluppo del volume) e Key; ADSR; fino a 8 voci, Glide, Coarse, Fine, Level. Pitch bend ±2 semitoni.
 
+**Eco** (v2), accanto a Launchpad nei due layout, spento di default: meno CPU, suono un po' più scuro. Si salva con il set, ma non entra negli snapshot e non è nelle pagine del Roto-Control.
+
 ## Layout B
 
 Mappa grande da trascinare, le otto superfici, cursori dell'orbita e di Morph, Motion e Cutoff. **Freeze** ferma movimento e rotazione, **Scatter** crea un'orbita a caso.
@@ -65,7 +67,7 @@ Gli snapshot non contengono Level.
 
 - Ogni superficie è scritta in 6 livelli, ognuno con metà dei dettagli del precedente. La voce calcola quanto terreno attraversa in un ciclo e legge i due livelli che può portare alla sua altezza.
 - Gli spigoli dell'orbita si arrotondano quanto il passo della nota: ogni punto è la media esatta di un pezzo di orbita.
-- Due punti per campione, con filtro a mezza banda.
+- Due punti per campione, con filtro a mezza banda. Con **Eco** un punto solo, senza filtro: il pezzo di orbita è lungo il doppio e il livello di dettaglio sale di uno, quindi si perdono acuti invece di aggiungere aliasing.
 
 ## File
 
@@ -86,3 +88,4 @@ Gli snapshot non contengono Level.
 |---|---|
 | 20/12/2026 | Mockup approvato. v1 costruita e provata in simulazione, in Max e in Live. |
 | 20/12/2026 | Confermata dall'utente in Live: completa. |
+| 24/12/2026 | v2: tasto **Eco**, mockup approvato. Con Eco spento il motore è identico alla v1 (C++). Con Eco acceso, in C++ 8 note passano da 8,9% a 5,4% di un core; in Max 4 copie con 8 note da circa 65 a 49 sull'indicatore di CPU. Aliasing non peggiore in cinque note su sei (alla nota 45 passa da −88 a −78 dB), energia sopra 5 kHz più bassa di 2–11 dB secondo la nota. Il cambio passa dalla breve attenuazione già usata per le superfici: nessuno scatto. Eco salvato viene applicato al caricamento. Provato in Live dall'utente: tutto ok. |

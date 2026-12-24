@@ -6,6 +6,8 @@
 // read while the other is written). The difference of two sums is the mean of a piece of the orbit: each voice takes a piece
 // as long as its step, so the corners get rounder for high notes and do not alias.
 // Two points for the stereo image, two per sample (oversampling) with a half-band filter.
+// eco: one point per sample and no half-band filter. The piece of the orbit is longer and the level of detail one step
+// higher, so high notes get a little darker instead of aliasing. The switch waits for the 5 ms dip of dk: no click.
 // Outputs: left, right, then for the display: centre x, centre y, radius, rotation (turns), morph of the last voice
 // <NOTES>
 Buffer ter("cex_tr_ter");
@@ -49,6 +51,7 @@ Param gli(0);
 Param lev(-6);
 Param frz(0);
 Param nv(8);
+Param eco(0);
 Param bend(0);
 Param bps(2);
 Param bt(0);
@@ -97,6 +100,7 @@ History swd(0.4);
 History gn(0);
 History cua(-1);
 History cub(-1);
+History ecu(0);
 History dk(0);
 History ser(0);
 History lastp(60);
@@ -154,11 +158,15 @@ smr = smr + (mor - smr) * ka;
 swd = swd + (wid - swd) * ka;
 gn = gn + (dbtoa(lev) - gn) * 0.001;
 // another surface: the sound goes down and up again in 10 ms
-if (cua < 0) { cua = sfa; cub = sfb; }
-if (cua != sfa || cub != sfb) {
+if (cua < 0) { cua = sfa; cub = sfb; ecu = eco; }
+if (cua != sfa || cub != sfb || ecu != eco) {
 	dk = dk - 200 / samplerate;
-	if (dk <= 0) { dk = 0; cua = sfa; cub = sfb; }
+	if (dk <= 0) { dk = 0; cua = sfa; cub = sfb; ecu = eco; }
 } else { dk = min(1, dk + 200 / samplerate); }
+hn = 4;
+hk = 2;
+srl = 0.25 * samplerate;
+if (ecu > 0.5) { hn = 2; hk = 4; srl = 0.5 * srl; }
 
 // ---- the orbit, 2 points per sample
 px = pow(2, sc);
@@ -261,7 +269,7 @@ for (j = 0; j < 8; j += 1) {
 			poke(vo, clamp(smr + emo * me + 0.5 * mmo * m4, 0, 1), j, 14);
 			// widths of the surface in one cycle of the note: the highest harmonic is this x 24 / 2^level
 			wd = 0.5 * r * spd * sd * (1 + 0.75 * sw);
-			poke(vo, clamp(max(5 * smo, log2(max(0.0001, wd * 24 * fq / (0.25 * samplerate)))), 0, 5), j, 12);
+			poke(vo, clamp(max(5 * smo, log2(max(0.0001, wd * 24 * fq / srl))), 0, 5), j, 12);
 			poke(vo, 0.55 / (0.12 + min(0.8, 1.6 * r * sd)), j, 17);
 			fc = clamp(cut * pow(2, 6 * fen * en + fky * (pc - 60) / 12), 20, 0.45 * samplerate);
 			poke(vo, tan(PI * fc / samplerate), j, 15);
@@ -278,13 +286,13 @@ for (j = 0; j < 8; j += 1) {
 		ba = (cua * 6 + l0) * 66049;
 		bb = (cub * 6 + l0) * 66049;
 		bc = 2 * bk;
-		hw = clamp(2 * 1024 * inc, 2, 300);
+		hw = clamp(hk * 1024 * inc, 2, 300);
 		iw = 0.5 / hw;
 		e1 = 0;
 		e2 = 0;
 		d1 = 0;
 		d2 = 0;
-		for (h = 0; h < 4; h += 1) {
+		for (h = 0; h < hn; h += 1) {
 			// the rotation turns the shape and not the point, or Rotate would change the pitch
 			p = ph - ro;
 			if (h > 1.5) { p = p + 0.5 * inc; }
@@ -371,11 +379,14 @@ for (j = 0; j < 8; j += 1) {
 			b = 8 * h;
 			ze = h < 0.5 ? e1 : e2;
 			zo = h < 0.5 ? d1 : d2;
-			x = 0.5 * peek(st, j, b) + 0.28125 * (peek(st, j, b + 1) + peek(st, j, b + 2)) - 0.03125 * (zo + peek(st, j, b + 3));
-			poke(st, ze, j, b);
-			poke(st, peek(st, j, b + 2), j, b + 3);
-			poke(st, peek(st, j, b + 1), j, b + 2);
-			poke(st, zo, j, b + 1);
+			x = ze;
+			if (ecu < 0.5) {
+				x = 0.5 * peek(st, j, b) + 0.28125 * (peek(st, j, b + 1) + peek(st, j, b + 2)) - 0.03125 * (zo + peek(st, j, b + 3));
+				poke(st, ze, j, b);
+				poke(st, peek(st, j, b + 2), j, b + 3);
+				poke(st, peek(st, j, b + 1), j, b + 2);
+				poke(st, zo, j, b + 1);
+			}
 			y = x - peek(st, j, b + 4) + kd * peek(st, j, b + 5);
 			poke(st, x, j, b + 4);
 			poke(st, y, j, b + 5);

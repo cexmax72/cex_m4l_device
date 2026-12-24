@@ -25,7 +25,7 @@ function io(text) {
 		'abs~': [1, 1, [S]], 'noise~': [1, 1, [S]], 'phasor~': [2, 1, [S]], 'cycle~': [2, 1, [S]],
 		'sah~': [2, 1, [S]], 'selector~': [Number(w[1]) + 1, 1, [S]], 'sig~': [1, 1, [S]], 'slide~': [3, 1, [S]],
 		'clip~': [3, 1, [S]], 'dspstate~': [1, 4, ['int', 'float', 'int', 'int']],
-		'vb.mi.rppls~': [3, 3, [S, S, S]], 'vb.mi.verb~': [2, 2, [S, S]],
+		'cex.rppls~': [3, 3, [S, S, S]], 'vb.mi.verb~': [2, 2, [S, S]],
 		'vb.mi.reson~': [1, 3, [S, S, '']], 'vb.mi.wrps~': [6, 2, [S, S]], 'vb.mi.pvoc~': [2, 2, [S, S]], 'vb.mi.tds~': [7, 4, [S, S, S, S]], 'vb.mi.twodrunks~': [7, 4, [S, S, S, S]],
 		'<~': [2, 1, [S]], '>~': [2, 1, [S]], 'click~': [1, 1, [S]], 'borax': [3, 9], 'midiin': [1, 1, ['int']], 'midiout': [1, 0],
 		'midiparse': [1, 8], 'stripnote': [2, 2, ['int', 'int']], 'unpack': [1, nargs], 'qmetro': [2, 1, ['bang']], 'metro': [2, 1, ['bang']], 'live.map': [1, 5], 'live.modulate~': [2, 1], '>': [2, 1], 'snapshot~': [2, 1, ['float']],
@@ -355,7 +355,7 @@ const FILTER = {
 		const ripples = [], moog = [];
 		const wet = [0, 1].map(c => {
 			const x = 20 + c * 400;
-			const pre = P.obj('*~', x, 620), add = P.obj('+~', x, 645), rp = P.obj('vb.mi.rppls~', x, 680), se = P.obj('selector~ 4', x, 715),
+			const pre = P.obj('*~', x, 620), add = P.obj('+~', x, 645), rp = P.obj('cex.rppls~', x, 680), se = P.obj('selector~ 4', x, 715),
 				cp = P.obj('*~', x, 745);
 			P.link(pin, c, pre, 0); P.link(dg, 0, pre, 1); P.link(pre, 0, add, 0); P.link(nz, 0, add, 1); P.link(add, 0, rp, 0);
 			P.link(frp, 0, rp, 0); P.link(rsp, 0, rp, 0);

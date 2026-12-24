@@ -96,7 +96,7 @@ const R = {
 	Motion: [[452, 21, 179, 15], null], Sync: [[584, 4, 47, 14], null], Filter: [[726, 4, 92, 14], null], Voices: [[872, 21, 50, 15], null],
 	orbs: [null, [454, 21, 220, 143]], plays: [null, [688, 21, 128, 143]],
 	Freeze: [null, [830, 22, 92, 30]], scatter: [null, [830, 56, 92, 30]],
-	Launchpad: [[830, 40, 92, 14], [830, 141, 92, 21]], UI: [[884, 4, 38, 14], [884, 4, 38, 14]]
+	Eco: [[830, 40, 34, 14], [830, 141, 34, 21]], Launchpad: [[867, 40, 55, 14], [867, 141, 55, 21]], UI: [[884, 4, 38, 14], [884, 4, 38, 14]]
 };
 R.Div = [R.Rate[0], d(830, 90)]; R.Rate[1] = d(830, 90); R.Level[1] = d(878, 90);
 
@@ -223,6 +223,11 @@ const pa = P.add({ maxclass: 'newobj', text: 'pattr tr_snaps', numinlets: 1, num
 P.link(lp, 1, pa, 0); pre(pa, 0, 'snaps', lp, 2520, 440);
 [['lbl_ter', 'Terrain', TEAL], ['lbl_sur', 'Surface', TEAL], ['lbl_orb', 'Orbit', PURPLE], ['lbl_mot', 'Motion', AMBER], ['lbl_env', 'Envelope', AMBER], ['lbl_fil', 'Filter · Amp', BLUE], ['lbl_play', 'Play', AMBER], ['lbl_out', 'Out', GREY_TXT],
 	['lbl_to', 'Morph to', GREY_TXT], ['lbl_voi', 'Voices', GREY_TXT]].forEach(([k, t, c], i) => place(P.comment(t, 20 + i * 90, 940, 120, { textcolor: c }), k));
+
+// Eco: less CPU (no oversampling). Added last, so the ids of the other objects stay as in v1; it is not in the snapshots
+{
+	const e = P.toggle('Eco', 'Eco', 'Eco', 0, 2600, 200, 34, 14); place(e, 'Eco'); pre(e, 0, 'eco', G, 2600, 230);
+}
 
 P.opts.parameters = { parameterbanks: {}, inherited_shortname: 1 };
 BANKS.forEach(([n, l], i) => { l.forEach(q => { if (!by(q)) throw new Error('bank: ' + q); }); P.opts.parameters.parameterbanks[String(i)] = { index: i, name: n, parameters: l }; });

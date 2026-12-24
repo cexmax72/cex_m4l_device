@@ -897,7 +897,7 @@ const HARM = {
 // (code in cex_instr_Gendy/other/gendy.genexpr)
 // =====================================================================================
 const GENDY = {
-	name: 'cex_instr_Gendy', p: 'gy', dir: 'cex_instr_Gendy',
+	name: 'cex_instr_Gendy', p: 'gy', dir: 'cex_instr_Gendy', REST: true,
 	DIALS: [
 		['Points', 'Points', 2, 32, 12, { unit: 0, int: true, color: TEAL }, 'voice'],
 		['Amp Step', 'Amp stp', 0, 1, 0.15, { color: TEAL }, 'voice'],

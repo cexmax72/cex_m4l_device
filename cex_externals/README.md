@@ -37,6 +37,14 @@ Compilato con le sorgenti di `stmlib` e `clouds` di `X:\Strumenti\vb.mi-dev\sour
 
 La tabella è in [source/common/cex_material.h](source/common/cex_material.h), comune ai due. Le copie di `elements/dsp/resonator.*` e `rings/dsp/resonator.*` in queste cartelle prendono il posto di quelle originali in `X:\Strumenti\vb.mi-dev\source\mutableSources64`. Usati da [cex_instr_ModalVoice](../cex_instr_ModalVoice) v3 e [cex_audio_Resonator](../cex_audio_Resonator) v4. Sorgenti in [cex.elmnts_tilde](source/projects/cex.elmnts_tilde) e [cex.rngs_tilde](source/projects/cex.rngs_tilde).
 
+Il risonatore di `cex.elmnts~` calcola quattro modi per volta se il processore ha AVX (lo controlla da solo; altrimenti usa il calcolo normale) e non ricalcola i filtri quando i controlli sono fermi: circa un terzo di CPU in meno, uscita identica.
+
+## cex.rppls~
+
+`vb.mi.rppls~` (Volker Böhm, modello di Ripples di Tyler Coy, **GPL 3**) con lo stesso suono e circa metà della CPU: filtri di sovracampionamento in forma trasposta, niente divisioni nei filtri RC, niente VCA (l'uscita non era collegata), `/fp:fast`. Ingressi, uscite e messaggi sono gli stessi. Differenza dall'originale sotto −95 dB; durante l'auto-oscillazione può cambiare la fase, come succede già ricompilando l'originale.
+
+Compilato con gli header di VCV Rack in `X:\Strumenti\vb.mi-dev\source\projects\vb.mi.rppls_tilde\vcvrack` (`-DVCV_PATH=` se sono altrove). Usato da [cex_audio_Filter](../cex_audio_Filter). Sorgente in [source/projects/cex.rppls_tilde](source/projects/cex.rppls_tilde).
+
 ## Compilare (Windows)
 
 Servono CMake e i Build Tools di Visual Studio 2022 (CMake è dentro i Build Tools) e l'SDK di Max (`max-sdk-base`; qui si usa quello di `X:\Strumenti\vb.mi-dev\source\max-sdk-base`, con `-DMAX_SDK_BASE=` se è altrove):

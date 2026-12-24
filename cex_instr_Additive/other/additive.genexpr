@@ -129,7 +129,10 @@ if (rest < 1) {
 		gk = gk + (peek(tg, k, 0) - gk) * 0.003;   // per-partial smoothing: no clicks
 		poke(gn, gk, k);
 		p = peek(ph, k, 0);
-		x = gk * sin(p * TWOPI);
+		// sin(TWOPI * p) as a polynomial on a quarter of a turn: error below -140 dB, half the time of sin()
+		z = abs(0.5 - abs(p - 0.25)) - 0.25;
+		zz = z * z;
+		x = gk * z * (6.283185307179586 + zz * (-41.341702240399755 + zz * (81.60524927607504 + zz * (-76.70585975306136 + zz * (42.058693944897634 + zz * (-15.094642576822984))))));
 		sum = sum + x;
 		alt = alt + x * sg;
 		sg = 0 - sg;

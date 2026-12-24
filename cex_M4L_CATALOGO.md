@@ -31,7 +31,7 @@ Device Max for Live per Ableton Live 12 Suite (Max 9), ispirati ai moduli Eurora
 | `cex_instr_Additive` | Additivo a 32 armoniche disegnabili, due spettri A/B con Morph (non Mutable Instruments); Octave (v3) | gen~ nostro (`additive.genexpr`) | **completo** (v3) |
 | `cex_instr_TableOsc` | Oscillatore a tabella d'onda a banda limitata (mipmap), banchi pronti e WAV dell'utente, Warp e Spectral (v3) (non Mutable Instruments) | gen~ nostro (`tableosc.genexpr`) | **completo** (v3) |
 | `cex_instr_Ambient` | nessuno: grani, corde e percussioni euclidee, da un'idea di AMBIENTWS | nostro, **gen~** | completo (v1) |
-| `cex_instr_Terrain` | nessuno: wave terrain, idea da Wakefield e Taylor | nostro, **gen~** | completo (v1) |
+| `cex_instr_Terrain` | nessuno: wave terrain, idea da Wakefield e Taylor | nostro, **gen~** | completo (v2) |
 | `cex_instr_Pulsar` | nessuno: pulsar synthesis, modello di Roads | nostro, **gen~** | completo (v1) |
 | `cex_instr_OrbitDrum` | Drum machine circolare: 8 anelli indipendenti, 16 pattern con Fill, campionatore (idea da Patterning 3, codice e grafica nostri) | gen~ nostro (`sequencer.genexpr`, `voice.genexpr`, `fx.genexpr`) | completo (v3) |
 | `cex_instr_amenbreak` | Amen break: griglia di 4 battute, Chop, kit selezionabili | gen~ nostro (`sequencer.genexpr`, `voice.genexpr`, `fx.genexpr`) | completo (v1) |
@@ -196,3 +196,6 @@ Tutte le idee e le proposte ancora aperte (device nuovi, aggiunte ai device esis
 | 24/12/2026 | Meno CPU, stesso suono, anche in `cex_instr_MacroVoice`, `ShapeOsc`, `TideOsc`, `Wavetable`, `HarmOsc` e `ModalVoice` (fine del gruppo 2): le voci mute spengono il motore (`riposo.js`). Provato in Max e poi in Live dall'utente: tutto ok. |
 | 24/12/2026 | Meno CPU, stesso suono, in `cex_audio_Filter` e `cex_audio_CrossMod` (gruppo 3): i motori non selezionati si spengono. `cex_audio_Spectral` resta com'è (da spento lo Scrub registra gli ultimi 4,3 s) e anche `cex_mod_RandomMod` (Two Drunks costa meno dello 0,1% di un core). Provato in Max e poi in Live dall'utente: tutto ok. |
 | 24/12/2026 | Meno CPU per la grafica (gruppo 4) in `TideMod`, `RandomMod`, `Euclid`, `Keyframer`, `Segments`, `Dynamics` e `RandomSeq`: i display fermi non si ridisegnano più. In Max, 30 display fermi: processo da 61% a 12% di un core; in movimento quasi uguale. La lettura del trasporto (Euclid e altri) resta com'è, per la sincronia. Provato in Live dall'utente: tutto ok. |
+| 24/12/2026 | External più leggeri, stesso suono: `cex.rppls~` (nuovo, in `cex_audio_Filter`) e `cex.elmnts~` (in `cex_instr_ModalVoice`). Provato in Live dall'utente: tutto ok. |
+| 24/12/2026 | Meno CPU, stesso suono, dopo la misura di tutti i device: `cex_audio_Resonator` (Rings e Comb accesi senza motivo), `cex_instr_OrbitDrum` (voci ed effetti fermi nel silenzio), `cex_instr_Gendy` (voci mute a riposo), `cex_instr_Additive` (seni come polinomi). Provato in Live dall'utente: tutto ok. |
+| 24/12/2026 | `cex_instr_Terrain` v2: tasto Eco (niente sovracampionamento, circa −40% di CPU con 8 note, suono un po' più scuro). Provato in Live dall'utente: tutto ok. |

@@ -27,7 +27,7 @@ function io(text) {
 		'vb.mi.rngs~': [8, 2, [S, S]], 'cex.rngs~': [8, 2, [S, S]], 'plugin~': [2, 2, [S, S]], 'metro': [2, 1, ['bang']], 'sig~': [1, 1, [S]], 'noise~': [1, 1, [S]], 'midiin': [1, 1], 'midiparse': [1, 8],
 		'xbendin': [1, 2], 'zl.lookup': [2, 2], '-': [2, 1], '/': [2, 1], '*': [2, 1], 'dbtoa': [1, 1], 'plugout~': [2, 2, [S, S]],
 		'poly~': [2, 2, [S, S]], 'in~': [0, 1, [S]],
-		'sel': [2, 2], 'delay': [2, 1], 'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
+		'change': [1, 3], 'mute~': [1, 1], 'sel': [2, 2], 'delay': [2, 1], 'live.thisdevice': [1, 3, ['bang', 'int', 'int']]
 	};
 	if (c === 'v8') {
 		const n = { rs_engine: [1, 7], _engine: [1, 6], _layout: [1, 0], _material: [1, 5], _launchpad: [1, 4] };   // rs: 7 with Comb (v3)
@@ -611,6 +611,8 @@ function combWire(P, place, ltext, o) {
 	txt('cinfo', 2, { textcolor: GREY_TXT, fontsize: 9, textjustification: 1 });
 	place(P, P.name(P.comment('Comb', X, 640, 40, { textcolor: PURPLE }), 'lbl_comb'), 'lbl_comb');
 	['Structure · chord', 'Damping · decay', 'Position · burst'].forEach((s, i) => place(P, P.name(P.comment(s, X + i * 110, 670, 96, { textcolor: GREY_TXT }), 'chint' + (i + 1)), 'chint' + (i + 1)));
+	// the gen~ is off while another model is chosen, 20 s after the switch: the combs are silent by then
+	require(path.join(ROOT, 'riposo.js')).restEngine(P, [gb], 'comb', r, X + 700, 480, 20000);
 	P.hi = false;
 	return { Freeze: fz };
 }
@@ -636,6 +638,7 @@ function combScript(t, s, K) {
 		rep('	if (s) { outlet(4, "interval", s); outlet(4, "active", 1); }\n	else outlet(4, "active", 0);\n}', '	if (s) { outlet(4, "interval", s); outlet(4, "active", 1); }\n	else outlet(4, "active", 0);\n	outlet(6, "auto", strumMode === 0 && !midi ? 1 : 0);\n}');
 		rep('	tune(i);\n	if (strike) hit(i);\n}', '	tune(i);\n	if (model === 6) { combPitch(); if (strike) outlet(6, "trig", ++trigN); return; }\n	if (strike) hit(i);\n}');
 		rep('function tuneAll() {', 'function tuneAll() {\n	combPitch();');
+		rep('strumSetup(); mix(); voices();\n}\n', 'strumSetup(); mix(); voices();\n	sleep.schedule(500);   // the three voices of MIDI From are on when the patch opens\n}\n');
 		s += fs.readFileSync(path.join(__dirname, 'templates', 'enginecomb.js'), 'utf8').replace('__CHORDS__', JSON.stringify(COMB.CHORDS));
 	}
 	if (t === 'launchpad') {

@@ -1,5 +1,5 @@
 // riposo.js - the voices of the instruments rest when they are silent (less CPU, same sound).
-// Used by the genera_device.js of the instruments whose engine is an external (vb.mi.*, cex.*).
+// Used by the genera_device.js of the instruments whose engine is an external (vb.mi.*, cex.*); with o.wide also a gen~ (Gendy).
 //
 // restPatch(json, o): changes the voice patch (inside poly~). The external goes in a subpatcher [p engine], switched
 //   off by [mute~]; envelopes, LFO and glide stay on, so they are in the right place at the next note. A small gen~
@@ -39,9 +39,10 @@ function enclose(P, mv, id, name, x, y) {
 // an engine of an effect that is not always selected: its boxes go in [p name], switched off by [mute~].
 // on = box whose outlet 0 says 1 (selected) or 0. On at once, off 60 ms later (after the switch of the sound, which the
 // device does within 30 ms), so the engine that comes in is already running and the one that goes out is not cut.
-function restEngine(P, ids, name, on, x, y) {
+// off = that time in ms: longer for an engine with a tail of its own (it dies away before the stop, so it does not come back later).
+function restEngine(P, ids, name, on, x, y, off = 60) {
 	const e = enclose(P, new Set(ids), P.add({ maxclass: 'comment', text: '', numinlets: 1, numoutlets: 0, patching_rect: [x, y, 20, 20] }), name, x, y);
-	const ch = P.obj('change -1', x + 220, y - 90), sl = P.obj('sel 1 0', x + 220, y - 65), st = P.msg('stop', x + 300, y - 65), dl = P.obj('delay 60', x + 300, y - 40),
+	const ch = P.obj('change -1', x + 220, y - 90), sl = P.obj('sel 1 0', x + 220, y - 65), st = P.msg('stop', x + 300, y - 65), dl = P.obj('delay ' + off, x + 300, y - 40),
 		m0 = P.msg('0', x + 220, y - 40), m1 = P.msg('1', x + 300, y - 15), mu = P.obj('mute~', x + 220, y - 15);
 	P.link(on, 0, ch, 0); P.link(ch, 0, sl, 0);
 	P.link(sl, 0, st, 0); P.link(st, 0, dl, 0); P.link(sl, 0, m0, 0); P.link(m0, 0, mu, 0);
@@ -52,7 +53,7 @@ function restEngine(P, ids, name, on, x, y) {
 function restPatch(json, o) {
 	const P = json.patcher, box = P.boxes.map(b => b.box), app = P.appversion;
 	if (o.env === 'adsr') o = Object.assign({}, o, { env: [box.find(b => b.text === 'adsr~ 2 300 0.7 400').id, 0] });
-	const E = box.find(isEngine), js = box.find(b => /^v8 \w+_voice\.js/.test(b.text || ''));
+	const E = box.find(isEngine) || (o.wide && box.find(b => b.text === 'gen~')), js = box.find(b => /^v8 \w+_voice\.js/.test(b.text || ''));
 	if (!E || !js) throw new Error('restPatch: engine or voice script not found');
 	let n = 0;
 	const add = b => { b.id = 'obj-r' + (++n); P.boxes.push({ box: b }); return b.id; };

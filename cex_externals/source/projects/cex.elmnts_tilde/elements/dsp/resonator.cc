@@ -36,12 +36,54 @@
 
 #include <iostream>
 
+#if defined(_MSC_VER) && defined(_M_X64)
+#include <intrin.h>
+#include <immintrin.h>
+#define CEX_WIDE 1
+#else
+#define CEX_WIDE 0
+#endif
+
 namespace elements {
 
 using namespace std;
 using namespace stmlib;
 
+// cex: does this computer have AVX (and the system saves its registers)?
+static bool HasAvx() {
+#if CEX_WIDE
+  int r[4];
+  __cpuid(r, 1);
+  return (r[2] & (1 << 27)) && (r[2] & (1 << 28)) && (_xgetbv(0) & 6) == 6;
+#else
+  return false;
+#endif
+}
+#ifdef CEX_NO_AVX
+static const bool kAvx = false;
+#else
+static const bool kAvx = HasAvx();
+#endif
+
+// cex: y(n) = k y(n-1) - y(n-2), as CosineOscillator, seen from the start: y(0) = 0.5, y(-1) = k / 4
+static inline double CosineK(double frequency) {
+  double sign = 16.0;
+  frequency -= 0.25;
+  if (frequency < 0.0) {
+    frequency = -frequency;
+  } else if (frequency > 0.5) {
+    frequency -= 0.5;
+  } else {
+    sign = -16.0;
+  }
+  return sign * frequency * (1.0 - 2.0 * frequency);
+}
+
 void Resonator::Init() {
+  fill(&s1_[0], &s1_[kMaxModes], 0.0);
+  fill(&s2_[0], &s2_[kMaxModes], 0.0);
+  fill(&last_[0], &last_[4], -1.0);
+  same_ = last_modes_ = 0;
   for (size_t i = 0; i < kMaxModes; ++i) {
     f_[i].Init();
   }
@@ -98,6 +140,15 @@ size_t Resonator::ComputeMaterial(const CexMaterial& c) {
 }
 
 size_t Resonator::ComputeFilters() {
+  // cex: with the same settings twice in a row (odd and even modes) the coefficients are already there
+  const double now[4] = { frequency_, geometry_, brightness_, damping_ };
+  if (std::equal(now, now + 4, last_)) {
+    if (same_ >= 2) { ++clock_divider_; return last_modes_; }
+    ++same_;
+  } else {
+    std::copy(now, now + 4, last_);
+    same_ = 1;
+  }
   ++clock_divider_;
   double stiffness = Interpolate(lut_stiffness, geometry_, 256.0);
     //std::cout << "stiffness: " << stiffness << "\n";
@@ -155,7 +206,7 @@ size_t Resonator::ComputeFilters() {
     harmonic += frequency_;
     q *= q_loss;
   }
-  
+  last_modes_ = num_modes;
   return num_modes;
 }
 
@@ -170,15 +221,28 @@ void Resonator::Process(
   if (!on && ratios_.from) {                                // back to the original formula
     ratios_.Init();
     buzz_.Init();
+    same_ = 0;
+    last_[0] = -1.0;
     fill(&weight_[0], &weight_[kMaxModes], 1.0);
   }
   const double buzz = on ? material->buzz.load(std::memory_order_relaxed) : 0.0;
   size_t num_modes = on ? ComputeMaterial(*material) : ComputeFilters();
-  size_t num_banded_wg = min(kMaxBowedModes, num_modes);
+  for (size_t i = 0; i < num_modes; ++i) {     // cex
+    g_[i] = f_[i].g(); r_[i] = f_[i].r(); h_[i] = f_[i].h();
+  }
 
   // Linearly interpolate position. This parameter is extremely sensitive to
   // zipper noise.
   double position_increment = (position_ - previous_position_) / size;
+  if (kAvx) Render<true>(bow_strength, in, center, sides, size, num_modes, position_increment, on ? material : nullptr, buzz);
+  else Render<false>(bow_strength, in, center, sides, size, num_modes, position_increment, on ? material : nullptr, buzz);
+}
+
+template<bool wide>
+void Resonator::Render(const double* bow_strength, const double* in, double* center, double* sides,
+    size_t size, size_t num_modes, double position_increment, const CexMaterial* material, double buzz) {
+  const bool on = material != nullptr;
+  const size_t num_banded_wg = min(kMaxBowedModes, num_modes);
   while (size--) {
       double s = 0.0;         // vb: init with zero, so we can easier mute later
 
@@ -211,8 +275,54 @@ void Resonator::Process(
     // It sounds interesting nevertheless.
     amplitudes.Start();
     aux_amplitudes.Start();
-    for (size_t i = 0; i < num_modes; i++) {
-      s = f_[i].Process<FILTER_MODE_BAND_PASS>(input) * weight_[i];
+    size_t i = 0;
+#if CEX_WIDE
+    if (wide && num_modes >= 4) {       // cex: four modes at a time
+      const double ka = CosineK(previous_position_), kb = CosineK(modulation_offset_ + lfo);
+      alignas(32) double a[8], b[8];      // y(-4) ... y(3) of the two oscillators
+      a[4] = b[4] = 0.5; a[3] = ka * 0.25; b[3] = kb * 0.25;
+      for (int n = 5; n < 8; ++n) { a[n] = ka * a[n - 1] - a[n - 2]; b[n] = kb * b[n - 1] - b[n - 2]; }
+      for (int n = 2; n >= 0; --n) { a[n] = ka * a[n + 1] - a[n + 2]; b[n] = kb * b[n + 1] - b[n + 2]; }
+      const double ka2 = ka * ka - 2.0, kb2 = kb * kb - 2.0;
+      const __m256d ka4 = _mm256_set1_pd(ka2 * ka2 - 2.0), kb4 = _mm256_set1_pd(kb2 * kb2 - 2.0);
+      const __m256d half = _mm256_set1_pd(0.5), x = _mm256_set1_pd(input);
+      __m256d a1 = _mm256_load_pd(a), a0 = _mm256_load_pd(a + 4), b1 = _mm256_load_pd(b), b0 = _mm256_load_pd(b + 4);
+      __m256d sc = _mm256_setzero_pd(), ss = sc;
+      for (; i + 4 <= num_modes; i += 4) {
+        const __m256d g = _mm256_loadu_pd(g_ + i);
+        const __m256d s1 = _mm256_loadu_pd(s1_ + i), s2 = _mm256_loadu_pd(s2_ + i);
+        const __m256d hp = _mm256_mul_pd(_mm256_sub_pd(_mm256_sub_pd(x, s2),
+            _mm256_mul_pd(_mm256_add_pd(_mm256_loadu_pd(r_ + i), g), s1)), _mm256_loadu_pd(h_ + i));
+        const __m256d gh = _mm256_mul_pd(g, hp), bp = _mm256_add_pd(gh, s1);
+        const __m256d gb = _mm256_mul_pd(g, bp), lp = _mm256_add_pd(gb, s2);
+        _mm256_storeu_pd(s1_ + i, _mm256_add_pd(gh, bp));
+        _mm256_storeu_pd(s2_ + i, _mm256_add_pd(gb, lp));
+        const __m256d v = _mm256_mul_pd(bp, _mm256_loadu_pd(weight_ + i));
+        sc = _mm256_add_pd(sc, _mm256_mul_pd(v, _mm256_add_pd(a0, half)));
+        ss = _mm256_add_pd(ss, _mm256_mul_pd(v, _mm256_add_pd(b0, half)));
+        const __m256d a2 = _mm256_sub_pd(_mm256_mul_pd(ka4, a0), a1), b2 = _mm256_sub_pd(_mm256_mul_pd(kb4, b0), b1);
+        a1 = a0; a0 = a2; b1 = b0; b0 = b2;
+      }
+      alignas(32) double t[4];
+      _mm256_store_pd(t, sc); sum_center = t[0] + t[1] + t[2] + t[3];
+      _mm256_store_pd(t, ss); sum_side = t[0] + t[1] + t[2] + t[3];
+      _mm256_store_pd(a, a0); _mm256_store_pd(b, b0);
+      for (int n = 0; i < num_modes; ++i, ++n) {          // the last one, two or three
+        const double hp = (input - (r_[i] + g_[i]) * s1_[i] - s2_[i]) * h_[i], bp = g_[i] * hp + s1_[i];
+        s1_[i] = g_[i] * hp + bp;
+        const double lp = g_[i] * bp + s2_[i];
+        s2_[i] = g_[i] * bp + lp;
+        sum_center += bp * weight_[i] * (a[n] + 0.5);
+        sum_side += bp * weight_[i] * (b[n] + 0.5);
+      }
+    }
+#endif
+    for (; i < num_modes; i++) {
+      const double hp = (input - (r_[i] + g_[i]) * s1_[i] - s2_[i]) * h_[i], bp = g_[i] * hp + s1_[i];
+      s1_[i] = g_[i] * hp + bp;
+      const double lp = g_[i] * bp + s2_[i];
+      s2_[i] = g_[i] * bp + lp;
+      s = bp * weight_[i];
       sum_center += s * amplitudes.Next();
       sum_side += s * aux_amplitudes.Next();
     }

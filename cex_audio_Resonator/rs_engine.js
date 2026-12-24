@@ -154,6 +154,7 @@ function loadbang() {
 	else { outlet(2, "x0", 1); outlet(2, "n6", 0); }
 	sendModel(); outlet(0, "polyphony", POLY[poly]);
 	pitch(); brightness(); strumSetup(); mix(); voices();
+	sleep.schedule(500);   // the three voices of MIDI From are on when the patch opens
 }
 
 // ---------- MIDI From (v2, written only for cex_audio_Resonator) ----------
@@ -183,15 +184,14 @@ function gates() {
 	vox.forEach((v, i) => { if (i === 0) outlet(5, "gate", v.on ? g : 0); else if (open[i]) toVoice(i, "gate", v.on ? g : 0); });
 }
 function openVoices(n) {                       // n Rings in use: a voice that wakes up starts clean
-	let close = 0;
 	for (let i = 1; i < 4; i++) {
 		if (i < n && !open[i]) {
 			toVoice(i, "polyphony", 2); toVoice(i, "polyphony", 1);      // clears what was still ringing
 			outlet(5, "v" + i, "mute", 1, 0); toVoice(i, "out", 1);
 			open[i] = 1;
-		} else if (i >= n && open[i]) { toVoice(i, "gate", 0); toVoice(i, "out", 0); open[i] = 0; close = 1; }
+		} else if (i >= n && open[i]) { toVoice(i, "gate", 0); toVoice(i, "out", 0); open[i] = 0; }
 	}
-	if (close) sleep.schedule(80);
+	sleep.schedule(80);                        // always: at load the three voices are on and must be muted too
 }
 function hit(i) { if (i === 0) outlet(3, "bang"); else toVoice(i, "strum", 1); }
 function start(i, p, strike) {

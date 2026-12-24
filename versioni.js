@@ -11,7 +11,7 @@ const path = require('path');
 const VERSIONS = {
 	cex_instr_MacroVoice: '2', cex_instr_Strings: '2', cex_instr_ShapeOsc: '4', cex_instr_ModalVoice: '3',
 	cex_instr_TideOsc: '4', cex_instr_Wavetable: '4', cex_instr_HarmOsc: '3', cex_instr_Gendy: '2',
-	cex_instr_Additive: '3', cex_instr_TableOsc: '3', cex_instr_OrbitDrum: '3', cex_instr_Ambient: '1', cex_instr_Terrain: '1', cex_instr_Pulsar: '1',
+	cex_instr_Additive: '3', cex_instr_TableOsc: '3', cex_instr_OrbitDrum: '3', cex_instr_Ambient: '1', cex_instr_Terrain: '2', cex_instr_Pulsar: '1',
 	cex_audio_Granular: '3', cex_audio_Resonator: '4', cex_audio_Filter: '2', cex_audio_Reverb: '2',
 	cex_audio_ModalFx: '3', cex_audio_CrossMod: '2', cex_audio_Spectral: '2', cex_audio_GrainDelay: '3',
 	cex_audio_Dynamics: '3',

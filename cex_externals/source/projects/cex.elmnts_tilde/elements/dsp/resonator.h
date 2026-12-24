@@ -133,6 +133,13 @@ class Resonator {
     double filtFreqs_[kMaxModes];    //vb
     
   stmlib::Svf f_[kMaxModes];
+  // cex: states and coefficients of the modes side by side, for four modes at a time
+  double last_[4];               // settings of the coefficients in f_
+  size_t same_, last_modes_;
+  double s1_[kMaxModes], s2_[kMaxModes], g_[kMaxModes], r_[kMaxModes], h_[kMaxModes];
+  template<bool wide> void Render(const double* bow_strength, const double* in, double* center, double* sides,
+      size_t size, size_t num_modes, double position_increment, const CexMaterial* material, double buzz);
+
   stmlib::Svf f_bow_[kMaxBowedModes];
   stmlib::DelayLine<double, kMaxDelayLineSize> d_bow_[kMaxBowedModes];
     

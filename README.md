@@ -36,7 +36,7 @@ Ogni device ha due layout con selettore **A/B**: **A "Panel"** mostra tutti i co
 | [`cex_midi_Conductor`](cex_midi_Conductor/) e `cex_midi_Part` | v1 | MIDI effect (due device) | Direttore generativo ambient, da un'idea di AMBIENTWS (motore nostro) | completo |
 | [`cex_midi_Permute`](cex_midi_Permute/) | v1 | MIDI effect | Melodie numerate: tutti gli ordini possibili di 8 note (motore nostro) | completo |
 | [`cex_instr_Ambient`](cex_instr_Ambient/) | v1 | Instrument | Grani, corde e percussioni euclidee per musica ambient, da un'idea di AMBIENTWS (motore gen~ nostro) | completo |
-| [`cex_instr_Terrain`](cex_instr_Terrain/) | v1 | Instrument | Wave terrain: orbite su una mappa di altezze, anche presa da un WAV (motore gen~ nostro) | completo |
+| [`cex_instr_Terrain`](cex_instr_Terrain/) | v2 | Instrument | Wave terrain: orbite su una mappa di altezze, anche presa da un WAV (motore gen~ nostro) | completo |
 | [`cex_instr_Pulsar`](cex_instr_Pulsar/) | v1 | Instrument | Pulsar synthesis: treni di impulsi con tre formanti, fra nota e ritmo (motore gen~ nostro) | completo |
 | [`cex_instr_ShapeOsc`](cex_instr_ShapeOsc/) | v4 | Instrument | Braids | completo |
 | [`cex_instr_ModalVoice`](cex_instr_ModalVoice/) | v3 | Instrument | Elements | completo |
@@ -303,7 +303,7 @@ Dettagli: [cex_instr_Ambient_PROGETTO.md](cex_instr_Ambient/cex_instr_Ambient_PR
 
 ---
 
-### cex_instr_Terrain v1
+### cex_instr_Terrain v2
 
 Sintesi "wave terrain": a ogni nota un punto percorre un'orbita chiusa su una mappa di colline e valli, e l'altezza del terreno è la forma d'onda. Spostare, allargare o deformare l'orbita cambia il timbro.
 
@@ -319,6 +319,7 @@ Sintesi "wave terrain": a ogni nota un punto percorre un'orbita chiusa su una ma
 - **Orbit:** da triangolo a cerchio, stella, petali; posizione da trascinare sulla mappa, Radius, Rotate, Width stereo.
 - **Motion:** movimento in cerchio, a caso o a passi, in Hz o a tempo, e un inviluppo su Radius e Morph.
 - **Filter · Amp:** LP, BP, HP, ADSR, fino a 8 voci.
+- **Eco:** meno CPU (circa il 40% in meno con 8 note), con un suono un po' più scuro.
 - **Launchpad:** superfici nella prima riga, due cursori, tastiera o 40 snapshot; Freeze e Scatter a destra.
 - **Roto-Control:** pagine *Terrain*, *Orbit*, *Motion*, *Envelope*, *Filter · Out*.
 
@@ -717,7 +718,7 @@ Dettagli: [cex_instr_amenbreak_PROGETTO.md](cex_instr_amenbreak/cex_instr_amenbr
 
 ### cex_audio_Filter v2
 
-Filtro stereo costruito sul modello analogico di Ripples (un `vb.mi.rppls~` per canale): passa-banda a 2 poli, passa-basso a 2 o 4 poli e, dalla v2, una scala Moog a 4 poli in gen~, con un LFO e un inseguitore d'inviluppo che muovono il cutoff.
+Filtro stereo costruito sul modello analogico di Ripples (un `cex.rppls~` per canale): passa-banda a 2 poli, passa-basso a 2 o 4 poli e, dalla v2, una scala Moog a 4 poli in gen~, con un LFO e un inseguitore d'inviluppo che muovono il cutoff.
 
 **Layout A – Panel**
 
@@ -1292,5 +1293,5 @@ I device sono **generati** da uno script Node (`other/genera_device.js`, si lanc
 
 - DSP: codice di Émilie Gillet / Mutable Instruments (licenza MIT per i moduli STM32; GPL 3 per Grids), portato in Max da Volker Böhm (vb.mi). I motori gen~ di `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments` e `cex_mod_Keyframer` sono port nostri del codice di Beads, Streams, Stages e Frames (MIT). Il motore di `cex_instr_Gendy` è scritto da noi a partire dalla GENDYN di Iannis Xenakis (*Formalized Music*) e dal capitolo 13 di Eric Lyon (*Designing Audio Objects for Max/MSP and Pd*). Lo Scrub di `cex_audio_Spectral` è nostro, in gen~ dentro `pfft~`, sull'algoritmo di `scrubber~` del capitolo 8 di Lyon. Il modo Moog di `cex_audio_Filter` è nostro: scala a quattro one-pole trapezoidali (capitolo 6 di Wakefield e Taylor) con la retroazione e la saturazione del `moogvcf` di Stilson e Smith (CCRMA), dal port di Csound del capitolo 12 di Lyon. Il motore di `cex_instr_Additive` è nostro, con idee dal capitolo 5 dello stesso libro e dal capitolo 9 di *Generating Sound & Organizing Time* (Wakefield e Taylor). Il motore di `cex_instr_TableOsc` è nostro, con idee dallo stesso capitolo 9 e dal capitolo 5 di Lyon. `cex_instr_OrbitDrum` è nostro: codice e grafica originali, idea da Patterning 3 di Olympia Noise Co.
 - Il modello Space di `cex_audio_Reverb` e i modi Doppler, Cheby e Bits di `cex_audio_CrossMod` sono scritti da noi in gen~ a partire dal firmware Parasites di Matthias Puech (MIT).
-- `vb.mi.rppls~` usa l'emulazione di Ripples per VCV Rack di Tyler Coy / Alright Devices (GPL 3).
+- `vb.mi.rppls~` e `cex.rppls~` usano l'emulazione di Ripples per VCV Rack di Tyler Coy / Alright Devices (GPL 3).
 - Device, interfacce, script e integrazione con i controller: cexmax72.

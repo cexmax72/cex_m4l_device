@@ -132,74 +132,91 @@ if (v > 0) {
 ch = channels(smp) > 1.5 ? 1 : 0;
 x0 = 0;
 x1 = 0;
-if (ph < len - 1) {
-	am = env * g * fin;
-	x0 = peek(smp, ph, 0, interp="linear");
-	x1 = peek(smp, ph, ch, interp="linear");
-	if (mip > 0.5 && inc > 1.14) {
-		// level q = the sample at 1/2^q of its rate; between two levels a crossfade
-		oc = log2(inc);
-		q0 = floor(oc);
-		wm = clamp((oc - q0 - 0.2) / 0.3, 0, 1);
-		q1 = min(q0 + 1, mip);
-		q0 = min(q0, mip);
-		if (q0 > 0.5) {
-			at = peek(mips, q0, 0) + ph * pow(2, -q0);
-			x0 = peek(mips, at, 0, interp="cubic");
-			x1 = peek(mips, at, ch, interp="cubic");
+y0 = 0;
+y1 = 0;
+// the voice rests when nothing sounds: no hit, sample over or faded out, filters empty (below -140 dB)
+act = v > 0 || (ph < len - 1 && env * g > 0.0000001) || (pho < len - 1 && go > 0.00001) || max(max(abs(a1), abs(a2)), max(abs(b1), abs(b2))) > 0.0000001;
+if (act) {
+	if (ph < len - 1) {
+		am = env * g * fin;
+		x0 = peek(smp, ph, 0, interp="linear");
+		x1 = peek(smp, ph, ch, interp="linear");
+		if (mip > 0.5 && inc > 1.14) {
+			// level q = the sample at 1/2^q of its rate; between two levels a crossfade
+			oc = log2(inc);
+			q0 = floor(oc);
+			wm = clamp((oc - q0 - 0.2) / 0.3, 0, 1);
+			q1 = min(q0 + 1, mip);
+			q0 = min(q0, mip);
+			if (q0 > 0.5) {
+				at = peek(mips, q0, 0) + ph * pow(2, -q0);
+				x0 = peek(mips, at, 0, interp="cubic");
+				x1 = peek(mips, at, ch, interp="cubic");
+			}
+			if (wm > 0) {
+				at = peek(mips, q1, 0) + ph * pow(2, -q1);
+				x0 = x0 + (peek(mips, at, 0, interp="cubic") - x0) * wm;
+				x1 = x1 + (peek(mips, at, ch, interp="cubic") - x1) * wm;
+			}
 		}
-		if (wm > 0) {
-			at = peek(mips, q1, 0) + ph * pow(2, -q1);
-			x0 = x0 + (peek(mips, at, 0, interp="cubic") - x0) * wm;
-			x1 = x1 + (peek(mips, at, ch, interp="cubic") - x1) * wm;
-		}
+		x0 = x0 * am;
+		x1 = x1 * am;
 	}
-	x0 = x0 * am;
-	x1 = x1 * am;
+	if (pho < len - 1 && go > 0.00001) {
+		x0 = x0 + peek(smp, pho, 0, interp="linear") * go;
+		x1 = x1 + peek(smp, pho, ch, interp="linear") * go;
+	}
+	ph = min(ph + inc, 1000000000);
+	pho = min(pho + inco, 1000000000);
+	env = env * exp(-6.9 / (max(5, decay * pow(4, mdec + gd)) * 0.001 * samplerate));
+	go = go * exp(-1 / (0.0015 * samplerate));
+	fin = min(1, fin + 1 / (0.0005 * samplerate));
+
+	// drive
+	dv = clamp(drv + gv, 0, 1);
+	d = 1 + dv * 15;
+	mx = min(1, dv * 4);
+	x0 = x0 + (tanh(x0 * d) / tanh(d) - x0) * mx;
+	x1 = x1 + (tanh(x1 * d) / tanh(d) - x1) * mx;
+
+	// low-pass, trapezoidal state-variable (Simper)
+	sc = sc + (gc - sc) * 0.005;
+	fc = clamp(cut * pow(2, 4 * (lcut + mcut + sc)), 20, min(20000, samplerate * 0.45));
+	w = tan(PI * fc / samplerate);
+	kk = 2 - 1.8 * clamp(res + gq, 0, 1);
+	c1 = 1 / (1 + w * (w + kk));
+	c2 = w * c1;
+	c3 = w * c2;
+	u3 = x0 - a2;
+	u1 = c1 * a1 + c2 * u3;
+	u2 = a2 + c2 * a1 + c3 * u3;
+	a1 = fixdenorm(2 * u1 - a1);
+	a2 = fixdenorm(2 * u2 - a2);
+	w3 = x1 - b2;
+	w1 = c1 * b1 + c2 * w3;
+	w2 = b2 + c2 * b1 + c3 * w3;
+	b1 = fixdenorm(2 * w1 - b1);
+	b2 = fixdenorm(2 * w2 - b2);
+
+	pp = clamp(pan + lpan + gp, -1, 1);
+	gg = dbtoa(min(6, lev + 24 * gl));
+	sl = sl + (gg * min(1, 1 - pp) - sl) * 0.01;
+	sr = sr + (gg * min(1, 1 + pp) - sr) * 0.01;
+	ss = ss + (snd - ss) * 0.01;
+	y0 = u2 * sl;
+	y1 = w2 * sr;
+} else {
+	ph = 1000000000;
+	pho = 1000000000;
+	if (cn < 0.5) {
+		// level, pan and send keep moving, once every 16 samples
+		pp = clamp(pan + lpan + gp, -1, 1);
+		gg = dbtoa(min(6, lev + 24 * gl));
+		sl = sl + (gg * min(1, 1 - pp) - sl) * 0.1485;
+		sr = sr + (gg * min(1, 1 + pp) - sr) * 0.1485;
+		ss = ss + (snd - ss) * 0.1485;
+	}
 }
-if (pho < len - 1 && go > 0.00001) {
-	x0 = x0 + peek(smp, pho, 0, interp="linear") * go;
-	x1 = x1 + peek(smp, pho, ch, interp="linear") * go;
-}
-ph = min(ph + inc, 1000000000);
-pho = min(pho + inco, 1000000000);
-env = env * exp(-6.9 / (max(5, decay * pow(4, mdec + gd)) * 0.001 * samplerate));
-go = go * exp(-1 / (0.0015 * samplerate));
-fin = min(1, fin + 1 / (0.0005 * samplerate));
-
-// drive
-dv = clamp(drv + gv, 0, 1);
-d = 1 + dv * 15;
-mx = min(1, dv * 4);
-x0 = x0 + (tanh(x0 * d) / tanh(d) - x0) * mx;
-x1 = x1 + (tanh(x1 * d) / tanh(d) - x1) * mx;
-
-// low-pass, trapezoidal state-variable (Simper)
-sc = sc + (gc - sc) * 0.005;
-fc = clamp(cut * pow(2, 4 * (lcut + mcut + sc)), 20, min(20000, samplerate * 0.45));
-w = tan(PI * fc / samplerate);
-kk = 2 - 1.8 * clamp(res + gq, 0, 1);
-c1 = 1 / (1 + w * (w + kk));
-c2 = w * c1;
-c3 = w * c2;
-u3 = x0 - a2;
-u1 = c1 * a1 + c2 * u3;
-u2 = a2 + c2 * a1 + c3 * u3;
-a1 = fixdenorm(2 * u1 - a1);
-a2 = fixdenorm(2 * u2 - a2);
-w3 = x1 - b2;
-w1 = c1 * b1 + c2 * w3;
-w2 = b2 + c2 * b1 + c3 * w3;
-b1 = fixdenorm(2 * w1 - b1);
-b2 = fixdenorm(2 * w2 - b2);
-
-pp = clamp(pan + lpan + gp, -1, 1);
-gg = dbtoa(min(6, lev + 24 * gl));
-sl = sl + (gg * min(1, 1 - pp) - sl) * 0.01;
-sr = sr + (gg * min(1, 1 + pp) - sr) * 0.01;
-ss = ss + (snd - ss) * 0.01;
-y0 = u2 * sl;
-y1 = w2 * sr;
 out1 = y0 * (pr < 0.5);
 out2 = y1 * (pr < 0.5);
 out3 = y0 * (pr > 0.5 && pr < 1.5);
