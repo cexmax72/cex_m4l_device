@@ -24,15 +24,15 @@ In alternativa si può copiare a mano il contenuto di `externals\` in quella car
 | Oggetto | Device | Note |
 |---|---|---|
 | `vb.mi.plts~` | cex_instr_MacroVoice | correzione per Windows dei motori FM a 6 operatori |
-| `vb.mi.clds~` | cex_audio_Granular | |
-| `vb.mi.rngs~` | cex_instr_Strings, cex_audio_Resonator | |
+| `vb.mi.clds~` | nessuno | cex_audio_Granular usa ora `cex.clds~` |
+| `vb.mi.rngs~` | cex_instr_Strings | cex_audio_Resonator usa ora `cex.rngs~` |
 | `vb.mi.mrbls~` | cex_midi_RandomSeq | |
 | `vb.mi.grds~` | cex_midi_DrumMap | correzione del clock per Windows (codice GPL 3) |
 | `vb.mi.brds~` | cex_instr_ShapeOsc | |
-| `vb.mi.elmnts~` | cex_instr_ModalVoice | |
-| `vb.mi.tds.osc~` | cex_instr_TideOsc | |
+| `vb.mi.elmnts~` | nessuno | cex_instr_ModalVoice usa ora `cex.elmnts~` |
+| `vb.mi.tds.osc~` | nessuno | cex_instr_TideOsc usa ora `cex.tide4~` |
 | `vb.mi.sheep~` | cex_instr_Wavetable | |
-| `vb.mi.rppls~` | cex_audio_Filter | escluso su Windows nel sorgente originale: riattivato (codice GPL 3, Tyler Coy / Alright Devices) |
+| `vb.mi.rppls~` | nessuno | cex_audio_Filter usa ora `cex.rppls~`; escluso su Windows nel sorgente originale: riattivato (codice GPL 3, Tyler Coy / Alright Devices) |
 | `vb.mi.verb~` | cex_audio_Reverb | |
 | `vb.mi.reson~` | cex_audio_ModalFx | |
 | `vb.mi.wrps~` | cex_audio_CrossMod | |

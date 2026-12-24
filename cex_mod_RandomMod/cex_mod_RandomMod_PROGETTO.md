@@ -19,7 +19,7 @@ Il nome della versione è scritto nell'interfaccia ("Drunks · MIDI" / "Drunks �
 
 Device gemelli (stesso generatore): `cex_mod_TideMod` e gli audio effect di `cex_audio_Filter/other/`.
 
-Two Bumps, l'altro modo "parasites" compilato insieme (`vb.mi.twobumps~`), è un oscillatore audio ad armoniche, non un modulatore: è nel catalogo come instrument a parte (`cex_instr_HarmOsc`).
+Two Bumps, l'altro modo "parasites" compilato insieme (`vb.mi.twobumps~`), è un oscillatore audio ad armoniche, non un modulatore: è un instrument a parte (`cex_instr_HarmOsc`).
 
 ## Motore: vb.mi.twodrunks~
 
