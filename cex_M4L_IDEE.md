@@ -14,7 +14,7 @@ Quando un'idea viene costruita si toglie da questo documento e si aggiunge una r
 
 ## Versioni VST3 e CLAP
 
-Il lavoro si fa in un repository a parte, [cex_vst3_m4l_device](https://github.com/cexmax72/cex_vst3_m4l_device), con la roadmap completa. Serve per usare i device anche in Bitwig. Max non converte un device M4L: esporta solo il motore audio, quindi pannello, voci e script vanno rifatti.
+Il lavoro si fa in un repository a parte, [cex_vst3_device](https://github.com/cexmax72/cex_vst3_device), con la roadmap completa. Serve per usare i device anche in Bitwig. Max non converte un device M4L: esporta solo il motore audio, quindi pannello, voci e script vanno rifatti.
 
 - **Strada proposta:** JUCE con il codice C++ esportato da `gen~` ([progetto di esempio](https://github.com/Cycling74/gen-plugin-export)), senza comprare RNBO. Per i device con external `vb.mi` si usa direttamente il C++ di Mutable Instruments (MIT), con nomi nostri.
 - **Primo candidato:** `cex_audio_GrainDelay` (effetto, senza polifonia, tutto in `gen~`). Poi gli altri in `gen~`: Dynamics, TableOsc, Additive, Gendy, OrbitDrum.
