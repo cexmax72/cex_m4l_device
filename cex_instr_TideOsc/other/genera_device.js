@@ -1120,7 +1120,7 @@ const ADD = {
 	},
 	voice(P, js, recv) {
 		const code = fs.readFileSync(path.join(ROOT, 'cex_instr_Additive', 'other', 'additive.genexpr'), 'utf8');
-		const g = genBox(P, code, 5, 2, 20, 420);
+		const g = genBox(P, code, 6, 2, 20, 420);
 		// the weights buffer: named at load and again when the device is ready (the buffer exists by then)
 		const lb = P.obj('loadbang', 460, 330), bm = P.msg('w ---ad', 460, 360), rb = P.obj('r ---adset', 560, 330);
 		P.link(lb, 0, bm, 0); P.link(rb, 0, bm, 0); P.link(bm, 0, g, 0);
@@ -1128,6 +1128,7 @@ const ADD = {
 		P.link(js, 0, ln, 0); P.link(ln, 0, mf, 0); P.link(mf, 0, g, 0);          // pitch: MIDI note -> Hz
 		const amp = P.obj('adsr~ 2 300 0.7 400', 200, 130), mod = P.obj('adsr~ 2 300 0 300', 360, 130);
 		P.link(js, 1, amp, 0); P.link(js, 2, mod, 0);
+		P.link(amp, 0, g, 5);                                                  // the engine rests while the envelope is at 0
 		// every note resets the phases of the partials
 		const gz = P.obj('> 0.', 200, 330), gs = P.obj('sig~', 200, 360); P.link(js, 1, gz, 0); P.link(gz, 0, gs, 0); P.link(gs, 0, g, 1);
 		[['Morph', 'morph'], ['Tilt', 'tilt'], ['Odd Even', 'oe'], ['Stretch', 'stretch'], ['Partials', 'partials'],
@@ -1277,7 +1278,7 @@ const TOSC = {
 	scripts: { tables: true },
 	voice(P, js, recv) {
 		const code = fs.readFileSync(path.join(ROOT, 'cex_instr_TableOsc', 'other', 'tableosc.genexpr'), 'utf8');
-		const g = genBox(P, code, 3, 2, 20, 420);
+		const g = genBox(P, code, 4, 2, 20, 420);
 		// the table buffer: named at load and again when the script has sized it
 		const lb = P.obj('loadbang', 460, 330), bm = P.msg('tab ---totab', 460, 360), rb = P.obj('r ---toset', 560, 330);
 		P.link(lb, 0, bm, 0); P.link(rb, 0, bm, 0); P.link(bm, 0, g, 0);
@@ -1285,6 +1286,7 @@ const TOSC = {
 		P.link(js, 0, ln, 0); P.link(ln, 0, mf, 0); P.link(mf, 0, g, 0);          // pitch: MIDI note -> Hz
 		const amp = P.obj('adsr~ 2 300 0.7 400', 200, 130), mod = P.obj('adsr~ 2 300 0 300', 360, 130);
 		P.link(js, 1, amp, 0); P.link(js, 2, mod, 0);
+		P.link(amp, 0, g, 3);                                                  // the engine rests while the envelope is at 0
 		[['Position', 'pos'], ['Fade', 'fade'], ['Wave', 'wlev'], ['Sub', 'slev'], ['tosel', 'sel'], ['tonf', 'nf'],
 			['Unison', 'uni'], ['Detune', 'det'], ['Width', 'wid'], ['Offset', 'uoff'],
 			['Warp', 'wmod'], ['Warp Amount', 'wamt'], ['Warp Ratio', 'wrat']]

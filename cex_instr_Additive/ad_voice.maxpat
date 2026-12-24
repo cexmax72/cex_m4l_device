@@ -64,7 +64,7 @@
 				"box": {
 					"maxclass": "newobj",
 					"text": "gen~",
-					"numinlets": 5,
+					"numinlets": 6,
 					"numoutlets": 2,
 					"outlettype": [
 						"signal",
@@ -102,11 +102,11 @@
 							{
 								"box": {
 									"maxclass": "codebox",
-									"code": "// cex_instr_Additive - gen~ engine: additive oscillator with 32 drawn harmonics (one voice).\n// Ideas from E. Lyon, \"Designing Audio Objects for Max/MSP and Pd\", ch. 5 (oscil~): weights given as\n// a list, normalized amplitude, no clicks when the shape changes. Here the partials are summed\n// directly (no table), each one band-limited against Nyquist, so high notes do not alias.\n// The weights live in a buffer~ written by the editor script (adedit.js):\n//   samples 0-31 = spectrum A, 32-63 = spectrum B (harmonics 1..32, values 0..1).\n//\n// v2: Damp (the high partials fade first), Width (odd and even partials to opposite sides), Drift (slow detune of\n// every partial). With the three at 0 both outputs are the sound of v1.\n//\n// in1: frequency (Hz)   in2: gate (a rising edge resets the phases)   in3: Morph mod   in4: Tilt mod\n// in5: note counter (a new value = a new note, also when the voice was still playing)\n// out1, out2: audio, left and right\n\nBuffer w(\"cexad\");\nData ph(32);\nData gn(32);\nData tg(32);\nData inc(32);\nParam morph(0, min=0, max=1);\nParam tilt(0, min=-1, max=1);\nParam oe(0, min=-1, max=1);\nParam stretch(0, min=-1, max=1);\nParam partials(32, min=1, max=32);\nParam damp(0, min=0, max=1);\nParam width(0, min=0, max=1);\nParam drift(0, min=0, max=50);\nHistory lastn(0);\nHistory age(0);\nHistory slow(0);\nHistory seed(0);\nHistory ws(0);\nHistory lastg(0);\nHistory cnt(0);\nHistory norm(1);\nHistory normS(1);\n\nf = max(in1, 1);\ng0 = in2;\nsnap = 0;\nif (g0 > 0 && lastg <= 0) {\n\tfor (j = 0; j < 32; j += 1) { poke(ph, 0, j); }\n\tage = 0;\n\tif (damp > 0) { cnt = 0; snap = 1; }      // the partials faded in the last note start at full level\n}\nif (in5 != lastn) age = 0;\nlastn = in5;\nlastg = g0;\nif (seed == 0) seed = 0.01 + abs(noise());   // every voice drifts in its own way\n\n// targets, every 32 samples: A/B morph, tilt, odd/even, partial count, band limit, normalization\nif (cnt <= 0) {\n\tm = clamp(morph + in3, 0, 1);\n\ttl = clamp(tilt + in4, -1, 1);\n\tex = 1 + 0.12 * stretch;\n\tlim = 0.45 * samplerate;\n\tfade = 0.05 * samplerate;\n\ts2 = 0;\n\ts1 = 0;\n\t// Damp: time to fall by 60 dB of harmonic 2, from 12 s to 0.36 s; shorter for the others and for high notes\n\tdr = 0;\n\tif (damp > 0) dr = min(damp * 20, 1) * 6.9 / (12 * pow(0.03, damp)) * pow(f / 261.6, 0.35);\n\tslow = slow + 32 / samplerate;\n\tage = age + 32 / samplerate;\n\tfor (k = 0; k < 32; k += 1) {\n\t\tkk = k + 1;\n\t\ta = peek(w, k, 0);\n\t\tb = peek(w, k + 32, 0);\n\t\tv = a + (b - a) * m;\n\t\tv = v * pow(kk, tl * 1.5);\n\t\tif (kk > 1) {\n\t\t\todd = kk - 2 * floor(kk / 2);\n\t\t\tif (odd > 0.5) v = v * (1 - max(0, oe));\n\t\t\telse v = v * (1 - max(0, 0 - oe));\n\t\t}\n\t\tv = v * clamp(partials - k, 0, 1);\n\t\tfk = f * pow(kk, ex);\n\t\tif (drift > 0) {                          // cents -> ratio, each partial with its own speed\n\t\t\tr1 = kk * 0.618034;\n\t\t\tr1 = r1 - floor(r1);\n\t\t\tfk = fk * (1 + 0.00057762 * drift * sin(TWOPI * (slow * (0.06 + 0.3 * r1) + kk * (0.754878 + seed))));\n\t\t}\n\t\tv = v * clamp((lim - fk) / fade, 0, 1);\n\t\ttk = v;\n\t\tif (dr > 0 && k > 0) tk = v * exp(0 - dr * age * pow(k, 0.8));   // not in the loudness below\n\t\tpoke(tg, tk, k);\n\t\tif (snap > 0) poke(gn, tk, k);\n\t\tpoke(inc, fk / samplerate, k);\n\t\ts2 = s2 + v * v;\n\t\ts1 = s1 + v;\n\t}\n\t// loudness: a sine and a full spectrum come out at a similar level (RMS, with a cap on the peak)\n\tnorm = 1 / max(max(sqrt(s2), s1 * 0.5), 0.25);\n\tcnt = 32;\n}\ncnt = cnt - 1;\nnormS = normS + (norm - normS) * 0.002;\n\nsum = 0;\nalt = 0;\nsg = 1;\nfirst = 0;\nfor (k = 0; k < 32; k += 1) {\n\tgk = peek(gn, k, 0);\n\tgk = gk + (peek(tg, k, 0) - gk) * 0.003;   // per-partial smoothing: no clicks\n\tpoke(gn, gk, k);\n\tp = peek(ph, k, 0);\n\tx = gk * sin(p * TWOPI);\n\tsum = sum + x;\n\talt = alt + x * sg;\n\tsg = 0 - sg;\n\tif (k < 1) first = x;\n\tp = p + peek(inc, k, 0);\n\tp = p - floor(p);\n\tpoke(ph, p, k);\n}\n// Width: odd partials to the left, even ones to the right, the fundamental in the middle (equal power)\nws = ws + (width - ws) * 0.002;\nodd1 = (sum + alt) * 0.5 - first;\neven1 = (sum - alt) * 0.5;\nga = sqrt(1 + ws) - 1;\ngb = sqrt(max(1 - ws, 0)) - 1;\nout1 = (sum + odd1 * ga + even1 * gb) * normS * 0.4;\nout2 = (sum + odd1 * gb + even1 * ga) * normS * 0.4;\n",
+									"code": "// cex_instr_Additive - gen~ engine: additive oscillator with 32 drawn harmonics (one voice).\n// Ideas from E. Lyon, \"Designing Audio Objects for Max/MSP and Pd\", ch. 5 (oscil~): weights given as\n// a list, normalized amplitude, no clicks when the shape changes. Here the partials are summed\n// directly (no table), each one band-limited against Nyquist, so high notes do not alias.\n// The weights live in a buffer~ written by the editor script (adedit.js):\n//   samples 0-31 = spectrum A, 32-63 = spectrum B (harmonics 1..32, values 0..1).\n//\n// v2: Damp (the high partials fade first), Width (odd and even partials to opposite sides), Drift (slow detune of\n// every partial). With the three at 0 both outputs are the sound of v1.\n//\n// in1: frequency (Hz)   in2: gate (a rising edge resets the phases)   in3: Morph mod   in4: Tilt mod\n// in5: note counter (a new value = a new note, also when the voice was still playing)\n// in6: amplitude envelope of the voice. When it is at 0 the partials are not computed (less CPU) and their levels are\n//      brought up to date every 512 samples, so the next note starts as if the voice had never stopped.\n// out1, out2: audio, left and right\n\nBuffer w(\"cexad\");\nData ph(32);\nData gn(32);\nData tg(32);\nData inc(32);\nParam morph(0, min=0, max=1);\nParam tilt(0, min=-1, max=1);\nParam oe(0, min=-1, max=1);\nParam stretch(0, min=-1, max=1);\nParam partials(32, min=1, max=32);\nParam damp(0, min=0, max=1);\nParam width(0, min=0, max=1);\nParam drift(0, min=0, max=50);\nHistory lastn(0);\nHistory age(0);\nHistory slow(0);\nHistory seed(0);\nHistory ws(0);\nHistory lastg(0);\nHistory cnt(0);\nHistory norm(1);\nHistory normS(1);\nHistory quiet(0);     // samples since the envelope went to 0\nHistory slept(0);\n\nf = max(in1, 1);\ng0 = in2;\nsnap = 0;\nleft = max(cnt, 0);\nif (g0 > 0 && lastg <= 0) {\n\tfor (j = 0; j < 32; j += 1) { poke(ph, 0, j); }\n\tage = 0;\n\tquiet = 0;\n\tif (damp > 0) { cnt = 0; snap = 1; }      // the partials faded in the last note start at full level\n}\nif (in5 != lastn) { age = 0; quiet = 0; }\nlastn = in5;\nlastg = g0;\nif (seed == 0) seed = 0.01 + abs(noise());   // every voice drifts in its own way\n\n// at rest: the envelope has been at 0 for 64 samples (the output of the voice is silent anyway)\nif (in6 > 0.000001) quiet = 0;\nquiet = min(quiet + 1, 100000);\nrest = quiet > 64;\nif (slept > 0 && rest < 1) {                 // awake: new targets now (and Drift at the right time)\n\tslow = slow - left / samplerate;\n\tcnt = 0;\n}\nslept = rest;\nevery = 32 + 480 * rest;\n\n// targets, every 32 samples (512 at rest): A/B morph, tilt, odd/even, partial count, band limit, normalization\nif (cnt <= 0) {\n\tm = clamp(morph + in3, 0, 1);\n\ttl = clamp(tilt + in4, -1, 1);\n\tex = 1 + 0.12 * stretch;\n\tlim = 0.45 * samplerate;\n\tfade = 0.05 * samplerate;\n\ts2 = 0;\n\ts1 = 0;\n\t// Damp: time to fall by 60 dB of harmonic 2, from 12 s to 0.36 s; shorter for the others and for high notes\n\tdr = 0;\n\tif (damp > 0) dr = min(damp * 20, 1) * 6.9 / (12 * pow(0.03, damp)) * pow(f / 261.6, 0.35);\n\tslow = slow + every / samplerate;\n\tage = age + every / samplerate;\n\tfor (k = 0; k < 32; k += 1) {\n\t\tkk = k + 1;\n\t\ta = peek(w, k, 0);\n\t\tb = peek(w, k + 32, 0);\n\t\tv = a + (b - a) * m;\n\t\tv = v * pow(kk, tl * 1.5);\n\t\tif (kk > 1) {\n\t\t\todd = kk - 2 * floor(kk / 2);\n\t\t\tif (odd > 0.5) v = v * (1 - max(0, oe));\n\t\t\telse v = v * (1 - max(0, 0 - oe));\n\t\t}\n\t\tv = v * clamp(partials - k, 0, 1);\n\t\tfk = f * pow(kk, ex);\n\t\tif (drift > 0) {                          // cents -> ratio, each partial with its own speed\n\t\t\tr1 = kk * 0.618034;\n\t\t\tr1 = r1 - floor(r1);\n\t\t\tfk = fk * (1 + 0.00057762 * drift * sin(TWOPI * (slow * (0.06 + 0.3 * r1) + kk * (0.754878 + seed))));\n\t\t}\n\t\tv = v * clamp((lim - fk) / fade, 0, 1);\n\t\ttk = v;\n\t\tif (dr > 0 && k > 0) tk = v * exp(0 - dr * age * pow(k, 0.8));   // not in the loudness below\n\t\tpoke(tg, tk, k);\n\t\tif (snap > 0) poke(gn, tk, k);\n\t\tg1 = peek(gn, k, 0);\n\t\tpoke(gn, g1 + (tk - g1) * rest, k);      // at rest nothing sounds: the levels go straight to their targets\n\t\tpoke(inc, fk / samplerate, k);\n\t\ts2 = s2 + v * v;\n\t\ts1 = s1 + v;\n\t}\n\t// loudness: a sine and a full spectrum come out at a similar level (RMS, with a cap on the peak)\n\tnorm = 1 / max(max(sqrt(s2), s1 * 0.5), 0.25);\n\tcnt = every;\n\tif (rest > 0) { normS = norm; ws = width; }\n}\ncnt = cnt - 1;\n\nout1 = 0;\nout2 = 0;\nif (rest < 1) {\n\tnormS = normS + (norm - normS) * 0.002;\n\n\tsum = 0;\n\talt = 0;\n\tsg = 1;\n\tfirst = 0;\n\tfor (k = 0; k < 32; k += 1) {\n\t\tgk = peek(gn, k, 0);\n\t\tgk = gk + (peek(tg, k, 0) - gk) * 0.003;   // per-partial smoothing: no clicks\n\t\tpoke(gn, gk, k);\n\t\tp = peek(ph, k, 0);\n\t\tx = gk * sin(p * TWOPI);\n\t\tsum = sum + x;\n\t\talt = alt + x * sg;\n\t\tsg = 0 - sg;\n\t\tif (k < 1) first = x;\n\t\tp = p + peek(inc, k, 0);\n\t\tp = p - floor(p);\n\t\tpoke(ph, p, k);\n\t}\n\t// Width: odd partials to the left, even ones to the right, the fundamental in the middle (equal power)\n\tws = ws + (width - ws) * 0.002;\n\todd1 = (sum + alt) * 0.5 - first;\n\teven1 = (sum - alt) * 0.5;\n\tga = sqrt(1 + ws) - 1;\n\tgb = sqrt(max(1 - ws, 0)) - 1;\n\tout1 = (sum + odd1 * ga + even1 * gb) * normS * 0.4;\n\tout2 = (sum + odd1 * gb + even1 * ga) * normS * 0.4;\n}\n",
 									"fontface": 0,
 									"fontname": "<Monospaced>",
 									"fontsize": 12,
-									"numinlets": 5,
+									"numinlets": 6,
 									"numoutlets": 2,
 									"outlettype": [
 										"",
@@ -214,6 +214,24 @@
 							{
 								"box": {
 									"maxclass": "newobj",
+									"text": "in 6",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										420,
+										20,
+										30,
+										22
+									],
+									"id": "obj-7"
+								}
+							},
+							{
+								"box": {
+									"maxclass": "newobj",
 									"text": "out 1",
 									"numinlets": 1,
 									"numoutlets": 0,
@@ -223,7 +241,7 @@
 										37,
 										22
 									],
-									"id": "obj-7"
+									"id": "obj-8"
 								}
 							},
 							{
@@ -238,7 +256,7 @@
 										37,
 										22
 									],
-									"id": "obj-8"
+									"id": "obj-9"
 								}
 							}
 						],
@@ -306,11 +324,23 @@
 							{
 								"patchline": {
 									"source": [
+										"obj-7",
+										0
+									],
+									"destination": [
+										"obj-1",
+										5
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
 										"obj-1",
 										0
 									],
 									"destination": [
-										"obj-7",
+										"obj-8",
 										0
 									]
 								}
@@ -322,7 +352,7 @@
 										1
 									],
 									"destination": [
-										"obj-8",
+										"obj-9",
 										0
 									]
 								}
@@ -1526,6 +1556,18 @@
 					"destination": [
 						"obj-10",
 						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-9",
+						0
+					],
+					"destination": [
+						"obj-3",
+						5
 					]
 				}
 			},

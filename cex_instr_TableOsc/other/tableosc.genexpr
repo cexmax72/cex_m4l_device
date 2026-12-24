@@ -7,6 +7,7 @@
 //   2 sets (the one playing and the one being built) x 11 mipmap levels x 64 frames x 2048 samples.
 //   Level L keeps the harmonics up to 1024 / 2^L (computed with an FFT, not decimated on the fly).
 // in1: frequency (Hz)   in2: Position modulation (envelope, LFO)   in3: Warp modulation (the same two)
+// in4: amplitude envelope of the voice. When it is at 0 the tables are not read (less CPU): only the phases go on.
 // out1, out2: audio left and right (the same signal with one copy)
 // Unison (v2): uni = 1, 2 or 4 copies, det = detune of the outer copies (cents), wid = stereo width 0..1,
 // uoff = Position offset of the outer copies (0..1). With uni 1 the output is sample by sample that of v1.
@@ -86,7 +87,7 @@ Param wmod(0, min=0, max=4);
 Param wamt(0, min=0, max=1);
 Param wrat(1, min=1, max=8);
 Buffer tab("cex_to_tab");
-Data cp(4, 4);      // per copy: phase, gain left, gain right, last input of Fold
+Data cp(4, 5);      // per copy: phase, gain left, gain right, last input of Fold, step of the phase
 Data rg(16, 4);     // Fold: the last 16 points at four times the rate, per copy
 Data lo(16);        // its low pass
 History rp(0);
@@ -104,6 +105,8 @@ History wg(0);       // its gate: 0 while the mode changes
 History swa(0);
 History dcl(0);
 History dcr(0);
+History quiet(0);    // samples since the envelope went to 0
+History slept(0);
 
 // ---- table set: a new "sel" starts the crossfade (not the first time) ---------------------------
 // Linear, not equal-power as in Lyon: the two tables are read at the same phase, so the signals are
@@ -161,134 +164,150 @@ lvl = 1 / sqrt(nc);
 
 rp = wrap(rp + 1, 0, 4);
 
-// ---- the copies ---------------------------------------------------------------------------------
-sumL = 0;
-sumR = 0;
-for (k = 0; k < 4; k += 1) {
-	// detuning (sd) and place (sp) of the copy, -1..1: the sums are 0 and each side is balanced
-	sp = 0;
-	sd = 0;
-	if (nc == 2) {
-		sp = k * 2 - 1;
-		sd = sp;
-	}
-	if (nc == 4) {
-		sp = pick(k < 2, 0.3333333333, 1) * pick((k == 0) + (k == 2), -1, 1);
-		sd = pick(k < 2, 0 - sp, sp);
-	}
-	// the gains glide (about 10 ms): no step when the number of copies changes
-	tl = 0;
-	tr = 0;
-	if (k < nc) {
-		w = sp * wid;
-		tl = pick(w == 0, lvl, lvl * sqrt(1 - w));
-		tr = pick(w == 0, lvl, lvl * sqrt(1 + w));
-	}
-	gl = peek(cp, k, 1);
-	gr = peek(cp, k, 2);
-	gl = gl + 0.002 * (tl - gl);
-	gr = gr + 0.002 * (tr - gr);
-	poke(cp, gl, k, 1);
-	poke(cp, gr, k, 2);
-	if (k < nc || gl + gr > 0.0001) {
-		fmx = min(f * exp2(sd * det / 1200), samplerate * 0.45);
-		fc = pick(sd == 0, f, fmx);
-		ph = wrap(peek(cp, k, 0) + fc / samplerate, 0, 1);
-		poke(cp, ph, k, 0);
-		rd = ph;
-		sp1 = 1;          // speed of reading
-		pw = 1;
-		if (wm == 1) {
-			rd = wrap(ph + fmd * sin(TWOPI * wrat * ph), 0, 1);
-			sp1 = 1 + 2 * TWOPI * fmd * wrat;
-		}
-		if (wm == 2) {
-			pw = max(pww, min(16 * fc / samplerate, 1));       // never shorter than a few samples
-			rd = pick(ph < pw, ph / pw, 0);
-			sp1 = 1 + (1 / pw - 1) * 2;
-		}
-		if (wm == 3) {
-			rd = wrap(ph * syr, 0, 1);
-			sp1 = 1 + (syr - 1) * 1.5 + min(wa * 4, 1) * 1;
-		}
-		if (wm == 4) { sp1 = 1 + (fog - 1) * 0.5; }
-		x = rd * 2048;
-		i0 = floor(x);
-		fr = x - i0;
-
-		// mipmap level: the first level whose harmonics all stay under Nyquist
-		// level L keeps 1024 / 2^L harmonics; just after a switch it fades in from the darker level (no step)
-		L = log2(1024 * fc * sp1 / (0.5 * samplerate));
-		la = clamp(ceil(L), 0, 10);
-		frl = la - L;
-		wd = pick(la < 10, 1 - clamp(frl * 4, 0, 1), 0);
-
-		// frames (Position)
-		p = clamp(spos + in2 + sp * uoff * 0.5, 0, 1) * (nfi - 1);
-		f0 = floor(p);
-		pf = p - f0;
-		f1 = min(f0 + 1, nfi - 1);
-
-		v = readset(tab, cur, la, wd, f0, f1, pf, i0, fr);
-		if (xf < 1) {
-			vo = readset(tab, old, la, wd, f0, f1, pf, i0, fr);
-			v = vo + (v - vo) * xf;
-		}
-		if (wm == 2 || wm == 3) {
-			// PW: corners where the wave stops and starts; Sync: jump and corner at the end of the cycle
-			stp = fc / samplerate;
-			dj = pick(ph > 0.5, (ph - 1) / stp, ph / stp);
-			dk = pick(wm == 2, (ph - pw) / stp, 10);
-			if (abs(dj) < 2 || abs(dk) < 2) {
-				sr = stp * pick(wm == 2, 1 / pw, syr) * 2048;          // table samples read in one sample
-				s0 = (readset(tab, cur, la, wd, f0, f1, pf, 2, 0) - readset(tab, cur, la, wd, f0, f1, pf, 2046, 0)) * 0.25 * sr;
-				if (wm == 2) {
-					v = v + (bcor(dj) - bcor(dk)) * s0;
-				} else {
-					xe = wrap(syr, 0, 1) * 2048;
-					ie = floor(xe);
-					ve = readset(tab, cur, la, wd, f0, f1, pf, ie, xe - ie);
-					vs = readset(tab, cur, la, wd, f0, f1, pf, 0, 0);
-					se = (readset(tab, cur, la, wd, f0, f1, pf, wrap(ie + 2, 0, 2048), 0) - readset(tab, cur, la, wd, f0, f1, pf, wrap(ie - 2, 0, 2048), 0)) * 0.25 * sr;
-					v = v + (vs - ve) * brnd(dj) + (s0 - se) * bcor(dj);
-				}
-			}
-		}
-		if (wm == 4) {
-			// four points for every sample, then a low pass of 16 points (Data lo) back to the normal rate
-			vf = 0;
-			xo = peek(cp, k, 3);
-			for (j = 0; j < 4; j += 1) {
-				xe = wrap(ph - (3 - j) * 0.25 * fc / samplerate, 0, 1) * 2048;
-				ie = floor(xe);
-				ve = readset(tab, cur, la, wd, f0, f1, pf, ie, xe - ie);
-				if (xf < 1) {
-					vs = readset(tab, old, la, wd, f0, f1, pf, ie, xe - ie);
-					ve = vs + (ve - vs) * xf;
-				}
-				xn = ve * fog;
-				dx = xn - xo;
-				// the difference of the integrals, or the folder itself in the middle when the two are too close
-				y4 = wrap((xn + xo) * 0.5 + 1, 0, 4);
-				yf = pick(y4 < 2, y4 - 1, 3 - y4);
-				if (abs(dx) > 0.0001) { yf = (foldi(xn) - foldi(xo)) / dx; }
-				poke(rg, yf, rp * 4 + j, k);
-				xo = xn;
-			}
-			poke(cp, xo, k, 3);
-			for (j = 0; j < 16; j += 1) { vf = vf + peek(rg, wrap(rp * 4 + 3 - j, 0, 16), k) * peek(lo, j, 0); }
-			v = v + (vf - v) * min(wa * 20, 1);
-		}
-		sumL = sumL + v * gl;
-		sumR = sumR + v * gr;
+// ---- at rest: the envelope has been at 0 for 64 samples (the output is silent anyway) -------------
+if (in4 > 0.000001) quiet = 0;
+quiet = min(quiet + 1, 100000);
+out1 = 0;
+out2 = 0;
+if (quiet > 64) {
+	slept = 1;
+	for (k = 0; k < 4; k += 1) {
+		if (k < nc) { poke(cp, wrap(peek(cp, k, 0) + peek(cp, k, 4), 0, 1), k, 0); }
 	}
 }
-// a warped wave can have a constant part: removed (about 5 Hz), only while Warp is on
-dcl = dcl + (sumL - dcl) * 31 / samplerate;
-dcr = dcr + (sumR - dcr) * 31 / samplerate;
-dcg = min(wa * 20, 1);
-sumL = sumL - dcl * dcg;
-sumR = sumR - dcr * dcg;
-sb = sin(ph2 * TWOPI) * ssub * 0.8;
-out1 = sumL * swave + sb;
-out2 = sumR * swave + sb;
+else {
+	wake = slept;                          // awake: the gains of the copies are already in place
+	slept = 0;
+	// ---- the copies ---------------------------------------------------------------------------------
+	sumL = 0;
+	sumR = 0;
+	for (k = 0; k < 4; k += 1) {
+		// detuning (sd) and place (sp) of the copy, -1..1: the sums are 0 and each side is balanced
+		sp = 0;
+		sd = 0;
+		if (nc == 2) {
+			sp = k * 2 - 1;
+			sd = sp;
+		}
+		if (nc == 4) {
+			sp = pick(k < 2, 0.3333333333, 1) * pick((k == 0) + (k == 2), -1, 1);
+			sd = pick(k < 2, 0 - sp, sp);
+		}
+		// the gains glide (about 10 ms): no step when the number of copies changes
+		tl = 0;
+		tr = 0;
+		if (k < nc) {
+			w = sp * wid;
+			tl = pick(w == 0, lvl, lvl * sqrt(1 - w));
+			tr = pick(w == 0, lvl, lvl * sqrt(1 + w));
+		}
+		gl = peek(cp, k, 1);
+		gr = peek(cp, k, 2);
+		gl = pick(wake, tl, gl + 0.002 * (tl - gl));
+		gr = pick(wake, tr, gr + 0.002 * (tr - gr));
+		poke(cp, gl, k, 1);
+		poke(cp, gr, k, 2);
+		if (k < nc || gl + gr > 0.0001) {
+			fmx = min(f * exp2(sd * det / 1200), samplerate * 0.45);
+			fc = pick(sd == 0, f, fmx);
+			ph = wrap(peek(cp, k, 0) + fc / samplerate, 0, 1);
+			poke(cp, ph, k, 0);
+			poke(cp, fc / samplerate, k, 4);
+			rd = ph;
+			sp1 = 1;          // speed of reading
+			pw = 1;
+			if (wm == 1) {
+				rd = wrap(ph + fmd * sin(TWOPI * wrat * ph), 0, 1);
+				sp1 = 1 + 2 * TWOPI * fmd * wrat;
+			}
+			if (wm == 2) {
+				pw = max(pww, min(16 * fc / samplerate, 1));       // never shorter than a few samples
+				rd = pick(ph < pw, ph / pw, 0);
+				sp1 = 1 + (1 / pw - 1) * 2;
+			}
+			if (wm == 3) {
+				rd = wrap(ph * syr, 0, 1);
+				sp1 = 1 + (syr - 1) * 1.5 + min(wa * 4, 1) * 1;
+			}
+			if (wm == 4) { sp1 = 1 + (fog - 1) * 0.5; }
+			x = rd * 2048;
+			i0 = floor(x);
+			fr = x - i0;
+
+			// mipmap level: the first level whose harmonics all stay under Nyquist
+			// level L keeps 1024 / 2^L harmonics; just after a switch it fades in from the darker level (no step)
+			L = log2(1024 * fc * sp1 / (0.5 * samplerate));
+			la = clamp(ceil(L), 0, 10);
+			frl = la - L;
+			wd = pick(la < 10, 1 - clamp(frl * 4, 0, 1), 0);
+
+			// frames (Position)
+			p = clamp(spos + in2 + sp * uoff * 0.5, 0, 1) * (nfi - 1);
+			f0 = floor(p);
+			pf = p - f0;
+			f1 = min(f0 + 1, nfi - 1);
+
+			v = readset(tab, cur, la, wd, f0, f1, pf, i0, fr);
+			if (xf < 1) {
+				vo = readset(tab, old, la, wd, f0, f1, pf, i0, fr);
+				v = vo + (v - vo) * xf;
+			}
+			if (wm == 2 || wm == 3) {
+				// PW: corners where the wave stops and starts; Sync: jump and corner at the end of the cycle
+				stp = fc / samplerate;
+				dj = pick(ph > 0.5, (ph - 1) / stp, ph / stp);
+				dk = pick(wm == 2, (ph - pw) / stp, 10);
+				if (abs(dj) < 2 || abs(dk) < 2) {
+					sr = stp * pick(wm == 2, 1 / pw, syr) * 2048;          // table samples read in one sample
+					s0 = (readset(tab, cur, la, wd, f0, f1, pf, 2, 0) - readset(tab, cur, la, wd, f0, f1, pf, 2046, 0)) * 0.25 * sr;
+					if (wm == 2) {
+						v = v + (bcor(dj) - bcor(dk)) * s0;
+					} else {
+						xe = wrap(syr, 0, 1) * 2048;
+						ie = floor(xe);
+						ve = readset(tab, cur, la, wd, f0, f1, pf, ie, xe - ie);
+						vs = readset(tab, cur, la, wd, f0, f1, pf, 0, 0);
+						se = (readset(tab, cur, la, wd, f0, f1, pf, wrap(ie + 2, 0, 2048), 0) - readset(tab, cur, la, wd, f0, f1, pf, wrap(ie - 2, 0, 2048), 0)) * 0.25 * sr;
+						v = v + (vs - ve) * brnd(dj) + (s0 - se) * bcor(dj);
+					}
+				}
+			}
+			if (wm == 4) {
+				// four points for every sample, then a low pass of 16 points (Data lo) back to the normal rate
+				vf = 0;
+				xo = peek(cp, k, 3);
+				for (j = 0; j < 4; j += 1) {
+					xe = wrap(ph - (3 - j) * 0.25 * fc / samplerate, 0, 1) * 2048;
+					ie = floor(xe);
+					ve = readset(tab, cur, la, wd, f0, f1, pf, ie, xe - ie);
+					if (xf < 1) {
+						vs = readset(tab, old, la, wd, f0, f1, pf, ie, xe - ie);
+						ve = vs + (ve - vs) * xf;
+					}
+					xn = ve * fog;
+					dx = xn - xo;
+					// the difference of the integrals, or the folder itself in the middle when the two are too close
+					y4 = wrap((xn + xo) * 0.5 + 1, 0, 4);
+					yf = pick(y4 < 2, y4 - 1, 3 - y4);
+					if (abs(dx) > 0.0001) { yf = (foldi(xn) - foldi(xo)) / dx; }
+					poke(rg, yf, rp * 4 + j, k);
+					xo = xn;
+				}
+				poke(cp, xo, k, 3);
+				for (j = 0; j < 16; j += 1) { vf = vf + peek(rg, wrap(rp * 4 + 3 - j, 0, 16), k) * peek(lo, j, 0); }
+				v = v + (vf - v) * min(wa * 20, 1);
+			}
+			sumL = sumL + v * gl;
+			sumR = sumR + v * gr;
+		}
+	}
+	// a warped wave can have a constant part: removed (about 5 Hz), only while Warp is on
+	dcl = dcl + (sumL - dcl) * 31 / samplerate;
+	dcr = dcr + (sumR - dcr) * 31 / samplerate;
+	dcg = min(wa * 20, 1);
+	sumL = sumL - dcl * dcg;
+	sumR = sumR - dcr * dcg;
+	sb = sin(ph2 * TWOPI) * ssub * 0.8;
+	out1 = sumL * swave + sb;
+	out2 = sumR * swave + sb;
+}
