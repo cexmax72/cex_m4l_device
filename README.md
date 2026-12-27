@@ -46,6 +46,7 @@ Il nome porta alla scheda del device. Tutti sono completi e provati in Live.
 | [cex_audio_CrossMod](#cex_audio_crossmod) | Cross-modulazione, vocoder, Doppler, Cheby e Bits | Warps, Parasites | v2 |
 | [cex_audio_Filter](#cex_audio_filter) | Filtro analogico, anche scala Moog | Ripples | v2 |
 | [cex_audio_Dynamics](#cex_audio_dynamics) | VCA, filtro, inviluppi e compressore, con sidechain | Streams | v3 |
+| [cex_audio_Shatter](#cex_audio_shatter) | Dieci effetti glitch su una griglia a tempo, con scene e Punch | un'idea di Glitch² | v1 |
 
 ### MIDI effect
 
@@ -69,15 +70,15 @@ Il nome porta alla scheda del device. Tutti sono completi e provati in Live.
 I modulatori hanno due versioni nella stessa cartella: `cex_midi_…`, che parte dalle note, e `cex_audio_…`, che parte dai transienti dell'audio.
 
 <!-- conteggio:inizio -->
-**Device creati: 34** (39 file `.amxd`)
+**Device creati: 35** (40 file `.amxd`)
 
 | Tipo | Quanti |
 |---|---|
 | Instrument | 15 |
-| Audio effect | 9 |
+| Audio effect | 10 |
 | MIDI effect | 5 |
 | Modulatori (versione MIDI e audio) | 5 |
-| **Totale** | **34** |
+| **Totale** | **35** |
 <!-- conteggio:fine -->
 
 ## Installazione
@@ -883,6 +884,36 @@ Streams, il "dual dynamics gate": un VCA e un filtro passa-basso comandati insie
 
 **Motore:** gen~ · [Cartella](cex_audio_Dynamics/) · [Scheda tecnica](cex_audio_Dynamics/cex_audio_Dynamics_PROGETTO.md) · [↑ Indice](#indice-dei-device)
 
+---
+
+### cex_audio_Shatter
+
+Spezza e trasforma il suono a tempo: dieci effetti disposti su una griglia di 16 passi, anche più di uno insieme. Ha 16 scene, una corsia che sceglie gli effetti a caso e dieci tasti **Punch** da tenere premuti mentre suoni. Motore gen~ nostro: non servono oggetti da installare.
+
+![cex_audio_Shatter, layout A](docs/img/cex_audio_Shatter_A.png)
+
+<details>
+<summary>Layout B, controlli, Launchpad e Roto-Control</summary>
+
+**Layout B – Wave**
+
+![cex_audio_Shatter, layout B](docs/img/cex_audio_Shatter_B.png)
+
+- **Griglia (A):** clic = aggiunge o toglie un passo; clic e trascina verso destra = blocco lungo. L'effetto riparte all'inizio di ogni blocco. **Steps** (1–16) e **Rate** (durata di un passo) valgono per tutte le scene.
+- **Effetti sul tempo:** **Retrig** (ripete), **Shuffle** (rimescola le fette già passate), **Stretch** (allunga), **Reverse** (al contrario), **Tape** (nastro che si ferma o riparte). **Ritmo ed eco:** **Gate**, **Delay**. **Timbro:** **Drive**, **Crush**, **Ring**.
+- **Random:** nei suoi passi suona un effetto scelto a caso; i valori sono i pesi dei dieci effetti.
+- **Pagina Effect:** quattro valori dell'effetto scelto, poi Filter (a sinistra passa-basso, a destra passa-alto), Pan, Volume e Mix. Trascina le barre; doppio clic = valore iniziale. **S** = si sente solo questo effetto, **R** = valori a caso, **M** = piccole variazioni.
+- **Pagina Setup:** **MIDI From** e **Channel** (le note di un'altra traccia scelgono la scena: C1 = 1 … D#2 = 16), **Trigger** (Latch; Gate = suona solo a nota tenuta), **Quantize** (quando parte la scena nuova), **Loop** (spento = la scena suona una volta sola), **Seed**, **Level**.
+- **Rand**, **Mutate** e **Clear** agiscono su tutta la scena; non c'è annulla.
+- **Layout B:** onda dell'uscita colorata dagli effetti, dieci **Punch** (funzionano anche a trasporto fermo), 16 scene (chiare = piene), macro **Chance** (probabilità dei blocchi), **Chaos** (quanto variano i valori a ogni blocco), **Filter** e **Mix**. **Pattern** spento = solo i Punch.
+- **Launchpad:** righe 1–5 griglia (cinque corsie, otto passi); riga 6 e primi due pad della 7 i Punch; riga 8 scene 1–8. Colonna destra: A/B, passi 1–8 o 9–16, gruppo di corsie, pagina Scenes, Pattern, Rand, Mutate, Clear.
+- **Roto-Control:** pagina *Effect* (gli otto valori dell'effetto scelto), pagina *Play* (Scene, Chance, Chaos, Filter, Mix, Steps, Rate, Level), pagine *Punch 1* e *Punch 2*.
+- Reverse, Shuffle e Stretch usano il suono già passato: all'avvio serve un attimo di audio.
+
+</details>
+
+**Motore:** gen~ · [Cartella](cex_audio_Shatter/) · [Scheda tecnica](cex_audio_Shatter/cex_audio_Shatter_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
 ## Schede: MIDI effect
 
 ### cex_midi_RandomSeq
@@ -1266,7 +1297,7 @@ I device si modificano **nel generatore**, mai a mano in Max: `node genera_devic
 ### Note tecniche
 
 - **`phasor~` e trasporto:** con `@lock 1` e una velocità in Hz `phasor~` resta fermo. Gli LFO con Sync mandano `lock 0` prima degli Hz e `lock 1` prima di un valore di nota. Provare sempre i due casi.
-- **gen~:** niente `? :` dentro cicli e `if`, perché causa l'errore `iffalse_32`: usare `if` o `pick()`.
+- **gen~:** niente `? :` dentro cicli e `if`, perché causa l'errore `iffalse_32`: usare `if` o `pick()`. Niente funzioni dentro la condizione di un `if` (errore `gen2.dsp.Model:1455`): calcolarle prima.
 - **Tasti `live.text`:** un clic in modo pulsante manda un `bang`, non 1.
 - **`live.drop`:** riceve i file in Live solo se è un parametro di tipo file.
 - **FM scritte da noi:** mettere un passa-alto prima dell'indice di modulazione, per non stonare con il feedback (Wakefield e Taylor, cap. 8).
@@ -1300,12 +1331,14 @@ La storia di ogni device è nella sua scheda tecnica.
 | 14–19/12/2026 | Gendy, Additive, TableOsc, OrbitDrum. Versioni 2 dei device, copie congelate, versione nel titolo |
 | 20–22/12/2026 | Conductor e Part, Ambient, Terrain, Pulsar, Euclid, Permute, amenbreak. Versioni 3 e 4, primi external nostri |
 | 23–24/12/2026 | OrbitDrum e Keyframer v3. Meno CPU in quasi tutti i device, Terrain v2 con il tasto Eco |
+| 27/12/2026 | Shatter |
 
 ## Crediti e licenze
 
 - DSP: codice di Émilie Gillet / Mutable Instruments (licenza MIT per i moduli STM32; GPL 3 per Grids), portato in Max da Volker Böhm (vb.mi). I motori gen~ di `cex_audio_GrainDelay`, `cex_audio_Dynamics`, `cex_mod_Segments` e `cex_mod_Keyframer` sono port nostri del codice di Beads, Streams, Stages e Frames (MIT). Il motore di `cex_instr_Gendy` è scritto da noi a partire dalla GENDYN di Iannis Xenakis (*Formalized Music*) e dal capitolo 13 di Eric Lyon (*Designing Audio Objects for Max/MSP and Pd*). Lo Scrub di `cex_audio_Spectral` è nostro, in gen~ dentro `pfft~`, sull'algoritmo di `scrubber~` del capitolo 8 di Lyon. Il modo Moog di `cex_audio_Filter` è nostro: scala a quattro one-pole trapezoidali (capitolo 6 di Wakefield e Taylor) con la retroazione e la saturazione del `moogvcf` di Stilson e Smith (CCRMA), dal port di Csound del capitolo 12 di Lyon. Il motore di `cex_instr_Additive` è nostro, con idee dal capitolo 5 dello stesso libro e dal capitolo 9 di *Generating Sound & Organizing Time* (Wakefield e Taylor). Il motore di `cex_instr_TableOsc` è nostro, con idee dallo stesso capitolo 9 e dal capitolo 5 di Lyon. `cex_instr_OrbitDrum` è nostro: codice e grafica originali, idea da Patterning 3 di Olympia Noise Co.
 - Il modello Space di `cex_audio_Reverb` e i modi Doppler, Cheby e Bits di `cex_audio_CrossMod` sono scritti da noi in gen~ a partire dal firmware Parasites di Matthias Puech (MIT).
 - `vb.mi.rppls~` e `cex.rppls~` usano l'emulazione di Ripples per VCV Rack di Tyler Coy / Alright Devices (GPL 3).
+- `cex_audio_Shatter` prende l'idea da [Glitch²](https://illformed.com/glitch/) di Illformed; codice, grafica e parametri sono nostri.
 - Device, interfacce, script e integrazione con i controller: cexmax72.
 
 ### Fonti
