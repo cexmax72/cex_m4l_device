@@ -1,0 +1,196 @@
+// voice.genexpr - cex_instr_MorphDrum: one synthetic drum voice, no samples.
+// in1 = trigger (velocity, one sample, with the step values in st); hit = trigger from MIDI (2*counter + velocity)
+// typ: 0 kick, 1 snare, 2 tom, 3 metal, 4 noise, 5 click, 6 zap, 7 bass
+// Path: body (sine, FM, partials) + noise > envelope and gate > drive > low-pass > pan and level. out1-2 = left, right
+Buffer st("cex_md_st");
+Param trk(0);
+Param typ(0);
+Param pit(36);      // MIDI note
+Param swp(24);      // semitones above (or below) the note at the start of the hit
+Param tim(35);      // ms of the pitch fall
+Param dec(200);     // ms to -60 dB
+Param fm(0);
+Param rto(1.41);
+Param nzz(0);
+Param cut(12000);
+Param gat(2000);    // ms, then the sound is cut; 2000 = never
+Param drv(0);
+Param pan(0);
+Param wid(1);       // Width: 0 = every voice in the middle, at the same level
+Param lev(0);       // dB
+Param mgat(1);      // Gate of layout B: 1 = as written, less = shorter
+Param hit(0);
+History hz(0);
+History vv(0);
+History ee(0);
+History pe(0);
+History age(1000000000);
+History p1(0);
+History p2(0);
+History p3(0);
+History p4(0);
+History p5(0);
+History pm(0);
+History fb(0);
+History shp(0);
+History shv(0);
+History kp(0);
+History kd(0);
+History kf(0);
+History kn(0);
+History kc(0);
+History kg(0);
+History rs(0);
+History xz(0);
+History a1(0);
+History a2(0);
+History n1(0);
+History n2(0);
+History cs(12000);
+History sl(0);
+History sr(0);
+History gs(1);
+
+v = in1;
+lk = 1;
+if (hit != hz) {
+	if (hit > 0) { v = hit - 2 * floor(hit * 0.5); lk = 0; }
+	hz = hit;
+}
+if (v > 0) {
+	b = 16 + trk * 8;
+	kp = lk * peek(st, b, 0);
+	kd = lk * peek(st, b + 1, 0);
+	kf = lk * peek(st, b + 2, 0);
+	kn = lk * peek(st, b + 3, 0);
+	kc = lk * peek(st, b + 4, 0);
+	kg = lk * peek(st, b + 5, 0);
+	// the old hit does not click: what was sounding fades in about 1 ms
+	rs = rs + xz;
+	vv = min(1, v);
+	ee = 1;
+	pe = 1;
+	age = 0;
+	p1 = 0;
+	p2 = 0;
+	p3 = 0;
+	p4 = 0;
+	p5 = 0;
+	pm = 0;
+	fb = 0;
+	gs = 1;
+	cs = clamp(cut * pow(2, 6 * kc), 30, min(20000, samplerate * 0.45));
+}
+y0 = 0;
+y1 = 0;
+pp = clamp(pan * wid, -1, 1);
+gg = dbtoa(lev);
+sl = sl + (gg * min(1, 1 - pp) - sl) * 0.005;
+sr = sr + (gg * min(1, 1 + pp) - sr) * 0.005;
+if (ee * gs > 0.00001 || abs(rs) > 0.00001 || max(abs(a1), abs(a2)) > 0.000001) {
+	ms = 1000 / samplerate;
+	x = 0;
+	if (ee * gs > 0.00001) {
+		note = pit + kp + swp * pe;
+		f = clamp(440 * pow(2, (note - 69) / 12), 8, samplerate * 0.3);
+		w = f / samplerate;
+		// FM: the depth falls with the hit and never throws the side bands over the top
+		fa = clamp(fm + kf, 0, 1);
+		ix = fa * fa * 9 * (0.25 + 0.75 * pe) * (0.4 + 0.6 * ee);
+		wm = min(0.45, w * rto);
+		ix = min(ix, max(0, 0.45 / max(0.0001, w + wm) - 1) * 1.5);
+		md = ix * sin(TWOPI * pm);
+		pm = pm + wm;
+		pm = pm - floor(pm);
+		wn = noise();
+		nm = clamp(nzz + kn, 0, 1);
+		bd = 0;
+		if (typ < 0.5) {
+			bd = sin(TWOPI * p1 + md);
+		} else if (typ < 1.5) {
+			bd = 0.65 * sin(TWOPI * p1 + md) + 0.4 * sin(TWOPI * p2 + md) * ee;
+			p2 = p2 + w * 1.593;
+		} else if (typ < 2.5) {
+			bd = 0.85 * sin(TWOPI * p1 + md) + 0.25 * sin(TWOPI * p2) * ee;
+			p2 = p2 + w * 1.504;
+		} else if (typ < 3.5) {
+			// partials that never line up; the high ones die first; none over 0.45 of the sample rate
+			bd = 0.34 * sin(TWOPI * p1 + md);
+			bd = bd + 0.28 * sin(TWOPI * p2 + md) * (w * 1.483 < 0.45);
+			bd = bd + 0.24 * sin(TWOPI * p3) * ee * (w * 2.137 < 0.45);
+			bd = bd + 0.2 * sin(TWOPI * p4) * ee * (w * 2.951 < 0.45);
+			bd = bd + 0.18 * sin(TWOPI * p5) * ee * ee * (w * 4.176 < 0.45);
+			p2 = p2 + w * 1.483;
+			p3 = p3 + w * 2.137;
+			p4 = p4 + w * 2.951;
+			p5 = p5 + w * 4.176;
+		} else if (typ < 4.5) {
+			// noise held at the speed of the pitch (FM = how much), then a resonant band on the pitch
+			shp = shp + min(1, w * 6 * rto);
+			if (shp >= 1) { shp = shp - 1; shv = wn; }
+			q = wn + (shv - wn) * fa;
+			g = tan(PI * min(0.45, w));
+			h1 = 1 / (1 + g * (g + 0.35));
+			u3 = q - n2;
+			u1 = h1 * n1 + g * h1 * u3;
+			u2 = n2 + g * h1 * n1 + g * g * h1 * u3;
+			n1 = fixdenorm(2 * u1 - n1);
+			n2 = fixdenorm(2 * u2 - n2);
+			bd = clamp(u1 * 1.1, -1.5, 1.5);
+		} else if (typ < 5.5) {
+			bd = tanh(4 * sin(TWOPI * p1 + md));
+		} else if (typ < 6.5) {
+			bd = sin(TWOPI * p1 + md + 0.9 * fb);
+			fb = 0.5 * (fb + bd);
+		} else {
+			bd = 0.6 * sin(TWOPI * p1 + md + 0.7 * fb) + 0.45 * sin(TWOPI * p2);
+			fb = 0.5 * (fb + bd);
+			p2 = p2 + w * 0.5;
+		}
+		p1 = p1 + w;
+		p1 = p1 - floor(p1);
+		x = bd * (1 - 0.8 * nm) + wn * nm * 0.6;
+		// envelope: 0.3 ms up, exponential fall, then the gate cuts in 2 ms
+		up = min(1, age * ms / 0.3);
+		x = x * ee * up * vv;
+		dm = clamp(dec * pow(16, kd), 2, 20000);
+		ee = ee * exp(-6.9078 * ms / dm);
+		pe = pe * exp(-3 * ms / max(0.5, tim));
+		age = age + 1;
+		gm = clamp(gat * pow(16, kg) * pow(32, clamp(mgat, 0, 1) - 1), 3, 100000);
+		if ((gat < 1999 || kg < -0.001 || mgat < 0.999) && age * ms > gm) { gs = max(0, gs - ms / 2); }
+		x = x * gs;
+	} else {
+		ee = 0;
+	}
+	// drive
+	dv = clamp(drv, 0, 1);
+	d = 1 + dv * dv * 24;
+	x = x + (tanh(x * d) / tanh(d) - x) * min(1, dv * 5);
+	rs = fixdenorm(rs * exp(-ms / 0.4));
+	xz = x + rs;
+	// low-pass, trapezoidal state-variable (Simper)
+	fc = clamp(cut * pow(2, 6 * kc), 30, min(20000, samplerate * 0.45));
+	cs = cs + (fc - cs) * 0.01;
+	g = tan(PI * cs / samplerate);
+	c1 = 1 / (1 + g * (g + 1.2));
+	c2 = g * c1;
+	c3 = g * c2;
+	u3 = xz - a2;
+	u1 = c1 * a1 + c2 * u3;
+	u2 = a2 + c2 * a1 + c3 * u3;
+	a1 = fixdenorm(2 * u1 - a1);
+	a2 = fixdenorm(2 * u2 - a2);
+	y0 = u2 * sl;
+	y1 = u2 * sr;
+} else {
+	ee = 0;
+	rs = 0;
+	xz = 0;
+	a1 = 0;
+	a2 = 0;
+	n1 = 0;
+	n2 = 0;
+}
+out1 = y0;
+out2 = y1;

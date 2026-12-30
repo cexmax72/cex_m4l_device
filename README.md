@@ -11,7 +11,7 @@ Device **Max for Live** per **Ableton Live 12 Suite** (Max 9): synth, effetti, s
 
 ## Indice dei device
 
-Il nome porta alla scheda del device. Tutti sono completi e provati in Live.
+Il nome porta alla scheda del device. Tutti sono completi e provati in Live, tranne `cex_instr_MorphDrum`, provato finora solo in Max.
 
 ### Instrument
 
@@ -31,6 +31,7 @@ Il nome porta alla scheda del device. Tutti sono completi e provati in Live.
 | [cex_instr_Pulsar](#cex_instr_pulsar) | Treni di impulsi con tre formanti, fra nota e ritmo | Curtis Roads | v1 |
 | [cex_instr_Ambient](#cex_instr_ambient) | Grani, corde e percussioni euclidee per ambient | un'idea di AMBIENTWS | v1 |
 | [cex_instr_OrbitDrum](#cex_instr_orbitdrum) | Drum machine circolare a 8 anelli, con campionatore | un'idea di Patterning 3 | v3 |
+| [cex_instr_MorphDrum](#cex_instr_morphdrum) | Drum machine a sintesi: due pattern, un passaggio graduale e mutazioni | motore nostro | v1 |
 | [cex_instr_amenbreak](#cex_instr_amenbreak) | Crea e suona ritmi amen break | motore nostro | v1 |
 
 ### Audio effect
@@ -70,15 +71,15 @@ Il nome porta alla scheda del device. Tutti sono completi e provati in Live.
 I modulatori hanno due versioni nella stessa cartella: `cex_midi_…`, che parte dalle note, e `cex_audio_…`, che parte dai transienti dell'audio.
 
 <!-- conteggio:inizio -->
-**Device creati: 35** (40 file `.amxd`)
+**Device creati: 36** (41 file `.amxd`)
 
 | Tipo | Quanti |
 |---|---|
-| Instrument | 15 |
+| Instrument | 16 |
 | Audio effect | 10 |
 | MIDI effect | 5 |
 | Modulatori (versione MIDI e audio) | 5 |
-| **Totale** | **35** |
+| **Totale** | **36** |
 <!-- conteggio:fine -->
 
 ## Installazione
@@ -576,6 +577,43 @@ Drum machine con 8 tracce ad anello: ogni anello ha la sua lunghezza, velocità 
 </details>
 
 **Motore:** gen~ · [Cartella](cex_instr_OrbitDrum/) · [Scheda tecnica](cex_instr_OrbitDrum/cex_instr_OrbitDrum_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
+---
+
+### cex_instr_MorphDrum
+
+Drum machine a sintesi con 8 voci e due pattern, **A** e **B**, fino a 64 passi. **Morph** porta dall'uno all'altro un passo alla volta, **Mutate** cambia i colpi poco a poco. Nessun campione. Motore gen~ nostro, agganciato al trasporto di Live.
+
+![cex_instr_MorphDrum, layout A](docs/img/cex_instr_MorphDrum_A.png)
+
+<details>
+<summary>Layout B, controlli e Launchpad</summary>
+
+**Layout B – Performance**
+
+![cex_instr_MorphDrum, layout B](docs/img/cex_instr_MorphDrum_B.png)
+
+- **Colori:** viola = passo di A, verde = passo di B, rosa = passo cambiato da Mutate.
+- **A | B | Live:** scegli quale pattern scrivere, oppure guarda quello che suona. In Live i passi non si modificano.
+- **Griglia:** un clic accende o spegne un passo; un clic sul nome sceglie la voce, sul pallino la mette in mute.
+- **Valori per passo:** Vel, Pitch, Decay, FM, Noise, Cut, Gate, Rat (1–8 colpi), Prob. Da Pitch a Gate il valore è la differenza dalla voce, quindi le manopole valgono sempre. Doppio clic = valore della voce.
+- **Steps** (1–64) e **Rate** valgono per tutte le voci. **Copy A>B**, **Rand**, **Clear** e **Rotate** (un passo più tardi); gli ultimi tre lavorano sulla voce scelta.
+- **Voce:** Pitch, Sweep e Time (da quanto lontano parte l'altezza e in quanto tempo arriva), Decay, FM e Ratio, Noise, Cutoff, Gate (tronca il suono; a 2 s è spento), Drive, Pan, Level.
+- **Evolution:** **Morph**; **Bars**, le battute che servono a **Run** per andare da A a B; **Mutate**; **Slack**, quanto i colpi escono dalla griglia; **Gate** accorcia tutte le voci e la stanza; **Room**; **Width** (0 = mono).
+- **Hold | Run | Back:** Morph fermo, verso B o verso A. **A <> B** lo fa andare avanti e indietro. **Smooth / Cycle:** cambia a ogni passo, oppure solo quando ricomincia il ciclo.
+- **Seed:** stesso numero e stesso punto del brano = stesse mutazioni. **New seed** ne estrae un altro. Ogni passo cambia mutazione ogni 8 cicli, in momenti diversi.
+- **Burst:** tieni premuta una voce e parte una raffica; con **Accel** accelera. Funziona anche a trasporto fermo.
+- **Snapshot (16):** **Save** e poi il numero. Tengono suoni, mute e controlli, non i pattern.
+- **To Clip:** scrive quello che suona adesso in una clip MIDI, nel primo slot vuoto della traccia (note da C1 a G1). Lanciata sulla stessa traccia raddoppia i colpi.
+- **Automazione:** nella lista dei parametri di Live ogni voce ha i suoi, per esempio `Kick Decay`.
+- **Note MIDI** da C1 a G1: suonano le voci a mano.
+- **Launchpad, layout A:** righe 1–6 i passi della voce (48 per pagina), riga 7 le voci, riga 8 Morph. Colonna destra: layout, A/B/Live, pagina, Mute e Burst (cambiano cosa fa la riga 7), New seed, Run/Hold, Clear.
+- **Launchpad, layout B:** righe 1–2 Morph, 3 Mutate, 4 Slack, 5 mute, 6 Burst, 7–8 snapshot. Colonna destra: layout, Hold, Back, Bars, Accel, New seed, Run, Save.
+- Questo device non ha pagine per il Roto-Control.
+
+</details>
+
+**Motore:** gen~ · [Cartella](cex_instr_MorphDrum/) · [Scheda tecnica](cex_instr_MorphDrum/cex_instr_MorphDrum_PROGETTO.md) · [↑ Indice](#indice-dei-device)
 
 ---
 
@@ -1332,6 +1370,7 @@ La storia di ogni device è nella sua scheda tecnica.
 | 20–22/12/2026 | Conductor e Part, Ambient, Terrain, Pulsar, Euclid, Permute, amenbreak. Versioni 3 e 4, primi external nostri |
 | 23–24/12/2026 | OrbitDrum e Keyframer v3. Meno CPU in quasi tutti i device, Terrain v2 con il tasto Eco |
 | 27/12/2026 | Shatter |
+| 29/12/2026 | MorphDrum |
 
 ## Crediti e licenze
 

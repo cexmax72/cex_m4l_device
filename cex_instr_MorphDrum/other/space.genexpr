@@ -1,0 +1,93 @@
+// space.genexpr - cex_instr_MorphDrum: a small room that a gate cuts short, stereo width and a soft ceiling.
+// in1-2 = the voices. rom = level of the room, siz = size, rgt = ms the room stays open after a hit (over 1500 = no gate)
+// wid: width of the room (the voices have their own), 0 = mono. Everything low stays out of the room.
+Param rom(0.3);
+Param siz(0.4);
+Param rgt(180);
+Param wid(0.1);
+Param olv(0);        // dB
+Delay a1(4000);
+Delay a2(4000);
+Delay r1(12000);
+Delay r2(12000);
+Delay r3(12000);
+Delay r4(12000);
+History hl(0);
+History f1(0);
+History f2(0);
+History f3(0);
+History f4(0);
+History ef(0);
+History es(0);
+History hd(0);
+History gn(0);
+History sm(0.3);
+History sz(0.4);
+History sw(0.1);
+History og(1);
+History qt(0);
+
+ms = samplerate * 0.001;
+sm = sm + (rom - sm) * 0.001;
+sz = sz + (siz - sz) * 0.0005;
+sw = sw + (wid - sw) * 0.001;
+og = og + (dbtoa(olv) - og) * 0.002;
+m = (in1 + in2) * 0.5;
+wl = 0;
+wr = 0;
+if (abs(m) > 0.000001) { qt = 0; }
+if (qt < 200000 && sm > 0.0001) {
+	qt = qt + 1;
+	hl = fixdenorm(hl + (m - hl) * (1 - exp(-TWOPI * 180 / samplerate)));
+	x = m - hl;
+	// a hit = the fast follower jumps over the slow one
+	ax = abs(x);
+	ef = max(ax, ef * exp(-1 / (3 * ms)));
+	es = es + (ef - es) * (1 - exp(-1 / (25 * ms)));
+	if (ef > es * 1.6 + 0.002) { hd = rgt * ms; }
+	hd = max(0, hd - 1);
+	tg = 0;
+	if (hd > 0 || rgt > 1500) { tg = 1; }
+	if (tg > gn) { gn = min(1, gn + 1 / (1.5 * ms)); }
+	else { gn = max(0, gn - 1 / (6 * ms)); }
+	d1 = a1.read(3.1 * ms, interp="linear");
+	q1 = x - 0.6 * d1;
+	a1.write(q1);
+	q1 = d1 + 0.6 * q1;
+	d2 = a2.read(7.7 * ms, interp="linear");
+	q2 = q1 - 0.6 * d2;
+	a2.write(q2);
+	q2 = d2 + 0.6 * q2;
+	zz = 0.3 + 1.4 * sz;
+	rt = 0.12 + 1.6 * sz * sz;
+	t1 = 17.3 * zz;
+	t2 = 22.9 * zz;
+	t3 = 29.3 * zz;
+	t4 = 34.7 * zz;
+	f1 = fixdenorm(f1 + (r1.read(t1 * ms, interp="linear") - f1) * 0.6);
+	f2 = fixdenorm(f2 + (r2.read(t2 * ms, interp="linear") - f2) * 0.55);
+	f3 = fixdenorm(f3 + (r3.read(t3 * ms, interp="linear") - f3) * 0.6);
+	f4 = fixdenorm(f4 + (r4.read(t4 * ms, interp="linear") - f4) * 0.55);
+	g1 = f1 * pow(10, -0.003 * t1 / rt);
+	g2 = f2 * pow(10, -0.003 * t2 / rt);
+	g3 = f3 * pow(10, -0.003 * t3 / rt);
+	g4 = f4 * pow(10, -0.003 * t4 / rt);
+	hh = (g1 + g2 + g3 + g4) * 0.5;
+	r1.write(q2 + g1 - hh);
+	r2.write(q2 + g2 - hh);
+	r3.write(q2 + g3 - hh);
+	r4.write(q2 + g4 - hh);
+	wl = (f1 + f3) * 0.6 * gn * sm;
+	wr = (f2 + f4) * 0.6 * gn * sm;
+}
+mi = (wl + wr) * 0.5;
+sd = (wl - wr) * 0.5 * sw;
+l = (in1 + mi + sd) * og;
+r = (in2 + mi - sd) * og;
+// soft ceiling: untouched up to 0.7, never over 1
+al = abs(l);
+ar = abs(r);
+if (al > 0.7) { l = sign(l) * (0.7 + 0.3 * tanh((al - 0.7) / 0.3)); }
+if (ar > 0.7) { r = sign(r) * (0.7 + 0.3 * tanh((ar - 0.7) / 0.3)); }
+out1 = l;
+out2 = r;

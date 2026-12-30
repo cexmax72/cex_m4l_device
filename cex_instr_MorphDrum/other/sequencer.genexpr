@@ -1,0 +1,253 @@
+// sequencer.genexpr - cex_instr_MorphDrum: 8 voices, two patterns (A, B) and the way from one to the other.
+// in1 = beat phase 0..1 ([phasor~ 4n @lock 1]); bt = song position in beats from the host (a few ms old).
+// One voice per sample in turn (8 samples). Every choice comes from hsh(): same seed and same place = same result.
+// dat: ((ab*8 + voice)*64 + step)*16 + field: 0 on, 1 vel, 2 prob, 3 ratchet, then the values of the step as
+//      distance from the voice: 4 pitch (semitones), 5 decay, 6 fm, 7 noise, 8 cutoff, 9 gate (-1..1)
+// par: voice: mute | 8 + voice: burst held
+// st:  0 step, 1 cycle, 2 morph, 3 running, 4 beats per second, 5 direction, 6 morph in use, 8-15 hits counted per voice,
+//      16 + voice*8: pitch decay fm noise cutoff gate of the last hit
+// outputs: 1-8 triggers (velocity, one sample), 9 position in beats, 10 beats per second
+hsh(a, b, c, d) {
+	x = sin(a * 12.9898 + b * 78.233 + c * 37.719 + d * 4.581) * 43758.5453;
+	return x - floor(x);
+}
+Buffer dat("cex_md_dat");
+Buffer par("cex_md_par");
+Buffer st("cex_md_st");
+Param bt(0);
+Param play(0);
+Param bar(4);       // beats in a bar
+Param spb(4);       // steps in a beat
+Param len(48);      // steps in the cycle
+Param mset(0);      // Morph moved by hand: 2*counter + value
+Param run(0);       // Morph by itself: 1 to B, -1 to A, 0 hold
+Param bars(16);     // bars from A to B
+Param ping(0);      // at the end: 0 stop, 1 come back
+Param mmd(0);       // 0 = changes at every step, 1 = only when the cycle starts
+Param mut(0);
+Param mev(8);       // every how many cycles a step draws its mutation again (0 = never)
+Param slk(0);
+Param seed(1);
+Param bra(0.25);    // burst: first and last distance in beats, beats to get there (0 = no acceleration)
+Param brb(0.0625);
+Param bac(2);
+Param lon(0);
+Param ls(0);
+Param ll(4);
+Data lastp(8);
+Data rleft(8);
+Data rnext(8);
+Data rdiv(8);
+Data rvel(8);
+Data bon(8);
+Data bti(8);
+Data bnx(8);
+Data hc(8);
+Data lte(8);        // place of the last step played
+History ct(0);
+History phz(0);
+History bps(2);
+History mp(0);
+History msz(0);
+History mu(0);
+History mcy(-1);
+History dir(1);
+History rnz(0);
+History age(0);     // samples since Play
+History boot(0);    // the first 8 samples count as stopped, or audio and Play starting together would lose step 1
+
+ph = in1;
+dph = ph - phz;
+phz = ph;
+if (dph > 0 && dph < 0.01) { bps = dph * samplerate; }
+if (dph < -0.5) { dph = dph + 1; }
+beats = floor(bt - ph + 0.5) + ph;
+// Live's loop: the host position arrives late, so the jump back is anticipated here
+if (lon > 0.5 && beats >= ls + ll - 0.0000001 && bt < ls + ll) { beats = beats - ll; }
+p = beats * spb;
+L = clamp(floor(len), 1, 64);
+
+// Morph: the hand wins, Run goes on from there
+if (mset != msz) { mp = mset - 2 * floor(mset * 0.5); msz = mset; }
+if (run != rnz) { dir = 1; rnz = run; }
+if (play > 0.5 && dph > 0 && dph < 0.01) {
+	mp = mp + run * dir * dph / max(0.25, bars * bar);
+	if (mp > 1 || mp < 0) {
+		mp = clamp(mp, 0, 1);
+		if (ping > 0.5) { dir = -dir; }
+	}
+}
+gcy = floor(p / L);
+if (mmd < 0.5 || gcy != mcy || play < 0.5) { mu = mp; }
+mcy = gcy;
+
+boot = min(9, boot + 1);
+going = play > 0.5 && boot > 8.5;
+age = age + 1;
+if (going < 0.5) { age = 0; }
+t = ct;
+ct = ct + 1;
+if (ct > 7) { ct = 0; }
+mute = peek(par, t, 0);
+held = peek(par, 8 + t, 0);
+tr = 0;
+
+// burst: its own clock, so it works with Live stopped too
+wason = peek(bon, t, 0);
+if (held > 0.5) {
+	bb = peek(bti, t, 0);
+	nx = peek(bnx, t, 0);
+	if (wason < 0.5) {
+		bb = 0;
+		nx = 0;
+		poke(bon, 1, t, 0);
+		poke(rleft, 0, t, 0);
+		for (j = 0; j < 6; j += 1) { poke(st, 0, 16 + t * 8 + j, 0); }
+	}
+	if (bb >= nx) {
+		ac = 0;
+		if (bac > 0) { ac = min(1, bb / bac); }
+		tr = 0.65 + 0.3 * ac;
+		nx = nx + max(0.01, bra * pow(max(0.01, brb / max(0.001, bra)), ac));
+		poke(bnx, nx, t, 0);
+	}
+	poke(bti, bb + 8 * bps / samplerate, t, 0);
+} else if (wason > 0.5) { poke(bon, 0, t, 0); }
+
+if (going < 0.5) {
+	poke(lastp, -1000000000, t, 0);
+	poke(rleft, 0, t, 0);
+	poke(lte, -1000000000, t, 0);
+} else {
+	pl = peek(lastp, t, 0);
+	dp = p - pl;
+	first = 0;
+	lb = ls * spb;
+	le = (ls + ll) * spb;
+	if (pl < -100000000) {
+		pl = p - 0.03 * spb * bps;
+		first = 1;
+	} else if (dp < 0 || dp > 0.5) {
+		// just after Play the true position can arrive some ms late: the step under it still counts, once
+		back = 0.003;
+		if (age < 0.1 * samplerate) { back = 0.03; }
+		pl = p - back * spb * bps;
+		if (lon > 0.5 && dp < 0 && abs(dp + le - lb) < 0.1) {
+			pl = max(pl, lb - 0.000001);
+			rq = peek(rnext, t, 0);
+			poke(rnext, rq - le + lb, t, 0);
+		} else { poke(rleft, 0, t, 0); }
+	}
+	poke(lastp, p, t, 0);
+	// ratchets of the last hit
+	rl = peek(rleft, t, 0);
+	if (rl > 0.5 && held < 0.5) {
+		rn = peek(rnext, t, 0);
+		if (p >= rn) {
+			tr = peek(rvel, t, 0);
+			rd = peek(rdiv, t, 0);
+			poke(rvel, tr * 0.88, t, 0);
+			poke(rleft, rl - 1, t, 0);
+			poke(rnext, rn + rd, t, 0);
+		}
+	}
+	// the step under the playhead (on time or late) and the next one (early)
+	for (c = 0; c < 2; c += 1) {
+		kt = floor(p) + c;
+		k = kt;
+		if (c > 0.5 && lon > 0.5 && p < le && abs(kt - le) < 0.001) { k = floor(lb + 0.5); }
+		cyc = floor(k / L);
+		i = k - L * cyc;
+		o = 0;
+		if (slk > 0) { o = (hsh(t + 1, i, 3 + 16 * cyc, seed) * 2 - 1) * 0.45 * slk; }
+		te = kt + o;
+		late = first * (c < 0.5) * (o < 0) * (p - kt < clamp(0.06 * spb * bps, 0.25, 0.5));
+		was = peek(lte, t, 0);
+		if ((te > pl || late > 0.5) && te <= p && mute < 0.5 && held < 0.5 && (age > 0.1 * samplerate || abs(te - was) > 0.001)) {
+			poke(lte, te, t, 0);
+			ba = (t * 64 + i) * 16;
+			bb2 = ba + 8192;
+			oa = peek(dat, ba, 0) > 0.5;
+			ob = peek(dat, bb2, 0) > 0.5;
+			// each step has its own point of the way where it leaves A for B
+			w = mu > 0.001 + 0.998 * hsh(t + 1, i, 1, seed);
+			on = oa * (1 - w) + ob * w;
+			if (oa * ob > 0.5) { w = mu; }
+			va = peek(dat, ba + 1, 0);
+			vb = peek(dat, bb2 + 1, 0);
+			vel = va + (vb - va) * w;
+			va = peek(dat, ba + 2, 0);
+			vb = peek(dat, bb2 + 2, 0);
+			prb = va + (vb - va) * w;
+			va = peek(dat, ba + 3, 0);
+			vb = peek(dat, bb2 + 3, 0);
+			rat = floor(va + (vb - va) * w + 0.5);
+			// mutation: takes away, adds, repeats or bends a hit
+			ep = 0;
+			if (mev > 0.5) { ep = floor(cyc / mev + hsh(t + 1, i, 2, seed)); }
+			hm = hsh(t + 1, i, 4 + 16 * ep, seed);
+			hk = hsh(t + 1, i, 5 + 16 * ep, seed);
+			bend = 0;
+			if (on > 0.5) {
+				if (hm < mut * 0.6) {
+					if (hk < 0.3) { on = 0; }
+					else if (hk < 0.5) { rat = 2 + floor((hk - 0.3) * 14.99); }
+					else { bend = 1; }
+				}
+			} else if (hm < mut * 0.12) {
+				on = 1;
+				vel = 0.35 + 0.35 * hk;
+				prb = 1;
+				rat = 1;
+				bend = 1;
+				w = 0;
+			}
+			if (on > 0.5 && prb < 0.995) {
+				if (hsh(t + 1, i, 6 + 16 * cyc, seed) >= prb) { on = 0; }
+			}
+			if (on > 0.5) {
+				tr = clamp(vel, 0.001, 1);
+				n = clamp(rat, 1, 8);
+				poke(rleft, n - 1, t, 0);
+				poke(rdiv, 1 / n, t, 0);
+				poke(rnext, te + 1 / n, t, 0);
+				poke(rvel, tr * 0.88, t, 0);
+				for (j = 0; j < 6; j += 1) {
+					va = peek(dat, ba + 4 + j, 0);
+					vb = peek(dat, bb2 + 4 + j, 0);
+					lk = va + (vb - va) * w;
+					if (bend > 0.5) {
+						am = 0.25 + 0.35 * mut;
+						if (j < 0.5) { am = 3 + 9 * mut; }
+						lk = lk + (hsh(t + 1, i, 7 + j + 16 * ep, seed) * 2 - 1) * am;
+					}
+					poke(st, lk, 16 + t * 8 + j, 0);
+				}
+			}
+		}
+	}
+}
+if (tr > 0) {
+	nh = peek(hc, t, 0) + 1;
+	poke(hc, nh, t, 0);
+	poke(st, nh, 8 + t, 0);
+}
+if (t < 0.5) {
+	poke(st, floor(p) - L * gcy, 0, 0);
+	poke(st, gcy, 1, 0);
+	poke(st, mp, 2, 0);
+	poke(st, play, 3, 0);
+	poke(st, bps, 4, 0);
+	poke(st, run * dir, 5, 0);
+	poke(st, mu, 6, 0);
+}
+out1 = (t == 0) * tr;
+out2 = (t == 1) * tr;
+out3 = (t == 2) * tr;
+out4 = (t == 3) * tr;
+out5 = (t == 4) * tr;
+out6 = (t == 5) * tr;
+out7 = (t == 6) * tr;
+out8 = (t == 7) * tr;
+out9 = beats;
+out10 = bps;

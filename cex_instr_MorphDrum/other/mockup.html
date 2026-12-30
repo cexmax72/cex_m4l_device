@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>cex_instr_MorphDrum – mockup</title>
+<style>
+body{margin:0;background:#171717;color:#c8c8c8;font:14px/1.5 Arial,sans-serif;padding:24px}
+main{max-width:1400px;margin:auto}h1{font-size:20px;color:#eee;margin:0 0 4px}h2{font-size:15px;color:#eee;margin:28px 0 8px}
+p{margin:4px 0 10px;max-width:90ch}.dev{overflow-x:auto}.dev svg{display:block;width:100%;min-width:860px;user-select:none}
+.lp{display:flex;gap:40px;flex-wrap:wrap}.lp figure{margin:0;width:400px}.lp svg{width:100%}figcaption{margin-bottom:6px}
+[data-a]{cursor:pointer}svg text{font-family:Arial,sans-serif}
+</style></head><body><main>
+<h1>cex_instr_MorphDrum</h1>
+<p>Mockup: nessun suono. Si possono cliccare voci, passi, schede e trascinare Morph. Viola = pattern A, verde = pattern B, rosa = passo mutato.</p>
+<h2>Layout A – Panel</h2><div class="dev" id="A"></div>
+<h2>Layout B – Performance</h2><div class="dev" id="B"></div>
+<h2>Launchpad Mini MK3</h2><div class="lp"><figure><figcaption>Con il layout A: scrivere i passi</figcaption><div id="L1"></div></figure><figure><figcaption>Con il layout B: suonare</figcaption><div id="L2"></div></figure></div>
+</main><script>
+const V=['Kick','Snare','Tom','Metal','Noise','Click','Zap','Bass'],P=['Vel','Pitch','Decay','FM','Noise','Cut','Gate','Rat','Prob'];
+const C={A:'#a99be8',B:'#2fb58d',M:'#e58aa8',sel:'#f5a623',pan:'#2b2b2b',bg:'#1c1c1c',cell:'#353535',cell2:'#3f3f3f',tx:'#c4c4c4',dim:'#8c8c8c'};
+const N=48;let seed=217;const rnd=(...k)=>{let h=seed*7919;for(const v of k)h=Math.imul(h^(v+0x9e37),2654435761)>>>0,h^=h>>>13;return((Math.imul(h,1597334677)>>>0)/4294967296)};
+const set=(...a)=>{const r=Array(N).fill(0);a.forEach(i=>r[i]=1);return r};
+const pat={A:[set(0,7,16,21,32,39,43),set(4,12,20,28,36,44,46),set(10,26,29,41),set(2,5,13,18,24,34,37),set(4,12,23,36,47),set(...[...Array(24).keys()].map(i=>i*2)),set(15,31),set(0,16,32)],
+B:[set(0,3,11,14,22,25,33,36,44),set(8,19,30,41),set(5,6,7,16,27,38,39),set(1,12,23,34,45),set(8,9,19,30,31,41),set(...[...Array(16).keys()].map(i=>i*3)),set(4,15,26,37,46),set(0,11,22,33)]};
+let st={v:0,p:1,morph:.42,mut:.18,edit:'Live',play:17,run:1};
+function step(v,i,view){if(view!='Live')return pat[view][v][i]?view:'';const src=rnd(v,i,1)<st.morph?'B':'A';let on=pat[src][v][i];if(rnd(v,i,2)<st.mut*.35)return on?'':'M';return on?src:''}
+const val=(v,p,i)=>p==0?.45+.55*rnd(v,p,i,5):p==7?(rnd(v,i,8)<.2?.6:.15):p==8?(rnd(v,i,9)<.25?.55:1):.12+.85*rnd(v,p,i,6);
+let o='';const R=(x,y,w,h,f,r=0,e='')=>o+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" rx="${r}" ${e}/>`;
+const T=(x,y,s,f=C.tx,z=8.5,a='middle',e='')=>o+=`<text x="${x}" y="${y}" fill="${f}" font-size="${z}" text-anchor="${a}" pointer-events="none" ${e}>${s}</text>`;
+const Bt=(x,y,w,s,on,act='',h=13,col=C.sel)=>{R(x,y,w,h,on?col:'#454545',2,act?`data-a="${act}"`:'');T(x+w/2,y+h/2+3,s,on?'#111':C.tx)};
+function dial(x,y,l,v,s,c,bi){const a=t=>{const g=(-225+270*t)*Math.PI/180;return[x+10*Math.cos(g),y+10*Math.sin(g)]};const arc=(p,q,k)=>{const[m,n]=a(p),[u,w]=a(q);o+=`<path d="M${m} ${n}A10 10 0 ${(q-p)*270>180?1:0} 1 ${u} ${w}" fill="none" stroke="${k}" stroke-width="2.4"/>`};
+T(x,y-13.5,l,C.tx,8);arc(0,1,'#555');const z=bi?.5:0;if(Math.abs(v-z)>.01)arc(Math.min(z,v),Math.max(z,v),c);const[u,w]=a(v);o+=`<path d="M${x} ${y}L${u} ${w}" stroke="#ddd" stroke-width="1.6"/>`;T(x,y+19,s,C.tx,8)}
+function grid(x,y,rh,cw,view){for(let v=0;v<8;v++)for(let i=0;i<N;i++){const s=step(v,i,view),yy=y+v*rh;R(x+i*cw,yy,cw-1,rh-1,(i>>2)&1?C.cell:C.cell2,1,`data-a="s${v},${i}"`);if(s){const h=(rh-1)*(.4+.6*val(v,0,i));R(x+i*cw,yy+(rh-1)-h,cw-1,h,C[s],1,'pointer-events="none"')}}
+o+=`<rect x="${x+st.play*cw-.5}" y="${y}" width="${cw}" height="${8*rh-1}" fill="#fff" opacity=".16" pointer-events="none"/>`}
+const wrap=(id,w,h)=>{document.getElementById(id).innerHTML=`<svg viewBox="0 0 ${w} ${h}">${o}</svg>`;o=''};
+const dials=[[['Pitch',.35,'52 Hz'],['Sweep',.72,'+21 st'],['Time',.3,'34 ms'],['Decay',.42,'180 ms']],[['FM',.28,'28 %'],['Ratio',.46,'1.41'],['Noise',.12,'12 %'],['Cutoff',.8,'9.2 kHz']],[['Gate',.55,'120 ms'],['Drive',.35,'35 %'],['Pan',.5,'C'],['Level',.78,'-3.0 dB']]];
+function drawA(){R(0,0,904,169,'#111');R(0,0,556,169,C.pan,3);
+['A','B','Live'].forEach((s,i)=>Bt(62+i*31,3,30,s,st.edit==s,'e'+s,13,s=='A'?C.A:s=='B'?C.B:C.sel));
+Bt(166,3,54,'48 steps');Bt(223,3,34,'1/16');Bt(268,3,48,'Copy A›B');Bt(319,3,34,'Rand');Bt(356,3,34,'Clear');Bt(393,3,34,'Rotate');T(541,12,`step ${st.play+1} · bar 5/16`,C.dim,8.5,'end');
+for(let v=0;v<8;v++){R(3,20+v*11,56,10,v==st.v?C.sel:'#3a3a3a',1,`data-a="v${v}"`);T(8,28+v*11,V[v],v==st.v?'#111':C.tx,8.5,'start');o+=`<circle cx="53" cy="${25+v*11}" r="2.2" fill="${v==6?'#666':v==st.v?'#111':C.B}" pointer-events="none"/>`}
+grid(62,20,11,10.1,st.edit);
+P.forEach((s,i)=>Bt(62+i*38,110,37,s,i==st.p,'p'+i,12));T(8,119,V[st.v],C.sel,9,'start');T(8,131,'per step',C.dim,8,'start');T(541,119,'double-click = voice value',C.dim,8,'end');
+R(62,125,484,40,C.bg);for(let i=0;i<N;i++){const s=step(st.v,i,st.edit),x=62+i*10.1;if(!s){R(x,163,9,2,'#444');continue}const h=38*val(st.v,st.p,i);R(x,165-h,9,h,C[s])}
+R(560,0,184,169,C.pan,3);T(567,12,V[st.v]+' voice',C.tx,9,'start');dials.forEach((r,j)=>r.forEach((d,i)=>dial(583+i*46,43+j*50,d[0],d[1],d[2],C.A,d[0]=='Pan'||d[0]=='Sweep')));
+R(748,0,92,169,C.pan,3);T(755,12,'Evolution',C.tx,9,'start');[[['Morph',st.morph,Math.round(st.morph*100)+' %'],['Bars',.25,'16']],[['Mutate',st.mut,Math.round(st.mut*100)+' %'],['Slack',.15,'15 %']],[['Room',.3,'30 %'],['Width',.1,'10 %']]].forEach((r,j)=>r.forEach((d,i)=>dial(771+i*46,43+j*50,d[0],d[1],d[2],j==2?'#aaa':C.B)));
+R(844,0,60,169,C.pan,3);Bt(847,3,26,'A',1);Bt(875,3,26,'B',0);[['Run',st.run,'run'],['Hold',!st.run,'run'],['A ⇄ B',0,''],['Burst',0,''],['New seed',0,'seed'],['Seed '+seed,0,''],['To Clip',0,'']].forEach((b,i)=>Bt(847,21+i*18,54,b[0],b[1],b[2],15));Bt(847,150,54,'Launchpad',1,'',15);wrap('A',904,169)}
+function drawB(){R(0,0,904,169,'#111');R(0,0,560,169,C.pan,3);
+Bt(5,5,24,'A',1,'m0',26,C.A);Bt(531,5,24,'B',1,'m1',26,C.B);R(33,5,494,26,C.bg,2,'data-a="drag" id="mb"');R(33,5,494*st.morph,26,'#4a4470',2,'pointer-events="none"');for(let i=1;i<16;i++)R(33+i*494/16,25,1,6,'#666',0,'pointer-events="none"');R(31+494*st.morph,3,4,30,'#fff',1,'pointer-events="none"');T(280,22,`Morph ${Math.round(st.morph*100)} %`,'#eee',11);
+for(let v=0;v<8;v++)T(8,45+v*12.6,V[v],v==st.v?C.sel:C.tx,9,'start');grid(46,36,12.6,10.6,'Live');
+Bt(5,144,44,'Run',st.run,'run',19);Bt(52,144,44,'Hold',!st.run,'run',19);Bt(99,144,44,'Back',0,'',19);Bt(152,144,52,'16 bars',0,'',19);Bt(207,144,52,'Smooth',0,'',19);
+[['A','from A'],['B','from B'],['M','mutated']].forEach((k,i)=>{R(285+i*58,149,9,9,C[k[0]],1);T(298+i*58,157,k[1],C.dim,8.5,'start')});T(555,157,`bar 5/16 · seed ${seed}`,C.dim,8.5,'end');
+R(564,0,150,169,C.pan,3);[['Mutate',st.mut,'18 %'],['Slack',.15,'15 %'],['Gate',.6,'60 %'],['Room',.3,'30 %']].forEach((f,i)=>{const x=572+i*36;T(x+13,13,f[0]);R(x,19,26,126,C.bg,2);const h=124*f[1];R(x+1,144-h,24,h,i<2?C.B:'#999',1);T(x+13,159,i?f[2]:Math.round(st.mut*100)+' %')});
+R(718,0,122,169,C.pan,3);T(724,13,'Burst (hold)',C.tx,8.5,'start');V.forEach((s,i)=>Bt(722+(i%4)*29,19+(i>>2)*29,27,s,i==4,'',27));Bt(722,79,56,'1/16 › 1/64',0,'',14);Bt(780,79,56,'Accel',1,'',14);
+T(724,109,'Snapshots',C.tx,8.5,'start');for(let i=0;i<8;i++)Bt(722+(i%4)*29,114+(i>>2)*26,27,i+1,i==2,'',24);
+R(844,0,60,169,C.pan,3);Bt(847,3,26,'A',0);Bt(875,3,26,'B',1);[['New seed','seed'],['Mute all',''],['Save','']].forEach((b,i)=>Bt(847,21+i*18,54,b[0],0,b[1],15));T(874,88,'Level',C.tx,8);R(861,92,26,52,C.bg,2);R(862,104,24,39,C.sel,1);Bt(847,150,54,'Launchpad',1,'',15);wrap('B',904,169)}
+function lp(id,cell,side,rows){for(let r=0;r<8;r++)for(let c=0;c<9;c++){const[f,s]=c<8?cell(r,c):[side[r]?'#4a4a4a':'#262626',side[r]];R(c*38+(c==8?4:0),r*38,35,35,f,c==8?17:4);if(s)T(c*38+(c==8?21.5:17.5),r*38+21,s,c==8||f[1]<'5'?'#ddd':'#111',c==8?7:8)}rows.forEach(([r,s])=>T(352,r*38+21,s,C.dim,9.5,'start'));wrap(id,470,302)}
+function draw(){drawA();drawB();
+lp('L1',(r,c)=>{if(r<6){const i=r*8+c,s=step(st.v,i,st.edit);return[i==st.play?'#fff':s?C[s]:'#2e2e2e','']}if(r==6)return[c==st.v?C.sel:'#6d5a35',V[c]];return[c/7<=st.morph?C.B:'#2e2e2e',c?c==7?'B':'':'A']},['A/B','Edit','Page','Mute','Burst','Seed','Run','Clear'],[[0,'righe 1–6:'],[1,'48 passi della'],[2,'voce scelta'],[6,'voci'],[7,'Morph']]);
+lp('L2',(r,c)=>{if(r<2)return[(r*8+c)/15<=st.morph?(r*8+c)/15>st.morph-.067?'#fff':C.B:'#2e2e2e',r*8+c==0?'A':r*8+c==15?'B':''];if(r==2)return[c/7<=st.mut?C.M:'#2e2e2e',''];if(r==3)return[c<=1?'#9a9a9a':'#2e2e2e',''];if(r==4)return[c==6?'#4a2020':C.A,V[c]];if(r==5)return[C.sel,V[c]];return[(r-6)*8+c<5?((r-6)*8+c==2?'#fff':'#5f8fd0'):'#2e2e2e',(r-6)*8+c+1]},['A/B','Hold','Back','Bars','Accel','Seed','Run','Save'],[[0,'Morph in'],[1,'16 posizioni'],[2,'Mutate'],[3,'Slack'],[4,'mute voci'],[5,'Burst (tenuto)'],[6,'16 snapshot'],[7,'']])}
+let drag=0;const mv=e=>{const b=document.getElementById('mb').getBoundingClientRect();st.morph=Math.max(0,Math.min(1,(e.clientX-b.left)/b.width));draw()};
+addEventListener('pointerdown',e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a)return;if(a=='drag'){drag=1;return mv(e)}if(a=='seed')seed=1+Math.floor(Math.random()*999);else if(a=='run')st.run^=1;else if(a=='m0')st.morph=0;else if(a=='m1')st.morph=1;else if(a[0]=='e')st.edit=a.slice(1);else if(a[0]=='v')st.v=+a[1];else if(a[0]=='p')st.p=+a[1];else if(a[0]=='s'){const[v,i]=a.slice(1).split(',').map(Number);st.v=v;if(st.edit!='Live')pat[st.edit][v][i]^=1}draw()});
+addEventListener('pointermove',e=>drag&&mv(e));addEventListener('pointerup',()=>drag=0);draw();
+</script></body></html>
