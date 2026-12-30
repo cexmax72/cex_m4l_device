@@ -11,7 +11,7 @@ Device **Max for Live** per **Ableton Live 12 Suite** (Max 9): synth, effetti, s
 
 ## Indice dei device
 
-Il nome porta alla scheda del device. Tutti sono completi e provati in Live, tranne `cex_instr_MorphDrum`, provato finora solo in Max.
+Il nome porta alla scheda del device. Tutti sono completi e provati in Live.
 
 ### Instrument
 

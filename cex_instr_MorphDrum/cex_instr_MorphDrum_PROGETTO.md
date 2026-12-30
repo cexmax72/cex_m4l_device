@@ -2,7 +2,7 @@
 
 Drum machine a sintesi (**instrument**): 8 voci senza campioni e due pattern, A e B, con un passaggio graduale dall'uno all'altro. Senza Roto-Control, per scelta dell'utente.
 
-**Stato (29/12/2026): v1 costruita, provata in simulazione e in Max. Da provare in Live (Launchpad, To Clip, salvataggio del set).**
+**Stato (30/12/2026): v1 completa, provata in simulazione, in Max e in Live.**
 
 ## Motore (tre gen~ in `other/`)
 
