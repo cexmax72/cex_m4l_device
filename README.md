@@ -318,7 +318,7 @@ Synth basato sul risonatore di Rings: ogni nota MIDI "pizzica" il risonatore con
 
 </details>
 
-**Motore:** `vb.mi.rngs~`, gen~ · [Cartella](cex_instr_Strings/) · [Scheda tecnica](cex_instr_Strings/cex_instr_Strings_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+**Motore:** `cex.rngs~`, gen~ · [Cartella](cex_instr_Strings/) · [Scheda tecnica](cex_instr_Strings/cex_instr_Strings_PROGETTO.md) · [↑ Indice](#indice-dei-device)
 
 ---
 

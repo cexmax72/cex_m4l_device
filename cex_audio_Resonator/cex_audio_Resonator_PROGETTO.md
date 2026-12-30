@@ -8,7 +8,7 @@ Device gemello: [cex_instr_Strings](../cex_instr_Strings/cex_instr_Strings_PROGE
 
 ## Differenze rispetto a cex_instr_Strings
 
-- Dalla v4 il motore è `cex.rngs~`, la nostra copia di `vb.mi.rngs~` con la tabella dei modi (sorgente in `cex_externals`); cex_instr_Strings usa ancora l'originale.
+- Dalla v4 il motore è `cex.rngs~`, la nostra copia di `vb.mi.rngs~` con la tabella dei modi (sorgente in `cex_externals`). Dal 30/12/2026 lo usa anche cex_instr_Strings.
 - L'audio della traccia entra in `vb.mi.rngs~` (eccitatore esterno, `int 1` sull'ingresso 0).
 - Un audio effect in Live non riceve MIDI dalla propria traccia: la nota si imposta con **Freq** (dial in note, C-1…G8) e **Fine**, oppure dal Launchpad. Dalla v2 può arrivare da un'altra traccia (MIDI From, sotto).
 - **Strum:** Auto = Rings rileva gli attacchi del segnale (strum interno); 1/4, 1/8, 1/16 = strum a tempo con Live; Off = risonanza continua senza nuovi strum.
@@ -102,6 +102,7 @@ Menu di otto materiali per il modello Modal, nel pannello a destra. Material e C
 | 22/12/2026 | v4 (Material): mockup approvato, costruita. In Max con colpi in ingresso: modi giusti, Buzz solo con Trumpet marine, un accordo di tre note da MIDI From con il materiale su ogni voce, Comb e gli altri modelli come prima. In simulazione, 20.000 messaggi casuali: lo script del motore si comporta come nella v3. Provata in Live dall'utente: funziona. Completo. |
 | 24/12/2026 | Meno CPU, stesso suono. Al caricamento restavano accesi i tre Rings in più di MIDI From, anche con MIDI spento: ora si spengono. Il `gen~` di Comb si ferma 20 s dopo essere passati a un altro modello (la coda è finita). Vecchio e nuovo registrati insieme in Max: identici con Modal, stessi livelli con Comb (usa rumore). Quattro copie: indicatore di Max da circa 20-24 a 7. Provato in Live dall'utente: tutto ok. |
 | 30/12/2026 | Corretto in `cex.rngs~` il modello FM: con un ingresso oltre circa 3 volte il fondo scala il calcolo si rompeva e il suono spariva fino al ricaricamento; ora la quantità di FM è limitata a 4. Fino a 2 volte il fondo scala l'uscita è identica a prima. Provato in Max. Provato in Live dall'utente: funziona. |
+| 30/12/2026 | Correzione dell'FM resa più mirata, insieme a cex_instr_Strings: al posto della quantità di FM è limitato solo il coefficiente del filtro che si rompeva. Simulazioni fuori da Max: nessun caso rotto fino a 16 volte il fondo scala, uscita identica all'originale fino a 2 volte. Non provato in Max da solo. Provato in Live dall'utente: funziona. |
 
 ## Come funziona
 

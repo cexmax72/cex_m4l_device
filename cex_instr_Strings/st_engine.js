@@ -9,7 +9,7 @@
 //   width v | drywet v
 //   exciter 0..3 | etime v (length of the noise burst) | strumms ms (chords: > 0 up, < 0 down) (v2)
 // Outlets:
-//   0 messages for vb.mi.rngs~ (model, easter, polyphony, brightness, frequency)
+//   0 messages for cex.rngs~ (model, easter, polyphony, brightness, frequency)
 //   1 UI (name/sname/hint1-3 "set ...", voices n active; sname = short name for layout B)
 //   2 signal values and inlet modes: vo, fm, wa, wb, dry, wet, x0, n6, s7
 //   3 strum (bang) and noise burst level (noise v)

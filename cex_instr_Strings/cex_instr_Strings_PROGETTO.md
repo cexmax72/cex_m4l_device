@@ -6,9 +6,9 @@ Synth Max for Live (instrument) basato sul risonatore di Rings, con eccitazione 
 
 Device gemello: [cex_audio_Resonator](../cex_audio_Resonator/cex_audio_Resonator_PROGETTO.md), lo stesso motore come audio effect. I due device condividono generatore e script dove possibile.
 
-## Motore: `vb.mi.rngs~`
+## Motore: `cex.rngs~`
 
-Studiato dal sorgente (`D:\Musica Elettronica\Strumenti\vb.mi-dev\source\projects\vb.mi.rngs_tilde`).
+Dal 30/12/2026 è la nostra copia di `vb.mi.rngs~` (sorgente in `cex_externals`), con il modello FM corretto. Studiato dal sorgente (`D:\Musica Elettronica\Strumenti\vb.mi-dev\source\projects\vb.mi.rngs_tilde`).
 
 - 8 ingressi di segnale: 0 audio in (int: 0 = eccitatore interno), 1 Frequency, 2 Structure, 3 Brightness, 4 Damping, 5 Position (float = manopola), 6 V/Oct (int 1 = collegato), 7 Strum (segnale; int 1 = strum esterno).
 - 2 uscite: Out e Aux (Rings le usa come uscite "dispari/pari": mescolate diventano uno stereo con Width).
@@ -96,6 +96,7 @@ Con i valori di partenza (Pluck, 0,5, 0,5, Off, 0,5, 0) il suono è quello della
 | 12/12/2026 | Segnato come completo. |
 | 13/12/2026 | Layout B: il nome del modello era troppo lungo per il suo spazio e non si leggeva; ora usa un nome corto (es. "2 · Sympa", "S · Ensemble"), anche in cex_audio_Resonator. |
 | 19/12/2026 | v2: mockup approvati; costruiti eccitatori, cassa e Strum; livelli misurati fuori da Max, poi device provato in Max: eccitatori, cassa, Strum, layout A e B; con i valori di partenza suona come la v1. Provata in Live dall'utente: funziona. Completo. |
+| 30/12/2026 | Corretto il modello FM: con Blow, soprattutto con Tone e Noise alti, il calcolo si rompeva e il suono spariva (31 casi su 200 nelle simulazioni); con Mallet forte alcuni suoni uscivano fino a circa 10 dB più deboli. Il motore passa da `vb.mi.rngs~` a `cex.rngs~`, che ora limita solo il coefficiente del filtro che si rompeva. Simulazioni fuori da Max: nessun caso rotto; Modal, Sympa, Inharm, Chords e Verb identici a prima. Non provato in Max da solo. Provato in Live dall'utente: funziona. |
 
 ## Come funziona
 

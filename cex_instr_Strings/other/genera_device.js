@@ -178,7 +178,7 @@ const GREY_TXT = [0.55, 0.55, 0.55, 1], LIGHT_TXT = [0.88, 0.88, 0.88, 1];
 const MODELS = ['Modal', 'Sympa', 'Inharm', 'FM', 'Chords', 'Verb'];
 
 // dials: [name, short, min, max, initial, options, target]
-// target: 'r:<msg>' = message to vb.mi.rngs~, 'e:<msg>' = message to the engine script, 'level' / 'in' = gain stages
+// target: 'r:<msg>' = message to cex.rngs~, 'e:<msg>' = message to the engine script, 'level' / 'in' = gain stages
 const RES_DIALS = [
 	['Structure', 'Structure', 0, 1, 0.25, { color: PURPLE }, 'r:structure'],
 	['Brightness', 'Bright', 0, 1, 0.5, { color: PURPLE }, ''],
@@ -332,7 +332,7 @@ function device(K) {
 	});
 
 	// engine and Rings
-	const en = P.obj(`v8 ${pre}_engine.js`, 400, 400), rg = P.obj(K.material ? 'cex.rngs~' : 'vb.mi.rngs~', 20, 400);
+	const en = P.obj(`v8 ${pre}_engine.js`, 400, 400), rg = P.obj('cex.rngs~', 20, 400);
 	// outlet 0: model, easter, polyphony, brightness, frequency go unchanged to Rings
 	P.link(en, 0, rg, 0);
 	// signal values and inlet modes (outlet 2)

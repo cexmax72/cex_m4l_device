@@ -125,8 +125,6 @@ void FMVoice::Process(const double* in, double* out, double* aux, size_t size) {
         : 1.0;
     double fm_envelope = 0.5 + envelope_amount * (brightness_envelope_ - 0.5);
     double fm_amount = (fm_amount_min + fm_amount_max * fm_envelope) * 2.0;
-    // cex: with a very loud input the amount grew until the filters below broke
-    CONSTRAIN(fm_amount, 0.0, 4.0);
     SLEW(fm_amount_, fm_amount, 0.005 + fm_amount_max * 0.015);
 
     // FM synthesis in itself
@@ -144,7 +142,10 @@ void FMVoice::Process(const double* in, double* out, double* aux, size_t size) {
 
     // Compute amplitude envelope.
     double gain = 1.0 + envelope_amount * (amplitude_envelope_ - 1.0);
-    ONE_POLE(gain_, gain, 0.005 + 0.045 * fm_amount_);
+    // cex: with a loud input the amount of FM grew until this filter broke (coefficient over 2)
+    double gain_coefficient = 0.005 + 0.045 * fm_amount_;
+    CONSTRAIN(gain_coefficient, 0.0, 1.0);
+    ONE_POLE(gain_, gain, gain_coefficient);
     
     *out++ = (carrier + 0.5 * modulator) * gain_;
     *aux++ = 0.5 * modulator * gain_;

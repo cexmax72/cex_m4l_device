@@ -25,7 +25,7 @@ In alternativa si può copiare a mano il contenuto di `externals\` in quella car
 |---|---|---|
 | `vb.mi.plts~` | cex_instr_MacroVoice | correzione per Windows dei motori FM a 6 operatori |
 | `vb.mi.clds~` | nessuno | cex_audio_Granular usa ora `cex.clds~` |
-| `vb.mi.rngs~` | cex_instr_Strings | cex_audio_Resonator usa ora `cex.rngs~` |
+| `vb.mi.rngs~` | nessuno | cex_audio_Resonator e cex_instr_Strings usano ora `cex.rngs~` |
 | `vb.mi.mrbls~` | cex_midi_RandomSeq | |
 | `vb.mi.grds~` | cex_midi_DrumMap | correzione del clock per Windows (codice GPL 3) |
 | `vb.mi.brds~` | cex_instr_ShapeOsc | |

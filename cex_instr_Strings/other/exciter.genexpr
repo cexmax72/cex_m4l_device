@@ -1,4 +1,4 @@
-// cex_instr_Strings v2 - gen~ exciter, in front of the audio input of vb.mi.rngs~.
+// cex_instr_Strings v2 - gen~ exciter, in front of the audio input of cex.rngs~.
 // type 0 Pluck: the pluck inside Rings (nothing from here), 1 Mallet, 2 Bow, 3 Blow.
 //   Mallet: one raised-cosine push; Time = contact (0.2..6 ms), Tone = felt to wood (low-pass, click of noise)
 //   Bow:    band-limited saw at the pitch of the note with a little jitter (stick and slip) + friction noise
