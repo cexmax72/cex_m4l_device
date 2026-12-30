@@ -1344,11 +1344,13 @@ I device si modificano **nel generatore**, mai a mano in Max: `node genera_devic
 
 ### Da realizzare
 
-**Versioni VST3 e CLAP**, per usare i device anche in Bitwig. È l'unica idea ancora aperta: il lavoro e la roadmap sono nel repository [cex_vst3_device](https://github.com/cexmax72/cex_vst3_device).
+**Versioni VST3 e CLAP**, per usare i device anche in Bitwig. Il lavoro e la roadmap sono nel repository [cex_vst3_device](https://github.com/cexmax72/cex_vst3_device).
 
 - Max esporta solo il motore audio: pannello, voci e script si rifanno con JUCE.
 - I modulatori non diventano plug-in, perché un VST3 non muove i parametri di altri device: i loro motori diventano modulazioni interne degli instrument.
 - Il Roto-Control funziona con i parametri del plug-in; l'integrazione del Launchpad si perde, perché usa le API di Live.
+
+**Percorsi armonici in cex_midi_Conductor:** cambi di tonalità preparati da un accordo (settima diminuita, nota comune, medianti cromatiche), da Allen, *Advanced Music Theory*. Dettagli in *Da fare* nella [scheda tecnica](cex_midi_Conductor/cex_midi_Conductor_PROGETTO.md).
 
 ### Scartate
 

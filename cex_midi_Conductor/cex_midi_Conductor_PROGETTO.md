@@ -139,6 +139,18 @@ Export compone subito, senza Play, un file `.mid` per ogni parte accesa. Se Live
 - **Aggiunte, Max:** file scritti in una cartella con spazi nel nome e mai sovrascritti, anche durante Play; tutte le sorgenti del Part misurate (corretta Pitch, che restava fissa). Console senza errori.
 - **Aggiunte, Live:** set della v1 riaperto con tutte le impostazioni, tre mapping su Analog attivi e ancora presenti dopo salvataggio e riapertura, melodia Motif, layout B. Trascinamento provato in Session e in Arrangement, a musica ferma e in riproduzione, con una parte, con All e annullandolo: clip giuste e lunghe quanto Bars. Scelta della cartella dell'export da provare a mano; Launchpad e Roto-Control da provare con l'hardware.
 
+## Da fare
+
+Non ancora iniziato (30/12/2026).
+
+- [ ] **Percorsi armonici** (idea da J. Anthony Allen, *Advanced Music Theory*, 2026): oggi Auto Key e New key scelgono tonica e scala nuove a caso. Aggiungere cambi di tonalità preparati da un accordo, con regole riscritte da noi:
+  - settima diminuita come perno: lo stesso accordo porta a 8 tonalità (cap. 8);
+  - nota comune tenuta mentre cambia l'accordo sotto, per esempio da Do a Mi♭ (cap. 8);
+  - medianti cromatiche e accordi presi in prestito, come IV–iv e ♭VII (cap. 6 e 7);
+  - basso che scende per semitoni sotto l'accordo (cap. 7).
+  - L'Appendice 2 applica 15 varianti allo stesso giro (Do, La m, Fa, Re m, Sol, Do): buon banco di prova.
+  - Da decidere: voci nuove in Progression o un controllo a parte, e come trattare le scale senza questi accordi (giapponesi, Pelog, Live).
+
 ## Storia
 
 | Data | Evento |
