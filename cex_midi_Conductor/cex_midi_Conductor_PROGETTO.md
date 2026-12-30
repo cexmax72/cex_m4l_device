@@ -2,7 +2,7 @@
 
 Due MIDI effect per Max for Live. **`cex_midi_Conductor`** è un direttore generativo: compone cinque parti (melodia, basso, accordi, note fantasma, percussioni) su progressioni di accordi che cambiano tonalità e scala, con silenzi e movimenti lenti. **`cex_midi_Part`** è il suo aiutante: si mette su un'altra traccia e suona lì una delle cinque parti.
 
-**Stato (30/12/2026): Conductor v2 (Key Path) completa, confermata in Live dall'utente. La v1 dei due device era stata confermata il 20/12/2026.** Senza una conferma specifica: la scelta della cartella di Export da dentro Live e la pagina Key Path del Roto-Control.
+**Stato (30/12/2026): Conductor v2 (Key Path) completa, confermata in Live dall'utente. La v1 dei due device era stata confermata il 20/12/2026.** Provati dall'utente anche la scelta della cartella di Export da dentro Live, il Launchpad e il Roto-Control.
 
 Nei set da salvare si usano le copie congelate di `dist/`: quelle di questa cartella hanno bisogno dei file `cd_*.js` accanto.
 
@@ -160,7 +160,7 @@ Export compone subito, senza Play, un file `.mid` per ogni parte accesa. Se Live
 - **Max:** 34 secondi registrati con due device collegati: nessuna nota appesa o doppia, passi a pochi ms dalla griglia (solo il primo, all'avvio, circa 20 ms dopo), Part e Conductor insieme; provati Next chord, Breathe, parte spenta, cambio di Link e di parte, stop, tempo proprio. Console senza errori.
 - **Aggiunte, simulazione:** 112 combinazioni di scala, progressione, tipo d'accordo e melodia (32.373 note) e 48 export da 4 a 128 battute (21.919 note): nessuna nota fuori scala, file riletti uguali, stessa Take stesso file, niente cambia in chi suona.
 - **Aggiunte, Max:** file scritti in una cartella con spazi nel nome e mai sovrascritti, anche durante Play; tutte le sorgenti del Part misurate (corretta Pitch, che restava fissa). Console senza errori.
-- **Aggiunte, Live:** set della v1 riaperto con tutte le impostazioni, tre mapping su Analog attivi e ancora presenti dopo salvataggio e riapertura, melodia Motif, layout B. Trascinamento provato in Session e in Arrangement, a musica ferma e in riproduzione, con una parte, con All e annullandolo: clip giuste e lunghe quanto Bars. Scelta della cartella dell'export da provare a mano; Launchpad e Roto-Control da provare con l'hardware.
+- **Aggiunte, Live:** set della v1 riaperto con tutte le impostazioni, tre mapping su Analog attivi e ancora presenti dopo salvataggio e riapertura, melodia Motif, layout B. Trascinamento provato in Session e in Arrangement, a musica ferma e in riproduzione, con una parte, con All e annullandolo: clip giuste e lunghe quanto Bars. Scelta della cartella dell'export, Launchpad e Roto-Control provati poi dall'utente (30/12/2026).
 
 - **Key Path, simulazione:** 540 esecuzioni di 4 minuti (6 percorsi, 15 scale, oltre un milione di note): nessuna nota fuori dalla scala o dall'accordo del ponte, ogni tonalità nuova comincia dal primo accordo. Con Direct 64 export su 64 sono identici alla v1. Gli export con lo stesso Take sono uguali e non disturbano chi suona; gli snapshot della v1 si caricano con Direct.
 - **Key Path, Max:** ponti Dim 7th, Bass Walk e Common Tone suonati con il trasporto, 584 eventi e nessuna nota appesa; clic veri su tastiera, New key, Bridge e layout; console senza errori del device. Da provare in Live e con il Launchpad.
