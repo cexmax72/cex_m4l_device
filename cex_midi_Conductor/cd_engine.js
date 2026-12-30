@@ -8,10 +8,11 @@
 // plays it, so the notes do not depend on when the (low priority) script runs.
 //
 // Inlet 0: <Key> <value> (controls) | ticks, tempo, state, sig <num den> (transport) | cpu <ms> | poll
-//          do next | do newkey | do breathe | do chord <0-3>
+//          do next | do newkey | do breathe | do chord <0-3> | do key <0-11> (Key Path: go to that root)
 //          do export | do drag <0-4 part, 5 all> | tempfolder <path> | folder <path> (chosen) | Bars, Take (export)
 // Outlets: 0 events: <part> <pitch> <velocity> <duration ms> <delay ms>   (pitch -1 = release the part)
-//          1 UI: names, chord <cur> <progress>, notes, timer, title, breath, flow (title of the Flow panel), ev <part pitch vel dur delay>, state
+//          1 UI: names, chord <cur> <progress>, notes, timer, title, breath, flow (title of the Flow panel), ev <part pitch vel dur delay>, state,
+//            keys <root> <next root | -1> <in the bridge 0/1> <12 x reachable 0/1>, way <text of the next change>
 //          2 halt (forget the delayed events, release everything)
 //          3 mod <evolve -1..1> <breath 0/1> <chord 0..1>: modulation sources for cex_midi_Part
 //          4 export: ask (choose a folder), path <folder>, text1, text2, take <n>, on <5 x 0/1>, drag <files>
@@ -73,7 +74,7 @@ const S = {
 	Melody_Velocity: 90, Bass_Velocity: 95, Chords_Velocity: 65, Ghost_Velocity: 40, Perc_Velocity: 80,
 	Melody_Oct: 1, Bass_Oct: -2, Chords_Oct: 0, Ghost_Oct: 2, Perc_Oct: 0,
 	Density: 0.7, Evolve: 0.3, Breath: 0.4, Drift: 0.2, Length: 1, Human: 12, Melody_Mode: 0,
-	Run: 1, Sync: 1, Step: 1, Tempo: 90, Progression: 0, Chord_Type: 0
+	Run: 1, Sync: 1, Step: 1, Tempo: 90, Progression: 0, Chord_Type: 0, Key_Path: 0, Bridge: 1
 };
 const X = { Bars: 2, Take: 1 }, BARS = [4, 8, 16, 32, 64, 128];      // export
 let folder = "", sink = null;                                          // sink: where the events go while exporting
@@ -89,6 +90,7 @@ let melFree = 0, melPitch = 0, arpI = 0, arpDir = 1, bassFree = 0, prevVoicing =
 let perc = [], liveRoot = 0, liveIv = [0, 2, 4, 5, 7, 9, 11], liveName = "Major", hasLive = 0, obs = [];
 let walk = {}, wander = [0, 2, 4, 3], motif = null, phrase = null, canon = [], waveI = -1;
 let rnd = Math.random;
+let plan = null, bridge = null, due = null, go = 0, prevKey = -1;   // Key Path: the next change, the one that plays, its place, asked by hand, the root before
 
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 function mod(a, n) { return ((a % n) + n) % n; }
@@ -119,7 +121,8 @@ function anything() {
 	S[m] = a[0];
 	partsOn();
 	if (old === a[0]) return;
-	if (m === "Root" || m === "Scale") { key = S.Root; scl = S.Scale; resetKeyTimers(); again = 1; refresh(); }
+	if (m === "Root" || m === "Scale") { key = S.Root; scl = S.Scale; prevKey = -1; resetKeyTimers(); again = 1; replan(); refresh(); }
+	else if (m === "Key_Path") { if (bridge) again = 1; replan(); refresh(); }
 	else if (m === "Color" || m === "Progression") refresh();
 	else if (m === "Chord_Type") { again = 1; refresh(); }
 	else if (m === "Melody_Mode") { motif = phrase = null; canon = []; waveI = -1; melFree = 0; }
@@ -131,6 +134,9 @@ function anything() {
 	else if (PARTS.indexOf(m) >= 0 && !S[m]) outlet(0, PARTS.indexOf(m), -1, 0, 0, 0);
 }
 function act(what, v) {
+	if (what === "key") { goTo(mod(Math.round(v), 12)); refresh(); return; }
+	if (bridge && what !== "breathe") { bridge.skip = 1; return; }          // in the bridge, any of the others: arrive now
+	if (what === "newkey" && pathOn()) { if (was) go = 2; else arrive(2); refresh(); return; }
 	if (what === "next") { offset++; again = 1; }
 	else if (what === "chord") { offset += mod(Math.round(v) - cur, 4); again = 1; }
 	else if (what === "newkey") { newRoot(); newScale(); again = 1; refresh(); }
@@ -147,6 +153,96 @@ function resetKeyTimers() { rootIn = 20 + 20 * rnd(); scaleIn = 80 + 40 * rnd();
 function autoKey() { return S.Auto_Key && scl !== LIVE; }
 function newRoot() { if (scl !== LIVE) key = mod(key + pick([5, 7, 5, 7, 3, 9, 2, 10, 4, 8]), 12); rootIn = 20 + 20 * rnd(); }
 function newScale() { if (scl !== LIVE) { const g = GROUPS.filter(x => x.indexOf(scl) >= 0)[0]; scl = pick(g.filter(x => x !== scl)); } scaleIn = 80 + 40 * rnd(); newPerc(); }
+function setScale(v) { scl = v; scaleIn = 80 + 40 * rnd(); newPerc(); }
+
+// ---------- Key Path: a change of key prepared by a bridge ----------
+// The bridge is made of chords of its own, also outside the scale; there every part plays only their notes.
+// Direct (0) is the change of the first version: a random root, nothing before it.
+const DIM = 1, COMMON = 2, MEDIANT = 3, BORROWED = 4, WALK = 5, MIXED = 6, FRACTION = [0.25, 0.5, 1];
+function pathOn() { return Math.round(S.Key_Path) > 0 && scl !== LIVE; }
+function isMinor() { const iv = intervals(); return iv.indexOf(4) < 0 && (iv.indexOf(3) >= 0 || iv.indexOf(1) >= 0); }
+function tonic(sc) { return SCALES[sc].ch ? SCALES[sc].ch[0].b : [0, 2, 4].map(d => SCALES[sc].iv[d]); }
+function triad(r, minor) { return [r, r + (minor ? 3 : 4), r + 7]; }
+function link(name, notes, low) { return { root: low === null ? 0 : mod(low, 12), mute: low === null, notes: notes, wide: 0, name: name }; }
+// every way out of the key: { to: new root, br: chords of the bridge, held: note that must be in the new chord }
+function ways(kind) {
+	const l = [], k = key, minor = isMinor(), add = (d, br, held) => l.push({ to: mod(k + d, 12), br: br, held: held });
+	const maj = r => link(NOTE[mod(r, 12)], triad(r, 0), r), min = r => link(NOTE[mod(r, 12)] + "m", triad(r, 1), r);
+	if (kind === DIM) [3, 6, 9].forEach(d => { const r = k + d + 11; add(d, [link(NOTE[mod(r, 12)] + "°7", [r, r + 3, r + 6, r + 9], r)]); });
+	else if (kind === COMMON) {
+		const t = tonic(scl).map(v => mod(v, 12));
+		t.forEach(h => t.forEach(q => { if (h !== q) add(h - q, [link(NOTE[mod(k + h, 12)] + " held", [k + h], null)], mod(k + h, 12)); }));
+	} else if (kind === MEDIANT) [3, 4, 8, 9].forEach(d => add(d, []));
+	else if (kind === BORROWED) {
+		if (minor) { add(10, [maj(k + 5)]); add(2, [maj(k + 5)]); add(9, [min(k + 2)]); }          // IV of the major, V or III there; ii, iv there
+		else { add(8, [min(k + 5)]); add(3, [min(k + 5), maj(k + 10)]); add(5, [maj(k + 10)]); }   // iv, vi there; iv bVII, ii V there; bVII, IV there
+	} else if (kind === WALK) {
+		const t = tonic(scl), name = nameOf(0, t, [], k, COLOR);
+		[2, 3, 4, 5].forEach(n => { const br = []; for (let i = 1; i < n; i++) br.push(link(name + "/" + NOTE[mod(k - i, 12)], t.map(v => v + k), k - i)); add(-n, br); });
+	}
+	return l;
+}
+function allWays() {
+	const p = Math.round(S.Key_Path);
+	return p < MIXED ? ways(p) : [].concat(ways(DIM), ways(COMMON), ways(MEDIANT), ways(BORROWED), ways(WALK));
+}
+function replan() {                                     // the next change is chosen early: the panel shows it
+	bridge = due = null; go = 0; plan = null;
+	if (!pathOn()) return;
+	const p = Math.round(S.Key_Path), l = ways(p < MIXED ? p : 1 + Math.floor(rnd() * 5)), other = l.filter(w => w.to !== prevKey);
+	plan = pick(other.length ? other : l);
+}
+function goTo(k) {                                      // a click on the keyboard of the panel
+	if (scl === LIVE || k === key || bridge) return;
+	if (!pathOn()) { key = k; rootIn = 20 + 20 * rnd(); again = 1; return; }
+	const l = allWays().filter(w => w.to === k);
+	if (!l.length) return;
+	plan = pick(l); due = null;
+	if (was) go = 1; else arrive(1);
+}
+function fits(w, sc) { return w.held === undefined || tonic(sc).some(v => mod(v + w.to, 12) === w.held); }
+function arrive(how) {                                  // how: 0 by itself, 1 chosen root, 2 New key (new scale too)
+	const w = plan;
+	if (!w) return;
+	prevKey = key; key = w.to; rootIn = 20 + 20 * rnd();
+	if (how === 2 || (how === 0 && autoKey() && scaleIn <= 0)) {
+		const l = GROUPS.filter(x => x.indexOf(scl) >= 0)[0].filter(x => x !== scl && fits(w, x));
+		if (l.length) setScale(pick(l));
+	}
+	keyDirty = 0; replan();
+}
+function openBridge(from, to, how) {
+	bridge = { from: from, to: to, how: how, i: -1, skip: 0 }; due = null; go = 0;
+}
+// the part of the bridge inside a chord of cb beats: at least a beat for each of its chords
+function bridgeBeats(cb, sb) { return plan.br.length ? Math.min(cb, Math.max(sb, Math.round(Math.max(cb * FRACTION[clamp(Math.round(S.Bridge), 0, 2)], plan.br.length) / sb) * sb)) : 0; }
+function pathStep(beat, cb, sb, bps) {                  // 0 nothing, 1 arrived in the new key, 2 a chord of the bridge
+	if (!pathOn() || !plan) { bridge = due = null; go = 0; return 0; }
+	if (bridge && beat < bridge.from - 1e-6) bridge = null;                       // the song went back
+	if (!bridge) {
+		if (go && mod(beat, 1) < 1e-6) {                                              // by hand: from this beat, two bars at most
+			const len = Math.min(bridgeBeats(cb, sb), Math.max(plan.br.length, 2 * barBeats())), edge = (Math.floor(beat / cb + 1e-6) + 1) * cb;
+			openBridge(beat, len && edge - beat >= plan.br.length && Math.abs(beat + len - edge) <= len / 2 ? edge : beat + len, go);
+		} else if (due && !autoKey()) due = null;
+		else if (due && beat >= due[0] - 1e-6) openBridge(due[0], due[1], 0);
+		if (bridge) breathIn = Math.max(breathIn, (bridge.to - beat) / bps + 4);      // no silence before the new key is heard
+	}
+	if (!bridge) return 0;
+	if (bridge.skip || beat >= bridge.to - 1e-6) { arrive(bridge.how); return 1; }
+	const i = clamp(Math.floor((beat - bridge.from) / (bridge.to - bridge.from) * plan.br.length + 1e-6), 0, plan.br.length - 1);
+	if (i === bridge.i) return 0;
+	bridge.i = i;
+	return 2;
+}
+function bridgeEnd(sb) { return Math.ceil((bridge.from + (bridge.i + 1) * (bridge.to - bridge.from) / plan.br.length) / sb - 1e-6) * sb; }
+function showPath() {
+	const f = new Array(12).fill(0);
+	if (scl !== LIVE) (pathOn() ? allWays().map(w => w.to) : [2, 3, 4, 5, 7, 8, 9, 10].map(d => mod(key + d, 12))).forEach(k => { f[k] = 1; });
+	outlet(1, ["keys", keyNote(), plan ? plan.to : -1, bridge ? 1 : 0].concat(f));
+	const mid = plan ? plan.br.map(b => b.name) : [];
+	outlet(1, "way", scl === LIVE ? "Key of the Live set" : !plan ? "Any key, no bridge" : bridge ? mid[Math.max(0, bridge.i)] + " → " + NOTE[plan.to]
+		: NOTE[key] + (mid.length ? " · " + mid[0] + (mid.length > 1 ? "…" : "") : "") + " → " + NOTE[plan.to]);
+}
 function keyNote() { return scl === LIVE ? liveRoot : key; }
 function intervals() { return scl === LIVE ? liveIv : SCALES[scl].iv; }
 function degreeNote(k) { const iv = intervals(), n = iv.length; return iv[mod(k, n)] + 12 * Math.floor(k / n); }
@@ -197,17 +293,19 @@ function nameOf(r, b, x, k, ty) {
 }
 function refresh() {
 	if (sink) return;
-	const l = [0, 1, 2, 3].map(i => chordAt(i).name), s = l.join("|") + key + "/" + scl + "/" + cur;
+	const l = [0, 1, 2, 3].map(i => (bridge && i === cur && chord ? chord.name : chordAt(i).name)), s = l.join("|") + key + "/" + scl + "/" + cur;
 	if (s !== names) { names = s; outlet(1, ["names"].concat(l)); }
 	const k = keyNote();
 	outlet(1, "notes", intervals().map(v => NOTE[mod(v + k, 12)]).join(" "));
 	outlet(1, "title", "Harmony · " + NOTE[k] + " " + (scl === LIVE ? liveName : SCALE_NAMES[scl]));
+	showPath();
 	info();
 }
 function info() {
 	let t;
 	if (scl === LIVE) t = "Key and scale of the Live set";
 	else if (keyDirty) t = "Chosen key at next chord";
+	else if (bridge) t = "Bridge to " + NOTE[plan.to];
 	else if (!S.Auto_Key) t = "Key: " + NOTE[key] + " " + SCALE_NAMES[scl];
 	else if (rootIn <= 0 && scaleIn <= 0) t = "New root, scale at next chord";
 	else t = "New root " + (rootIn > 0 ? "in " + clock(rootIn) : "next") + " · scale " + (scaleIn > 0 ? "in " + clock(scaleIn) : "next");
@@ -264,7 +362,7 @@ function poll() {
 	if (!run) { if (was) { was = 0; halt(); info(); outlet(3, "mod", 0, 0, cur / 3); } return; }
 	const now = S.Sync ? ticks / 480 : freeBeat;
 	if (!was) {
-		was = 1; block = null; again = 1; if (!chosen) chord = null; melFree = bassFree = 0; canon = []; breathLeft = 0; breathIn = nextBreath();
+		was = 1; block = null; again = 1; if (!chosen) chord = null; melFree = bassFree = 0; canon = []; breathLeft = 0; breathIn = nextBreath(); bridge = due = null; go = 0;
 		nx = Math.floor(now / sb + 1e-6);
 		if ((now - nx * sb) / bps > 0.08) nx++;
 	} else if (nx * sb < now - 0.25 * bps || nx * sb > now + LOOK * bps + 2 * sb) {   // the song jumped (loop, click in the timeline)
@@ -283,30 +381,46 @@ function step(n, sb, bps, sec) {
 	walkAll(dt);
 	if (autoKey()) { rootIn -= dt; scaleIn -= dt; }
 	const b = Math.floor(beat / cb + 1e-6);
-	let change = 0;
+	let change = 0, at = pathStep(beat, cb, sb, bps);
 	if (b !== block) {
 		if (block === null) offset = chosen || chord ? mod(cur - b, 4) : 0;     // start: the chord follows the position in the song
 		chosen = 0;
 		block = b; change = 1;
-		if (keyDirty) { key = S.Root; scl = S.Scale; keyDirty = 0; }
-		if (autoKey() && rootIn <= 0) newRoot();
-		if (autoKey() && scaleIn <= 0) newScale();
+		if (keyDirty) { key = S.Root; scl = S.Scale; keyDirty = 0; replan(); }
+		if (!pathOn()) {
+			if (autoKey() && rootIn <= 0) newRoot();
+			if (autoKey() && scaleIn <= 0) newScale();
+		} else if (!at && !bridge) {
+			if (autoKey() && scaleIn <= 0) { newScale(); replan(); }
+			due = null;
+			if (autoKey() && !go && rootIn <= cb / bps) {                              // the change comes at the end of this chord: it is the tonic
+				due = [(b + 1) * cb - bridgeBeats(cb, sb), (b + 1) * cb];
+				if (due[0] > beat + 1e-6) offset = mod(-b, 4);
+				else at = pathStep(beat, cb, sb, bps);
+			}
+		}
 		if (rnd() < S.Evolve * 0.4) newPerc();
 	}
+	if (at === 1) offset = mod(-b, 4);                                              // the new key starts from its first chord
+	if (at) { again = 1; canon = []; melFree = Math.min(melFree, beat); if (breathLeft <= 0) { release(0, sec); release(3, sec); } }
+	else if (bridge && !again) change = 0;                                          // a bridge can cross the end of a chord
 	// silences
 	if (breathLeft > 0) {
-		if ((breathLeft -= dt) > 0) { cur = mod(block + offset, 4); if (change) { again = 1; refresh(); } return; }
+		if ((breathLeft -= dt) > 0) { cur = mod(block + offset, 4); if (change || at) { again = 1; refresh(); } return; }
 		breathIn = nextBreath(); again = 1;
-	} else if (S.Breath > 0 && (breathIn -= dt) <= 0) { breathLeft = 5 + 3 * rnd(); release(1, sec); release(2, sec); return; }
+	} else if (S.Breath > 0 && (breathIn -= dt) <= 0 && !bridge) { breathLeft = 5 + 3 * rnd(); release(1, sec); release(2, sec); return; }
 	if (change || again) {
 		again = 0; change = 1;
 		cur = mod(block + offset, 4);
-		if (cur === 0 && Math.round(S.Progression) === WANDER) newWander();
-		chord = chordAt(cur);
+		if (bridge) chord = plan.br[bridge.i];
+		else {
+			if (cur === 0 && Math.round(S.Progression) === WANDER) newWander();
+			chord = chordAt(cur);
+		}
 		refresh();
 	}
 	if (!perc.length) newPerc();
-	const toNext = (cb - mod(beat, cb)) / bps;      // seconds to the next chord
+	const toNext = (bridge ? bridgeEnd(sb) - beat : due ? due[0] - beat : cb - mod(beat, cb)) / bps;      // seconds to the next chord
 	const ctx = { beat: beat, sb: sb, dt: dt, sec: sec, change: change, toNext: toNext, bps: bps,
 		strong: mod(beat, 1) < 1e-6, down: mod(beat, bar) < 1e-6, n: n };
 	chords(ctx); bass(ctx); melody(ctx); ghost(ctx); percussion(ctx);
@@ -354,16 +468,16 @@ function chords(c) {
 function bass(c) {
 	const d = dens(1);
 	if (c.change) release(1, c.sec);
-	if (d <= 0 || !(c.change || (c.strong && c.beat >= bassFree - 1e-6 && rnd() < d * 0.7))) return;
+	if (d <= 0 || chord.mute || !(c.change || (c.strong && c.beat >= bassFree - 1e-6 && rnd() < d * 0.7))) return;
 	const lo = centre(1) - 5, root = pool([chord.root], lo, lo + 11)[0];
 	const tones = pool(pcsOf(chord.notes), lo, lo + 14);
-	const p = c.change || rnd() < 0.5 ? root : pick(tones);
+	const p = c.change || bridge || rnd() < 0.5 ? root : pick(tones);
 	const beats = pick([1, 2, 2, 3, 4]) * length();
 	bassFree = c.beat + Math.max(1, beats);
 	play(1, p, c.change ? 1 : 0.85, Math.min(beats / c.bps, c.toNext), c.sec, 1);
 }
 // Melody: 0 Free, 1 Up, 2 Down, 3 Up-Down, 4 Converge, 5 Random, 6 Pedal, 7 Wave, 8 Motif, 9 Answer, 10 Long, 11 Canon
-function scaleNotes(lo, hi) { return pool(intervals().map(v => mod(v + keyNote(), 12)), lo, hi); }
+function scaleNotes(lo, hi) { return bridge ? pool(pcsOf(chord.notes), lo, hi) : pool(intervals().map(v => mod(v + keyNote(), 12)), lo, hi); }
 function nearIndex(all, p) { return all.reduce((a, q, k) => (Math.abs(q - p) < Math.abs(all[a] - p) ? k : a), 0); }
 function chordIndex(all, i) {                    // closest note of the chord
 	const good = pcsOf(chord.notes);
@@ -479,7 +593,7 @@ function ghost(c) {
 	if (d <= 0 || rnd() > d * 0.5) return;
 	const lo = centre(3) - 5, tones = pool(pcsOf(chord.notes), lo, lo + 17);
 	let p = pick(tones);
-	if (melPitch && rnd() < 0.3 && intervals().some(v => mod(v + keyNote() - melPitch, 12) === 0)) { p = melPitch + 12; while (p > lo + 17) p -= 12; }     // an echo of the melody
+	if (melPitch && rnd() < 0.3 && !bridge && intervals().some(v => mod(v + keyNote() - melPitch, 12) === 0)) { p = melPitch + 12; while (p > lo + 17) p -= 12; }     // an echo of the melody
 	play(3, p, 0.8 + 0.3 * rnd(), c.dt * (0.4 + rnd()) * length(), c.sec + (rnd() < 0.5 ? c.dt / 2 : 0));
 }
 
@@ -519,14 +633,14 @@ function seeded(s) {            // same Take and same settings = same files
 // composes <bars> bars; returns, for every part, the list [start, end, pitch, velocity] in ticks (480 per quarter note)
 function compose(bars, take) {
 	const keep = [key, scl, keyDirty, rootIn, scaleIn, block, offset, cur, chosen, chord, names, again, breathIn, breathLeft, melFree, melPitch, arpI, arpDir,
-		bassFree, prevVoicing, perc, walk, wander, motif, phrase, canon, waveI, rnd, was, lastBeat];
+		bassFree, prevVoicing, perc, walk, wander, motif, phrase, canon, waveI, rnd, was, lastBeat, plan, bridge, due, go, prevKey];
 	const bps = (S.Sync ? tempo : S.Tempo) / 60, sb = stepBeats(), total = bars * barBeats(), end = Math.round(total * 480);
 	const tk = s => Math.round(s * bps * 480), parts = PARTS.map(() => []);
 	rnd = seeded(take); sink = [];
 	try {
 		key = S.Root; scl = S.Scale; keyDirty = 0; resetKeyTimers(); block = null; offset = 0; cur = 0; chosen = 0; chord = null; again = 1; was = 1;
 		breathLeft = 0; breathIn = nextBreath(); melFree = bassFree = 0; melPitch = 0; arpI = 0; arpDir = 1; prevVoicing = null; perc = []; walk = {};
-		wander = [0, 2, 4, 3]; motif = phrase = null; canon = []; waveI = -1;
+		wander = [0, 2, 4, 3]; motif = phrase = null; canon = []; waveI = -1; prevKey = -1; replan();
 		for (let n = 0; n * sb < total - 1e-6; n++) {
 			sink = [];
 			step(n, sb, bps, 1);                                          // one second of room, so Human can also play early
@@ -543,7 +657,7 @@ function compose(bars, take) {
 	} finally {
 		sink = null;
 		[key, scl, keyDirty, rootIn, scaleIn, block, offset, cur, chosen, chord, names, again, breathIn, breathLeft, melFree, melPitch, arpI, arpDir,
-			bassFree, prevVoicing, perc, walk, wander, motif, phrase, canon, waveI, rnd, was, lastBeat] = keep;
+			bassFree, prevVoicing, perc, walk, wander, motif, phrase, canon, waveI, rnd, was, lastBeat, plan, bridge, due, go, prevKey] = keep;
 	}
 	parts.forEach(l => {            // delayed hits can arrive after the next ones: sort and clean the overlaps
 		l.sort((a, b) => a[0] - b[0]);

@@ -4,7 +4,7 @@
 //
 // Grid (rows from the top):
 //   row 1      the four chords, four of the 12 Melody types
-//   row 2      the five parts on/off, Auto Key, (free), next four Melody types
+//   row 2      the five parts on/off, Auto Key, next Key Path (off = Direct), next four Melody types
 //   layout A   rows 3-7: Density of the five parts; row 8: Density of everything
 //   layout B   rows 3-6: Density, Evolve, Breath, Drift; rows 7-8: 16 snapshots (tap = recall; hold Save + tap = store; hold Clear + tap = erase)
 // Right column (top to bottom): 1 layout A/B, 2 Run, 3 Next chord, 4 New key, 5 Breathe, 7 Clear (B), 8 Save (B)
@@ -20,6 +20,7 @@ outlets = 2;
 const KEYS = __KEYS__;
 const cur = __INIT__;
 // </KEYS>
+const FIRST = Object.assign({}, cur);                           // values of the controls that an old snapshot does not have
 const PARTS = ["Melody", "Bass", "Chords", "Ghost", "Perc"];
 const FADERS_B = ["Density", "Evolve", "Breath", "Drift"];
 const NSLOT = 16, EMPTY = -99999;
@@ -101,6 +102,7 @@ function onPad(args) {
 	if (y === 1) {
 		if (x < 5) outlet(0, PARTS[x], cur[PARTS[x]] ? 0 : 1);
 		else if (x === 5) outlet(0, "Auto_Key", cur.Auto_Key ? 0 : 1);
+		else if (x === 6) outlet(0, "Key_Path", (Math.round(cur.Key_Path) + 1) % 7);
 		else if (x === 7) { page = (page + 1) % 3; drawGrid(); }
 		return;
 	}
@@ -147,7 +149,7 @@ function loadSnaps(a) {
 	const n = a.length % (NSLOT * KEYS.length) ? Math.floor(a.length / NSLOT) : KEYS.length;   // a set saved with fewer controls
 	for (let i = 0; i < NSLOT; i++) {
 		const s = a.slice(i * n, (i + 1) * n);
-		if (n && s.length === n && s[0] !== EMPTY) snaps[i] = KEYS.map((k, j) => (j < n ? s[j] : 0));
+		if (n && s.length === n && s[0] !== EMPTY) snaps[i] = KEYS.map((k, j) => (j < n ? s[j] : FIRST[k]));
 	}
 	drawGrid();
 }
@@ -165,7 +167,7 @@ function drawGrid() {
 	const m = Math.round(cur.Melody_Mode);
 	for (let x = 0; x < 4; x++) led(x + 4, 0, page * 4 + x === m ? C.white : PAGE[page]);
 	for (let x = 0; x < 5; x++) led(x, 1, cur[PARTS[x]] ? ON[x] : OFF[x]);
-	led(5, 1, cur.Auto_Key ? C.amber : C.dim); led(6, 1, C.off); led(7, 1, PAGE[page]);
+	led(5, 1, cur.Auto_Key ? C.amber : C.dim); led(6, 1, [C.dim, C.teal, C.blue, C.purple, C.amber, C.red, C.white][Math.round(cur.Key_Path)]); led(7, 1, PAGE[page]);
 	for (let y = 2; y < (layout ? 6 : 8); y++) {
 		const p = layout || y === 7 ? 2 : y - 2;
 		fader(y, cur[rowKey(y)], p === 3 ? 2 : ON[p], OFF[p]);

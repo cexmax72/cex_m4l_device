@@ -1,6 +1,6 @@
 // genera_device.js - cex_midi_Conductor and cex_midi_Part (MIDI effects)
 // Generates ../cex_midi_Conductor.amxd, ../cex_midi_Part.amxd, ../cd_layout.js, ../cd_launchpad.js, ../cd_parts.js, ../cd_flow.js, ../cd_mods.js.
-// The other scripts (cd_engine.js, cd_chords.js, cd_roll.js, cd_part.js, cd_map.js, cd_modview.js, cd_drag.js) are written by hand;
+// The other scripts (cd_engine.js, cd_chords.js, cd_keys.js, cd_roll.js, cd_part.js, cd_map.js, cd_modview.js, cd_drag.js) are written by hand;
 // the modulators of cex_midi_Part are partmod.genexpr (gen~).
 // Usage:  node genera_device.js
 // WARNING: it overwrites the generated files. If you edit the device by hand, bring the change into this generator.
@@ -192,18 +192,21 @@ const CTL = [
 	['Tempo', 'dial', 'Tempo', 30, 200, 90, { int: 1, unit: 0 }],
 	// new ones at the end: the snapshots stored in a set keep their order
 	['Progression', 'menu', 'Progr', ['Classic', 'Pedal', 'Falling', 'Rising', 'Wander'], 0],
-	['Chord Type', 'menu', 'Ch Type', ['Color', 'Triad', 'Seventh', 'Sus', 'Quartal', 'Open 5ths', 'Cluster', 'Drone'], 0]
+	['Chord Type', 'menu', 'Ch Type', ['Color', 'Triad', 'Seventh', 'Sus', 'Quartal', 'Open 5ths', 'Cluster', 'Drone'], 0],
+	['Key Path', 'menu', 'Key Path', ['Direct', 'Dim 7th', 'Common Tone', 'Mediants', 'Borrowed', 'Bass Walk', 'Mixed'], 0],
+	['Bridge', 'tab', 'Bridge', ['1/4', '1/2', '1'], 1]
 ];
 const KEYS = CTL.map(c => c[0].replace(/ /g, '_'));
 const BANKS = [
 	['Flow', ['Density', 'Evolve', 'Breath', 'Drift', 'Length', 'Human', 'Melody Mode', 'Color']],
 	['Parts', [...PARTS.map(p => p + ' Density'), 'Chord Time', 'Auto Key', 'Run']],
 	['Harmony', ['Scale', 'Root', 'Progression', 'Chord Type', 'Color', 'Chord Time', 'Auto Key', 'Melody Mode']],
-	['Time · Export', ['Sync', 'Step', 'Tempo', 'Run', 'Length', 'Human', 'Bars', 'Take']]
+	['Time · Export', ['Sync', 'Step', 'Tempo', 'Run', 'Length', 'Human', 'Bars', 'Take']],
+	['Key Path', ['Key Path', 'Bridge', 'Auto Key', 'Root', 'Scale', 'Chord Time', 'Progression', 'Chord Type']]
 ];
 
 // presentation rects: [layout A, layout B] (null = hidden in that layout)
-const W = 886, X = 786;          // X: the Export panel
+const W = 1012, KP = 126, X = 786;          // X: the Export panel; KP: width of the panel Key Path, which moves what is on its right
 const R = {
 	panBG: [[0, 0, W, 169], [0, 0, W, 169]],
 	panA1: [[2, 2, 186, 165], null], panA2: [[192, 2, 284, 165], null], panA3: [[480, 2, 146, 165], null],
@@ -227,7 +230,7 @@ const R = {
 	chords: [[8, 42, 174, 26], [8, 111, 264, 50]],
 	'Chord Time': [[8, 70, 46, 48], null], Color: [[56, 70, 46, 48], null],
 	next: [[106, 76, 76, 17], [636, 62, 69, 24]], 'Auto Key': [[106, 97, 76, 17], [636, 90, 69, 24]],
-	newkey: [null, [709, 62, 69, 24]], breathe: [null, [709, 90, 69, 24]],
+	newkey: [[72, 134, 110, 20], [709, 62, 69, 24]], breathe: [null, [709, 90, 69, 24]],
 	timer: [[6, 151, 182, 16], null], notes: [[6, 137, 182, 16], null],
 	Density: [[484, 21, 46, 48], null], Evolve: [[530, 21, 46, 48], null], Drift: [[576, 21, 46, 48], null],
 	Breath: [[484, 73, 46, 48], null], Length: [[530, 73, 46, 48], null], Human: [[576, 73, 46, 48], null],
@@ -245,6 +248,17 @@ PARTS.forEach((p, i) => {
 	R[p + ' Velocity'] = [[x + 2, 92, 46, 48], null];
 	R['lbl_oct' + i] = [[x, 144, 28, 16], null];
 	R[p + ' Oct'] = [[x + 25, 145, 24, 15], null];
+});
+
+// the panel Key Path: after Harmony, everything on its right moves
+const PAST = [190, 280];
+for (const k in R) if (k !== 'panBG') R[k] = R[k].map((r, i) => (r && r[0] >= PAST[i] ? [r[0] + KP, ...r.slice(1)] : r));
+R.newkey[0] = [198, 134, 110, 20];
+Object.assign(R, {
+	panK: [[192, 2, 122, 165], [282, 2, 122, 165]], lbl_path: [[196, 4, 90, 16], [286, 4, 90, 16]],
+	'Key Path': [[198, 22, 110, 15], [288, 22, 110, 15]], keys: [[198, 42, 110, 46], [288, 42, 110, 80]],
+	way: [[193, 91, 120, 16], [283, 125, 120, 16]],
+	lbl_bridge: [[196, 111, 40, 16], [286, 146, 40, 16]], Bridge: [[234, 111, 74, 15], [324, 146, 74, 15]]
 });
 
 // ---------- helpers shared by the two devices ----------
@@ -346,11 +360,14 @@ function conductor() {
 		place(b, k); P.link(b, 0, tb, 0); P.link(tb, 0, m, 0); P.link(m, 0, en, 0);
 	});
 	// displays
-	const ur = P.obj('route names chord notes timer title breath ev state flow', 400, 900);
+	const ur = P.obj('route names chord notes timer title breath ev state flow keys way', 400, 900);
 	P.link(en, 1, ur, 0);
 	const ch = P.v8ui('cd_chords.js', 1, 400, 1000, 174, 26); place(P.name(ch, 'chords'), 'chords'); P.link(ch, 0, en, 0);
 	const ro = P.v8ui('cd_roll.js', 0, 700, 1000, 300, 84); place(P.name(ro, 'roll'), 'roll');
 	[['names', 0, ch], ['chord', 1, ch], ['breath', 5, ro], ['ev', 6, ro]].forEach(([k, o, d], i) => { const p = P.obj('prepend ' + k, 400 + i * 120, 940); P.link(ur, o, p, 0); P.link(p, 0, d, 0); });
+	const ky = P.v8ui('cd_keys.js', 1, 2000, 1400, 110, 80), kp = P.obj('prepend keys', 2000, 1370), wy = label('way', '', 2200, 1400, LIGHT_TXT), wp = P.obj('prepend set', 2200, 1370);
+	place(P.name(ky, 'keys'), 'keys'); P.link(ur, 9, kp, 0); P.link(kp, 0, ky, 0); P.link(ky, 0, en, 0); P.link(ur, 10, wp, 0); P.link(wp, 0, wy, 0);
+	P.get(wy).textjustification = 1;
 	const rc = P.msg('clear', 900, 970); P.link(ht, 0, rc, 0); P.link(rc, 0, ro, 0);
 	[['notes', 2, LIGHT_TXT], ['timer', 3, GREY_TXT], ['title', 4, TEAL], ['flow', 8, PURPLE]].forEach(([k, o, c], i) => {
 		const t = label(k, k === 'title' ? 'Harmony' : k === 'flow' ? 'Flow' : '', 1050 + i * 200, 1000, c), p = P.obj('prepend set', 1050 + i * 200, 940);
@@ -381,7 +398,7 @@ function conductor() {
 	P.link(en, 3, gt, 1);                                            // Evolve, Breath and chord for the modulators of cex_midi_Part
 	faders('cd_parts.js', 'fparts', PARTS.map(p => p + ' Density'), 400);
 	faders('cd_flow.js', 'fflow', FLOW, 1050);
-	[['lbl_parts', 'Parts', BLUE], ['lbl_out', 'Time · Out'], ['lbl_play', 'Play'], ['lbl_exp', 'Export MIDI', TEAL], ['lbl_bars', 'Bars'], ['lbl_take', 'Take'], ['lbl_drag', 'Drag to a track'], ['lbl_mel', 'Melody'],
+	[['lbl_parts', 'Parts', BLUE], ['lbl_out', 'Time · Out'], ['lbl_play', 'Play'], ['lbl_exp', 'Export MIDI', TEAL], ['lbl_bars', 'Bars'], ['lbl_take', 'Take'], ['lbl_drag', 'Drag to a track'], ['lbl_mel', 'Melody'], ['lbl_path', 'Key Path', TEAL], ['lbl_bridge', 'Bridge'],
 		['lbl_link', 'Link'], ['lbl_this', 'This track plays'], ...PARTS.map((p, i) => ['lbl_oct' + i, 'Oct'])].forEach(([k, t, c], i) => label(k, t, 20 + i * 90, 1260, c));
 	// UI layout
 	const ui = P.tab('UI', 'UI', ['A', 'B'], 0, 1600, 900, 40, 15, 1); place(ui, 'UI');

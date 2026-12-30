@@ -1,8 +1,8 @@
-# cex_midi_Conductor e cex_midi_Part v1 — progetto
+# cex_midi_Conductor v2 e cex_midi_Part v1 — progetto
 
 Due MIDI effect per Max for Live. **`cex_midi_Conductor`** è un direttore generativo: compone cinque parti (melodia, basso, accordi, note fantasma, percussioni) su progressioni di accordi che cambiano tonalità e scala, con silenzi e movimenti lenti. **`cex_midi_Part`** è il suo aiutante: si mette su un'altra traccia e suona lì una delle cinque parti.
 
-**Stato (20/12/2026): v1 completa, provata in Live e confermata dall'utente.** Non ancora provati: la scelta della cartella di Export da dentro Live, Launchpad e Roto-Control con l'hardware.
+**Stato (30/12/2026): Conductor v2 (Key Path) completa, confermata in Live dall'utente. La v1 dei due device era stata confermata il 20/12/2026.** Senza una conferma specifica: la scelta della cartella di Export da dentro Live e la pagina Key Path del Roto-Control.
 
 Nei set da salvare si usano le copie congelate di `dist/`: quelle di questa cartella hanno bisogno dei file `cd_*.js` accanto.
 
@@ -27,7 +27,10 @@ Servono due device perché in Max for Live un device manda note a una sola altra
 | | Color | note in più negli accordi (da 0 a 2), con Chord Type Color |
 | | Next chord | accordo successivo, subito |
 | | Auto Key | tonica nuova ogni 20–40 s e scala nuova ogni 80–120 s, al primo cambio d'accordo. La scala cambia dentro il gruppo di quella scelta: prime quattro, giapponesi e Pelog, modi |
-| | New key (B) | tonica e scala nuove, subito |
+| | New key | tonica e scala nuove: subito con Direct, dopo il ponte con gli altri percorsi. Nel layout A è nel pannello Key Path |
+| Key Path | menu | come si prepara il cambio di tonalità (sezione *Percorsi*) |
+| | tastiera | ambra = tonica di adesso, verde = dove porta il percorso, bianco = la prossima. Un clic su un tasto verde ci va |
+| | Bridge | durata del ponte: 1/4, 1/2 o tutto un accordo |
 | Parts | tasto della parte | accesa o spenta |
 | | Density, Velocity, Oct | quante note, intensità, ottava |
 | Flow | Density | densità di tutto |
@@ -48,6 +51,25 @@ Servono due device perché in Max for Live un device manda note a una sola altra
 - **Scale:** Hirajoshi, Miyako, Ryukyu, Maj7, Live, Iwato, In Sen, Yo, Pelog (approssimata alle note temperate), Dorian, Phrygian, Lydian, Mixolydian, Aeolian, Harm Minor, Whole Tone.
 - **Progression:** Classic (quella della scala), Pedal (gli stessi accordi sul basso fermo alla tonica), Falling e Rising (gradi che scendono o salgono), Wander (tre accordi nuovi a ogni giro).
 - **Chord Type:** Color (secondo il dial), Triad, Seventh, Sus, Quartal (per quarte), Open 5ths, Cluster (tre note vicine), Drone (tonica e quinta sempre). Se la scala non ha l'intervallo esatto si usa la nota più vicina.
+
+### Percorsi
+
+| Path | Ponte | Da Do maggiore |
+|---|---|---|
+| Direct | nessuno: tonica a caso, come nella v1 | dove capita |
+| Dim 7th | un accordo diminuito, che è lo stesso per tre toniche nuove | D°7 → Mi♭, F°7 → Sol♭, A♭°7 → La |
+| Common Tone | una nota sola, tenuta, che appartiene ai due accordi di tonica | Sol → Mi♭ |
+| Mediants | nessuno: salto di terza | Mi♭, Mi, La♭, La |
+| Borrowed | accordi presi dal maggiore o minore opposto | Fa m → La♭; Fa m, Si♭ → Mi♭; Si♭ → Fa |
+| Bass Walk | l'accordo di tonica fermo, il basso scende per semitoni | Do/Si → Si♭, fino a Sol |
+| Mixed | uno dei cinque, ogni volta | |
+
+- Con **Auto Key** l'accordo prima del cambio è la tonica, il ponte ne occupa l'ultima parte e la tonalità nuova comincia con l'accordo dopo.
+- Con **New key** o un clic sulla tastiera il ponte parte dal quarto seguente e dura al massimo due battute (una nota o un accordo per quarto, almeno). Durante il ponte, Next chord, New key o un accordo cliccato lo chiudono e si arriva subito. A Live fermo il cambio è immediato.
+- Il clic cambia solo la tonica; New key cambia anche la scala, dentro il suo gruppo.
+- Nel ponte tutte le parti suonano solo le note del suo accordo, anche fuori scala; Breath non comincia finché la tonalità nuova non si è sentita.
+- Con Scale su Live il pannello non ha effetto: la tonalità la decide Live.
+- Un ponte di più accordi dura almeno un quarto per accordo, se l'accordo è abbastanza lungo.
 
 ### Melodia
 
@@ -111,7 +133,7 @@ Export compone subito, senza Play, un file `.mid` per ogni parte accesa. Se Live
 | Pad | Funzione |
 |---|---|
 | Riga 1 | quattro accordi; quattro tipi di Melody alla volta |
-| Riga 2 | cinque parti on/off; Auto Key; pad 8 = altri quattro tipi di Melody |
+| Riga 2 | cinque parti on/off; Auto Key; pad 7 = Key Path seguente (il colore dice quale); pad 8 = altri quattro tipi di Melody |
 | Righe 3–7 (layout A) | Density di Melody, Bass, Chords, Ghost, Perc |
 | Riga 8 (layout A) | Density di tutto |
 | Righe 3–6 (layout B) | Density, Evolve, Breath, Drift |
@@ -123,13 +145,14 @@ Export compone subito, senza Play, un file `.mid` per ogni parte accesa. Se Live
 - **Flow:** Density, Evolve, Breath, Drift, Length, Human, Melody Mode, Color.
 - **Parts:** Density delle cinque parti, Chord Time, Auto Key, Run.
 - **Harmony:** Scale, Root, Progression, Chord Type, Color, Chord Time, Auto Key, Melody Mode.
+- **Key Path:** Key Path, Bridge, Auto Key, Root, Scale, Chord Time, Progression, Chord Type.
 - **Time · Export:** Sync, Step, Tempo, Run, Length, Human, Bars, Take.
 - `cex_midi_Part`: pagine *Part*, *Modulators*, *Sync*, *Map Depth* (1–8), *Map Source* (1–8).
 
 ## File
 
 - `cex_midi_Conductor.amxd`, `cex_midi_Part.amxd`: i device, scritti da `other/genera_device.js` (`node genera_device.js`), che scrive anche `cd_layout.js`, `cd_launchpad.js`, `cd_parts.js`, `cd_flow.js` e `cd_mods.js`.
-- `cd_engine.js`: composizione ed export. `cd_chords.js`, `cd_roll.js`: accordi e note sul pannello. `cd_drag.js`: parti da trascinare. `cex.dragfile.mxe64`: external nostro che avvia il trascinamento (sorgente in `cex_externals`). `cd_part.js`: spia del Part. `cd_map.js`, `cd_modview.js`: mapping e curve dei modulatori.
+- `cd_engine.js`: composizione ed export. `cd_chords.js`, `cd_keys.js`, `cd_roll.js`: accordi, tastiera di Key Path e note sul pannello. `other/test/keypath_test.js`: prova dei percorsi senza Max. `cd_drag.js`: parti da trascinare. `cex.dragfile.mxe64`: external nostro che avvia il trascinamento (sorgente in `cex_externals`). `cd_part.js`: spia del Part. `cd_map.js`, `cd_modview.js`: mapping e curve dei modulatori.
 
 ## Prove
 
@@ -139,17 +162,8 @@ Export compone subito, senza Play, un file `.mid` per ogni parte accesa. Se Live
 - **Aggiunte, Max:** file scritti in una cartella con spazi nel nome e mai sovrascritti, anche durante Play; tutte le sorgenti del Part misurate (corretta Pitch, che restava fissa). Console senza errori.
 - **Aggiunte, Live:** set della v1 riaperto con tutte le impostazioni, tre mapping su Analog attivi e ancora presenti dopo salvataggio e riapertura, melodia Motif, layout B. Trascinamento provato in Session e in Arrangement, a musica ferma e in riproduzione, con una parte, con All e annullandolo: clip giuste e lunghe quanto Bars. Scelta della cartella dell'export da provare a mano; Launchpad e Roto-Control da provare con l'hardware.
 
-## Da fare
-
-Non ancora iniziato (30/12/2026).
-
-- [ ] **Percorsi armonici** (idea da J. Anthony Allen, *Advanced Music Theory*, 2026): oggi Auto Key e New key scelgono tonica e scala nuove a caso. Aggiungere cambi di tonalità preparati da un accordo, con regole riscritte da noi:
-  - settima diminuita come perno: lo stesso accordo porta a 8 tonalità (cap. 8);
-  - nota comune tenuta mentre cambia l'accordo sotto, per esempio da Do a Mi♭ (cap. 8);
-  - medianti cromatiche e accordi presi in prestito, come IV–iv e ♭VII (cap. 6 e 7);
-  - basso che scende per semitoni sotto l'accordo (cap. 7).
-  - L'Appendice 2 applica 15 varianti allo stesso giro (Do, La m, Fa, Re m, Sol, Do): buon banco di prova.
-  - Da decidere: voci nuove in Progression o un controllo a parte, e come trattare le scale senza questi accordi (giapponesi, Pelog, Live).
+- **Key Path, simulazione:** 540 esecuzioni di 4 minuti (6 percorsi, 15 scale, oltre un milione di note): nessuna nota fuori dalla scala o dall'accordo del ponte, ogni tonalità nuova comincia dal primo accordo. Con Direct 64 export su 64 sono identici alla v1. Gli export con lo stesso Take sono uguali e non disturbano chi suona; gli snapshot della v1 si caricano con Direct.
+- **Key Path, Max:** ponti Dim 7th, Bass Walk e Common Tone suonati con il trasporto, 584 eventi e nessuna nota appesa; clic veri su tastiera, New key, Bridge e layout; console senza errori del device. Da provare in Live e con il Launchpad.
 
 ## Storia
 
@@ -161,3 +175,4 @@ Non ancora iniziato (30/12/2026).
 | 20/12/2026 | Aggiunte chieste dall'utente dopo la prova in Live: export MIDI per parte, 12 melodie, 16 scale, progressioni e tipi d'accordo; nel Part tre modulatori e 8 mapping. |
 | 20/12/2026 | Parti MIDI da trascinare sulle tracce di Live, con l'external `cex.dragfile`; corretta la lunghezza delle clip importate. |
 | 20/12/2026 | Confermata dall'utente in Live: completa. |
+| 30/12/2026 | Conductor v2: pannello Key Path, cambi di tonalità preparati da un ponte. L'idea viene da J. Anthony Allen, *Advanced Music Theory* (cap. 6, 7 e 8), con regole nostre. Mockup in `other/mockup_key_path.html`. |

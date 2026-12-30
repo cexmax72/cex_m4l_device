@@ -55,7 +55,7 @@ Il nome porta alla scheda del device. Tutti sono completi e provati in Live.
 |---|---|---|---|
 | [cex_midi_RandomSeq](#cex_midi_randomseq) | Ritmi e note casuali in scala, con memoria | Marbles | v3 |
 | [cex_midi_DrumMap](#cex_midi_drummap) | Batteria da una mappa di ritmi, Euclid e Sieve | Grids | v3 |
-| [cex_midi_Conductor e cex_midi_Part](#cex_midi_conductor-e-cex_midi_part) | Direttore generativo a cinque parti (due device) | un'idea di AMBIENTWS | v1 |
+| [cex_midi_Conductor e cex_midi_Part](#cex_midi_conductor-e-cex_midi_part) | Direttore generativo a cinque parti (due device) | un'idea di AMBIENTWS | v2, v1 |
 | [cex_midi_Permute](#cex_midi_permute) | Melodie numerate: tutti gli ordini di 8 note | permutazioni di Mersenne | v1 |
 
 ### Modulatori
@@ -1062,12 +1062,13 @@ Un direttore generativo per musica ambient: compone cinque parti (melodia, basso
 ![cex_midi_Part](docs/img/cex_midi_Part.png)
 
 - **Harmony:** scale Hirajoshi, Miyako, Ryukyu, Maj7 o quella del set di Live, quattro accordi cliccabili, durata dell'accordo da 1/2 a 16 battute, Color (note in più), Next chord. **Auto Key** cambia tonica ogni 20–40 s e scala ogni 80–120 s.
+- **Key Path (v2):** come si prepara il cambio di tonalità: settima diminuita, nota comune, medianti, accordi presi in prestito, basso che scende per semitoni, o Direct (a caso, come nella v1). La tastiera mostra dove si può andare e un clic ci porta; **Bridge** è la durata del passaggio.
 - **Parts:** per ogni parte on/off, Density, Velocity e ottava. Le percussioni usano le note 36, 38, 42, 46 di un Drum Rack.
 - **Flow:** Density di tutto, **Evolve** (movimenti lenti), **Breath** (silenzi di 5–8 s in cui tacciono tutte le parti, annunciati nel titolo del pannello; a 0 non ce ne sono), **Drift** (percussioni irregolari), Length, Human, melodia libera o ad arpeggio.
 - **Time · Out:** Sync a Live o tempo proprio, griglia 1/4–1/16, Link 1–4 (fino a quattro direttori insieme), parte suonata su questa traccia.
 - **cex_midi_Part:** parte, Link, Transp, Velo; la spia dice se il direttore c'è.
 - **Launchpad:** accordi, melodia, parti e Auto Key nelle prime due righe; densità delle parti (A) o Flow e 16 snapshot (B); a destra Run, Next chord, New key, Breathe.
-- **Roto-Control:** pagine *Flow*, *Parts*, *Harmony · Time*; *Part* nel device piccolo.
+- **Roto-Control:** pagine *Flow*, *Parts*, *Harmony*, *Time · Export*, *Key Path*; *Part* nel device piccolo.
 
 - **Armonia:** 16 scale, 5 progressioni, 8 tipi d'accordo. **Melodia:** 12 tipi, dagli arpeggi a Motif, Answer e Canon.
 - **Export MIDI:** un file `.mid` per ogni parte accesa, da 4 a 128 battute, senza premere Play. **Take** numera le versioni. Le stesse parti si trascinano dal device su una traccia di Live, una alla volta o tutte con **All** (solo Windows).
@@ -1350,8 +1351,6 @@ I device si modificano **nel generatore**, mai a mano in Max: `node genera_devic
 - I modulatori non diventano plug-in, perché un VST3 non muove i parametri di altri device: i loro motori diventano modulazioni interne degli instrument.
 - Il Roto-Control funziona con i parametri del plug-in; l'integrazione del Launchpad si perde, perché usa le API di Live.
 
-**Percorsi armonici in cex_midi_Conductor:** cambi di tonalità preparati da un accordo (settima diminuita, nota comune, medianti cromatiche), da Allen, *Advanced Music Theory*. Dettagli in *Da fare* nella [scheda tecnica](cex_midi_Conductor/cex_midi_Conductor_PROGETTO.md).
-
 ### Scartate
 
 - **Device congelati per Mac.**
@@ -1373,6 +1372,7 @@ La storia di ogni device è nella sua scheda tecnica.
 | 23–24/12/2026 | OrbitDrum e Keyframer v3. Meno CPU in quasi tutti i device, Terrain v2 con il tasto Eco |
 | 27/12/2026 | Shatter |
 | 29/12/2026 | MorphDrum |
+| 30/12/2026 | Conductor v2: Key Path |
 
 ## Crediti e licenze
 
