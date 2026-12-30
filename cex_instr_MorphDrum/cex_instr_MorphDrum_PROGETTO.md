@@ -20,6 +20,7 @@ Formato dei buffer: nelle prime righe di `sequencer.genexpr`.
 
 - `other/genera_device.js` scrive il device e gli script da `other/templates/`. Non modificare i `md_*.js` nella cartella principale.
 - `templates/model.js` ripete in JavaScript le scelte del sequencer: lo usano display, Launchpad e To Clip. Se cambia una formula in `sequencer.genexpr` va cambiata anche lì (`other/test/` confronta i due).
+- Mappa del Launchpad: nel README generale, scritta da `launchpad_schemi.js` nella cartella principale.
 - Pattern, suoni, mute e snapshot stanno in un pattr nascosto (`md_store`). I parametri per voce servono solo all'automazione.
 - Le manopole della voce scelta non sono automatizzabili: si automatizza `Kick Pitch` e simili.
 

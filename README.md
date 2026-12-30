@@ -90,7 +90,7 @@ I modulatori hanno due versioni nella stessa cartella: `cex_midi_…`, che parte
 2. Chiudi Live e Max e installa gli oggetti vb.mi: in PowerShell, dalla cartella `vb.mi-win64`, `powershell -ExecutionPolicy Bypass -File install.ps1` ([dettagli](vb.mi-win64/README.md)). Usa queste build anche se vb.mi è già installato: alcune hanno correzioni che il package originale non ha.
 3. Crea le copie congelate con `node congela_device.js` (serve Node.js).
 4. Nel browser di Live aggiungi la cartella `dist/` ai **Places** e trascina il device su una traccia: gli instrument su una traccia MIDI, gli audio effect dopo uno strumento o su una traccia audio, i MIDI effect prima di uno strumento.
-5. **Launchpad:** in *Preferenze → Link, Tempo & MIDI* il Launchpad Mini MK3 deve essere attivo come Control Surface; poi accendi **Launchpad** sul device.
+5. **Launchpad:** in *Preferenze → Link, Tempo & MIDI* il Launchpad Mini MK3 deve essere attivo come Control Surface; poi accendi **Launchpad** sul device. Lo schema dei pad e la tabella dei tasti sono nella parte che si apre di ogni device. Le righe si contano dall'alto, i tasti a destra dall'alto in basso; i tasti in alto non sono usati. I colori sono quelli veri, in uno stato di esempio.
 6. **Roto-Control:** in modalità Plugin fai il **Learn** dei parametri secondo le pagine scritte nella scheda. Basta una volta per device.
 
 Usano gli oggetti vb.mi: `cex_instr_MacroVoice`, `cex_instr_ShapeOsc`, `cex_instr_Strings`, `cex_instr_Wavetable`, `cex_instr_HarmOsc`, `cex_audio_Spectral`, `cex_audio_Reverb`, `cex_audio_ModalFx`, `cex_audio_CrossMod`, `cex_midi_RandomSeq`, `cex_midi_DrumMap`, `cex_mod_TideMod`, `cex_mod_RandomMod`. Se mancano, il device si carica ma non suona e la console di Max scrive `vb.mi.…~: No such object`. Gli altri device non ne hanno bisogno.
@@ -124,8 +124,28 @@ Synth polifonico (da 1 a 8 voci) basato sul macro-oscillatore di Plaits: **24 mo
 - **Env mod:** quanto l'inviluppo interno modula FM, Timbre e Morph; Velo per la sensibilità alla dinamica.
 - **Gate:** low pass gate con Decay e Colour; modo **Ping** (colpo, come sul modulo) o **Hold** (suona finché tieni la nota).
 - **Output:** uscita principale/ausiliaria, livello, numero di voci, **Poly/Mono** (Mono con legato e Glide), estensione del pitch bend.
-- **Launchpad:** righe 1–3 = i 24 motori; righe 4–8 = tastiera nella scala del Live set, in tutti e due i layout, o 40 snapshot; colonna destra = A/B, ottava, tastiera/snapshot (tasto 6), Clear e Save.
 - **Roto-Control:** pagina *Voice* (Engine, Freq, Harmonics, Timbre, Morph, FM amt, Tim amt, Mor amt) e pagina *Gate/Out* (Decay, Colour, Out/Aux, Level, Glide, Velo, Voices, Bend).
+
+<!-- launchpad:cex_instr_MacroVoice -->
+**Launchpad Mini MK3**
+
+![cex_instr_MacroVoice, mappa del Launchpad](docs/img/cex_instr_MacroVoice_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1–3 | i 24 motori, un gruppo per riga (bianco = in uso) |
+| 4–8, tastiera | tastiera nella tonalità e scala del set di Live (nello schema: do maggiore); blu = tonica. Ogni riga sale di tre gradi |
+| 4–8, snapshot | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia il layout del device; sul Launchpad i pad restano uguali |
+| 3 | tastiera un'ottava più su |
+| 4 | tastiera un'ottava più giù |
+| 6 | scambia tastiera e snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -164,8 +184,29 @@ Macro-oscillatore polifonico con 48 modelli: analogici, sync, triple, filtri dig
   - Tre quantità: **Timbre**, **Color** e **Pitch** (±12 st, per vibrato e trilli).
 - **Pitch Env** (v3): a ogni nota l'altezza parte da **Amount** semitoni sopra o sotto (±48) e torna alla nota in **Decay**, con una caduta prima veloce e poi più lenta. Serve per cassa e tom con i modelli percussivi, anche nel modo Strike.
 - **Oct** (v4): allarga o stringe le ottave della tastiera, da −20 a +20 cent per ottava, con C3 fermo. Vale anche per gli accordi; con Scale accesa è spento. Sul Roto-Control è nella pagina *Tuning*.
-- **Launchpad:** righe 1–6 i 48 modelli, un pad per modello, colorati per famiglia; righe 7–8 fader Timbre e Color, in tutti e due i layout; il sesto tasto della colonna destra li scambia con i 16 snapshot. Nella v2: secondo tasto della colonna destra Chord acceso/spento, quinto tasto seconda pagina dei fader (tipo di accordo e Width). Nella v3 lo stesso tasto ha una terza pagina: LFO Rate e Pitch Env Amount.
 - **Roto-Control:** pagina *Tone* (Model, Timbre, Color, Env›T, Env›C, Coarse, Fine, Drift) e pagina *Env/Out* (Attack, Decay, Sustain, Release, Rate, Bits, Level, Glide); pagina *Chord* (Chord, Chord Type, Chord Notes, Detune, Width, Timbre, Color, Level); pagina *LFO · Pitch* (LFO Rate, LFO Shape, LFO Timbre, LFO Color, LFO Pitch, PEnv Amount, PEnv Decay, LFO Sync).
+
+<!-- launchpad:cex_instr_ShapeOsc -->
+**Launchpad Mini MK3**
+
+![cex_instr_ShapeOsc, mappa del Launchpad](docs/img/cex_instr_ShapeOsc_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1–6 | i 48 modelli, colorati per famiglia (bianco = in uso) |
+| 7, fader | **Timbre**; pagina 2: **Chord Type**; pagina 3: **LFO Rate** |
+| 8, fader | **Color**; pagina 2: **Width**; pagina 3: **Pitch Env Amount** |
+| 7–8, snapshot | 16 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia il layout del device; sul Launchpad i pad restano uguali |
+| 2 | **Chord** acceso o spento |
+| 5 | pagina seguente dei fader (tre pagine) |
+| 6 | scambia fader e snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -199,8 +240,32 @@ Voce modale polifonica: un eccitatore (arco, soffio, colpo) fa suonare un risona
   - **Buzz** è il ronzio del ponticello e vale solo con Trumpet marine: si sente bene con Bow e Blow.
 - Con il modello **Strings** Geometry sceglie uno fra 11 accordi, e il nome si legge sotto i modelli (nel layout B, sul pad). Con l'LFO su **Step** e >Geo a 0.4 esce una sequenza di quattro accordi a tempo.
 - Il layout B ha i tasti grandi dei modelli, tre fader per mescolare Bow, Blow e Strike, **Timbre** (muove insieme i tre timbri) e il pad XY Geometry/Brightness.
-- **Launchpad:** riga 1 modelli e numero di voci; righe 2–4 fader Bow, Blow e Strike; righe 5–8 tastiera nella scala del Live set, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot, il secondo è Freeze. Premere Modal quando è già acceso passa al materiale dopo.
 - **Roto-Control:** pagina *Exciter* (Bow, Blow, Strike, Contour, Flow, Mallet, Bow T, Strike T), pagina *Resonator* (Geometry, Brightness, Damping, Position, Space, Blow T, Transp, Level), pagina *Motion* (LFO Rate, LFO Shape, >Geo, >Pos, >Bright, Freeze, WAV, Space) e pagina *Material* (Material, Inharm, Buzz, Damping, Brightness, Position, Space, Level).
+
+<!-- launchpad:cex_instr_ModalVoice -->
+**Launchpad Mini MK3**
+
+![cex_instr_ModalVoice, mappa del Launchpad](docs/img/cex_instr_ModalVoice_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | modello e numero di voci. **Modal**, premuto quando è già in uso, passa al materiale seguente (ambra) |
+| 2 | **Bow** (arco) |
+| 3 | **Blow** (soffio) |
+| 4 | **Strike** (colpo) |
+| 5–8, tastiera | tastiera nella tonalità e scala del set di Live (nello schema: do maggiore); blu = tonica. Ogni riga sale di tre gradi |
+| 5–8, snapshot | 32 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia il layout del device; sul Launchpad i pad restano uguali |
+| 2 | **Freeze** acceso o spento |
+| 3 | tastiera un'ottava più su |
+| 4 | tastiera un'ottava più giù |
+| 6 | scambia tastiera e snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -226,8 +291,30 @@ Synth basato sul risonatore di Rings: ogni nota MIDI "pizzica" il risonatore con
 - **Output:** Width (stereo dalle uscite Out/Aux di Rings) e Level.
 - **Exciter · Body (v2):** quattro modi di suonare la corda: **Pluck** (quello della v1), **Mallet** (colpo di martelletto), **Bow** (archetto) e **Blow** (soffio), gli ultimi due continui finché tieni la nota. **Exc Tone** e **Exc Time** ne cambiano timbro e durata (per Bow e Blow l'attacco), e insieme la durata e il colore di Noise. La cassa (**Guitar, Violin, Box**) aggiunge tre risonanze fisse dopo la corda, **Body** ne regola la quantità. **Strum** suona le note di un accordo una dopo l'altra, verso l'acuto (+) o verso il grave (−), fino a 120 ms tra una e l'altra: funziona meglio con Voices 2 o 4.
 - **Layout B:** pad XY Brightness/Damping, LED delle voci, oscilloscopio.
-- **Launchpad:** secondo tasto della colonna destra = eccitatore successivo; riga 1 = 6 modelli, Synth, Voices; righe 2–3 = 16 passi di Structure (gli accordi nel modello Chords); righe 4–8 = tastiera in scala, in tutti e due i layout; il sesto tasto della colonna destra la scambia con i 40 snapshot.
 - **Roto-Control:** pagina *Resonator* (Structure, Brightness, Damping, Position, Transp, Fine, Velo, Width), pagina *Play/Out* (Model, Synth, Poly, Noise, Bend, Level) e pagina *Exciter/Body* (Exciter, Exc Tone, Exc Time, Noise, Body Type, Body, Strum, Velo).
+
+<!-- launchpad:cex_instr_Strings -->
+**Launchpad Mini MK3**
+
+![cex_instr_Strings, mappa del Launchpad](docs/img/cex_instr_Strings_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | i sei modelli, **Synth** acceso o spento, **Poly** (1, 2 o 4 voci) |
+| 2–3 | **Structure** in 16 passi; con il modello Chords sono gli accordi |
+| 4–8, tastiera | tastiera nella tonalità e scala del set di Live (nello schema: do maggiore); blu = tonica. Ogni riga sale di tre gradi |
+| 4–8, snapshot | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia il layout del device; sul Launchpad i pad restano uguali |
+| 2 | eccitatore seguente: Pluck, Mallet, Bow, Blow |
+| 3 | tastiera un'ottava più su |
+| 4 | tastiera un'ottava più giù |
+| 6 | scambia tastiera e snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -263,8 +350,33 @@ Synth polifonico costruito sull'oscillatore di Tides 2: una forma d'onda sola, s
 - **LFO** (v3, pannello a destra): uno per tutte le voci, libero con **Rate** o a tempo di Live con **Sync** e la divisione; forme Sine, Tri, Saw, Sq, S&H.
   - Quattro quantità bipolari: **Shape**, **Slope**, **Smooth** e **Shift**. In Chord, Shift fa passare da un accordo all'altro; in Phase fa ruotare le copie.
 - **Oct** (v4): allarga o stringe le ottave della tastiera, da −20 a +20 cent per ottava, con C3 fermo. Vale anche per gli accordi. Sul Roto-Control è nella pagina *Tuning*.
-- **Launchpad:** riga 1 i quattro preset e il numero di voci; righe 2–4 fader Shape, Slope e Smooth; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot. Nella v2: secondo tasto della colonna destra Chord acceso/spento, quinto tasto seconda pagina dei fader (Shift, Detune, Width). Nella v3 il secondo tasto passa da Off a Chord a Phase, e il quinto ha una terza pagina: LFO Rate, LFO > Shape, LFO > Shift.
 - **Roto-Control:** pagina *Wave · Mod* (Shape, Slope, Smooth, Mod Amt, Mod Attack, Mod Decay, Shape Mod, Smooth Mod) e pagina *Amp · Out* (Attack, Decay, Sustain, Release, Slope Mod, Transp, Glide, Level); pagina *Chord* (Chord, Shift, Detune, Width, Shape, Slope, Smooth, Level); pagina *Output · LFO* (Output, Shift, Width, LFO Rate, LFO > Shape, LFO > Slope, LFO > Smooth, LFO > Shift).
+
+<!-- launchpad:cex_instr_TideOsc -->
+**Launchpad Mini MK3**
+
+![cex_instr_TideOsc, mappa del Launchpad](docs/img/cex_instr_TideOsc_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | le quattro onde di partenza e il numero di voci |
+| 2 | **Shape**; pagina 2: **Shift**; pagina 3: **LFO Rate** |
+| 3 | **Slope**; pagina 2: **Detune**; pagina 3: **LFO > Shape** |
+| 4 | **Smooth**; pagina 2: **Width**; pagina 3: **LFO > Shift** |
+| 5–8, tastiera | tastiera nella tonalità e scala del set di Live (nello schema: do maggiore); blu = tonica. Ogni riga sale di tre gradi |
+| 5–8, snapshot | 32 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia il layout del device; sul Launchpad i pad restano uguali |
+| 2 | passa da Off a Chord a Phase |
+| 3 | tastiera un'ottava più su |
+| 4 | tastiera un'ottava più giù |
+| 5 | pagina seguente dei fader (tre pagine) |
+| 6 | scambia tastiera e snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -296,8 +408,33 @@ Synth wavetable polifonico costruito sul firmware non ufficiale "sheep" di Tides
 - **Path** (v3, pannello a destra): la forma del giro dell'LFO sulla mappa: **Circle** (quello di prima), **Line**, **Square**, **Eight** o **Walk** (una passeggiata casuale che a ogni giro va verso un punto nuovo vicino). LFO Rate dà la velocità, Orbit l'ampiezza; il percorso si vede sulla griglia e nel riquadro del pannello.
 - **Snap** (v3): X e Y saltano da un'onda all'altra della griglia 8×8 invece di sfumare, anche con gli inviluppi e con l'Offset dell'Unison. Con l'LFO a tempo il timbro cambia a gradini.
 - **Oct** (v4): allarga o stringe le ottave della tastiera, da −20 a +20 cent per ottava, con C3 fermo. Sul Roto-Control è nella pagina *Tuning*.
-- **Launchpad:** riga 1 i tre banchi e il numero di voci; righe 2–4 fader X, Y e Smooth; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot. Nella v2: secondo tasto della colonna destra 1 o 2 copie, quinto tasto seconda pagina dei fader (Detune, Width, Offset). Nella v3 il quarto pad della riga 1 passa al percorso successivo (il colore dice quale) e il quinto tasto ha una terza pagina: LFO Rate, Orbit, Env>X.
 - **Roto-Control:** pagina *Wave · Mix* (X, Y, Smooth, Bank, Wave, Square, Bit, Orbit) e pagina *Mod · Amp* (Env Attack, Env Decay, Env X, Env Y, LFO Rate, Attack, Release, Level); pagina *Unison* (Unison, Detune, Width, Offset, X, Y, Orbit, Level); pagina *Path* (Path, Snap, LFO Rate, Orbit, Env X, Env Y, X, Y).
+
+<!-- launchpad:cex_instr_Wavetable -->
+**Launchpad Mini MK3**
+
+![cex_instr_Wavetable, mappa del Launchpad](docs/img/cex_instr_Wavetable_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | i tre banchi; **Path** passa al percorso seguente (Circle, Line, Square, Eight, Walk: il colore dice quale); numero di voci |
+| 2 | **X**; pagina 2: **Detune**; pagina 3: **LFO Rate** |
+| 3 | **Y**; pagina 2: **Width**; pagina 3: **Orbit** |
+| 4 | **Smooth**; pagina 2: **Offset**; pagina 3: **Env > X** |
+| 5–8, tastiera | tastiera nella tonalità e scala del set di Live (nello schema: do maggiore); blu = tonica. Ogni riga sale di tre gradi |
+| 5–8, snapshot | 32 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia il layout del device; sul Launchpad i pad restano uguali |
+| 2 | 1 o 2 copie |
+| 3 | tastiera un'ottava più su |
+| 4 | tastiera un'ottava più giù |
+| 5 | pagina seguente dei fader (tre pagine) |
+| 6 | scambia tastiera e snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -335,8 +472,33 @@ Synth additivo polifonico costruito su Two Bumps (firmware "parasites" di Tides 
   - **Auto Shuffle** rimescola da solo: a ogni nota (Note) o a tempo di Live (da 1/1 a 1/16). Lo Shuffle ora non fa più clic.
 - Il layout B ha il pad Bump 1 × Bump 2 con l'orbita, quattro fader per il mix e i controlli principali di modulazione e uscita.
 - **Oct** (v3): allarga o stringe le ottave della tastiera, da −20 a +20 cent per ottava, con C3 fermo. Sul Roto-Control è nella pagina *Tuning*.
-- **Launchpad:** riga 1 Odd, All, Oct, Shuffle e il numero di voci; righe 2–4 fader Bump 1, Bump 2 e Shape; righe 5–8 tastiera, in tutti e due i layout. Nella colonna destra il secondo tasto passa alla scelta successiva di Auto Shuffle, il quinto porta i fader su Width, Walk e Detune, il sesto scambia la tastiera con i 32 snapshot.
 - **Roto-Control:** pagina *Harm · Mix* (Bump 1, Bump 2, Shape, Harmonics, Main, Perm, 1-bit, Sub), pagina *Mod · Amp* (Env A, Env D, Env>B1, Env>B2, LFO Rate, Attack, Release, Level) e pagina *Stereo · Shuffle* (Width, Auto Shuffle, Unison, Detune, Walk, Orbit, LFO Rate, Shape).
+
+<!-- launchpad:cex_instr_HarmOsc -->
+**Launchpad Mini MK3**
+
+![cex_instr_HarmOsc, mappa del Launchpad](docs/img/cex_instr_HarmOsc_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | serie delle armoniche, **Shuffle** (le rimescola) e numero di voci |
+| 2 | **Bump 1**; pagina 2: **Width** |
+| 3 | **Bump 2**; pagina 2: **Walk** |
+| 4 | **Shape**; pagina 2: **Detune** |
+| 5–8, tastiera | tastiera nella tonalità e scala del set di Live (nello schema: do maggiore); blu = tonica. Ogni riga sale di tre gradi |
+| 5–8, snapshot | 32 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia il layout del device; sul Launchpad i pad restano uguali |
+| 2 | scelta seguente di **Auto Shuffle**: Off, Note, 1/1 … 1/16 |
+| 3 | tastiera un'ottava più su |
+| 4 | tastiera un'ottava più giù |
+| 5 | altra pagina dei fader (due pagine) |
+| 6 | scambia tastiera e snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -373,8 +535,33 @@ Synth polifonico a tabella d'onda: scegli un banco di 64 forme d'onda e ti muovi
   - Il display mostra l'onda deformata; nel layout A anche quella originale in trasparenza.
   - Le note acute restano pulite: la tabella diventa più scura quando il Warp la legge più in fretta. Con Warp spento il suono è quello della v2.
 - **Spectral** (v3): **Stretch** allarga o stringe le armoniche, **Smear** le spande sulle vicine. Agiscono sul banco intero, con il crossfade di Fade; **Reset** le riporta a 0.
-- **Launchpad:** riga 1 i cinque banchi; righe 2–4 fader Position, Env>Pos e LFO>Pos; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot. Nella v2: secondo tasto della colonna destra 1, 2 o 4 copie, quinto tasto seconda pagina dei fader (Detune, Width, Offset). Nella v3: pad 6 della riga 1 il Warp successivo, terza pagina dei fader (Amount, Stretch, Smear).
 - **Roto-Control:** pagina *Table* (Position, Bank, Fade, Env>Pos, LFO>Pos, LFO Rate, Sub, Level) e pagina *Amp* (Attack, Decay, Sustain, Release, Env A, Env D, Glide, Velo); pagina *Unison* (Unison, Detune, Width, Offset, Position, Env>Pos, LFO>Pos, Level); pagina *Warp · Spectral* (Warp, Amount, Ratio, Env, LFO, Stretch, Smear, Position).
+
+<!-- launchpad:cex_instr_TableOsc -->
+**Launchpad Mini MK3**
+
+![cex_instr_TableOsc, mappa del Launchpad](docs/img/cex_instr_TableOsc_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | i cinque banchi; **Warp** passa al tipo seguente (Off, FM, PW, Sync, Fold: il colore dice quale) |
+| 2 | **Position**; pagina 2: **Detune**; pagina 3: **Warp Amount** |
+| 3 | **Env > Pos**; pagina 2: **Width**; pagina 3: **Stretch** |
+| 4 | **LFO > Pos**; pagina 2: **Offset**; pagina 3: **Smear** |
+| 5–8, tastiera | tastiera nella tonalità e scala del set di Live (nello schema: do maggiore); blu = tonica. Ogni riga sale di tre gradi |
+| 5–8, snapshot | 32 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia il layout del device; sul Launchpad i pad restano uguali |
+| 2 | 1, 2 o 4 copie |
+| 3 | tastiera un'ottava più su |
+| 4 | tastiera un'ottava più giù |
+| 5 | pagina seguente dei fader (tre pagine) |
+| 6 | scambia tastiera e snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -412,8 +599,32 @@ Synth polifonico additivo: disegni col mouse il volume di 32 armoniche in due sp
 - **Amp:** ADSR. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
 - Il layout B ha l'editor grande, i fader Morph, Tilt e Odd/Even e i controlli principali.
 - **Oct** (v3): allarga o stringe le ottave della tastiera, da −20 a +20 cent per ottava, con C3 fermo. Stretch invece allarga le armoniche. Sul Roto-Control è nella pagina *Tuning*.
-- **Launchpad:** riga 1 le sei forme (Saw … Rand), Edit B e A → B; righe 2–4 fader Morph, Tilt e Odd/Even (con il secondo tasto della colonna destra: Damp, Width e Drift); righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot.
 - **Roto-Control:** pagina *Shape* (Morph, Tilt, Odd/Even, Stretch, Partials, Env>Mor, LFO>Mor, Level) e pagina *Mod · Amp* (Env A, Env D, Env>Tilt, LFO Rate, Attack, Decay, Release, Transp), pagina *Motion* (Damp, Width, Drift, Morph, Stretch, Env>Tilt, Attack, Release).
+
+<!-- launchpad:cex_instr_Additive -->
+**Launchpad Mini MK3**
+
+![cex_instr_Additive, mappa del Launchpad](docs/img/cex_instr_Additive_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | le sei forme per lo spettro che stai modificando; **Edit B** sceglie quale dei due (acceso = B); **A > B** copia A in B |
+| 2 | **Morph**; pagina 2: **Damp** |
+| 3 | **Tilt**; pagina 2: **Width** |
+| 4 | **Odd/Even**; pagina 2: **Drift** |
+| 5–8, tastiera | tastiera nella tonalità e scala del set di Live (nello schema: do maggiore); blu = tonica. Ogni riga sale di tre gradi |
+| 5–8, snapshot | 32 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia il layout del device; sul Launchpad i pad restano uguali |
+| 2 | altra pagina dei fader (due pagine) |
+| 3 | tastiera un'ottava più su |
+| 4 | tastiera un'ottava più giù |
+| 6 | scambia tastiera e snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -448,8 +659,33 @@ Synth polifonico con la sintesi stocastica dinamica di Iannis Xenakis (GENDYN). 
 - **Mod:** inviluppo Env A/Env D su Amp Step e Dur Step (Env>Amp, Env>Dur) e un LFO con **Orbit**, che fa girare il punto in cerchio sul pad. L'LFO va libero con **LFO Rate** (Hz) oppure, con **Sync** acceso, a tempo di Live con la divisione scelta in **Div** (1/1 … 1/32, terzine T e puntate D); con Sync LFO Rate si spegne. Sync e Div non entrano negli snapshot né nelle pagine del Roto-Control.
 - **Amp:** ADSR. **Play · Out:** Transp, Glide, Bend, Velo, Voices (1–4), Level.
 - Il layout B ha il pad Amp Step × Dur Step con l'orbita, cinque fader per il mix e i controlli principali.
-- **Launchpad:** riga 1 le distribuzioni delle altezze (il pad 6, premuto di nuovo, passa da Exp a Poisson), Order e Reset (tenuto); righe 2–4 fader Amp Step, Dur Step e Spread; righe 5–8 tastiera, in tutti e due i layout. Il sesto tasto della colonna destra la scambia con i 32 snapshot; il secondo è Sync del Saw, il quinto Low 3 Hz.
 - **Roto-Control:** pagina *Gendyn · Mix* (Points, Amp Step, Dur Step, Spread, Dist, Line, Curve, Step) e pagina *Mod · Amp* (Env A, Env D, Env>Amp, Env>Dur, LFO Rate, Attack, Release, Level), pagina *Laws · Saw* (Amp law, Dur law, Mirror, Low, Saw, Sync, Sub, Order).
+
+<!-- launchpad:cex_instr_Gendy -->
+**Launchpad Mini MK3**
+
+![cex_instr_Gendy, mappa del Launchpad](docs/img/cex_instr_Gendy_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | distribuzione delle altezze (**Exp**, premuto di nuovo, diventa Poisson: ambra); **Order**; **Reset**, tenuto |
+| 2 | **Amp Step** |
+| 3 | **Dur Step** |
+| 4 | **Spread** |
+| 5–8, tastiera | tastiera nella tonalità e scala del set di Live (nello schema: do maggiore); blu = tonica. Ogni riga sale di tre gradi |
+| 5–8, snapshot | 32 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia il layout del device; sul Launchpad i pad restano uguali |
+| 2 | **Sync** del Saw acceso o spento |
+| 3 | tastiera un'ottava più su |
+| 4 | tastiera un'ottava più giù |
+| 5 | **Low 3 Hz** acceso o spento |
+| 6 | scambia tastiera e snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -475,8 +711,34 @@ Sintesi "wave terrain": a ogni nota un punto percorre un'orbita chiusa su una ma
 - **Motion:** movimento in cerchio, a caso o a passi, in Hz o a tempo, e un inviluppo su Radius e Morph.
 - **Filter · Amp:** LP, BP, HP, ADSR, fino a 8 voci.
 - **Eco:** meno CPU (circa il 40% in meno con 8 note), con un suono un po' più scuro.
-- **Launchpad:** superfici nella prima riga, due cursori, tastiera o 40 snapshot; Freeze e Scatter a destra.
 - **Roto-Control:** pagine *Terrain*, *Orbit*, *Motion*, *Envelope*, *Filter · Out*.
+
+<!-- launchpad:cex_instr_Terrain -->
+**Launchpad Mini MK3**
+
+![cex_instr_Terrain, mappa del Launchpad](docs/img/cex_instr_Terrain_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | le otto superfici |
+| 2, layout A | **Morph** |
+| 3, layout A | **Radius** |
+| 4–8, tastiera | tastiera nella tonalità e scala del set di Live (nello schema: do maggiore); blu = tonica. Ogni riga sale di tre gradi |
+| 2, layout B | **X**, il centro dell'orbita |
+| 3, layout B | **Y**, il centro dell'orbita |
+| 4–8, snapshot | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device: cambiano i due fader |
+| 2 | **Freeze** acceso o spento |
+| 3 | tastiera un'ottava più su |
+| 4 | tastiera un'ottava più giù |
+| 5 | **Scatter**: valori a caso |
+| 6 | scambia tastiera e snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -502,8 +764,34 @@ Pulsar synthesis, dal modello di Curtis Roads: il suono è un treno di impulsi b
 - **Train:** Tone (la nota) o Rhythm (in Hz o a tempo con Live), Sweep fra ritmo e suono, Jitter.
 - **Mask:** Burst e Rest, Random, Channel (impulsi alternati fra sinistra e destra).
 - **Motion · Amp:** LFO e inviluppo sulle formanti, ADSR, fino a 8 voci.
-- **Launchpad:** onde nella prima riga, due cursori, tastiera o 40 snapshot; Freeze e Scatter a destra.
 - **Roto-Control:** pagine *Pulsaret*, *Formants*, *Pan · Track*, *Train*, *Mask · Motion*, *Amp · Out*.
+
+<!-- launchpad:cex_instr_Pulsar -->
+**Launchpad Mini MK3**
+
+![cex_instr_Pulsar, mappa del Launchpad](docs/img/cex_instr_Pulsar_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | le otto onde |
+| 2, layout A | **Shift**, in semitoni |
+| 3, layout A | **Cycles** |
+| 4–8, tastiera | tastiera nella tonalità e scala del set di Live (nello schema: do maggiore); blu = tonica. Ogni riga sale di tre gradi |
+| 2, layout B | **Burst** |
+| 3, layout B | **Rest** |
+| 4–8, snapshot | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device: cambiano i due fader |
+| 2 | **Freeze** acceso o spento |
+| 3 | tastiera un'ottava più su |
+| 4 | tastiera un'ottava più giù |
+| 5 | **Scatter**: valori a caso |
+| 6 | scambia tastiera e snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -529,8 +817,32 @@ Tre motori ambient in un solo instrument: una nuvola di grani lunghi, corde pizz
 - **Strings:** Pluck (Karplus-Strong) o Modal, con una cassa a tre risonanze.
 - **Rhythm:** quattro ritmi euclidei di lunghezza diversa, Drift; in modo Notes si suonano con le note 36, 38, 42 e 46.
 - **Delay · Out:** tempi L e R a valori di nota, Cross, Evolve (movimenti lenti dei timbri), Width.
-- **Launchpad:** motori, Freeze, modi, Scatter e New rhythm nella prima riga; due cursori; tastiera o 40 snapshot.
 - **Roto-Control:** pagine *Grains*, *Strings*, *Rhythm*, *Steps*, *Delay · Out*, *Play*.
+
+<!-- launchpad:cex_instr_Ambient -->
+**Launchpad Mini MK3**
+
+![cex_instr_Ambient, mappa del Launchpad](docs/img/cex_instr_Ambient_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | **Grains**, **Strings** e **Rhythm** accesi o spenti; **Freeze**; modo di Strings (Pluck o Modal) e di Rhythm (Euclid o Notes); **Scatter**; **New rhythm** |
+| 2, layout A | **Wave** |
+| 3, layout A | **Size** |
+| 4–8, tastiera | tastiera nella tonalità e scala del set di Live (nello schema: do maggiore); blu = tonica. Ogni riga sale di tre gradi |
+| 2, layout B | **Evolve** |
+| 3, layout B | **Mix** del delay |
+| 4–8, snapshot | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device: cambiano i due fader |
+| 3 | tastiera un'ottava più su |
+| 4 | tastiera un'ottava più giù |
+| 6 | scambia tastiera e snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -571,8 +883,32 @@ Drum machine con 8 tracce ad anello: ogni anello ha la sua lunghezza, velocità 
 - **To Clip (v2):** scrive il pattern in una clip MIDI nel primo slot vuoto della traccia (note da C1 a G1). Serve per portarlo su un Drum Rack: lanciata sulla stessa traccia raddoppia i colpi.
 - **Window:** finestra separata con le otto orbite concentriche.
 - **Note MIDI** da C1 a G1: suonano le tracce a mano.
-- **Launchpad:** riga 1 le tracce; righe 2–5 i passi; righe 6–7 i pattern; riga 8 i mute oppure, con **Pads play**, le tracce da suonare; colonna destra layout, pagina, Fill, Meter/Divide, Pads, Rec, Clear, Random.
 - **Roto-Control:** pagine *Track*, *Sound*, *Play* e *FX*.
+
+<!-- launchpad:cex_instr_OrbitDrum -->
+**Launchpad Mini MK3**
+
+![cex_instr_OrbitDrum, mappa del Launchpad](docs/img/cex_instr_OrbitDrum_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | sceglie la traccia (bianco = scelta) |
+| 2–5 | passi della traccia scelta, 32 per pagina: premi per accendere o spegnere (bianco = passo che suona) |
+| 6–7 | i 16 pattern (ambra = in uso) |
+| 8, Pads su Mute | mute delle otto tracce (rosso scuro = in mute) |
+| 8, Pads su Play | suona le otto tracce; con Rec acceso vengono registrate |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | passa da A a B a C, solo sul device |
+| 2 | passi 1–32 o 33–64, solo se la traccia ha più di 32 passi |
+| 3 | **Fill**, finché tieni premuto |
+| 4 | passa da **Meter** a **Divide** |
+| 5 | la riga 8 passa da Mute a Play |
+| 6 | **Rec** acceso o spento |
+| 7 | svuota la traccia scelta |
+| 8 | pattern a caso per la traccia scelta |
+<!-- /launchpad -->
 
 </details>
 
@@ -607,9 +943,38 @@ Drum machine a sintesi con 8 voci e due pattern, **A** e **B**, fino a 64 passi.
 - **To Clip:** scrive quello che suona adesso in una clip MIDI, nel primo slot vuoto della traccia (note da C1 a G1). Lanciata sulla stessa traccia raddoppia i colpi.
 - **Automazione:** nella lista dei parametri di Live ogni voce ha i suoi, per esempio `Kick Decay`.
 - **Note MIDI** da C1 a G1: suonano le voci a mano.
-- **Launchpad, layout A:** righe 1–6 i passi della voce (48 per pagina), riga 7 le voci, riga 8 Morph. Colonna destra: layout, A/B/Live, pagina, Mute e Burst (cambiano cosa fa la riga 7), New seed, Run/Hold, Clear.
-- **Launchpad, layout B:** righe 1–2 Morph, 3 Mutate, 4 Slack, 5 mute, 6 Burst, 7–8 snapshot. Colonna destra: layout, Hold, Back, Bars, Accel, New seed, Run, Save.
 - Questo device non ha pagine per il Roto-Control.
+
+<!-- launchpad:cex_instr_MorphDrum -->
+**Launchpad Mini MK3**
+
+Bianco = posizione attuale: passo che suona, Morph, snapshot in uso, Burst premuto.
+
+![cex_instr_MorphDrum, mappa del Launchpad](docs/img/cex_instr_MorphDrum_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1–6, layout A | passi della voce scelta, 48 per pagina: premi per accendere o spegnere. In Live si guardano soltanto |
+| 7, layout A | sceglie la voce. Con i tasti 4 e 5 a destra diventa la riga dei mute o dei Burst |
+| 8, layout A | **Morph** da A a B, in 8 posizioni |
+| 1–2, layout B | **Morph** da A a B, in 16 posizioni |
+| 3, layout B | **Mutate** |
+| 4, layout B | **Slack** |
+| 5, layout B | mute delle otto voci (rosso scuro = in mute) |
+| 6, layout B | **Burst** delle otto voci, finché tieni premuto |
+| 7–8, layout B | 16 snapshot: richiama, oppure salva se **Save** è acceso |
+
+| Tasto a destra | Layout A | Layout B |
+|---|---|---|
+| 1 | cambia layout, anche sul device | cambia layout, anche sul device |
+| 2 | **A / B / Live** (viola = A, verde = B, bianco = Live) | **Hold**: ferma Morph |
+| 3 | altra pagina, solo se i passi sono più di 48 | **Back**: Morph torna verso A |
+| 4 | riga 7 = mute; di nuovo = voci | **Bars**: valore seguente |
+| 5 | riga 7 = Burst, finché tieni premuto; di nuovo = voci | **Accel** dei Burst |
+| 6 | **New seed** | **New seed** |
+| 7 | **Run** / **Hold** | **Run**: Morph va verso B |
+| 8 | svuota la voce scelta in A o B | **Save**: il prossimo snapshot premuto viene salvato |
+<!-- /launchpad -->
 
 </details>
 
@@ -635,6 +1000,37 @@ Instrument che crea e suona ritmi amen break a tempo con Live. Parte con la tras
 - **Note MIDI:** i cinque suoni (C1–E1) o i 16 quarti del break (C1–D#2).
 - **Drag 4 bars to a track:** trascina in Live quello che si sente, come clip MIDI (solo Windows).
 - **Kit:** Internal, tre banchi di campioni Splice e User (WAV propri trascinati sul nome del suono). I campioni Splice hanno una licenza personale e non sono nel repository: senza, quei banchi usano i suoni interni.
+
+<!-- launchpad:cex_instr_amenbreak -->
+**Launchpad Mini MK3**
+
+![cex_instr_amenbreak, mappa del Launchpad](docs/img/cex_instr_amenbreak_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1–2, layout A | passi di **Crash** nella battuta scelta: colpo, colpo leggero, vuoto |
+| 3–4, layout A | passi di **Ride** nella battuta scelta: colpo, colpo leggero, vuoto |
+| 5–6, layout A | passi di **Snare** nella battuta scelta: colpo, colpo leggero, vuoto |
+| 7–8, layout A | passi di **Kick** nella battuta scelta: colpo, colpo leggero, vuoto |
+| 1, layout B | gli otto pattern (ambra = in uso) |
+| 2, layout B | i cinque kit |
+| 3–4, layout B | i 16 quarti del break, finché tieni premuto |
+| 5, layout B | suona i cinque suoni |
+| 6, layout B | mute dei quattro strumenti (rosso scuro = in mute) |
+| 7, layout B | **Chop** |
+| 8, layout B | **Roll** |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | battuta seguente, da 1 a 4 (il colore dice quale) |
+| 3 | **Chop** acceso o spento |
+| 4 | **New**: altre variazioni |
+| 5 | **Fill**, finché tieni premuto |
+| 6 | pattern seguente |
+| 7 | svuota il pattern |
+| 8 | salva quello che senti nel primo pattern vuoto |
+<!-- /launchpad -->
 
 </details>
 
@@ -662,8 +1058,27 @@ Effetto granulare stereo basato su Clouds, con un buffer di 4 secondi e i **4 mo
 - **Grain (v3, pannello a destra, solo nel modo Granular):** **Window** sceglie le finestre dei grani: *Clouds* come prima, *Ramps* quelle di Parasites, che Texture porta da rettangolo a rampa che sale (Rise), rampa che scende (Fall) e triangolo; sopra 0,75 Texture aggiunge la diffusione come sempre. **Reverse** (0–100 %) è la probabilità che un grano sia letto al contrario. Il disegno mostra la finestra del momento.
 - **Blend:** Dry/Wet, Spread, Feedback, Reverb. **I/O:** guadagno d'ingresso (±18 dB) e livello d'uscita.
 - **Layout B:** pad XY Position/Size con il suono del buffer sullo sfondo, grande pulsante Freeze, oscilloscopio.
-- **Launchpad:** riga 1 = modi, Freeze, Trig, Lo-fi, Sync; righe 2–3 = 16 punti di Position; righe 4–8 = 40 snapshot; tasto 2 a destra = Peak Freeze, tasto 3 = Window (v3).
 - **Roto-Control:** pagina *Grains* (Position, Size, Pitch, Density, Texture, Dry/Wet, Spread, Feedback) pagina *Blend/IO* (Reverb, In, Out, Mode, Freeze, Trig, Sync, Lo-fi) pagina *Buffer* (Peak Freeze, Rnd Pos, Rnd Pitch, Scale, Freeze, Position, Size, Dry/Wet) e pagina *Grain* (Window, Reverse, Texture, Size, Density, Position, Pitch, Dry/Wet).
+
+<!-- launchpad:cex_audio_Granular -->
+**Launchpad Mini MK3**
+
+![cex_audio_Granular, mappa del Launchpad](docs/img/cex_audio_Granular_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | i quattro modi; **Freeze**; **Trig**; **Lo-fi**; **Sync** passa al valore seguente (Off, 1/4, 1/8, 1/16, 1/32) |
+| 2–3 | **Position** in 16 punti |
+| 4–8 | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia il layout del device; sul Launchpad i pad restano uguali |
+| 2 | **Peak Freeze** acceso o spento |
+| 3 | finestra dei grani: Clouds o Ramps |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -694,9 +1109,28 @@ Il delay granulare di Beads: l'ingresso è registrato di continuo in un buffer s
 - **Media:** Dirty tape (mu-law 8 bit, scuro, con wow e flutter), Clean tape, Vintage (12 bit), Digital. **Output:** Feedback, Dry/Wet, Reverb (il riverbero di Beads), Level.
 - **Buffer** (sul buffer congelato; se Freeze è spento lo accendono prima): **Reverse** (rovescia i 4 secondi), **Normalize** (picco a −1 dB), **Fade** (il suono più vecchio sfuma), **Shuffle** (16 fette in ordine casuale, con dissolvenze di 5 ms), **Undo** (torna a prima dell'ultima operazione; premuto di nuovo la rifà).
 - Il layout B ha il pad XY Time × Size, i fader Density, Pitch, Gliss, Feedback, Mix e Reverb, Seed, Freeze, Grain/Delay e 8 snapshot sullo schermo.
-- **Launchpad:** riga 1 Seed (tenuto), Freeze, Latch, Sync e i 4 Media; righe 2–3 Density in 16 passi; riga 4 Delay, Reverse, Normalize, Fade, Shuffle, Undo; righe 5–8 pad XY Time × Size (layout A) o 32 snapshot (layout B).
 - **Roto-Control:** pagina *Grains* (Time, Size, Shape, Pitch, Density, Feedback, Dry/Wet, Reverb), pagina *Random* (T Rnd, S Rnd, Sh Rnd, P Rnd, Media, Freeze, Seed, Level) e pagina *Delay · Buffer* (Mode, Gliss, Ratio, Sync, Latch, Media, Feedback, Level).
 - Mode e Gliss non entrano negli snapshot, così quelli salvati con la v1 si caricano ancora.
+
+<!-- launchpad:cex_audio_GrainDelay -->
+**Launchpad Mini MK3**
+
+![cex_audio_GrainDelay, mappa del Launchpad](docs/img/cex_audio_GrainDelay_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | **Seed**, tenuto; **Freeze**, **Latch** e **Sync** accesi o spenti; i quattro **Media** |
+| 2–3 | **Density** in 16 passi |
+| 4 | modo **Delay** acceso o spento; **Reverse**, **Normalize**, **Fade**, **Shuffle** e **Undo** sul buffer |
+| 5–8, layout A | pad XY: **Time** in orizzontale, **Size** in verticale |
+| 5–8, layout B | 32 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -721,8 +1155,27 @@ Il phase vocoder di Clouds come effetto stereo: lo spettro dell'ingresso viene m
 - **Freeze · Glitch:** **Freeze** congela lo spettro; **Glitch** sceglie a caso uno dei quattro glitch del modulo (scie, spostamento con aliasing, scambio delle armoniche, passa-alto aspro). **Latch/Mom** decide come si comportano i tasti del Launchpad.
 - **Scrub (v2):** il device registra di continuo lo spettro degli ultimi 4 secondi circa; con **Scrub** acceso la registrazione si ferma e si rilegge lo spettro registrato. **Speed** (−2…+2) è velocità e verso (1 = normale, ½ = due volte più lento senza cambiare intonazione, 0 = fotogramma fermo, negativo = all'indietro); **Scan** sceglie il punto (0 = il più vecchio, 1 = il più recente) e muoverlo fa saltare lì. La barra mostra dove si è. Le fasi sono ricostruite come nello `scrubber~` di Eric Lyon, quindi i suoni allungati restano puliti. Il suono dello Scrub entra nel phase vocoder di Clouds: Pitch, Warp, Quant, Refresh e Glitch lavorano anche su di lui. **Output:** Dry/Wet e Level.
 - Il layout B ha il pad XY Warp × Quant, i fader Mix, Pitch, Position e Refresh, Freeze, Glitch, Scrub con Speed e Scan e 8 snapshot sullo schermo.
-- **Launchpad:** riga 1 Freeze, modo del Freeze, Glitch e Pitch −12, −5, 0, +7, +12; righe 2–3 Dry/Wet in 16 passi; riga 4 Scrub e Speed −1, −½, 0, ¼, ½, 1, 2; righe 5–8 pad XY Warp × Quant (layout A) o 32 snapshot (layout B).
 - **Roto-Control:** pagina *Spectral* (Position, Warp, Pitch, Refresh, Quant, Input, Dry/Wet, Level) e pagina *Freeze* (Freeze, Glitch, Freeze Mode, Glitch Mode); pagina *Scrub* (Scrub, Scrub Mode, Speed, Scan).
+
+<!-- launchpad:cex_audio_Spectral -->
+**Launchpad Mini MK3**
+
+![cex_audio_Spectral, mappa del Launchpad](docs/img/cex_audio_Spectral_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | **Freeze** e il suo modo (Latch o Momentary); **Glitch**; cinque valori di **Pitch** |
+| 2–3 | **Dry/Wet** in 16 passi |
+| 4 | **Scrub** e sette valori di **Speed** |
+| 5–8, layout A | pad XY: **Warp** in orizzontale, **Quant** in verticale |
+| 5–8, layout B | 32 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -748,8 +1201,27 @@ Due riverberi in un effetto stereo: **Classic** (quello di Clouds, topologia Gri
 - **Freeze:** il tasto grande congela la coda. Latch o Momentary decidono come lo usa il Launchpad (tieni premuto o accendi/spegni). **Duck** abbassa la coda quando entra segnale; **Tail Mix** è il livello della coda mentre è congelata.
 - **Output:** Dry/Wet e Level.
 - Il layout B ha il pad XY Time × Damping (in Space: Size × Pitch), i fader Mix, Time, Diffusion e Low Cut, Freeze, Level, Duck e 8 snapshot sullo schermo.
-- **Launchpad:** riga 1 Freeze, Latch/Momentary e quattro valori di Time; righe 2–3 Dry/Wet in 16 passi; righe 4–8 pad XY Time × Damping, in Space Size × Pitch (layout A), o 40 snapshot (layout B). Secondo tasto a destra: Classic/Space.
 - **Roto-Control:** pagina *Reverb* (Time, Diffusion, Damping, Low Cut, Input, Mod Rate, Dry/Wet, Level), pagina *Freeze · Out* (Freeze, Freeze Mode, Duck, Tail Mix, Width) e pagina *Space* (Model, Size, Pre-Dly, Sync, Pitch, Mod Rate, Mod Amt, Tone).
+
+<!-- launchpad:cex_audio_Reverb -->
+**Launchpad Mini MK3**
+
+![cex_audio_Reverb, mappa del Launchpad](docs/img/cex_audio_Reverb_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | **Freeze** e il suo modo (Latch o Momentary); quattro valori di **Time** |
+| 2–3 | **Dry/Wet** in 16 passi |
+| 4–8, layout A | pad XY: **Time** in orizzontale, **Damping** in verticale; con il modello Space, **Size** e **Pitch** |
+| 4–8, layout B | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | modello **Classic** o **Space** |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -785,8 +1257,31 @@ Lo stesso risonatore come effetto: l'audio della traccia eccita le corde, il mod
 
   ![cex_audio_Resonator, pannello Comb](docs/img/cex_audio_Resonator_Comb.png)
 
-- **Launchpad:** come cex_instr_Strings; la tastiera imposta Freq e fa uno strum, con MIDI From acceso suona le note (anche accordi). Nella v2: secondo tasto della colonna destra MIDI From acceso/spento, quinto tasto Gate. Nella v3 il sesto tasto della riga 1 alterna Verb e Comb. Nella v4 premere Modal quando è già acceso passa al materiale dopo; con un materiale le righe 2–3 regolano Inharm.
 - **Roto-Control:** pagina *Resonator* (Structure, Brightness, Damping, Position, Freq, Fine, Dry/Wet, Width) e pagina *Exciter/Out* (Model, Synth, Poly, In, Strum, Level); pagina *MIDI* (MIDI, Gate, Transp, Poly, Structure, Damping, Dry/Wet, Level); pagina *Comb* (Structure, Damping, Position, Scatter, Harm, Drive, Stereo, Dry/Wet); pagina *Material* (Material, Inharm, Buzz, Damping, Brightness, Position, Dry/Wet, Level).
+
+<!-- launchpad:cex_audio_Resonator -->
+**Launchpad Mini MK3**
+
+![cex_audio_Resonator, mappa del Launchpad](docs/img/cex_audio_Resonator_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | i modelli; **Modal**, premuto quando è già in uso, passa al materiale seguente (ambra); **Verb**, premuto di nuovo, diventa Comb (ambra); **Synth** acceso o spento; **Poly** (1, 2 o 4 voci) |
+| 2–3 | **Structure** in 16 passi; con il modello Chords sono gli accordi, con un materiale regolano **Inharm** (0 al centro) |
+| 4–8, tastiera | imposta **Freq** e fa uno strum; con **MIDI From** acceso suona le note, anche accordi. Tastiera nella tonalità e scala del set di Live (nello schema: do maggiore); blu = tonica. Ogni riga sale di tre gradi |
+| 4–8, snapshot | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia il layout del device; sul Launchpad i pad restano uguali |
+| 2 | **MIDI From** acceso o spento |
+| 3 | tastiera un'ottava più su |
+| 4 | tastiera un'ottava più giù |
+| 5 | **Gate** acceso o spento |
+| 6 | scambia tastiera e snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -815,8 +1310,28 @@ Il risonatore di Elements come effetto: la traccia eccita 64 modi risonanti e un
 - **Material** (v3, pannello a destra): **Elem.** è il risonatore di prima; **Bar** (barra, tipo xilofono), **Plate** (piastra circolare), **Memb.** (pelle di tamburo), **Bell** (campana) e **Tube** (tubo chiuso da un lato) prendono le frequenze dei modi da tabelle di acustica; **Cust.** dai picchi di un WAV trascinato su *Drop WAV* (fino a 32; il numero trovato si legge sotto, e i modi restano salvati nel set). Il riquadro mostra i modi sulla scala delle ottave.
   - Con un materiale Geometry non serve e diventa grigia; Bright, Damping, Position, Freq e MIDI From funzionano come prima. Il volume resta vicino a quello di Elements.
   - **Inharm** (±1) allontana (positivo) o avvicina (negativo) i modi alti.
-- **Launchpad:** riga 1 i tre modi, Sync e quattro note (C0–C3); righe 2–3 Dry/Wet in 16 passi; righe 4–8 pad XY Geometry × Position (layout A) o 40 snapshot (layout B). Nella v2: secondo tasto della colonna destra MIDI From acceso/spento. Nella v3: terzo tasto il materiale successivo (bianco quando non è Elements).
 - **Roto-Control:** pagina *Resonator* (Geometry, Bright, Damping, Position, Freq, Fine, Mode, Blend) e pagina *Motion · Out* (Rate, Div, Amount, In, Env>Damp, Width, Dry/Wet, Level); pagina *MIDI* (MIDI, Transp, Glide, Geometry, Damping, Position, Dry/Wet, Level); pagina *Material* (Material, Inharm, Damping, Bright, Position, Freq, Glide, Dry/Wet).
+
+<!-- launchpad:cex_audio_ModalFx -->
+**Launchpad Mini MK3**
+
+![cex_audio_ModalFx, mappa del Launchpad](docs/img/cex_audio_ModalFx_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | i tre modi; **Sync** acceso o spento; quattro note per **Freq** |
+| 2–3 | **Dry/Wet** in 16 passi |
+| 4–8, layout A | pad XY: **Geometry** in orizzontale, **Position** in verticale |
+| 4–8, layout B | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | **MIDI From** acceso o spento |
+| 3 | materiale seguente (bianco quando non è Elements) |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -844,8 +1359,26 @@ Warps come effetto: cross-modulazione e vocoder tra la traccia e una portante ch
 - **Carrier:** **Source** Side (la traccia scelta nei due menu, come il sidechain dei device di Live) oppure Sine, Tri, Saw (oscillatore interno, accordato con **Freq** e **Fine**). **Swap** scambia i ruoli di traccia e sidechain.
 - **Levels:** **Carrier** e **Modulator** sono il guadagno in dB dei due ingressi (−24…+12); con segnali deboli alcuni algoritmi (il ring a diodo) tacciono, e basta alzarli. In Shift diventano feedback e dry/wet del frequency shifter. Il vocoder si capisce meglio con Algo tra 0.73 e 0.8. **Output:** Dry/Wet e Level.
 - Il layout B ha il pad XY Algo × Timbre (in Doppler: posizione X × Y), i fader Carrier, Modulator, Mix e Level, Source, Freq, Fine, Mode e 8 snapshot sullo schermo.
-- **Launchpad:** riga 1 le quattro sorgenti, Mode (passa al modo successivo, un colore per modo), Swap e due valori di Algo (0.3 e 0.76, vocoder); righe 2–3 Dry/Wet in 16 passi; righe 4–8 pad XY Algo × Timbre (layout A) o 40 snapshot (layout B).
 - **Roto-Control:** pagina *CrossMod* (Algo, Timbre, Mode, Source, Freq, Fine, Carrier, Modulator), pagina *Out* (Swap, Dry/Wet, Level) e pagina *Doppler* (Mode, X, Y, Rate, Radius, Space, Noise, Dry/Wet).
+
+<!-- launchpad:cex_audio_CrossMod -->
+**Launchpad Mini MK3**
+
+![cex_audio_CrossMod, mappa del Launchpad](docs/img/cex_audio_CrossMod_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | le quattro sorgenti; **Mode** passa al modo seguente (X-Mod, Shift, Doppler, Cheby, Bits: il colore dice quale); **Swap** acceso o spento; due valori di **Algo** (0.76 = vocoder) |
+| 2–3 | **Dry/Wet** in 16 passi |
+| 4–8, layout A | pad XY: **Algo** in orizzontale, **Timbre** in verticale |
+| 4–8, layout B | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -871,8 +1404,26 @@ Filtro stereo costruito sul modello analogico di Ripples (un `cex.rppls~` per ca
 - **Envelope:** inseguitore d'inviluppo del segnale in ingresso con Attack e Release; **Env>Cut** (ottave, bipolare) e **Env>Res**.
 - **Response:** curva di risposta approssimata del modo scelto, al Cutoff e alla Res dei dial (senza modulazione). **Output:** Dry/Wet e Level.
 - Il layout B ha il pad XY Cutoff × Res (il cerchio mostra la profondità dell'LFO), i fader Drive, LFO, Env e Mix, l'LFO e 8 snapshot sullo schermo.
-- **Launchpad:** riga 1 BP2, LP2, LP4, Sync, le tre forme dell'LFO e Moog (pad 8); righe 2–3 Dry/Wet in 16 passi; righe 4–8 pad XY Cutoff × Res (layout A) o 40 snapshot (layout B).
 - **Roto-Control:** pagina *Filter · Out* (Cutoff, Res, Mode, Drive, Spread, Env Amt, Dry/Wet, Level) e pagina *Mod* (Rate, Div, LFO Amt, Shape, Phase, Attack, Release, Res Mod).
+
+<!-- launchpad:cex_audio_Filter -->
+**Launchpad Mini MK3**
+
+![cex_audio_Filter, mappa del Launchpad](docs/img/cex_audio_Filter_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | i modi **BP2**, **LP2**, **LP4** e **Moog** (pad 8); **Sync** acceso o spento; le tre forme dell'LFO |
+| 2–3 | **Dry/Wet** in 16 passi |
+| 4–8, layout A | pad XY: **Cutoff** in orizzontale, **Res** in verticale |
+| 4–8, layout B | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -914,9 +1465,29 @@ Streams, il "dual dynamics gate": un VCA e un filtro passa-basso comandati insie
   - **Series:** il canale 1 e poi il canale 2 sul segnale stereo (per esempio Env e poi Comp).
 - **Monitor:** Gain, Freq e riduzione del compressore negli ultimi 4 secondi; canale 1 in ambra e, in L/R e Series, canale 2 in verde. **Output:** Dry/Wet e Level.
 - Il layout B ha il pad XY Shape × Mod, i fader Shape, Mod, Sense, Shape 2, Mod 2 e Mix, Trig, Alt, il carattere, le 6 funzioni, i 4 Mode e 8 snapshot sullo schermo. Con Half-life il pad diventa Attack × Half e i primi fader Attack, Half e Mod.
-- **Launchpad:** riga 1 le 6 funzioni, Alt e Trig (tenuto); righe 2–3 Shape in 16 passi; riga 4 Single, Linked, L/R, Series, Alt 2, Side, Function 2 su Env e su Comp; righe 5–8 pad XY Shape × Mod (layout A) o 32 snapshot (layout B); colonna destra, tasto 2: Streams / Half-life. Con Half-life le righe 2–3 sono Half e il pad XY Attack × Half.
 - **Roto-Control:** pagina *Dynamics* (Shape, Mod, Function, Alt, Sense, Source, Dry/Wet, Level), pagina *Trig · Half-life* (Trig, Ratio, Source, Sense, Character, Attack, Half, Mod) e pagina *Channel 2* (Mode, Function 2, Alt 2, Shape 2, Mod 2, Source, Sense, Level).
 - Gli snapshot non salvano i controlli del canale 2 (Mode, Function 2, Alt 2, Shape 2, Mod 2): così quelli salvati con la v1 restano validi. Character, Attack e Half invece ci entrano; gli snapshot vecchi partono con Streams.
+
+<!-- launchpad:cex_audio_Dynamics -->
+**Launchpad Mini MK3**
+
+![cex_audio_Dynamics, mappa del Launchpad](docs/img/cex_audio_Dynamics_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | le sei funzioni; **Alt** acceso o spento; **Trig**, tenuto |
+| 2–3 | **Shape** in 16 passi; con il carattere Half-life e la funzione Vactrol, **Half** |
+| 4 | uso del canale 2; **Alt 2** acceso o spento; sorgente **Side**; **Function 2** su Env o su Comp |
+| 5–8, layout A | pad XY: **Shape** in orizzontale, **Mod** in verticale; con Half-life e Vactrol, **Attack** e **Half** |
+| 5–8, layout B | 32 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | carattere **Streams** o **Half-life** |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -944,9 +1515,32 @@ Spezza e trasforma il suono a tempo: dieci effetti disposti su una griglia di 16
 - **Pagina Setup:** **MIDI From** e **Channel** (le note di un'altra traccia scelgono la scena: C1 = 1 … D#2 = 16), **Trigger** (Latch; Gate = suona solo a nota tenuta), **Quantize** (quando parte la scena nuova), **Loop** (spento = la scena suona una volta sola), **Seed**, **Level**.
 - **Rand**, **Mutate** e **Clear** agiscono su tutta la scena; non c'è annulla.
 - **Layout B:** onda dell'uscita colorata dagli effetti, dieci **Punch** (funzionano anche a trasporto fermo), 16 scene (chiare = piene), macro **Chance** (probabilità dei blocchi), **Chaos** (quanto variano i valori a ogni blocco), **Filter** e **Mix**. **Pattern** spento = solo i Punch.
-- **Launchpad:** righe 1–5 griglia (cinque corsie, otto passi); riga 6 e primi due pad della 7 i Punch; riga 8 scene 1–8. Colonna destra: A/B, passi 1–8 o 9–16, gruppo di corsie, pagina Scenes, Pattern, Rand, Mutate, Clear.
 - **Roto-Control:** pagina *Effect* (gli otto valori dell'effetto scelto), pagina *Play* (Scene, Chance, Chaos, Filter, Mix, Steps, Rate, Level), pagine *Punch 1* e *Punch 2*.
 - Reverse, Shuffle e Stretch usano il suono già passato: all'avvio serve un attimo di audio.
+
+<!-- launchpad:cex_audio_Shatter -->
+**Launchpad Mini MK3**
+
+![cex_audio_Shatter, mappa del Launchpad](docs/img/cex_audio_Shatter_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1–5, griglia | cinque corsie per otto passi: premi per accendere o spegnere. Il tasto 3 a destra cambia le corsie |
+| 1–2, pagina Scenes | le 16 scene (bianco = in uso, chiare = piene) |
+| 6–7 | i dieci **Punch**, finché tieni premuto |
+| 8 | scene 1–8 |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia il layout del device; sul Launchpad i pad restano uguali |
+| 2 | passi 1–8 o 9–16 |
+| 3 | corsie: Retrig–Tape (ambra), Gate–Ring (azzurro), Delay–Random (viola) |
+| 4 | pagina **Scenes** aperta o chiusa |
+| 5 | **Pattern** acceso o spento; spento = solo i Punch |
+| 6 | **Rand** su tutta la scena |
+| 7 | **Mutate** su tutta la scena |
+| 8 | svuota la scena |
+<!-- /launchpad -->
 
 </details>
 
@@ -997,8 +1591,37 @@ Sequencer generativo: tre voci di ritmi e note casuali quantizzate in scala, con
 - **X · pitch:** scala del Live set (**Live**) o una delle 6 scale di Marbles, sempre nella tonalità del Live set; estensione 2 o 5 ottave; Spread, X Bias, Steps (sopra metà quantizza alla scala); modo Ident/Bump/Tilt.
 - **Output:** **Melody** (le tre voci suonano note) o **Drums** (C1, D1, F#1 per il Drum Rack, X diventa la velocity); Octave; Y>Vel (quanto la tensione lenta Y muove la velocity); voci 1-2-3 on/off.
 - Le note escono solo con Live in Play; il MIDI in ingresso passa attraverso.
-- **Launchpad:** riga 1 modello e range di T, Déjà vu T e X; riga 2 lunghezza del loop; layout A: cinque fader (Déjà vu, T Bias, Spread, X Bias, Steps) e riga 8 per voci, Lock, Melody/Drums, Sync e ottava; layout B: fader Déjà vu e 40 snapshot. Nella colonna destra (v2): 2 = modello a pattern successivo, 3 = New, 4 e 5 = Rotate −/+; nei modelli a pattern il fader T Bias diventa Fill. Con Composition (v3) la riga 2 sceglie le durate permesse e il sesto tasto della colonna destra cambia Walk.
 - **Roto-Control:** pagina *T* (Rate, T Bias, Jitter, Déjà vu, Length, Gate, T Model, T Range) e pagina *X* (Spread, X Bias, Steps, Scale, X Range, X Mode, Octave, Y>Vel); poi *Play* (Sync, Clock, Output, Lock, Déjà T, Déjà X), *Voices* (V1, V2, V3) e, dalla v2, *Pattern* (Fill, Length, Rotate, Seed, Gate, T Model, T Range, Clock); dalla v3 *Compose* (Fill, Length, Rotate, Seed, Hits, Walk, Gate, Lock) e *Parts* (le otto durate).
+
+<!-- launchpad:cex_midi_RandomSeq -->
+**Launchpad Mini MK3**
+
+![cex_midi_RandomSeq, mappa del Launchpad](docs/img/cex_midi_RandomSeq_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | modello di T; **T Range**; Déjà vu su T e su X, accesi o spenti |
+| 2 | lunghezza del loop; con Composition le durate permesse, da 1 a 8 |
+| 3, layout A | **Déjà vu** |
+| 4, layout A | **T Bias**; con i modelli a pattern, **Fill** |
+| 5, layout A | **Spread** |
+| 6, layout A | **X Bias** |
+| 7, layout A | **Steps** |
+| 8, layout A | le tre voci accese o spente; **Lock**; **Melody** o **Drums**; **Sync**; un'ottava giù o su |
+| 3, layout B | **Déjà vu** |
+| 4–8, layout B | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | modello a pattern seguente, da Euclid a Composition |
+| 3 | **New**: altro pattern dello stesso tipo |
+| 4 | **Rotate** indietro di un passo |
+| 5 | **Rotate** avanti di un passo |
+| 6 | **Walk** seguente (Hold, Next, Rnd), solo con Composition |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -1035,8 +1658,36 @@ Sequencer di batteria: cassa, rullante e charleston letti da una mappa di ritmi 
 - **Output:** mute di BD, SD, HH; **Acc** usa gli accenti di Grids, o quelli del crivello (passi comuni alle due griglie) (velocity **Acc Vel**, altrimenti **Vel**); note del Drum Rack (default C1, D1, F#1).
 - Il layout B mostra l'ultima battuta suonata (colpi in arancione, accenti più chiari) con il passo corrente. In v3 mostra anche cosa ha fatto Drift: contorno vuoto = colpo tolto, blu basso = fantasma, mezza cella = in ritardo, strisce = rullo.
 - Le note escono solo con Live in Play; il MIDI in ingresso passa attraverso.
-- **Launchpad:** riga 1 Map, Euclid, Sync, Reset, mute BD/SD/HH, Accenti; layout A: fader BD, SD, HH, X, Y, Chaos, Swing; layout B: fader X e Y e 40 snapshot. In Euclid e Sieve i fader X, Y, Chaos diventano Rotate; nella colonna destra il secondo tasto accende Sieve, il terzo accende e spegne Drift, il quarto è New (v3).
 - **Roto-Control:** pagina *Map* (X, Y, Chaos, BD, SD, HH, Swing, Mode) e pagina *Out* (BD Len, SD Len, HH Len, Vel, Acc Vel, Rate, Sync, Accents) e pagina *Notes* (BD Note, SD Note, HH Note, BD On, SD On, HH On, Div); in v2 anche *Cycle* (Length e Rotate), *Sieve 1* e *Sieve 2*; in v3 *Drift* (Drift, Drop, Ghost, Late, Roll e i tre tasti BD, SD, HH).
+
+<!-- launchpad:cex_midi_DrumMap -->
+**Launchpad Mini MK3**
+
+![cex_midi_DrumMap, mappa del Launchpad](docs/img/cex_midi_DrumMap_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | modo **Map** o **Euclid**; **Sync**; **Reset**; BD, SD e HH accesi o spenti; **Accents** |
+| 2, layout A | **BD**: densità, o Fill in Euclid |
+| 3, layout A | **SD**: densità, o Fill in Euclid |
+| 4, layout A | **HH**: densità, o Fill in Euclid |
+| 5, layout A | **X**; in Euclid e Sieve, **Rotate** di BD |
+| 6, layout A | **Y**; in Euclid e Sieve, **Rotate** di SD |
+| 7, layout A | **Chaos**; in Euclid e Sieve, **Rotate** di HH |
+| 8, layout A | **Swing** |
+| 2, layout B | **X**; in Euclid e Sieve, **Rotate** di BD |
+| 3, layout B | **Y**; in Euclid e Sieve, **Rotate** di SD |
+| 4–8, layout B | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | modo **Sieve** acceso o spento |
+| 3 | **Drift** acceso o spento |
+| 4 | **New**: un Drift nuovo |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -1067,12 +1718,45 @@ Un direttore generativo per musica ambient: compone cinque parti (melodia, basso
 - **Flow:** Density di tutto, **Evolve** (movimenti lenti), **Breath** (silenzi di 5–8 s in cui tacciono tutte le parti, annunciati nel titolo del pannello; a 0 non ce ne sono), **Drift** (percussioni irregolari), Length, Human, melodia libera o ad arpeggio.
 - **Time · Out:** Sync a Live o tempo proprio, griglia 1/4–1/16, Link 1–4 (fino a quattro direttori insieme), parte suonata su questa traccia.
 - **cex_midi_Part:** parte, Link, Transp, Velo; la spia dice se il direttore c'è.
-- **Launchpad:** accordi, melodia, parti e Auto Key nelle prime due righe; densità delle parti (A) o Flow e 16 snapshot (B); a destra Run, Next chord, New key, Breathe.
 - **Roto-Control:** pagine *Flow*, *Parts*, *Harmony*, *Time · Export*, *Key Path*; *Part* nel device piccolo.
 
 - **Armonia:** 16 scale, 5 progressioni, 8 tipi d'accordo. **Melodia:** 12 tipi, dagli arpeggi a Motif, Answer e Canon.
 - **Export MIDI:** un file `.mid` per ogni parte accesa, da 4 a 128 battute, senza premere Play. **Take** numera le versioni. Le stesse parti si trascinano dal device su una traccia di Live, una alla volta o tutte con **All** (solo Windows).
 - **Modulatori del Part:** LFO, Random ed Envelope, più Velocity, Pitch e i movimenti del Conductor (Evolve, Breath, Chord), su **8 mapping** verso qualsiasi parametro di Live, salvati con il set.
+
+<!-- launchpad:cex_midi_Conductor -->
+**Launchpad Mini MK3**
+
+Vale per `cex_midi_Conductor`: `cex_midi_Part` non usa il Launchpad.
+
+![cex_midi_Conductor, mappa del Launchpad](docs/img/cex_midi_Conductor_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | i quattro accordi; quattro dei 12 tipi di **Melody** |
+| 2 | le cinque parti accese o spente; **Auto Key**; **Key Path** seguente (il colore dice quale, spento = Direct); altri quattro tipi di Melody |
+| 3, layout A | densità di **Melody** |
+| 4, layout A | densità di **Bass** |
+| 5, layout A | densità di **Chords** |
+| 6, layout A | densità di **Ghost** |
+| 7, layout A | densità di **Perc** |
+| 8, layout A | **Density** di tutto |
+| 3, layout B | **Density** |
+| 4, layout B | **Evolve** |
+| 5, layout B | **Breath** |
+| 6, layout B | **Drift** |
+| 7–8, layout B | 16 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | **Run** acceso o spento |
+| 3 | accordo seguente |
+| 4 | tonalità nuova, con il Key Path scelto |
+| 5 | **Breathe**: una pausa |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -1098,6 +1782,31 @@ Suona fino a 8 note scelte, una volta ciascuna, in un ordine che ha un numero: c
 - **Walk:** Hold, Next, Swap (due note vicine si scambiano, come nelle campane inglesi) e Rnd; Change dice quante note alla fine possono cambiare, Every ogni quanti cicli.
 - **Ritmo:** valore di nota, Sync, Gate, Rests, Velocity e Accent.
 - **Trascinamento:** la melodia in corso o le prossime 8 diventano clip MIDI in Live (solo Windows).
+
+<!-- launchpad:cex_midi_Permute -->
+**Launchpad Mini MK3**
+
+![cex_midi_Permute, mappa del Launchpad](docs/img/cex_midi_Permute_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1–8, layout A | la melodia: le colonne sono i passi, le righe le note (grave in basso). Un pad porta la sua nota su quel passo, scambiandola con quella che c'era; blu = passi che possono cambiare, ambra = passo che suona |
+| 1, layout B | le otto note accese o spente |
+| 2–3, layout B | **Index** in 16 parti |
+| 4, layout B | **Walk**; **Every**, ogni quanti cicli |
+| 5–8, layout B | 32 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | permutazione seguente |
+| 3 | permutazione precedente |
+| 4 | **Walk** seguente (il colore dice quale) |
+| 5 | **New**: una permutazione a caso |
+| 6 | **Latch** acceso o spento |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -1136,12 +1845,30 @@ Tides 2 come modulatore: 4 uscite che modulano 4 parametri qualsiasi di Live (ta
   - **oct:** quante ottave copre la modulazione sopra e sotto il valore del parametro, con Depth al 100 %.
   - La tonica è il valore a cui sta il parametro mappato. Gli intervalli sono giusti per i parametri in semitoni, a note o in Hz logaritmici; sugli altri le ottave si distribuiscono su tutto il parametro.
 - Il layout B ha il pad XY Shape × Slope, i fader Rate, Smooth, Shift e Amount, il tasto Trig grande, Ramp, Sync e 8 snapshot sullo schermo.
-- **Launchpad:**
-  - riga 1: AD, Loop, AR, i quattro modi di Output e Trig;
-  - righe 2–3: Rate in 16 passi;
-  - righe 4–8: pad XY Shape × Slope (layout A) o 40 snapshot (layout B);
-  - colonna destra: tasti 2–5 = Q 1–4.
 - **Roto-Control:** pagina *Tides* (Rate, Shape, Slope, Smooth, Shift, Ramp, Output, Sync) e pagina *Map* (Depth 1–4, Amount, Ratio, Trig, Thresh), pagina *Quantize* (Q 1–4, Scale, Soft, Oct).
+
+<!-- launchpad:cex_mod_TideMod -->
+**Launchpad Mini MK3**
+
+![cex_mod_TideMod, mappa del Launchpad](docs/img/cex_mod_TideMod_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | i tre modi di **Ramp**, i quattro di **Output** e **Trig**, tenuto |
+| 2–3 | **Rate** in 16 passi |
+| 4–8, layout A | pad XY: **Shape** in orizzontale, **Slope** in verticale |
+| 4–8, layout B | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | **Quantize** dell'uscita 1 acceso o spento |
+| 3 | **Quantize** dell'uscita 2 acceso o spento |
+| 4 | **Quantize** dell'uscita 3 acceso o spento |
+| 5 | **Quantize** dell'uscita 4 acceso o spento |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -1187,12 +1914,31 @@ Two Drunks (firmware "parasites" di Tides 1) come modulatore casuale: due random
   - **Breath:** quanto spesso arrivano i silenzi (al 40 % uno ogni 50 s circa). **Length** è la durata, **Fade** l'entrata e l'uscita. **Zero** porta le uscite a zero, **Hold** le ferma dove sono.
   - **Breathe:** un silenzio subito; premuto di nuovo lo interrompe. In alto a destra c'è quanto manca al prossimo o quanto dura ancora.
 - Il layout B ha il pad XY Interp × Random, i fader Rate, Step, Width e Amount, i tasti Trig e Freeze, Ramp, Sync e 8 snapshot sullo schermo. Il cerchietto vuoto sul pad (v3) è il punto dove Evolve ha portato Interp e Random.
-- **Launchpad:**
-  - riga 1: AD, Loop, AR, modello (passa al successivo), Sync, Macro, Freeze e Trig (tenuti);
-  - righe 2–3: Rate in 16 passi;
-  - righe 4–8: pad XY Interp × Random (layout A) o 40 snapshot (layout B);
-  - colonna destra: tasti 2–5 = Q 1–4, 6 = Breathe (v3).
 - **Roto-Control:** pagina *Drunks* (Rate, Interp, Random, Step, Width, Ramp, Sync, Freeze) e pagina *Map* (Depth 1–4, Amount, Ratio, Trig, Thresh), pagine *Quantize* (Q 1–4, Scale, Soft, Oct) e *Model* (Model, Macro, Complex); dalla v3 *Flow* (Evolve, Time, Breath, Length, Fade, Zero/Hold) e *Evolve* (i cinque tasti).
+
+<!-- launchpad:cex_mod_RandomMod -->
+**Launchpad Mini MK3**
+
+![cex_mod_RandomMod, mappa del Launchpad](docs/img/cex_mod_RandomMod_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | i tre modi di **Ramp**; **Model** passa al modello seguente (Drunks, Bernoulli, Urn, Lorenz: il colore dice quale); **Sync** e **Macro** accesi o spenti; **Freeze** e **Trig**, tenuti |
+| 2–3 | **Rate** in 16 passi |
+| 4–8, layout A | pad XY: **Interp** in orizzontale, **Random** in verticale |
+| 4–8, layout B | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | **Quantize** dell'uscita 1 acceso o spento |
+| 3 | **Quantize** dell'uscita 2 acceso o spento |
+| 4 | **Quantize** dell'uscita 3 acceso o spento |
+| 5 | **Quantize** dell'uscita 4 acceso o spento |
+| 6 | **Breathe**: un silenzio subito; di nuovo lo interrompe |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -1221,8 +1967,26 @@ Il generatore di segmenti di Stages come modulatore: fino a 6 segmenti (Ramp, St
 - **Length 1 (v2):** il segmento fa una funzione speciale di Stages, scelta da Type 1, Loop 1 e dal tasto **Free** (= nessun gate): Decay, Tap LFO / LFO libero, Sample & Hold / Slew, Impulso, Gate casuale, Delay. **Source** sceglie cosa campionano S&H, Slew e Delay: Main 1, un valore casuale (Rnd) o l'ingresso (In: ultima nota o livello dell'audio). La riga sotto Ratio dice quale funzione è attiva.
 - **Uscite:** 1 inviluppo, 2 inviluppo rovesciato, 3 fase del segmento attivo, 4 segmento attivo a gradini. **Map** e **Depth** come in `cex_mod_TideMod`.
 - Il layout B ha il disegno dell'inviluppo con il segmento attivo (con Length 1 la traccia dell'uscita), i 6 fader Main, Trig, Sync, Free e Source, il display delle uscite e 8 snapshot.
-- **Launchpad:** riga 1 Length 1–6, Sync e Trig (tenuto); righe 2–3 Amount in 16 passi; righe 4–8 pad XY Main 1 × Main 2 (layout A) o 40 snapshot (layout B).
 - **Roto-Control:** pagine *Main* (Main 1–6, Length, Amount), *Aux* (Aux 1–6, Ratio, Trig) e *Map* (Depth 1–4, Sync, Thresh, Free, Source).
+
+<!-- launchpad:cex_mod_Segments -->
+**Launchpad Mini MK3**
+
+![cex_mod_Segments, mappa del Launchpad](docs/img/cex_mod_Segments_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | numero di segmenti; **Sync** acceso o spento; **Trig**, tenuto |
+| 2–3 | **Amount** in 16 passi |
+| 4–8, layout A | pad XY: **Main 1** in orizzontale, **Main 2** in verticale |
+| 4–8, layout B | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -1265,8 +2029,28 @@ Il keyframer di Frames come modulatore: salvi dei fotogrammi di 4 valori in punt
 - **Drive:** **Manual** (solo il dial Frame), **Loop** (Frame scorre con **Rate**, o a tempo di Live con **Sync** e **Ratio**), **Step** (ogni gate, nota, transiente o **Trig**, salta al fotogramma successivo).
 - **Display:** fotogrammi, le 4 curve, Frame (tratteggiato) e posizione; nel layout B è grande e un clic sposta Frame.
 - **Map** e **Depth** come in `cex_mod_TideMod`; **Amount** per tutte le uscite, Thresh nella versione Audio.
-- **Launchpad:** riga 1 Manual, Loop, Step, Sync, Add, Delete e Trig; righe 2–3 Frame in 16 passi; righe 4–8 pad XY Ch 1 × Ch 2 (layout A) o 40 snapshot (layout B); colonna destra: tasto 2 = Frames/Poly, tasto 3 = Freeze. In Poly le righe 2–3 sono Rate e il pad XY è Shape × Ph Spr.
 - **Roto-Control:** pagina *Frames* (Frame, Ch 1–4, Rate, Drive, Amount) e pagina *Map* (Depth 1–4, Ratio, Sync, Trig, Add o Thresh), pagina *Poly* (Mode, Shape, Sh Spr, Ph Spr, Couple, Rate, Freeze, Sync), pagina *Response* (Resp 1–4, Trig Len, Trig Note, Depth T).
+
+<!-- launchpad:cex_mod_Keyframer -->
+**Launchpad Mini MK3**
+
+![cex_mod_Keyframer, mappa del Launchpad](docs/img/cex_mod_Keyframer_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | i tre modi di **Drive**; **Sync** acceso o spento; **Add** e **Delete** per i fotogrammi; **Trig**, tenuto |
+| 2–3 | **Frame** in 16 passi; in Poly, **Rate** |
+| 4–8, layout A | pad XY: **Ch 1** in orizzontale, **Ch 2** in verticale; in Poly, **Shape** e **Ph Spr** |
+| 4–8, layout B | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | modo **Frames** o **Poly** |
+| 3 | **Freeze** acceso o spento |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -1291,8 +2075,32 @@ Quattro ritmi euclidei indipendenti, a tempo con Live: ogni colpo diventa un mov
 - **Restart:** a ogni battuta, a ogni nota (o transiente), mai.
 - **Link:** il ritmo 4 nasce dai colpi dei ritmi 1 e 2.
 - **Swing, Amount, Smooth, Freeze, Reset** per tutti; **Scatter** crea ritmi a caso.
-- **Launchpad:** Fill dei quattro ritmi su quattro righe, Rotate, Steps e Rate un passo alla volta; nel layout B 40 snapshot.
 - **Roto-Control:** pagine *Fill · Rotate*, *Steps · Rate*, *Shape · Chance*, *Attack · Length*, *Map · Clock*, *Mute · Link*.
+
+<!-- launchpad:cex_mod_Euclid -->
+**Launchpad Mini MK3**
+
+![cex_mod_Euclid, mappa del Launchpad](docs/img/cex_mod_Euclid_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | i quattro ritmi accesi o spenti; **Freeze**; **Reset**; **Scatter** (ritmi a caso); **Restart** passa da Bar a Note a Off |
+| 2, layout A | **Fill** del ritmo 1: da pochi colpi a tutti i passi |
+| 3, layout A | **Fill** del ritmo 2: da pochi colpi a tutti i passi |
+| 4, layout A | **Fill** del ritmo 3: da pochi colpi a tutti i passi |
+| 5, layout A | **Fill** del ritmo 4: da pochi colpi a tutti i passi |
+| 6, layout A | **Rotate** un passo giù o su, due pad per ogni ritmo |
+| 7, layout A | **Steps** un passo giù o su, due pad per ogni ritmo |
+| 8, layout A | **Rate** un passo giù o su, due pad per ogni ritmo |
+| 2–3, layout B | **Amount** in 16 passi |
+| 4–8, layout B | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
 
 </details>
 
@@ -1305,7 +2113,7 @@ Quattro ritmi euclidei indipendenti, a tempo con Live: ogni colpo diventa un mov
 - **Nomi:** `cex_` più il tipo (`instr_`, `audio_`, `midi_`) e il nome. Le cartelle dei modulatori usano `cex_mod_`.
 - **Lingua e stile:** interfaccia in inglese, documentazione in italiano. Pannelli scuri nello stile di Live, manopole ad arco, selezione in ambra.
 - **Giro di lavoro:** mockup A/B da approvare, costruzione, prova in Max, prova in Live, copia congelata, commit.
-- **Controller:** ogni comando nuovo va pensato anche per Launchpad e Roto-Control.
+- **Controller:** ogni comando nuovo va pensato anche per Launchpad e Roto-Control. Se cambia uno script `*_launchpad.js`, aggiorna `launchpad_mappe.js` e lancia `node launchpad_schemi.js`: rifà schemi e tabelle, e segnala i pad senza descrizione. Le tabelle non si correggono a mano nel README.
 - **Compatibilità:** con i valori di partenza una versione nuova suona come la precedente, e gli snapshot vecchi si caricano.
 
 ### File e cartelle
