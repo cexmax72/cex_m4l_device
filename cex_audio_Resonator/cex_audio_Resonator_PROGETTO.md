@@ -101,6 +101,7 @@ Menu di otto materiali per il modello Modal, nel pannello a destra. Material e C
 | 19/12/2026 | v2 (MIDI From): mockup approvato, costruita. In Max con rumore in ingresso: un accordo di tre note dà le tre altezze giuste, Gate e nota sostituita funzionano, con MIDI spento torna il suono della v1. Snapshot della v1 caricati correttamente. Poi provata in Live dall'utente: funziona. Completo. |
 | 22/12/2026 | v4 (Material): mockup approvato, costruita. In Max con colpi in ingresso: modi giusti, Buzz solo con Trumpet marine, un accordo di tre note da MIDI From con il materiale su ogni voce, Comb e gli altri modelli come prima. In simulazione, 20.000 messaggi casuali: lo script del motore si comporta come nella v3. Provata in Live dall'utente: funziona. Completo. |
 | 24/12/2026 | Meno CPU, stesso suono. Al caricamento restavano accesi i tre Rings in più di MIDI From, anche con MIDI spento: ora si spengono. Il `gen~` di Comb si ferma 20 s dopo essere passati a un altro modello (la coda è finita). Vecchio e nuovo registrati insieme in Max: identici con Modal, stessi livelli con Comb (usa rumore). Quattro copie: indicatore di Max da circa 20-24 a 7. Provato in Live dall'utente: tutto ok. |
+| 30/12/2026 | Corretto in `cex.rngs~` il modello FM: con un ingresso oltre circa 3 volte il fondo scala il calcolo si rompeva e il suono spariva fino al ricaricamento; ora la quantità di FM è limitata a 4. Fino a 2 volte il fondo scala l'uscita è identica a prima. Provato in Max. Provato in Live dall'utente: funziona. |
 
 ## Come funziona
 

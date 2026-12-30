@@ -82,7 +82,8 @@ if ((t > lastt + 0.5) || (started == 0)) {
 	// no stateful operator (noise) inside the loop: a hash of j and one random seed
 	r0 = noise();
 	for (j = 0; j < 33; j += 1) {
-		hv = fract(sin((j + 1) * 12.9898 + r0 * 78.233) * 43758.5453);
+		// wrap, not fract: in gen~ the fract of a negative number is negative, and the first heights would leave the mirrors
+		hv = wrap(sin((j + 1) * 12.9898 + r0 * 78.233) * 43758.5453, 0, 1);
 		poke(amp, (hv * 2 - 1) * 0.8, j);
 		poke(dur, 0, j);
 		poke(av, 0, j);

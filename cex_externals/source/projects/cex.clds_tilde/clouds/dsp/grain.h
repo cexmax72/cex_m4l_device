@@ -80,7 +80,7 @@ class Grain {
     first_sample_ = (start + buffer_size) % buffer_size;
     if (reverse) {                       // cex: from the end of the grain back to its start
       phase_increment_ = -phase_increment;
-      phase_ = width * phase_increment;
+      phase_ = static_cast<int64_t>(width) * phase_increment;
     } else {
       phase_increment_ = phase_increment;
       phase_ = 0;
@@ -205,9 +205,9 @@ class Grain {
     const int32_t first_sample = first_sample_;
     const float gain_l = gain_l_;
     const float gain_r = gain_r_;
-    int32_t phase = phase_;
+    int64_t phase = phase_;              // cex: 64 bits, a long grain several octaves up overflows 32
     while (size--) {
-      int32_t sample_index = first_sample + (phase >> 16);
+      int32_t sample_index = first_sample + static_cast<int32_t>(phase >> 16);
       
       float gain = *envelope++;
       if (gain == -1.0f) {
@@ -240,7 +240,7 @@ class Grain {
  private:
   int32_t first_sample_;
   int32_t width_;
-  int32_t phase_;
+  int64_t phase_;
   int32_t phase_increment_;
   int32_t pre_delay_;
 

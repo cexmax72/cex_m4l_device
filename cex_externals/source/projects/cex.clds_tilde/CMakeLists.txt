@@ -38,7 +38,7 @@ set(MI_SOURCES
 	${MI_PATH}/dsp/granular_processor.cc
 	${MI_PATH}/dsp/granular_processor.h
 	${CMAKE_CURRENT_SOURCE_DIR}/clouds/dsp/granular_sample_player.h
-	${MI_PATH}/dsp/looping_sample_player.h
+	${CMAKE_CURRENT_SOURCE_DIR}/clouds/dsp/looping_sample_player.h
 	${MI_PATH}/dsp/mu_law.cc
 	${MI_PATH}/dsp/mu_law.h
 	${CMAKE_CURRENT_SOURCE_DIR}/clouds/dsp/parameters.h
@@ -63,7 +63,7 @@ set(BUILD_SOURCES
 )
 
 
-# this folder first: its clouds/dsp/grain.h, granular_sample_player.h and parameters.h replace those of mutableSources32
+# this folder first: its clouds/dsp/grain.h, granular_sample_player.h, looping_sample_player.h and parameters.h replace those of mutableSources32
 include_directories( 
 	"${CMAKE_CURRENT_SOURCE_DIR}"
 	"${C74_INCLUDES}"

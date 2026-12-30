@@ -42,7 +42,7 @@ Effetto audio Max for Live basato su `vb.mi.clds~` (port di Volker Böhm del cod
 
 ## Grain (v3)
 
-`cex.clds~` è nostro, in [cex_externals](../cex_externals/source/projects/cex.clds_tilde): il sorgente di `vb.mi.clds~` con tre file di Clouds sostituiti (`grain.h`, `granular_sample_player.h`, `parameters.h`), in cui sono entrati Reverse e le finestre del firmware Parasites (Émilie Gillet e Matthias Puech, licenza MIT). Con Reverse a 0 e Window su Clouds suona come `vb.mi.clds~`: a 0 non estrae nemmeno il numero casuale in più. I messaggi nuovi sono `reverse <0..1>` e `window <0|1>`; valgono solo nel modo Granular.
+`cex.clds~` è nostro, in [cex_externals](../cex_externals/source/projects/cex.clds_tilde): il sorgente di `vb.mi.clds~` con quattro file di Clouds sostituiti (`grain.h`, `granular_sample_player.h`, `looping_sample_player.h`, `parameters.h`), in cui sono entrati Reverse e le finestre del firmware Parasites (Émilie Gillet e Matthias Puech, licenza MIT). Con Reverse a 0 e Window su Clouds suona come `vb.mi.clds~`: a 0 non estrae nemmeno il numero casuale in più. I messaggi nuovi sono `reverse <0..1>` e `window <0|1>`; valgono solo nel modo Granular.
 
 | Controllo | Cosa fa |
 |---|---|
@@ -112,3 +112,4 @@ Colonna destra: 1 layout A/B, 2 Peak Freeze, 3 Window Clouds/Ramps (v3), 7 Clear
 | 19/12/2026 | v2 (pannello Buffer): mockup approvati, costruita e provata in Max. Un grano dopo salvataggio e ricarica è uguale all'originale (differenza −88 dB a sinistra, −78 dB a destra, cioè l'arrotondamento a 16 bit); il buffer resta esatto dopo cambio di modo, riavvio dell'audio e rilettura del file; gli snapshot della v1 si caricano. |
 | 19/12/2026 | Corretti i tasti ◀ ▶, Trig, Save e Open, che non rispondevano al clic. Provata in Live dall'utente: funziona. Completo. |
 | 21/12/2026 | v3 (Window e Reverse, external `cex.clds~`): mockup approvato, costruita e provata in Max. Con un singolo grano su un sinusoide congelato: Clouds e Ramps a 0,75 danno il triangolo, Ramps a 0,25 la rampa che sale, a 0,5 quella che scende. Con un suono a colpi secchi congelato: 4 grani su 4 avanti a 0 %, 4 su 4 al contrario a 100 %, 13 su 20 al contrario a 50 %. Suono continuo con Reverse e Ramps e cambio di modo senza NaN, CPU 1–3 %. Snapshot di 15, 19 e 21 valori caricati (simulazione). Poi provata in Live dall'utente: funziona. Completo. |
+| 30/12/2026 | Corretti in `cex.clds~` due calcoli a 32 bit che traboccavano con il buffer di 4 s: grani lunghi oltre circa +12 semitoni, e Looping in Lo-fi con Freeze, che leggeva fuori dalla memoria e poteva mandare in crash il programma. Negli altri casi provati (tutti i modi) l'uscita è identica alla versione di prima. Provato in Max. Provato in Live dall'utente: funziona. |

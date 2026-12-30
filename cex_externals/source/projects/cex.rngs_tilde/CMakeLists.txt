@@ -30,7 +30,7 @@ set(STMLIB_SOURCES
 
 set(MI_SOURCES
 	${MI_PATH}/dsp/dsp.h
-	${MI_PATH}/dsp/fm_voice.cc
+	${CMAKE_CURRENT_SOURCE_DIR}/rings/dsp/fm_voice.cc
 	${MI_PATH}/dsp/fm_voice.h
 	${MI_PATH}/dsp/follower.h
 	${MI_PATH}/dsp/fx/chorus.h
