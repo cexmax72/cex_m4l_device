@@ -1,4 +1,4 @@
-const fs=require('fs'),vm=require('vm');const DIR='X:/Progetti/M4L/cex_m4l_device/cex_instr_MorphDrum/';let bad=0;const ok=(c,n,d='')=>{console.log((c?'ok  ':'NO  ')+n+' '+d);if(!c)bad++};
+const fs=require('fs'),vm=require('vm');const DIR=require('path').resolve(__dirname,'../..')+'/';let bad=0;const ok=(c,n,d='')=>{console.log((c?'ok  ':'NO  ')+n+' '+d);if(!c)bad++};
 const bufs={'d':new Float32Array(16384),'p':new Float32Array(32),'s':new Float32Array(128)};
 function load(file,extra={}){const out=[];const w={post:console.log,console,Math,outlet:(...a)=>out.push(a.flat()),arrayfromargs:a=>Array.from(a),jsarguments:[0],
  Buffer:function(n){const b=bufs[n];return{peek:(c,i,k)=>k===1?b[i]:Array.from(b.subarray(i,i+k)),poke:(c,i,v)=>{[].concat(v).forEach((x,j)=>b[i+j]=x)},send(){}}},Task:function(f){this.f=f;this.schedule=()=>w.__q.push(f);this.cancel=()=>{};this.repeat=()=>{}},LiveAPI:function(){this.id=0},patcher:{getnamed:()=>null},__q:[],messagename:'',

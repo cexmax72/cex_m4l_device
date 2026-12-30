@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.19)
 include(${MAX_SDK_BASE}/script/max-pretarget.cmake)
 
 if (NOT DEFINED VCV_PATH)
-	set(VCV_PATH "X:/Strumenti/vb.mi-dev/source/projects/vb.mi.rppls_tilde/vcvrack")
+	set(VCV_PATH "D:/Musica Elettronica/Strumenti/vb.mi-dev/source/projects/vb.mi.rppls_tilde/vcvrack")
 endif ()
 include_directories("${CMAKE_CURRENT_SOURCE_DIR}/Ripples" "${C74_INCLUDES}" "${VCV_PATH}/include" "${VCV_PATH}/dep")
 

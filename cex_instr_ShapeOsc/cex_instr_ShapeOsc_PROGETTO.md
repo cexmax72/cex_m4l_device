@@ -6,7 +6,7 @@ Instrument Max for Live ispirato a Braids (macro-oscillatore di Émilie Gillet, 
 
 ## Motore: vb.mi.brds~
 
-- Compilato da `X:\Strumenti\vb.mi-dev` (MSBuild, Release x64) e installato in `Documenti\Max 9\Packages\vb.mi\externals`.
+- Compilato da `D:\Musica Elettronica\Strumenti\vb.mi-dev` (MSBuild, Release x64) e installato in `Documenti\Max 9\Packages\vb.mi\externals`.
 - Gira internamente a 96 kHz, a blocchi di 32 campioni, e ricampiona alla frequenza di Live (`resamp 1`).
 - Ingressi (5, signal o float):
   0. V/oct, `bang` = trigger, float = nota MIDI;

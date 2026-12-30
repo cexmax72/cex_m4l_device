@@ -6,7 +6,7 @@ Instrument Max for Live costruito sull'oscillatore di Tides 2 (generatore di ram
 
 ## Motore: vb.mi.tds.osc~
 
-- Compilato da `X:\Strumenti\vb.mi-dev` (CMake rigenerato, poi MSBuild Release x64) e installato in `Documenti\Max 9\Packages\vb.mi\externals`.
+- Compilato da `D:\Musica Elettronica\Strumenti\vb.mi-dev` (CMake rigenerato, poi MSBuild Release x64) e installato in `Documenti\Max 9\Packages\vb.mi\externals`.
 - È il `PolySlopeGenerator` di Tides 2 in modo LOOPING e uscita SLOPE_PHASE, con un'uscita sola (±1).
 - Ingressi a segnale (si sommano al valore impostato con un float o un messaggio):
   0. frequenza in **Hz** (`freq`);

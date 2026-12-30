@@ -7,7 +7,7 @@ cmake_minimum_required(VERSION 3.19)
 project(cex_externals)
 
 if (NOT DEFINED MAX_SDK_BASE)
-	set(MAX_SDK_BASE "X:/Strumenti/vb.mi-dev/source/max-sdk-base")
+	set(MAX_SDK_BASE "D:/Musica Elettronica/Strumenti/vb.mi-dev/source/max-sdk-base")
 endif ()
 set(C74_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/externals")
 

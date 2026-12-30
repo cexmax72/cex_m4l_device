@@ -12,7 +12,7 @@ Instrument Max for Live ispirato a Elements (voce modale di Émilie Gillet, codi
 
 Dalla v3 il device usa `cex.elmnts~`, la nostra copia di `vb.mi.elmnts~` con la tabella dei modi (sorgente in `cex_externals`). Il `.mxe64` sta nella cartella del device. Quello che segue vale per tutti e due.
 
-- Compilato da `X:\Strumenti\vb.mi-dev` (MSBuild, Release x64) e installato in `Documenti\Max 9\Packages\vb.mi\externals`.
+- Compilato da `D:\Musica Elettronica\Strumenti\vb.mi-dev` (MSBuild, Release x64) e installato in `Documenti\Max 9\Packages\vb.mi\externals`.
 - Gira alla frequenza di Live (si reinizializza quando cambia), a blocchi interni piccoli; uscita con soft limiter.
 - **Monofonico**: nel sorgente `kNumVoices = 1`. La polifonia la fa il device con `poly~` (ogni voce ha il suo riverbero).
 - Ingressi (16):

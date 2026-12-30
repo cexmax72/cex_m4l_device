@@ -8,7 +8,7 @@ Device gemelli (stesso generatore): [cex_audio_Filter](../cex_audio_Filter/cex_a
 
 ## Motore: gen~ (port di Beads)
 
-Il codice è in [`other/graindelay.genexpr`](other/graindelay.genexpr): il generatore lo legge e lo mette in un codebox dentro il `gen~` del device. Parte da `beads/dsp/` del repository `pichenettes/eurorack` (licenza MIT), scaricato in `X:\Strumenti\eurorack`.
+Il codice è in [`other/graindelay.genexpr`](other/graindelay.genexpr): il generatore lo legge e lo mette in un codebox dentro il `gen~` del device. Parte da `beads/dsp/` del repository `pichenettes/eurorack` (licenza MIT), scaricato in `D:\Musica Elettronica\Strumenti\eurorack`.
 
 - Ingressi: L, R e un `phasor~ 4n @lock 1` (il battito di Live, per Sync). Uscite: L e R già mixate (dry/wet, riverbero e livello sono dentro il gen~).
 - I parametri arrivano come messaggi `<nome> <valore>` all'ingresso sinistro del gen~: `time size shape pitch gliss trnd srnd shrnd prnd density ratioi seed latch freeze sync media mode feedback drywet reverb level`.

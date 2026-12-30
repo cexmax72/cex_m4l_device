@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.19)
 include(${MAX_SDK_BASE}/script/max-pretarget.cmake)
 
 if (NOT DEFINED MUTABLE_PATH)
-	set(MUTABLE_PATH "X:/Strumenti/vb.mi-dev/source/mutableSources32")
+	set(MUTABLE_PATH "D:/Musica Elettronica/Strumenti/vb.mi-dev/source/mutableSources32")
 endif ()
 # this folder first: its tides2/poly_slope_generator.h replaces the one of mutableSources32
 include_directories("${CMAKE_CURRENT_SOURCE_DIR}" "${C74_INCLUDES}" "${MUTABLE_PATH}")

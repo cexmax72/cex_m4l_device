@@ -49,7 +49,7 @@ Instrument che crea e suona ritmi amen break: quattro battute di sedicesimi con 
 | Funk '69, Jungle '94, Modern DnB | 5 campioni Splice ciascuno |
 | User | WAV propri: si trascinano sul nome del suono |
 
-I campioni Splice hanno una licenza personale: non sono nel repository né nella copia congelata. Il device li cerca in `samples/` accanto a sé, poi in `X:/Progetti/M4L/cex_m4l_device/cex_instr_amenbreak/samples/`. Se mancano usa i suoni interni.
+I campioni Splice hanno una licenza personale: non sono nel repository né nella copia congelata. Il device li cerca in `samples/` accanto a sé, poi in `D:/Musica Elettronica/Progetti/M4L/cex_m4l_device/cex_instr_amenbreak/samples/`. Se mancano usa i suoni interni.
 
 ## Controller
 

@@ -35,7 +35,7 @@ const BANKS = [null,
 	["Jungle94", "cj_kick_one_shot_live_mid_peac", "cj_snare_one_shot_live_heah", "TSP_KOAN_snare_ghost", "cj_cymbal_one_shot_live_eqd", "cj_cymbal_one_shot_live_ahman"],
 	["ModernDnB", "TSP_SL_kick_system", "TSP_SL_snare_killa", "TSP_KOAN_snare_ghost_brush_lower", "SS_CABJ_ride_sharp_turismo", "MO_YFBOB_crash_textured_softer"]];
 const USER = 4;
-const HOME = "X:/Progetti/M4L/cex_m4l_device/cex_instr_amenbreak/samples/";
+const HOME = "D:/Musica Elettronica/Progetti/M4L/cex_m4l_device/cex_instr_amenbreak/samples/";
 const SLICES = [2, 4, 8], REPEATS = [1, 2, 4, 8, 0], SPEEDS = [2, 4, 8];
 
 const A = { Chop: 0.35, Ghost: 0.2, Roll: 0.15, Drop: 0, Feel: 1, Swing: 50, Chop_On: 1, Slice: 1, Repeat: 2, Speed: 1, Notes: 0 };

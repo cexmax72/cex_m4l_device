@@ -9,9 +9,9 @@ Instrument Max for Live polifonico basato sul macro-oscillatore Plaits (Émilie 
 
 ## Uso in Live
 
-1. Nel browser di Live aggiungi la cartella `X:\Progetti\M4L\cex_m4l_device` ai Places (Add Folder).
+1. Nel browser di Live aggiungi la cartella `D:\Musica Elettronica\Progetti\M4L\cex_m4l_device` ai Places (Add Folder).
 2. Trascina `cex_instr_MacroVoice\cex_instr_MacroVoice.amxd` su una traccia MIDI e suona.
-3. Requisito: gli oggetti vb.mi devono stare nel package locale `Documents\Max 9\Packages\vb.mi`, come è già ora. Se gli oggetti stanno su `X:`, che è una cartella di rete, Max si blocca all'avvio dell'audio.
+3. Requisito: gli oggetti vb.mi devono stare nel package locale `Documents\Max 9\Packages\vb.mi`, come è già ora. Se gli oggetti stanno su una cartella di rete, Max si blocca all'avvio dell'audio.
 
 Il device non è congelato (freeze): gli script `mv_*.js` e `mv_voice.maxpat` vengono letti dalla sua cartella. Per farne una copia autonoma, aprilo in Live con Edit e usa Freeze Device. Il device congelato funziona solo su Windows, perché `vb.mi.plts~.mxe64` è compilato per Windows.
 

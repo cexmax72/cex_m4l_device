@@ -8,7 +8,7 @@ Instrument Max for Live costruito su Two Bumps, un modo del firmware alternativo
 
 ## Motore: vb.mi.twobumps~
 
-- Compilato senza modifiche da `X:\Strumenti\vb.mi-dev` (sorgente `source/parasites/tides`), installato in `Documenti\Max 9\Packages\vb.mi\externals` e in `vb.mi-win64/externals`.
+- Compilato senza modifiche da `D:\Musica Elettronica\Strumenti\vb.mi-dev` (sorgente `source/parasites/tides`), installato in `Documenti\Max 9\Packages\vb.mi\externals` e in `vb.mi-win64/externals`.
 - Ingressi (7):
   0. pitch in **note MIDI** (segnale, si somma al float dell'ingresso, che vale 60 all'avvio: il device lo mette a 0);
   1. centro del dosso 1 (−1…1);

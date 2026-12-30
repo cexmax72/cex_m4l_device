@@ -8,7 +8,7 @@ Device gemelli (stesso generatore): [cex_audio_Filter](../cex_audio_Filter/cex_a
 
 ## Motore: gen~ (port di Streams)
 
-Il codice è in [`other/dynamics.genexpr`](other/dynamics.genexpr): il generatore lo legge e lo mette in un codebox dentro il `gen~` del device. Parte da `streams/` del repository `pichenettes/eurorack` (licenza MIT, © Emilie Gillet), clonato in `X:\Strumenti\eurorack`.
+Il codice è in [`other/dynamics.genexpr`](other/dynamics.genexpr): il generatore lo legge e lo mette in un codebox dentro il `gen~` del device. Parte da `streams/` del repository `pichenettes/eurorack` (licenza MIT, © Emilie Gillet), clonato in `D:\Musica Elettronica\Strumenti\eurorack`.
 
 - Ingressi: L, R e un `phasor~ 4n @lock 1` (il battito di Live, per Sync). Uscite: L e R già mixate, poi gain del VCA, frequenza del filtro (0…1) e riduzione del compressore in dB, per il monitor.
 - I parametri arrivano come messaggi `<nome> <valore>` all'ingresso sinistro del gen~: `func alt shape modp sense source trig ratioi drywet level`, dalla v2 anche `role mode sh2 md2`, dalla v3 `vchar hatt hhalf`.

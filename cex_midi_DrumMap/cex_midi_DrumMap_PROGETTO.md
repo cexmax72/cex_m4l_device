@@ -6,7 +6,7 @@ Sequencer di batteria Max for Live (**MIDI effect**) basato su Grids: genera pat
 
 ## Motore: `vb.mi.grds~`
 
-Compilato l'11/12/2026 da `X:\Strumenti\vb.mi-dev` (MSBuild, Release x64) e installato in `Documents\Max 9\Packages\vb.mi\externals`.
+Compilato l'11/12/2026 da `D:\Musica Elettronica\Strumenti\vb.mi-dev` (MSBuild, Release x64) e installato in `Documents\Max 9\Packages\vb.mi\externals`.
 
 - **Licenza:** il wrapper di Volker Böhm è MIT, ma il codice di Grids (`mutableSources32/grids`) è **GPL 3**. Il device usa l'external senza modificarne il codice di Grids; se un giorno lo ridistribuiamo insieme al device, va citata la GPL 3.
 - **Bug corretto nel sorgente:** `(1L<<32)` su Windows vale male perché `long` è a 32 bit (avviso C4293), quindi il clock interno aveva un fattore sbagliato. Sostituito con `4294967296.0` alle righe 106 e 447 di `vb.mi.grds_tilde.cpp`.

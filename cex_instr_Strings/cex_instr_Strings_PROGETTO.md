@@ -8,7 +8,7 @@ Device gemello: [cex_audio_Resonator](../cex_audio_Resonator/cex_audio_Resonator
 
 ## Motore: `vb.mi.rngs~`
 
-Studiato dal sorgente (`X:\Strumenti\vb.mi-dev\source\projects\vb.mi.rngs_tilde`).
+Studiato dal sorgente (`D:\Musica Elettronica\Strumenti\vb.mi-dev\source\projects\vb.mi.rngs_tilde`).
 
 - 8 ingressi di segnale: 0 audio in (int: 0 = eccitatore interno), 1 Frequency, 2 Structure, 3 Brightness, 4 Damping, 5 Position (float = manopola), 6 V/Oct (int 1 = collegato), 7 Strum (segnale; int 1 = strum esterno).
 - 2 uscite: Out e Aux (Rings le usa come uscite "dispari/pari": mescolate diventano uno stereo con Width).

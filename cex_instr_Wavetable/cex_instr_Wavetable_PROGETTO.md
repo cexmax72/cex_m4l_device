@@ -6,7 +6,7 @@ Instrument Max for Live costruito sul firmware non ufficiale "sheep" di Tides 1 
 
 ## Motore: vb.mi.sheep~
 
-- Compilato da `X:\Strumenti\vb.mi-dev` (MSBuild Release x64) e installato in `Documenti\Max 9\Packages\vb.mi\externals`. Il modo wavetable è il `ProcessWavetable` di `tides/generator.h`, attivato da `WAVETABLE_HACK` nel sorgente dell'oggetto.
+- Compilato da `D:\Musica Elettronica\Strumenti\vb.mi-dev` (MSBuild Release x64) e installato in `Documenti\Max 9\Packages\vb.mi\externals`. Il modo wavetable è il `ProcessWavetable` di `tides/generator.h`, attivato da `WAVETABLE_HACK` nel sorgente dell'oggetto.
 - Ingressi (7):
   0. pitch in **note MIDI** (segnale, si somma a `freq`; l'oggetto corregge da solo la frequenza di campionamento);
   1. "shape" = **Y** della mappa (−1…1);

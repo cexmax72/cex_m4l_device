@@ -6,7 +6,7 @@ include(${MAX_SDK_BASE}/script/max-pretarget.cmake)
 
 # paths to our sources
 if (NOT DEFINED MUTABLE_PATH)
-	set(MUTABLE_PATH "X:/Strumenti/vb.mi-dev/source/mutableSources32")
+	set(MUTABLE_PATH "D:/Musica Elettronica/Strumenti/vb.mi-dev/source/mutableSources32")
 endif ()
 set(STMLIB_PATH ${MUTABLE_PATH}/stmlib)
 set(MI_PATH ${MUTABLE_PATH}/clouds)

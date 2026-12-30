@@ -6,7 +6,7 @@ Sequencer generativo Max for Live (**MIDI effect**) basato su Marbles: genera ri
 
 ## Motore: `vb.mi.mrbls~`
 
-Studiato dal sorgente (`X:\Strumenti\vb.mi-dev\source\projects\vb.mi.mrbls_tilde`).
+Studiato dal sorgente (`D:\Musica Elettronica\Strumenti\vb.mi-dev\source\projects\vb.mi.mrbls_tilde`).
 
 - 10 ingressi: 0 clock esterno T (segnale; int 1 = clock esterno attivo), 1–8 CV/float (T rate, T bias, T jitter, Déjà vu, ingresso esterno, X spread, X bias, X steps), 9 clock esterno XY.
 - 8 uscite: `t1`, `t2`, `t3` (gate 0/1), `y` (tensione lenta), `X1`, `X2`, `X3` (tensioni in volt), più un'uscita info.

@@ -15,7 +15,7 @@ Device gemelli (stesso generatore): [cex_audio_Reverb](../cex_audio_Reverb/cex_a
 
 ### Build per Windows
 
-Nel sorgente di vb.mi `rppls~` è escluso con MSVC (gli header di VCV Rack usano estensioni GCC). Modifiche fatte in `X:\Strumenti\vb.mi-dev\source\projects\vb.mi.rppls_tilde\` (originali salvati come `.orig`):
+Nel sorgente di vb.mi `rppls~` è escluso con MSVC (gli header di VCV Rack usano estensioni GCC). Modifiche fatte in `D:\Musica Elettronica\Strumenti\vb.mi-dev\source\projects\vb.mi.rppls_tilde\` (originali salvati come `.orig`):
 
 - `CMakeLists.txt`: tolta l'esclusione per MSVC; aggiunti `/std:c++17`, `_USE_MATH_DEFINES`, `NOMINMAX` e l'include forzato di `msvc_compat.h`.
 - `msvc_compat.h` (nuovo): `#define __attribute__(x)`, per ignorare gli attributi GCC.
