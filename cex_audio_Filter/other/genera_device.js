@@ -2360,7 +2360,6 @@ function launchpadEuclid(s) {
 	const rep = (a, b) => { if (s.split(a).length !== 2) throw new Error('launchpadEuclid: ' + a); s = s.replace(a, () => b); };
 	rep('//   rows 2-3   16-step fader for CFG.fader (left to right, row 2 then row 3)\n//   rows 4-8   layout A: XY pad 8x5 for CFG.xy (x = columns, y = rows, bottom = minimum)\n//              layout B: 40 snapshots',
 		'//   layout A   rows 2-5: Fill of rhythms 1-4 (left = few hits, right = all the steps)\n//              rows 6-8: Rotate, Steps, Rate one step down | up, two columns for each rhythm\n//   layout B   rows 2-3: 16-step fader for CFG.fader; rows 4-8: 40 snapshots');
-	rep('teal: 33,', 'orangeDim: 11, teal: 33,');
 	rep('// ---------- input ----------', `// ---------- layout A ----------
 const RC = [[C.orange, C.darkOrange], [C.teal, C.tealDim], [C.purple, C.purpleDim], [C.blue, C.blueDim]];
 let lit = {};                          // only the LEDs that change are sent

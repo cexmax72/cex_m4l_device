@@ -28,7 +28,7 @@ const Y0 = CFG.row4 ? 4 : 3;          // first row of the XY pad / snapshots
 const YN = 7 - Y0;                     // XY rows - 1
 const NSLOT = 40, EMPTY = -99999;
 const C = { off: 0, dim: 1, white: 3, amber: 9, red: 5, darkRed: 7, orange: 9, darkOrange: 11,
-	purple: 49, purpleDim: 51, teal: 33, tealDim: 35, green: 21, greenDim: 23, blue: 45, blueDim: 47,
+	purple: 49, purpleDim: 51, orangeDim: 11, teal: 33, tealDim: 35, green: 21, greenDim: 23, blue: 45, blueDim: 47,
 	snap: 37, cyan: 37 };
 
 // CFG.alt: the fader and the XY pad when the tab CFG.alt.key is on 1
