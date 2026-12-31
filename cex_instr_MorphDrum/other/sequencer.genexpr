@@ -31,6 +31,10 @@ Param seed(1);
 Param bra(0.25);    // burst: first and last distance in beats, beats to get there (0 = no acceleration)
 Param brb(0.0625);
 Param bac(2);
+Param ga(0);        // additive meter: groups of steps like 3+2+2, up to four, from step 1 of the song; 0 = no more groups
+Param gb(0);
+Param gc(0);
+Param gd(0);
 Param lon(0);
 Param ls(0);
 Param ll(4);
@@ -201,6 +205,18 @@ if (going < 0.5) {
 				rat = 1;
 				bend = 1;
 				w = 0;
+			}
+			// additive meter: strong at the start of every group (most at the first), light inside. It runs over the cycle, so with
+			// a cycle of another length the accents move
+			if (ga > 0.5) {
+				gs = ga + gb + gc + gd;
+				gp = kt - gs * floor(kt / gs);
+				ac = 0.55;
+				if (gp < 0.5) { ac = 1.25; }
+				else if (gb > 0.5 && gp == ga) { ac = 1.05; }
+				else if (gc > 0.5 && gp == ga + gb) { ac = 1.05; }
+				else if (gd > 0.5 && gp == ga + gb + gc) { ac = 1.05; }
+				vel = vel * ac;
 			}
 			if (on > 0.5 && prb < 0.995) {
 				if (hsh(t + 1, i, 6 + 16 * cyc, seed) >= prb) { on = 0; }

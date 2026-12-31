@@ -1,0 +1,62 @@
+{
+	"name": "cex_midi_Duel",
+	"p": "du",
+	"type": "midi",
+	"W": 432,
+	"title": "Two players and a table of points",
+	"kind": "grid",
+	"top": [
+		"Play",
+		[
+			"A + B",
+			"Only A",
+			"Only B"
+		]
+	],
+	"fads": [
+		[
+			"Skill",
+			"Overlap"
+		],
+		[
+			"Gate",
+			"Contrast"
+		]
+	],
+	"side": [
+		{
+			"toggle": "Sync"
+		},
+		null,
+		null,
+		{
+			"press": "shuffle"
+		}
+	],
+	"grid": "6 x 6 = the table; row 7 next tactic of B, row 8 of A; column 8 who plays",
+	"banks": [
+		[
+			"Duel",
+			[
+				"Turn",
+				"Skill",
+				"Overlap",
+				"Seed",
+				"Gate",
+				"Contrast",
+				"Play",
+				"Sync"
+			]
+		],
+		[
+			"Players",
+			[
+				"Oct A",
+				"Vel A",
+				"Oct B",
+				"Vel B"
+			]
+		]
+	],
+	"fft": 0
+}

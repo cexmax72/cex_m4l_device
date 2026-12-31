@@ -14,7 +14,7 @@
 //          1 UI: names, chord <cur> <progress>, notes, timer, title, breath, flow (title of the Flow panel), ev <part pitch vel dur delay>, state,
 //            keys <root> <next root | -1> <in the bridge 0/1> <12 x reachable 0/1>, way <text of the next change>
 //          2 halt (forget the delayed events, release everything)
-//          3 mod <evolve -1..1> <breath 0/1> <chord 0..1>: modulation sources for cex_midi_Part
+//          3 mod <evolve -1..1> <breath 0/1> <chord 0..1> <side -1..1>: modulation sources for cex_midi_Part
 //          4 export: ask (choose a folder), path <folder>, text1, text2, take <n>, on <5 x 0/1>, drag <files>
 
 autowatch = 1;
@@ -22,6 +22,7 @@ inlets = 1;
 outlets = 5;
 
 const LOOK = 0.15;
+const NOISE = 1, SIDE = 2, BOTH = 3;                                     // Cadence
 const PARTS = ["Melody", "Bass", "Chords", "Ghost", "Perc"];
 const NOTE = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
 const SCALE_NAMES = ["Hirajoshi", "Miyako", "Ryukyu", "Maj7", "Live", "Iwato", "In Sen", "Yo", "Pelog", "Dorian", "Phrygian", "Lydian",
@@ -74,7 +75,7 @@ const S = {
 	Melody_Velocity: 90, Bass_Velocity: 95, Chords_Velocity: 65, Ghost_Velocity: 40, Perc_Velocity: 80,
 	Melody_Oct: 1, Bass_Oct: -2, Chords_Oct: 0, Ghost_Oct: 2, Perc_Oct: 0,
 	Density: 0.7, Evolve: 0.3, Breath: 0.4, Drift: 0.2, Length: 1, Human: 12, Melody_Mode: 0,
-	Run: 1, Sync: 1, Step: 1, Tempo: 90, Progression: 0, Chord_Type: 0, Key_Path: 0, Bridge: 1
+	Run: 1, Sync: 1, Step: 1, Tempo: 90, Progression: 0, Chord_Type: 0, Key_Path: 0, Bridge: 1, Cadence: 0
 };
 const X = { Bars: 2, Take: 1 }, BARS = [4, 8, 16, 32, 64, 128];      // export
 let folder = "", sink = null;                                          // sink: where the events go while exporting
@@ -90,6 +91,7 @@ let melFree = 0, melPitch = 0, arpI = 0, arpDir = 1, bassFree = 0, prevVoicing =
 let perc = [], liveRoot = 0, liveIv = [0, 2, 4, 5, 7, 9, 11], liveName = "Major", hasLive = 0, obs = [];
 let walk = {}, wander = [0, 2, 4, 3], motif = null, phrase = null, canon = [], waveI = -1;
 let rnd = Math.random;
+let side = -1, closed = 0;                                             // Cadence: where Side is, the phrase has just been closed
 let plan = null, bridge = null, due = null, go = 0, prevKey = -1;   // Key Path: the next change, the one that plays, its place, asked by hand, the root before
 
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -359,7 +361,7 @@ function poll() {
 	const run = S.Run && (S.Sync ? tstate : 1);
 	if (lastCpu >= 0 && run && !S.Sync) freeBeat += Math.min(1000, Math.max(0, cpu - lastCpu)) / 1000 * bps;
 	lastCpu = cpu;
-	if (!run) { if (was) { was = 0; halt(); info(); outlet(3, "mod", 0, 0, cur / 3); } return; }
+	if (!run) { if (was) { was = 0; halt(); info(); outlet(3, "mod", 0, 0, cur / 3, 0); } return; }
 	const now = S.Sync ? ticks / 480 : freeBeat;
 	if (!was) {
 		was = 1; block = null; again = 1; if (!chosen) chord = null; melFree = bassFree = 0; canon = []; breathLeft = 0; breathIn = nextBreath(); bridge = due = null; go = 0;
@@ -371,7 +373,7 @@ function poll() {
 	while (nx * sb < now + LOOK * bps) { lastBeat = nx * sb; step(nx, sb, bps, Math.max(0, (nx * sb - now) / bps)); nx++; }
 	if (++polls % 5 === 0) outlet(1, "chord", cur, mod(now, chordBeats()) / chordBeats());
 	if (polls % 25 === 0) info();
-	if (polls % 3 === 0) outlet(3, "mod", clamp(ev("mod", 1) * 2, -1, 1), breathLeft > 0 ? 1 : 0, cur / 3);
+	if (polls % 3 === 0) outlet(3, "mod", clamp(ev("mod", 1) * 2, -1, 1), breathLeft > 0 ? 1 : 0, cur / 3, S.Cadence >= SIDE ? side : 0);
 }
 function nextBreath() { return (75 - 60 * S.Breath) * (0.7 + 0.6 * rnd()); }
 
@@ -423,7 +425,35 @@ function step(n, sb, bps, sec) {
 	const toNext = (bridge ? bridgeEnd(sb) - beat : due ? due[0] - beat : cb - mod(beat, cb)) / bps;      // seconds to the next chord
 	const ctx = { beat: beat, sb: sb, dt: dt, sec: sec, change: change, toNext: toNext, bps: bps,
 		strong: mod(beat, 1) < 1e-6, down: mod(beat, bar) < 1e-6, n: n };
-	chords(ctx); bass(ctx); melody(ctx); ghost(ctx); percussion(ctx);
+	const end = cadence(ctx);
+	chords(ctx); bass(ctx);
+	if (!end) { melody(ctx); ghost(ctx); }
+	if (end !== NOISE && end !== BOTH) percussion(ctx);
+}
+// ---------- Cadence: how a round of four chords ends (experiments on closure in electroacoustic music find that noise and
+// a jump in space both sound like an ending) ----------
+// Noise: the drums grow into a roll while melody and ghost rest, then one hit; Side: the source Side of cex_midi_Part jumps
+// from one end to the other at the first note of the next round. Returns the kind while the ending is being played.
+function cadence(c) {
+	const kind = Math.round(S.Cadence);
+	if (!kind) { closed = 0; return 0; }
+	const cb = chordBeats(), len = Math.min(2, cb / 2), left = c.toNext * c.bps;
+	if (cur === 3 && !bridge && left <= len + 1e-6) {
+		closed = 1;
+		if (kind !== SIDE && dens(4) > 0) {
+			const n = Math.max(1, Math.round(c.sb / (left > len / 2 + 1e-6 ? 0.25 : 0.125)));
+			for (let i = 0; i < n; i++) {
+				const up = 1 - (left - i * c.sb / n) / len;
+				play(4, DRUMS[up < 0.5 ? 2 : i % 2 ? 2 : 1] + 12 * Math.round(S.Perc_Oct), 0.3 + 0.7 * up, 0.08, c.sec + i * c.dt / n);
+			}
+		}
+		return kind;
+	}
+	if (closed && c.change) {
+		closed = 0; side = -side;
+		if (kind !== SIDE && dens(4) > 0) play(4, DRUMS[3] + 12 * Math.round(S.Perc_Oct), 1, 0.3, c.sec);
+	}
+	return 0;
 }
 
 function newWander() {          // the first chord is the tonic, then three different degrees
@@ -633,14 +663,14 @@ function seeded(s) {            // same Take and same settings = same files
 // composes <bars> bars; returns, for every part, the list [start, end, pitch, velocity] in ticks (480 per quarter note)
 function compose(bars, take) {
 	const keep = [key, scl, keyDirty, rootIn, scaleIn, block, offset, cur, chosen, chord, names, again, breathIn, breathLeft, melFree, melPitch, arpI, arpDir,
-		bassFree, prevVoicing, perc, walk, wander, motif, phrase, canon, waveI, rnd, was, lastBeat, plan, bridge, due, go, prevKey];
+		bassFree, prevVoicing, perc, walk, wander, motif, phrase, canon, waveI, rnd, was, lastBeat, plan, bridge, due, go, prevKey, side, closed];
 	const bps = (S.Sync ? tempo : S.Tempo) / 60, sb = stepBeats(), total = bars * barBeats(), end = Math.round(total * 480);
 	const tk = s => Math.round(s * bps * 480), parts = PARTS.map(() => []);
 	rnd = seeded(take); sink = [];
 	try {
 		key = S.Root; scl = S.Scale; keyDirty = 0; resetKeyTimers(); block = null; offset = 0; cur = 0; chosen = 0; chord = null; again = 1; was = 1;
 		breathLeft = 0; breathIn = nextBreath(); melFree = bassFree = 0; melPitch = 0; arpI = 0; arpDir = 1; prevVoicing = null; perc = []; walk = {};
-		wander = [0, 2, 4, 3]; motif = phrase = null; canon = []; waveI = -1; prevKey = -1; replan();
+		wander = [0, 2, 4, 3]; motif = phrase = null; canon = []; waveI = -1; prevKey = -1; side = -1; closed = 0; replan();
 		for (let n = 0; n * sb < total - 1e-6; n++) {
 			sink = [];
 			step(n, sb, bps, 1);                                          // one second of room, so Human can also play early
@@ -657,7 +687,7 @@ function compose(bars, take) {
 	} finally {
 		sink = null;
 		[key, scl, keyDirty, rootIn, scaleIn, block, offset, cur, chosen, chord, names, again, breathIn, breathLeft, melFree, melPitch, arpI, arpDir,
-			bassFree, prevVoicing, perc, walk, wander, motif, phrase, canon, waveI, rnd, was, lastBeat, plan, bridge, due, go, prevKey] = keep;
+			bassFree, prevVoicing, perc, walk, wander, motif, phrase, canon, waveI, rnd, was, lastBeat, plan, bridge, due, go, prevKey, side, closed] = keep;
 	}
 	parts.forEach(l => {            // delayed hits can arrive after the next ones: sort and clean the overlaps
 		l.sort((a, b) => a[0] - b[0]);

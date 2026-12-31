@@ -1,0 +1,68 @@
+// specdyn.genexpr - cex_audio_SpecDyn: a gate or a compressor for each of the 1024 bands of the spectrum (Roads, Microsound,
+// chapter 6), our own code. Runs inside pfft~ 2048 4: one tick = one band, one frame = 1024 ticks.
+// The threshold is a line with a slope, or it comes from a sound: the slow average of this track, or the side input.
+Buffer disp("cex_sd_disp");
+Param srt(44100);
+Param mode(0);
+Param src(0);
+Param thr(-48);
+Param ofs(0);
+Param tlt(-3);
+Param rto(4);
+Param rng(40);
+Param atk(0.01);
+Param rls(0.15);
+Param avt(1);
+Param hld(0);
+Param smo(0.3);
+Param mak(0);
+Param dlt(0);
+Data st(1024, 3);
+History gs(0);
+History acc(0);
+History acg(0);
+History act(0);
+History cnt(0);
+// st: 0 gain in dB 1 slow average of the source 2 energy of the side, quickly smoothed
+b = in9;
+if (b < 0.5) { gs = 0; acc = 0; acg = 0; act = 0; cnt = 0; }
+fr = 512 / srt;
+hz = max(1, b) * srt / 2048;
+oc = log2(hz / 1000);
+m = sqrt((in1 * in1 + in2 * in2 + in3 * in3 + in4 * in4) * 0.5) / 512;
+sd = sqrt((in5 * in5 + in6 * in6 + in7 * in7 + in8 * in8) * 0.5) / 512;
+db = 20 * log10(max(m, 0.0000001));
+q = src > 1.5 ? sd : m;
+av = peek(st, b, 1);
+kt = 1 - exp(-fr / max(0.01, src > 1.5 ? min(avt, 0.05 + avt * 0.2) : avt));
+if (hld < 0.5) { av = fixdenorm(av + (q - av) * kt); }
+poke(st, av, b, 1);
+t = thr + tlt * oc;
+if (src > 0.5) { t = 20 * log10(max(av, 0.0000001)) + ofs; }
+ov = db - t;
+g = 0;
+if (mode < 0.5) { if (ov < 0) { g = max(-rng, ov * (rto - 1)); } }
+else if (mode < 1.5) { if (ov > 0) { g = max(-rng, -ov * (1 - 1 / rto)); } }
+else if (mode < 2.5) { if (ov < 0 && db > -90) { g = min(min(rng, 36), -ov * (1 - 1 / rto)); g = g * clamp((db + 90) / 20, 0, 1); } }
+else { if (ov > 0) { g = max(-rng, -ov * (rto - 1)); } }
+// neighbours together: fewer lonely bands that whistle
+gs = gs + (g - gs) * (1 - 0.92 * smo);
+g = b < 0.5 ? g : gs;
+o = peek(st, b, 0);
+kt = 1 - exp(-fr / (g > o ? (mode < 0.5 ? atk : rls) : (mode < 0.5 ? rls : atk)));
+o = fixdenorm(o + (g - o) * kt);
+poke(st, o, b, 0);
+a = pow(10, (o + mak) * 0.05);
+// Delta: what is taken away
+if (dlt > 0.5) { a = 1 - pow(10, o * 0.05); }
+out1 = in1 * a;
+out2 = in2 * a;
+out3 = in3 * a;
+out4 = in4 * a;
+// 64 bands for the display: level, gain, threshold
+i = floor(clamp((log2(hz) - 4.8) / 9.6, 0, 0.999) * 64);
+if (b > 0.5) {
+	poke(disp, db, i, 0);
+	poke(disp, o, i + 64, 0);
+	poke(disp, t, i + 128, 0);
+}

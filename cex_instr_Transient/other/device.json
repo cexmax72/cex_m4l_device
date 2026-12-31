@@ -1,0 +1,71 @@
+{
+	"name": "cex_instr_Transient",
+	"p": "tr",
+	"type": "instr",
+	"W": 627,
+	"title": "A drawn click, cloned until it is a tone",
+	"kind": "keys",
+	"top": null,
+	"fads": [
+		[
+			"Rate",
+			"Rise"
+		],
+		[
+			"Duration",
+			"Vary"
+		]
+	],
+	"side": [
+		{
+			"toggle": "Tone"
+		},
+		null,
+		null,
+		{
+			"press": "scatter"
+		}
+	],
+	"grid": null,
+	"banks": [
+		[
+			"Click",
+			[
+				"Duration",
+				"Dur Track",
+				"Vary",
+				"Rate",
+				"Rise",
+				"Curve",
+				"Clones",
+				"Jitter"
+			]
+		],
+		[
+			"Clones",
+			[
+				"Step",
+				"Width",
+				"Tone",
+				"Flip",
+				"Sync",
+				"Div",
+				"Glide",
+				"Voices"
+			]
+		],
+		[
+			"Amp · Out",
+			[
+				"Attack",
+				"Decay",
+				"Sustain",
+				"Release",
+				"Coarse",
+				"Fine",
+				"Level"
+			]
+		]
+	],
+	"fft": 0
+}

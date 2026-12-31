@@ -1,0 +1,66 @@
+{
+	"name": "cex_audio_Mutation",
+	"p": "mu",
+	"type": "audio",
+	"W": 504,
+	"title": "From one spectrum to another",
+	"kind": "fx",
+	"top": [
+		"Mode",
+		[
+			"Blend",
+			"Signed",
+			"Unsign",
+			"Irreg",
+			"Irr Uns",
+			"Swap",
+			"Max",
+			"Min"
+		]
+	],
+	"fads": [
+		[
+			"Mutate",
+			"Tilt"
+		],
+		[
+			"Clump",
+			"Mix"
+		]
+	],
+	"side": [
+		{
+			"toggle": "Match"
+		},
+		null,
+		null,
+		{
+			"press": "scatter"
+		}
+	],
+	"grid": null,
+	"banks": [
+		[
+			"Mutation",
+			[
+				"Mutate",
+				"Tilt",
+				"Phase",
+				"Clump",
+				"Change",
+				"Hold",
+				"Mode",
+				"Side Gain"
+			]
+		],
+		[
+			"Out",
+			[
+				"Match",
+				"Mix",
+				"Level"
+			]
+		]
+	],
+	"fft": 2048
+}

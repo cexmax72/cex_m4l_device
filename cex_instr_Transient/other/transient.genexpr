@@ -1,0 +1,94 @@
+// transient.genexpr - cex_instr_Transient: a click drawn by hand and cloned until it becomes a tone (Roads, Microsound, chapter 4:
+// transient drawing and particle cloning), our own code. Sections for kit/synth.genexpr. tab = the drawing, 2049 points.
+// Clones start from Rate and reach the note in Rise; Tone 0 = they stay at Rate, a rhythm.
+// === DATA
+Buffer tab("cex_tr_tab");
+Param rat(8);
+Param ris(0.6);
+Param toneon(1);
+Param crv(0.5);
+Param dur(0.012);
+Param dtr(0.3);
+Param jit(0);
+Param var(0.1);
+Param alt(0);
+Param clo(0);
+Param wid(0.5);
+Param psp(0);
+Param syn(0);
+Param dvb(0.25);
+Data gc(8, 3);
+Data gr(48, 6);
+History bto(0);
+History lcl(0);
+// gc: 0 phase 1 clones so far 2 length of this wait
+// gr (voice x 6 + slot): 0 age 1 length 2 left 3 right 4 speed of reading 5 smoothing
+// === START
+poke(gc, 1, v, 0);
+poke(gc, 0, v, 1);
+poke(gc, 1, v, 2);
+if (fresh > 0.5) { for (i = 0; i < 6; i += 1) { poke(gr, 0, v * 6 + i, 1); } }
+// === VOICE
+q = syn > 0.5 ? bps / dvb : rat;
+if (toneon > 0.5) {
+	t = min(1, ag / (max(0.001, ris) * samplerate));
+	t = pow(t, 0.4 + 2.6 * crv);
+	q = q * pow(fq / q, t);
+}
+q = min(q, 0.25 * samplerate);
+nc = peek(gc, j, 1);
+ph = peek(gc, j, 0) + q / samplerate * peek(gc, j, 2);
+if (syn > 0.5 && toneon < 0.5 && play > 0.5 && bt != bto) {
+	er = bt / dvb - ph;
+	ph = ph + 0.2 * (er - floor(er + 0.15));
+}
+if (ph >= 1) {
+	ph = min(1, ph - 1);
+	if (clo < 0.5 || nc < clo) {
+		s = j * 6;
+		bs = -1;
+		for (h = 0; h < 6; h += 1) {
+			y = peek(gr, j * 6 + h, 1);
+			y = y > 0 ? peek(gr, j * 6 + h, 0) / y : 2;
+			if (y > bs) { bs = y; s = j * 6 + h; }
+		}
+		r1 = noise();
+		r2 = noise();
+		x = pow(2, var * 1.5 * r1 + psp * nc / 12 + dtr * (pt - 60) / 12);
+		ln = clamp(dur / x, 0.0002, 2) * samplerate;
+		// the clones never pile up more than four at a time
+		ln = max(6, min(ln, 4 * samplerate / q));
+		poke(gr, ph / q * samplerate, s, 0);
+		poke(gr, ln, s, 1);
+		sg = 1;
+		if (alt > 0.5) { sg = nc - 2 * floor(nc / 2) < 0.5 ? 1 : -1; }
+		w = 0.8 * sg * (1 - 0.6 * var * abs(r2)) * clamp(1 / sqrt(max(0.15, ln * q / samplerate)), 0.6, 2);
+		u = 0.25 * PI * (1 + wid * r2 * (1 - 0.7 * min(1, q / 200)));
+		poke(gr, w * cos(u), s, 2);
+		poke(gr, w * sin(u), s, 3);
+	}
+	poke(gc, 1 / (1 + 0.9 * jit * noise()), j, 2);
+	poke(gc, nc + 1, j, 1);
+	if (j == lv) { lcl = nc + 1; }
+}
+poke(gc, ph, j, 0);
+for (h = 0; h < 6; h += 1) {
+	s = j * 6 + h;
+	ln = peek(gr, s, 1);
+	if (ln > 0) {
+		a = peek(gr, s, 0);
+		if (a < ln) {
+			x = a / ln * 2048;
+			k = floor(x);
+			y = peek(tab, k, 0);
+			y = y + (peek(tab, k + 1, 0) - y) * (x - k);
+			w = min(a, ln - a) / 6;
+			if (w < 1) { y = y * w; }
+			z1 = z1 + y * peek(gr, s, 2);
+			z2 = z2 + y * peek(gr, s, 3);
+			poke(gr, a + 1, s, 0);
+		} else { poke(gr, 0, s, 1); }
+	}
+}
+// === POST
+bto = bt;

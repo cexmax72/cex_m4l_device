@@ -2,13 +2,14 @@
 
 Drum machine a sintesi (**instrument**): 8 voci senza campioni e due pattern, A e B, con un passaggio graduale dall'uno all'altro. Senza Roto-Control, per scelta dell'utente.
 
-**Stato (30/12/2026): v1 completa, provata in simulazione, in Max e in Live.**
+**Stato (30/12/2026): v2 (metro additivo) completa, provata in simulazione e in Max, poi in Live dall'utente (31/12/2026). v1 completa, provata in simulazione, in Max e in Live.**
 
 ## Motore (tre gen~ in `other/`)
 
 - **`sequencer.genexpr`** — posizione da `phasor~ 4n @lock 1` e `plugsync~`, come OrbitDrum. Legge i pattern da un `buffer~` e manda un trigger per voce. I valori del passo arrivano alla voce tramite il buffer `st`.
   - **Morph:** ogni passo ha un suo punto fra 0 e 1 in cui lascia A per B, quindi cambia una volta sola. Se il colpo c'è in A e in B, i valori passano gradualmente dall'uno all'altro. **Run** lo muove in Bars battute, **ping** torna indietro, **mmd** lo aggiorna solo a inizio ciclo.
   - **Mutate:** toglie, aggiunge, ripete o piega i colpi. Ogni passo estrae di nuovo la sua variazione ogni `mev` cicli (8), in momenti diversi: il pattern cambia poco alla volta.
+  - Metro additivo **Groups** (v2, 30/12/2026): `ga gb gc gd` nel sequencer, tabella `GROUPS` nel modello. La posizione è il passo assoluto modulo la somma dei gruppi: primo gruppo ×1,25, altri inizi ×1,05, dentro il gruppo ×0,55, con il limite a 1. Con un ciclo di lunghezza diversa gli accenti si spostano. Off = identico alla v1 (simulazione, 1008 colpi). L'idea viene da Hewitt, cap. 7. Non entra negli snapshot.
   - **Seed:** nessun `noise()` nel sequencer. Stesso seed e stesso punto del brano danno gli stessi colpi, anche partendo a metà.
   - **Slack:** fino a ±0,45 passi. **Burst:** orologio proprio, funziona anche a trasporto fermo.
 - **`voice.genexpr`** — una copia per voce, `typ` sceglie il corpo: Kick, Snare, Tom, Metal (5 parziali), Noise, Click, Zap, Bass. Poi inviluppo e Gate, Drive, passa-basso, Pan. A riposo quasi non consuma.

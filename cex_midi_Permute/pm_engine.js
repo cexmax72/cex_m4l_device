@@ -26,6 +26,16 @@ const NOTE = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B�
 const SCALES = [null, ["Major", 0, 2, 4, 5, 7, 9, 11], ["Minor", 0, 2, 3, 5, 7, 8, 10], ["Dorian", 0, 2, 3, 5, 7, 9, 10], ["Phrygian", 0, 1, 3, 5, 7, 8, 10],
 	["Lydian", 0, 2, 4, 6, 7, 9, 11], ["Mixolydian", 0, 2, 4, 5, 7, 9, 10], ["Harm Minor", 0, 2, 3, 5, 7, 8, 11], ["Penta Maj", 0, 2, 4, 7, 9],
 	["Penta Min", 0, 3, 5, 7, 10], ["Blues", 0, 3, 5, 6, 7, 10], ["Hirajoshi", 0, 2, 3, 7, 8], ["Whole Tone", 0, 2, 4, 6, 8, 10], ["Chromatic", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]];
+// pitch sieves (Xenakis): the notes whose distance from the root, divided by a number, leaves a given rest. Written as
+// [name, period, notes]; when the period is not 12 the scale does not repeat at the octave
+const SIEVES = [["Sieve 7",7,[0,2,3]],
+	["Sieve 8",8,[0,1,3,6]],
+	["Sieve 3·4",12,[0,3,4,6,8,9]],
+	["Sieve 3·5",15,[0,3,5,6,9,10,12]],
+	["Sieve 4·5",20,[0,4,5,8,10,12,15,16]],
+	["Sieve 4·7",28,[0,4,7,8,12,14,16,20,21,24]],
+	["Sieve 5·7",35,[0,5,7,10,14,15,20,21,25,28,30]]];
+const NS = SCALES.length;
 const RATES = [2, 1, 0.5, 0.25, 0.125, 4 / 3, 2 / 3, 1 / 3, 1 / 6, 3, 1.5, 0.75, 0.375];      // beats of a step
 const EVERY = [1, 2, 4, 8];
 const HOLD = 0, NEXT = 1, SWAP = 2, RND = 3;
@@ -104,9 +114,11 @@ function setNumber(t, k) {
 }
 
 // ---------- the notes ----------
-function scale() { return S.Scale > 0 ? SCALES[Math.round(S.Scale)].slice(1) : liveIv; }
+function sieve() { return SIEVES[Math.round(S.Scale) - NS]; }
+function scale() { return sieve() ? sieve()[2] : S.Scale > 0 ? SCALES[Math.round(S.Scale)].slice(1) : liveIv; }
+function period() { return sieve() ? sieve()[1] : 12; }
 function name(p) { return NOTE[mod(p, 12)]; }
-function degree(i) { const iv = scale(); return iv[i % iv.length] + 12 * Math.floor(i / iv.length); }
+function degree(i) { const iv = scale(); return iv[i % iv.length] + period() * Math.floor(i / iv.length); }
 function gather() {
 	const old = notes.join();
 	if (S.Source) notes = (S.Latch ? latched : Object.keys(held).map(Number)).slice().sort((a, b) => a - b).slice(0, 8);
@@ -230,7 +242,7 @@ function view() {
 	const i = run ? mod(Math.floor(position() / stepBeats() + 1e-6) - origin, cycleLen()) : -1;
 	put(["step", i < n ? i : -1]);
 }
-function keyName() { return name(liveRoot) + " " + (S.Scale > 0 ? SCALES[Math.round(S.Scale)][0] : liveName); }
+function keyName() { return name(liveRoot) + " " + (sieve() ? sieve()[0] : S.Scale > 0 ? SCALES[Math.round(S.Scale)][0] : liveName); }
 
 // ---------- drag: a MIDI file that [cex.dragfile] gives to the mouse ----------
 // 0 the melody that plays now, 1 this one and the seven after it

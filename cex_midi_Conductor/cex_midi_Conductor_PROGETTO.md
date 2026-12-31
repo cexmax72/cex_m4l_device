@@ -1,6 +1,8 @@
-# cex_midi_Conductor v2 e cex_midi_Part v1 — progetto
+# cex_midi_Conductor v3 e cex_midi_Part v2 — progetto
 
 Due MIDI effect per Max for Live. **`cex_midi_Conductor`** è un direttore generativo: compone cinque parti (melodia, basso, accordi, note fantasma, percussioni) su progressioni di accordi che cambiano tonalità e scala, con silenzi e movimenti lenti. **`cex_midi_Part`** è il suo aiutante: si mette su un'altra traccia e suona lì una delle cinque parti.
+
+**Conductor v3 e Part v2 (Cadence, 30/12/2026): completi, provati in simulazione e in Max, poi in Live dall'utente (31/12/2026).**
 
 **Stato (30/12/2026): Conductor v2 (Key Path) completa, confermata in Live dall'utente. La v1 dei due device era stata confermata il 20/12/2026.** Provati dall'utente anche la scelta della cartella di Export da dentro Live, il Launchpad e il Roto-Control.
 
@@ -176,3 +178,4 @@ Export compone subito, senza Play, un file `.mid` per ogni parte accesa. Se Live
 | 20/12/2026 | Parti MIDI da trascinare sulle tracce di Live, con l'external `cex.dragfile`; corretta la lunghezza delle clip importate. |
 | 20/12/2026 | Confermata dall'utente in Live: completa. |
 | 30/12/2026 | Conductor v2: pannello Key Path, cambi di tonalità preparati da un ponte. L'idea viene da J. Anthony Allen, *Advanced Music Theory* (cap. 6, 7 e 8), con regole nostre. Mockup in `other/mockup_key_path.html`. |
+| 30/12/2026 | Conductor v3: menu **Cadence** (No cadence, Noise, Side, Noise + Side). Noise: negli ultimi 2 tempi del quarto accordo (al massimo metà accordo) Perc fa una rullata in crescendo, melodia e ghost tacciono, poi un colpo all'inizio del giro. Side: il quarto valore di `mod` vale ±1 e cambia a ogni giro. Part v2: sorgente **Side**, da mappare sul Pan. Durante un ponte la chiusura non suona. Con No cadence le 64 Take di prova sono identiche alla v1 (`keypath_test.js`). L'idea viene da Danieli, p. 116–125. |

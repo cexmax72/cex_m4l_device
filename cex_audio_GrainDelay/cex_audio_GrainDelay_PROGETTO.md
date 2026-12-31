@@ -1,6 +1,8 @@
-# cex_audio_GrainDelay v3 — progetto
+# cex_audio_GrainDelay v4 — progetto
 
 Audio effect Max for Live con il delay granulare di Beads (il successore di Clouds): l'ingresso viene registrato di continuo in un buffer stereo di 4 secondi, da cui escono fino a 32 grani insieme. È il primo device del progetto con il motore in **gen~**: non usa oggetti vb.mi, quindi non dipende da Windows.
+
+**v4 (filtro per grano, 30/12/2026): completa, provata in simulazione e in Max, poi in Live dall'utente (31/12/2026).**
 
 **Stato (19/12/2026): completo (v3: T Rnd e Sh Rnd in Delay, nomi delle manopole secondo il modo), provato in Max e in Live.** La v2 (15/12/2026) è completa (v2: modo Delay, Gliss, operazioni sul buffer), provata in Max e in Live. La v1 (13/12/2026, solo granulare) era completa e provata in Live. In Live funzionano tutti i controlli: le zone di Density (regolare, casuale, Seed a mano al centro), Freeze, Sync e Ratio, i quattro Media, Feedback e Reverb alti, Launchpad e Roto-Control. In Max, con un dente di sega in ingresso, i grani escono su tutti e due i canali (picchi intorno a 0,25–0,4 con ingresso a 0,21).
 
@@ -47,6 +49,12 @@ Port di `DelayController`, `DelayClock`, `MultitapDelay` e `Tap` di Beads. Sul m
 
 - **Gliss** (Roads, *Microsound*): ogni grano scorre da Pitch a Pitch + Gliss durante la sua durata. La durata massima e il ritardo d'inizio tengono conto della velocità più alta.
 - **Sub-sample:** l'inizio di un grano cade tra due campioni (la frazione di campione persa dal clock, regolare o Sync): il grano parte già avanzato di quella frazione, in posizione e inviluppo. Serve con Density alta e con Sync.
+
+## Filtro per grano (v4)
+
+Ogni grano nasce con il suo passa-banda (SVF TPT, due canali), con stato e coefficienti nei canali 18–24 di `gr`. **Filter** lo fa entrare fino a 0,25 e poi alza il Q da 2,2 a circa 25, con il livello compensato (1,5 / √Q). **F Freq** è il centro, **F Rnd** lo sposta a caso fino a 3 ottave. Con Filter a 0 il codice non tocca il suono né i numeri casuali: uscita identica alla v3 in sei prove su sei. Solo nel modo Grain; i tre controlli non entrano negli snapshot, così quelli vecchi si caricano. L'idea viene da Roads, *Microsound*, p. 203.
+
+**Trappola:** `flt` era già una variabile del motore (il flutter del nastro): il parametro si chiama `gfl`.
 
 ## Buffer (v2)
 
@@ -112,3 +120,4 @@ Per rigenerare: `node genera_device.js graindelay` in `cex_audio_Filter/other/`.
 | 19/12/2026 | v3: T Rnd e Sh Rnd nel modo Delay, nomi delle manopole secondo il modo. Con i Rnd a 0 il motore dà campioni identici alla v2 (simulazione, sei impostazioni). Il synth a wavetable del mockup è stato costruito, provato in Max e poi tolto su richiesta dell'utente. |
 | 19/12/2026 | v3 provata in Live dall'utente: funziona. Completo. |
 | 24/12/2026 | Meno CPU, stesso suono: il riverbero si ferma 6 s dopo che Reverb è andato a 0, a coda finita. Confronto in C++ con Reverb aperto, chiuso e riaperto: differenze sotto 0,00000003; con Reverb a 0 il motore passa da 0,59% a 0,46% di un core. In Max il motore compila e dà la stessa uscita di quello vecchio, fianco a fianco con i valori di partenza. Provato in Live dall'utente: tutto ok. |
+| 30/12/2026 | v4: pannello Grain BP con Filter, Freq e F Rnd (804 → 862 px), quarta pagina del Roto-Control. Provata in simulazione e in Max. |

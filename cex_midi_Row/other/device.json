@@ -1,0 +1,71 @@
+{
+	"name": "cex_midi_Row",
+	"p": "rw",
+	"type": "midi",
+	"W": 568,
+	"title": "Twelve notes and their 48 forms",
+	"kind": "grid",
+	"top": [
+		"Order",
+		[
+			"Hold",
+			"Chain",
+			"P I R RI",
+			"Fifths",
+			"Random"
+		]
+	],
+	"fads": [
+		[
+			"Gate",
+			"Rests"
+		],
+		[
+			"Dynamics",
+			"Strum"
+		]
+	],
+	"side": [
+		{
+			"toggle": "Sync"
+		},
+		{
+			"toggle": "Learn"
+		},
+		{
+			"toggle": "Register"
+		},
+		{
+			"press": "shuffle"
+		}
+	],
+	"grid": "6 columns = the 48 forms (P, I, R, RI, two rows each); column 7 Order, column 8 Rhythm",
+	"banks": [
+		[
+			"Row",
+			[
+				"Unit",
+				"Gate",
+				"Rests",
+				"Chord",
+				"Strum",
+				"Order",
+				"Rhythm",
+				"Kind"
+			]
+		],
+		[
+			"Pitch",
+			[
+				"Base",
+				"Octaves",
+				"Register",
+				"Velocity",
+				"Dynamics",
+				"Learn",
+				"Sync"
+			]
+		]
+	],
+	"fft": 0
+}

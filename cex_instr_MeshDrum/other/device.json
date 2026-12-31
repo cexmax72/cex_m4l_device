@@ -1,0 +1,73 @@
+{
+	"name": "cex_instr_MeshDrum",
+	"p": "ms",
+	"type": "instr",
+	"W": 612,
+	"title": "Skin made of a net of points",
+	"kind": "keys",
+	"top": [
+		"Shape",
+		[
+			"Square",
+			"Round",
+			"Long"
+		]
+	],
+	"fads": [
+		[
+			"Position X",
+			"Hard"
+		],
+		[
+			"Decay",
+			"Tension"
+		]
+	],
+	"side": [
+		{
+			"toggle": "Choke"
+		},
+		null,
+		null,
+		{
+			"press": "scatter"
+		}
+	],
+	"grid": null,
+	"banks": [
+		[
+			"Hit",
+			[
+				"Position X",
+				"Position Y",
+				"Hard",
+				"Random",
+				"Decay",
+				"Damp",
+				"Tension",
+				"Shape"
+			]
+		],
+		[
+			"Noise · Out",
+			[
+				"Skin",
+				"Skin Dec",
+				"Skin Tone",
+				"Wires",
+				"Width",
+				"Drive",
+				"Choke",
+				"Level"
+			]
+		],
+		[
+			"Pitch",
+			[
+				"Coarse",
+				"Fine"
+			]
+		]
+	],
+	"fft": 0
+}

@@ -1,0 +1,59 @@
+{
+	"name": "cex_midi_Screens",
+	"p": "sk",
+	"type": "midi",
+	"W": 477,
+	"title": "Chains of register, strength and density",
+	"kind": "grid",
+	"top": null,
+	"fads": [
+		[
+			"Density",
+			"Inertia"
+		],
+		[
+			"Length",
+			"Return"
+		]
+	],
+	"side": [
+		{
+			"toggle": "Sync"
+		},
+		{
+			"toggle": "Chromatic"
+		},
+		{
+			"press": "table"
+		},
+		{
+			"press": "shuffle"
+		}
+	],
+	"grid": "the table: rows = from, columns = to, each press more likely",
+	"banks": [
+		[
+			"Screens",
+			[
+				"Time",
+				"Inertia",
+				"Return",
+				"Density",
+				"Contrast",
+				"Spread",
+				"Seed",
+				"Length"
+			]
+		],
+		[
+			"Pitch",
+			[
+				"Base",
+				"Span",
+				"Chromatic",
+				"Sync"
+			]
+		]
+	],
+	"fft": 0
+}

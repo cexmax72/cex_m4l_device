@@ -1,0 +1,79 @@
+{
+	"name": "cex_instr_Trainlet",
+	"p": "tl",
+	"type": "instr",
+	"W": 652,
+	"title": "Particles made of impulses",
+	"kind": "keys",
+	"top": [
+		"Shape",
+		[
+			"Strike",
+			"Bell",
+			"Swell"
+		]
+	],
+	"fads": [
+		[
+			"Harmonics",
+			"Chroma"
+		],
+		[
+			"Rate",
+			"Scatter"
+		]
+	],
+	"side": [
+		{
+			"toggle": "Sync"
+		},
+		null,
+		null,
+		{
+			"press": "scatter"
+		}
+	],
+	"grid": null,
+	"banks": [
+		[
+			"Trainlet",
+			[
+				"Harmonics",
+				"Low",
+				"Chroma",
+				"E Chroma",
+				"Rate",
+				"Duration",
+				"Jitter",
+				"Shape"
+			]
+		],
+		[
+			"Link",
+			[
+				"Scatter",
+				"Link",
+				"Link Pan",
+				"Width",
+				"E Decay",
+				"E Rate",
+				"Sync",
+				"Div"
+			]
+		],
+		[
+			"Amp · Out",
+			[
+				"Attack",
+				"Decay",
+				"Sustain",
+				"Release",
+				"Coarse",
+				"Fine",
+				"Glide",
+				"Level"
+			]
+		]
+	],
+	"fft": 0
+}

@@ -1,0 +1,80 @@
+{
+	"name": "cex_instr_Glisson",
+	"p": "gs",
+	"type": "instr",
+	"W": 616,
+	"title": "Clouds of sliding grains",
+	"kind": "keys",
+	"top": [
+		"Way",
+		[
+			"Up",
+			"Down",
+			"Random",
+			"In",
+			"Out"
+		]
+	],
+	"fads": [
+		[
+			"Density",
+			"Depth"
+		],
+		[
+			"Duration",
+			"Scatter"
+		]
+	],
+	"side": [
+		{
+			"toggle": "Octaves",
+			"it": "Octaves"
+		},
+		null,
+		null,
+		{
+			"press": "scatter"
+		}
+	],
+	"grid": null,
+	"banks": [
+		[
+			"Cloud",
+			[
+				"Way",
+				"Density",
+				"Duration",
+				"Jitter",
+				"Depth",
+				"Scatter",
+				"Bright",
+				"Width"
+			]
+		],
+		[
+			"Env · Amp",
+			[
+				"E Decay",
+				"E Density",
+				"E Depth",
+				"Shape",
+				"Attack",
+				"Decay",
+				"Sustain",
+				"Release"
+			]
+		],
+		[
+			"Out",
+			[
+				"Voices",
+				"Coarse",
+				"Fine",
+				"Glide",
+				"Octaves",
+				"Level"
+			]
+		]
+	],
+	"fft": 0
+}

@@ -1,0 +1,79 @@
+{
+	"name": "cex_instr_ModFM",
+	"p": "mf",
+	"type": "instr",
+	"W": 744,
+	"title": "FM made of moving formants",
+	"kind": "keys",
+	"top": null,
+	"fads": [
+		[
+			"Shift",
+			"Wide 1"
+		],
+		[
+			"E Freq",
+			"L Freq"
+		]
+	],
+	"side": [
+		null,
+		null,
+		null,
+		{
+			"press": "scatter"
+		}
+	],
+	"grid": null,
+	"banks": [
+		[
+			"Formants",
+			[
+				"Freq 1",
+				"Freq 2",
+				"Freq 3",
+				"Shift",
+				"Level 1",
+				"Level 2",
+				"Level 3",
+				"Track"
+			]
+		],
+		[
+			"Shape",
+			[
+				"Wide 1",
+				"Wide 2",
+				"Sub",
+				"Breath",
+				"E Decay",
+				"E Freq",
+				"E Wide",
+				"Detune"
+			]
+		],
+		[
+			"Motion · Out",
+			[
+				"L Rate",
+				"L Freq",
+				"Width",
+				"Glide",
+				"Voices",
+				"Coarse",
+				"Fine",
+				"Level"
+			]
+		],
+		[
+			"Amp",
+			[
+				"Attack",
+				"Decay",
+				"Sustain",
+				"Release"
+			]
+		]
+	],
+	"fft": 0
+}

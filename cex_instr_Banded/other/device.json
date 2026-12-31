@@ -1,0 +1,78 @@
+{
+	"name": "cex_instr_Banded",
+	"p": "bd",
+	"type": "instr",
+	"W": 572,
+	"title": "Bars, glasses and bowls, struck or bowed",
+	"kind": "keys",
+	"top": [
+		"Material",
+		[
+			"Bar",
+			"Marimba",
+			"Glass",
+			"Bowl",
+			"String"
+		]
+	],
+	"fads": [
+		[
+			"Strike",
+			"Hard"
+		],
+		[
+			"Bow",
+			"Morph"
+		]
+	],
+	"side": [
+		{
+			"toggle": "Choke"
+		},
+		null,
+		null,
+		{
+			"press": "scatter"
+		}
+	],
+	"grid": null,
+	"banks": [
+		[
+			"Modes",
+			[
+				"Material",
+				"To",
+				"Morph",
+				"Inharm",
+				"Decay T",
+				"Damp",
+				"Choke",
+				"Width"
+			]
+		],
+		[
+			"Exciter",
+			[
+				"Strike",
+				"Hard",
+				"Position",
+				"Bow",
+				"Pressure",
+				"Speed",
+				"Attack",
+				"Release"
+			]
+		],
+		[
+			"Out",
+			[
+				"Voices",
+				"Coarse",
+				"Fine",
+				"Glide",
+				"Level"
+			]
+		]
+	],
+	"fft": 0
+}

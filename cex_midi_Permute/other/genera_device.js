@@ -178,7 +178,7 @@ const N8 = [1, 2, 3, 4, 5, 6, 7, 8];
 // controls: [name, kind, short, ...]; the key sent to the engine is the name with _ for spaces
 const CTL = [
 	['Source', 'tab', 'Source', ['Scale', 'Keys'], 0],
-	['Scale', 'menu', 'Scale', ['Live scale', 'Major', 'Minor', 'Dorian', 'Phrygian', 'Lydian', 'Mixolydian', 'Harm Minor', 'Penta Maj', 'Penta Min', 'Blues', 'Hirajoshi', 'Whole Tone', 'Chromatic'], 0],
+	['Scale', 'menu', 'Scale', ['Live scale', 'Major', 'Minor', 'Dorian', 'Phrygian', 'Lydian', 'Mixolydian', 'Harm Minor', 'Penta Maj', 'Penta Min', 'Blues', 'Hirajoshi', 'Whole Tone', 'Chromatic', 'Sieve 7', 'Sieve 8', 'Sieve 3·4', 'Sieve 3·5', 'Sieve 4·5', 'Sieve 4·7', 'Sieve 5·7'], 0],
 	...N8.map(i => ['Note ' + i, 'toggle', 'Note ' + i, String(i), 1]),
 	['Octave', 'dial', 'Octave', 0, 7, 3, { int: 1, unit: 0, color: TEAL }],
 	['Latch', 'toggle', 'Latch', 'Latch', 0],

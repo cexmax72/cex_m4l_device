@@ -11,7 +11,7 @@ Device **Max for Live** per **Ableton Live 12 Suite** (Max 9): synth, effetti, s
 
 ## Indice dei device
 
-Il nome porta alla scheda del device. Tutti sono completi e provati in Live.
+Il nome porta alla scheda del device. Tutti i device sono completi e provati in Live.
 
 ### Instrument
 
@@ -31,15 +31,22 @@ Il nome porta alla scheda del device. Tutti sono completi e provati in Live.
 | [cex_instr_Pulsar](#cex_instr_pulsar) | Treni di impulsi con tre formanti, fra nota e ritmo | Curtis Roads | v1 |
 | [cex_instr_Ambient](#cex_instr_ambient) | Grani, corde e percussioni euclidee per ambient | un'idea di AMBIENTWS | v1 |
 | [cex_instr_OrbitDrum](#cex_instr_orbitdrum) | Drum machine circolare a 8 anelli, con campionatore | un'idea di Patterning 3 | v3 |
-| [cex_instr_MorphDrum](#cex_instr_morphdrum) | Drum machine a sintesi: due pattern, un passaggio graduale e mutazioni | motore nostro | v1 |
+| [cex_instr_MorphDrum](#cex_instr_morphdrum) | Drum machine a sintesi: due pattern, un passaggio graduale e mutazioni | motore nostro | v2 |
 | [cex_instr_amenbreak](#cex_instr_amenbreak) | Crea e suona ritmi amen break | motore nostro | v1 |
+| [cex_instr_Glisson](#cex_instr_glisson) | Nuvole di grani che scivolano di altezza | glisson di Curtis Roads | v1 |
+| [cex_instr_Trainlet](#cex_instr_trainlet) | Particelle fatte di brevi treni di impulsi | trainlet di Curtis Roads | v1 |
+| [cex_instr_MeshDrum](#cex_instr_meshdrum) | Pelle di tamburo simulata con una rete di punti | waveguide mesh | v1 |
+| [cex_instr_Banded](#cex_instr_banded) | Barre, bicchieri e ciotole, colpiti o ad arco | banded waveguides | v1 |
+| [cex_instr_CrossFM](#cex_instr_crossfm) | Due sinusoidi che si modulano a vicenda | cross FM con feedback | v1 |
+| [cex_instr_ModFM](#cex_instr_modfm) | Tre formanti che si muovono, fatte in FM | Modified FM | v1 |
+| [cex_instr_Transient](#cex_instr_transient) | Un clic disegnato a mano e clonato fino a diventare nota | transient drawing e particle cloning | v1 |
 
 ### Audio effect
 
 | Device | Cosa fa | Ispirato a | Versione |
 |---|---|---|---|
 | [cex_audio_Granular](#cex_audio_granular) | Granulare, stretch, looping e spettrale | Clouds, Parasites | v3 |
-| [cex_audio_GrainDelay](#cex_audio_graindelay) | Delay granulare e multitap | Beads | v3 |
+| [cex_audio_GrainDelay](#cex_audio_graindelay) | Delay granulare e multitap | Beads | v4 |
 | [cex_audio_Spectral](#cex_audio_spectral) | Phase vocoder con Freeze e Scrub | Clouds | v2 |
 | [cex_audio_Reverb](#cex_audio_reverb) | Due riverberi, Classic e Space | Clouds, Parasites (Oliverb) | v2 |
 | [cex_audio_Resonator](#cex_audio_resonator) | La traccia fa suonare corde, modi e pettini | Rings, Parasites (Resonestor) | v4 |
@@ -48,15 +55,27 @@ Il nome porta alla scheda del device. Tutti sono completi e provati in Live.
 | [cex_audio_Filter](#cex_audio_filter) | Filtro analogico, anche scala Moog | Ripples | v2 |
 | [cex_audio_Dynamics](#cex_audio_dynamics) | VCA, filtro, inviluppi e compressore, con sidechain | Streams | v3 |
 | [cex_audio_Shatter](#cex_audio_shatter) | Dieci effetti glitch su una griglia a tempo, con scene e Punch | un'idea di Glitch² | v1 |
+| [cex_audio_SpecDyn](#cex_audio_specdyn) | Gate e compressore su ogni banda dello spettro | spectral dynamics | v1 |
+| [cex_audio_StableTrans](#cex_audio_stabletrans) | Separa ciò che resta fermo da ciò che cambia | estrazione stabile/transitoria | v1 |
+| [cex_audio_CloudConv](#cex_audio_cloudconv) | La traccia convoluta con una nuvola di grani | convoluzione con nuvole di grani | v1 |
+| [cex_audio_Mutation](#cex_audio_mutation) | Dallo spettro di una traccia a quello di un'altra | mutazioni spettrali di Larry Polansky | v1 |
+| [cex_audio_ChaosIn](#cex_audio_chaosin) | La traccia spinge un attrattore di Lorenz, che la modifica | attrattore di Lorenz | v1 |
 
 ### MIDI effect
 
 | Device | Cosa fa | Ispirato a | Versione |
 |---|---|---|---|
-| [cex_midi_RandomSeq](#cex_midi_randomseq) | Ritmi e note casuali in scala, con memoria | Marbles | v3 |
+| [cex_midi_RandomSeq](#cex_midi_randomseq) | Ritmi e note casuali in scala, con memoria | Marbles | v4 |
 | [cex_midi_DrumMap](#cex_midi_drummap) | Batteria da una mappa di ritmi, Euclid e Sieve | Grids | v3 |
-| [cex_midi_Conductor e cex_midi_Part](#cex_midi_conductor-e-cex_midi_part) | Direttore generativo a cinque parti (due device) | un'idea di AMBIENTWS | v2, v1 |
-| [cex_midi_Permute](#cex_midi_permute) | Melodie numerate: tutti gli ordini di 8 note | permutazioni di Mersenne | v1 |
+| [cex_midi_Conductor e cex_midi_Part](#cex_midi_conductor-e-cex_midi_part) | Direttore generativo a cinque parti (due device) | un'idea di AMBIENTWS | v3, v2 |
+| [cex_midi_Permute](#cex_midi_permute) | Melodie numerate: tutti gli ordini di 8 note | permutazioni di Mersenne | v2 |
+| [cex_midi_Groove](#cex_midi_groove) | Misura la sincope di un ritmo e la porta dove vuoi | misura di Longuet-Higgins e Lee | v1 |
+| [cex_midi_Density](#cex_midi_density) | Matrice voci × tempo con densità a caso | Achorripsis di Xenakis | v1 |
+| [cex_midi_Screens](#cex_midi_screens) | Catene di Markov fra otto "schermi" di suono | gli schermi di Xenakis | v1 |
+| [cex_midi_Duel](#cex_midi_duel) | Due giocatori che si rispondono con una tabella di punti | Duel e Stratégie di Xenakis | v1 |
+| [cex_midi_Row](#cex_midi_row) | Serie di dodici note e le sue 48 forme | dodecafonia e serialismo | v1 |
+| [cex_midi_Windows](#cex_midi_windows) | Note libere dentro finestre di secondi, per ambient | time brackets | v1 |
+| [cex_midi_TetraNet](#cex_midi_tetranet) | Accordi di quattro note, una voce alla volta | reti di tetracordi | v1 |
 
 ### Modulatori
 
@@ -71,15 +90,15 @@ Il nome porta alla scheda del device. Tutti sono completi e provati in Live.
 I modulatori hanno due versioni nella stessa cartella: `cex_midi_…`, che parte dalle note, e `cex_audio_…`, che parte dai transienti dell'audio.
 
 <!-- conteggio:inizio -->
-**Device creati: 36** (41 file `.amxd`)
+**Device creati: 55** (60 file `.amxd`)
 
 | Tipo | Quanti |
 |---|---|
-| Instrument | 16 |
-| Audio effect | 10 |
-| MIDI effect | 5 |
+| Instrument | 23 |
+| Audio effect | 15 |
+| MIDI effect | 12 |
 | Modulatori (versione MIDI e audio) | 5 |
-| **Totale** | **36** |
+| **Totale** | **55** |
 <!-- conteggio:fine -->
 
 ## Installazione
@@ -929,6 +948,7 @@ Drum machine a sintesi con 8 voci e due pattern, **A** e **B**, fino a 64 passi.
 
 ![cex_instr_MorphDrum, layout B](docs/img/cex_instr_MorphDrum_B.png)
 
+- **Groups (v2):** metro additivo, per esempio 3+2+2. Sposta gli accenti sull'inizio di ogni gruppo; se il ciclo ha un'altra lunghezza gli accenti si spostano da soli. Off = come la v1. Non entra negli snapshot.
 - **Colori:** viola = passo di A, verde = passo di B, rosa = passo cambiato da Mutate.
 - **A | B | Live:** scegli quale pattern scrivere, oppure guarda quello che suona. In Live i passi non si modificano.
 - **Griglia:** un clic accende o spegne un passo; un clic sul nome sceglie la voce, sul pallino la mette in mute.
@@ -1036,6 +1056,364 @@ Instrument che crea e suona ritmi amen break a tempo con Live. Parte con la tras
 
 **Motore:** gen~, `cex.dragfile` · [Cartella](cex_instr_amenbreak/) · [Scheda tecnica](cex_instr_amenbreak/cex_instr_amenbreak_PROGETTO.md) · [↑ Indice](#indice-dei-device)
 
+---
+
+### cex_instr_Glisson
+
+Nuvole di grani in cui ogni grano scivola di altezza: tutti in su, tutti in giù, a caso, verso la nota suonata o via dalla nota.
+
+![cex_instr_Glisson, layout A](docs/img/cex_instr_Glisson_A.png)
+
+<details>
+<summary>Layout B, controlli, Launchpad e Roto-Control</summary>
+
+**Layout B – Performance**
+
+![cex_instr_Glisson, layout B](docs/img/cex_instr_Glisson_B.png)
+
+- **Way:** Up, Down, Random, In (i grani arrivano alla nota) e Out (partono dalla nota).
+- **Cloud:** Density da 0,5 a 400 grani al secondo, Duration, Jitter, forma del grano (Bell, Strike, Swell).
+- **Slide:** Depth è quanto scivola ogni grano, fino a 4 ottave; Scatter sparge le partenze, **Octaves** le porta su ottave intere; Bright aggiunge armoniche.
+- **Envelope:** muove Density e Depth durante la nota.
+- **Roto-Control:** pagine *Cloud*, *Env · Amp*, *Out*.
+
+<!-- launchpad:cex_instr_Glisson -->
+**Launchpad Mini MK3**
+
+![cex_instr_Glisson, mappa del Launchpad](docs/img/cex_instr_Glisson_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | **Way** (ambra = in uso) |
+| 2, layout A | **Density** |
+| 3, layout A | **Depth** |
+| 4–8, tastiera | tastiera nella tonalità e scala del set di Live (nello schema: do maggiore); blu = tonica. Ogni riga sale di tre gradi |
+| 2, layout B | **Duration** |
+| 3, layout B | **Scatter** |
+| 4–8, snapshot | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device: cambiano i due fader |
+| 2 | **Octaves** acceso o spento |
+| 3 | tastiera un'ottava più su |
+| 4 | tastiera un'ottava più giù |
+| 5 | **Shuffle**: valori a caso |
+| 6 | scambia tastiera e snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
+
+</details>
+
+**Motore:** gen~ · **Fonte:** Roads, *Microsound*, cap. 4 · [Cartella](cex_instr_Glisson/) · [Scheda tecnica](cex_instr_Glisson/cex_instr_Glisson_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
+---
+
+### cex_instr_Trainlet
+
+Ogni particella è un breve treno di impulsi con un numero di armoniche scelto: da ticchettii radi a nuvole metalliche.
+
+![cex_instr_Trainlet, layout A](docs/img/cex_instr_Trainlet_A.png)
+
+<details>
+<summary>Layout B, controlli, Launchpad e Roto-Control</summary>
+
+**Layout B – Performance**
+
+![cex_instr_Trainlet, layout B](docs/img/cex_instr_Trainlet_B.png)
+
+- **Trainlet:** Harmonics e Low scelgono quali armoniche ci sono; Chroma dice se pesano di più quelle basse o quelle alte.
+- **Cloud:** Rate in Hz o a tempo (**Sync**), Duration, Jitter, inviluppo che muove Chroma e Rate.
+- **Link:** lega durata e posizione stereo di ogni particella alla sua frequenza.
+- **Roto-Control:** pagine *Trainlet*, *Link*, *Amp · Out*.
+
+<!-- launchpad:cex_instr_Trainlet -->
+**Launchpad Mini MK3**
+
+![cex_instr_Trainlet, mappa del Launchpad](docs/img/cex_instr_Trainlet_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | **Shape** (ambra = in uso) |
+| 2, layout A | **Harmonics** |
+| 3, layout A | **Chroma** |
+| 4–8, tastiera | tastiera nella tonalità e scala del set di Live (nello schema: do maggiore); blu = tonica. Ogni riga sale di tre gradi |
+| 2, layout B | **Rate** |
+| 3, layout B | **Scatter** |
+| 4–8, snapshot | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device: cambiano i due fader |
+| 2 | **Sync** acceso o spento |
+| 3 | tastiera un'ottava più su |
+| 4 | tastiera un'ottava più giù |
+| 5 | **Shuffle**: valori a caso |
+| 6 | scambia tastiera e snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
+
+</details>
+
+**Motore:** gen~ · **Fonte:** Roads, *Microsound*, cap. 4 · [Cartella](cex_instr_Trainlet/) · [Scheda tecnica](cex_instr_Trainlet/cex_instr_Trainlet_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
+---
+
+### cex_instr_MeshDrum
+
+Un tamburo a modello fisico: la pelle è una rete di 15 × 15 punti che si tirano a vicenda. Il punto in cui la colpisci cambia il suono. La pelle è una sola: una nota nuova la colpisce mentre sta ancora vibrando.
+
+![cex_instr_MeshDrum, layout A](docs/img/cex_instr_MeshDrum_A.png)
+
+<details>
+<summary>Layout B, controlli, Launchpad e Roto-Control</summary>
+
+**Layout B – Performance**
+
+![cex_instr_MeshDrum, layout B](docs/img/cex_instr_MeshDrum_B.png)
+
+- **Shape:** Square, Round o Long.
+- **Hit:** Pos X e Pos Y, anche con un clic sulla pelle disegnata; Hard, Random.
+- **Skin:** Decay, Damp e Tension (un colpo forte parte più acuto e scende); **Choke** ferma la pelle al rilascio.
+- **Noise:** rumore del colpo e Wires, la cordiera.
+- **Roto-Control:** pagine *Hit*, *Noise · Out*, *Pitch*.
+
+<!-- launchpad:cex_instr_MeshDrum -->
+**Launchpad Mini MK3**
+
+![cex_instr_MeshDrum, mappa del Launchpad](docs/img/cex_instr_MeshDrum_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | **Shape** (ambra = in uso) |
+| 2, layout A | **Position X** |
+| 3, layout A | **Hard** |
+| 4–8, tastiera | tastiera nella tonalità e scala del set di Live (nello schema: do maggiore); blu = tonica. Ogni riga sale di tre gradi |
+| 2, layout B | **Decay** |
+| 3, layout B | **Tension** |
+| 4–8, snapshot | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device: cambiano i due fader |
+| 2 | **Choke** acceso o spento |
+| 3 | tastiera un'ottava più su |
+| 4 | tastiera un'ottava più giù |
+| 5 | **Shuffle**: valori a caso |
+| 6 | scambia tastiera e snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
+
+</details>
+
+**Motore:** gen~ · **Fonte:** Creasey, *Audio Processes*, 21.3.2 · [Cartella](cex_instr_MeshDrum/) · [Scheda tecnica](cex_instr_MeshDrum/cex_instr_MeshDrum_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
+---
+
+### cex_instr_Banded
+
+Barre, marimbe, bicchieri, ciotole e corde come risonatori separati, uno per modo. Si possono colpire o suonare con un arco che non finisce mai.
+
+![cex_instr_Banded, layout A](docs/img/cex_instr_Banded_A.png)
+
+<details>
+<summary>Layout B, controlli, Launchpad e Roto-Control</summary>
+
+**Layout B – Performance**
+
+![cex_instr_Banded, layout B](docs/img/cex_instr_Banded_B.png)
+
+- **Material** e **To:** i due materiali fra cui passa Morph; Inharm allarga o stringe i modi.
+- **Strike:** colpo, durezza e punto. **Bow:** arco, pressione e velocità.
+- **Choke** smorza al rilascio; Decay, Damp e fino a 8 voci.
+- **Roto-Control:** pagine *Modes*, *Exciter*, *Out*.
+
+<!-- launchpad:cex_instr_Banded -->
+**Launchpad Mini MK3**
+
+![cex_instr_Banded, mappa del Launchpad](docs/img/cex_instr_Banded_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | **Material** (ambra = in uso) |
+| 2, layout A | **Strike** |
+| 3, layout A | **Hard** |
+| 4–8, tastiera | tastiera nella tonalità e scala del set di Live (nello schema: do maggiore); blu = tonica. Ogni riga sale di tre gradi |
+| 2, layout B | **Bow** |
+| 3, layout B | **Morph** |
+| 4–8, snapshot | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device: cambiano i due fader |
+| 2 | **Choke** acceso o spento |
+| 3 | tastiera un'ottava più su |
+| 4 | tastiera un'ottava più giù |
+| 5 | **Shuffle**: valori a caso |
+| 6 | scambia tastiera e snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
+
+</details>
+
+**Motore:** gen~ · **Fonte:** Creasey, *Audio Processes*, 21.3.1; modello di Essl e Cook · [Cartella](cex_instr_Banded/) · [Scheda tecnica](cex_instr_Banded/cex_instr_Banded_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
+---
+
+### cex_instr_CrossFM
+
+Due oscillatori, ognuno modula l'altro e sé stesso. Da suoni FM puliti si arriva al rumore senza perdere la nota.
+
+![cex_instr_CrossFM, layout A](docs/img/cex_instr_CrossFM_A.png)
+
+<details>
+<summary>Layout B, controlli, Launchpad e Roto-Control</summary>
+
+**Layout B – Performance**
+
+![cex_instr_CrossFM, layout B](docs/img/cex_instr_CrossFM_B.png)
+
+- **Arrows:** A>B e B>A fra i due, A>A e B>B su sé stessi. Si trascinano anche sul disegno.
+- **Ratio A e B:** con **Whole** restano su numeri interi; Detune, Smooth e Key Track addolciscono gli acuti.
+- **Motion:** inviluppo e LFO sull'indice.
+- Il motore lavora a quattro volte la frequenza di campionamento.
+- **Roto-Control:** pagine *Arrows*, *Motion*, *Amp · Out*.
+
+<!-- launchpad:cex_instr_CrossFM -->
+**Launchpad Mini MK3**
+
+![cex_instr_CrossFM, mappa del Launchpad](docs/img/cex_instr_CrossFM_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | non usata |
+| 2, layout A | **A>B** |
+| 3, layout A | **B>A** |
+| 4–8, tastiera | tastiera nella tonalità e scala del set di Live (nello schema: do maggiore); blu = tonica. Ogni riga sale di tre gradi |
+| 2, layout B | **A>A** |
+| 3, layout B | **B>B** |
+| 4–8, snapshot | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device: cambiano i due fader |
+| 3 | tastiera un'ottava più su |
+| 4 | tastiera un'ottava più giù |
+| 5 | **Shuffle**: valori a caso |
+| 6 | scambia tastiera e snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
+
+</details>
+
+**Motore:** gen~ · **Fonte:** Wakefield e Taylor, *Generating Sound and Organizing Time*, cap. 8 · [Cartella](cex_instr_CrossFM/) · [Scheda tecnica](cex_instr_CrossFM/cex_instr_CrossFM_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
+---
+
+### cex_instr_ModFM
+
+Tre formanti, colline di armoniche che si spostano senza scalini: voci, ottoni e bassi vocali.
+
+![cex_instr_ModFM, layout A](docs/img/cex_instr_ModFM_A.png)
+
+<details>
+<summary>Layout B, controlli, Launchpad e Roto-Control</summary>
+
+**Layout B – Performance**
+
+![cex_instr_ModFM, layout B](docs/img/cex_instr_ModFM_B.png)
+
+- **Formants:** frequenza e livello delle tre, da trascinare sul disegno; Wide 1 e Wide 2 le allargano.
+- **Shift** le sposta insieme, Track le lega alla nota.
+- **Motion:** inviluppo su frequenza e larghezza, LFO, Detune. Sub e Breath aggiungono corpo e soffio.
+- **Roto-Control:** pagine *Formants*, *Shape*, *Motion · Out*, *Amp*.
+
+<!-- launchpad:cex_instr_ModFM -->
+**Launchpad Mini MK3**
+
+![cex_instr_ModFM, mappa del Launchpad](docs/img/cex_instr_ModFM_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | non usata |
+| 2, layout A | **Shift** |
+| 3, layout A | **Wide 1** |
+| 4–8, tastiera | tastiera nella tonalità e scala del set di Live (nello schema: do maggiore); blu = tonica. Ogni riga sale di tre gradi |
+| 2, layout B | **E Freq** |
+| 3, layout B | **L Freq** |
+| 4–8, snapshot | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device: cambiano i due fader |
+| 3 | tastiera un'ottava più su |
+| 4 | tastiera un'ottava più giù |
+| 5 | **Shuffle**: valori a caso |
+| 6 | scambia tastiera e snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
+
+</details>
+
+**Motore:** gen~ · **Fonte:** Wakefield e Taylor, *Generating Sound and Organizing Time*, cap. 8; tecnica di Lazzarini e Timoney · [Cartella](cex_instr_ModFM/) · [Scheda tecnica](cex_instr_ModFM/cex_instr_ModFM_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
+---
+
+### cex_instr_Transient
+
+Disegni un clic e il device lo ripete sempre più in fretta, finché le ripetizioni diventano una nota. Con Tone spento resta un ritmo.
+
+![cex_instr_Transient, layout A](docs/img/cex_instr_Transient_A.png)
+
+<details>
+<summary>Layout B, controlli, Launchpad e Roto-Control</summary>
+
+**Layout B – Performance**
+
+![cex_instr_Transient, layout B](docs/img/cex_instr_Transient_B.png)
+
+- **Click:** si disegna con il mouse o si parte da otto forme: click, thud, spike, chirp, glass, noise, double, saw.
+- **Clones:** Rate di partenza (in Hz o a tempo), Rise per arrivare alla nota, Curve, numero di cloni, Jitter e Step, che traspone ogni clone.
+- **Vary** cambia un po' ogni clic, **Flip** ne capovolge uno su due.
+- **Roto-Control:** pagine *Click*, *Clones*, *Amp · Out*.
+
+<!-- launchpad:cex_instr_Transient -->
+**Launchpad Mini MK3**
+
+![cex_instr_Transient, mappa del Launchpad](docs/img/cex_instr_Transient_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | non usata |
+| 2, layout A | **Rate** |
+| 3, layout A | **Rise** |
+| 4–8, tastiera | tastiera nella tonalità e scala del set di Live (nello schema: do maggiore); blu = tonica. Ogni riga sale di tre gradi |
+| 2, layout B | **Duration** |
+| 3, layout B | **Vary** |
+| 4–8, snapshot | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device: cambiano i due fader |
+| 2 | **Tone** acceso o spento |
+| 3 | tastiera un'ottava più su |
+| 4 | tastiera un'ottava più giù |
+| 5 | **Shuffle**: valori a caso |
+| 6 | scambia tastiera e snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
+
+</details>
+
+**Motore:** gen~ · **Fonte:** Roads, *Microsound*, cap. 4 · [Cartella](cex_instr_Transient/) · [Scheda tecnica](cex_instr_Transient/cex_instr_Transient_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
 ## Schede: Audio effect
 
 ### cex_audio_Granular
@@ -1103,6 +1481,7 @@ Il delay granulare di Beads: l'ingresso è registrato di continuo in un buffer s
 
 ![cex_audio_GrainDelay, layout B](docs/img/cex_audio_GrainDelay_B.png)
 
+- **Grain BP (v4):** ogni grano ha il suo passa-banda. Filter lo fa entrare e poi lo stringe, Freq è il centro, F Rnd dà a ogni grano una frequenza diversa. Con Filter a 0 è spento; solo nel modo Grain, fuori dagli snapshot.
 - **Grains:** **Time** (da quanto indietro parte il grano), **Size** (durata; nel primo terzo i grani vanno al contrario), **Shape** (inviluppo, da clic secco a dissolvenza), **Pitch** (±24 semitoni), **Gliss** (±24 semitoni: il pitch scorre dentro ogni grano, da Pitch a Pitch + Gliss). **T/S/Sh/P Rnd:** quanto ogni parametro cambia a caso da un grano all'altro; il caso allarga anche i grani nello stereo.
 - **Grain / Delay:** con **Delay** (passaggio morbido di 1,5 s, come sul modulo) i controlli cambiano significato: **Density** diventa **Time**, il tempo del delay (al centro 4 s, verso i lati più corto; sopra il centro una seconda testa a ×0,77 che pulsa), **Time** diventa **Taps**, il moltiplicatore delle teste (×1…×16), **Shape** diventa **Env**, l'inviluppo delle ripetizioni (da piatto a rampe a triangolo), **Pitch** = trasposizione delle ripetizioni, **Size** diventa **Tone** (a sinistra passa-basso, al centro neutro, a destra passa-alto). Con **Sync** il tempo è il battito di Live e Density sceglie la divisione; con **Latch** spento Seed è il tap tempo; con **Freeze** le teste suonano fette del buffer e Time sceglie la fetta. **T Rnd** e **Sh Rnd** fanno vagare lentamente a caso Taps ed Env (un nuovo punto ogni 2,5 s); Gliss, S Rnd e P Rnd valgono solo in Grain. In Live, nell'automazione e nella mappatura, i parametri tengono i nomi di Grain.
 - **Seed:** **Density** (da 0 al centro grani regolari sempre più radi, dal centro verso destra grani casuali sempre più fitti, al centro solo a mano), **Ratio** (con Sync, un grano ogni valore di nota: 1/4, 1/8T, 1/16…), **Seed** (un grano), **Freeze** (blocca il buffer), **Latch** (i grani partono da soli), **Sync** (grani a tempo con Live, a trasporto in Play).
@@ -1546,6 +1925,243 @@ Spezza e trasforma il suono a tempo: dieci effetti disposti su una griglia di 16
 
 **Motore:** gen~ · [Cartella](cex_audio_Shatter/) · [Scheda tecnica](cex_audio_Shatter/cex_audio_Shatter_PROGETTO.md) · [↑ Indice](#indice-dei-device)
 
+---
+
+### cex_audio_SpecDyn
+
+Gate, compressore ed expander che lavorano separatamente su ognuna delle 1024 bande dello spettro: pulisce, scava, tira fuori i dettagli.
+
+![cex_audio_SpecDyn, layout A](docs/img/cex_audio_SpecDyn_A.png)
+
+<details>
+<summary>Layout B, controlli, Launchpad e Roto-Control</summary>
+
+**Layout B – Performance**
+
+![cex_audio_SpecDyn, layout B](docs/img/cex_audio_SpecDyn_B.png)
+
+- **Mode:** Gate, Comp, Lift (alza il debole) e Under (lascia solo ciò che sta sotto la soglia).
+- **Threshold:** una linea con pendenza (Tilt), la media lenta della traccia (**Average**) o un'altra traccia (**Side**).
+- **Hold** congela la soglia; **Delta** fa sentire solo ciò che viene tolto.
+- **Side in:** la traccia di controllo si sceglie nei due menu.
+- **Roto-Control:** pagine *Dynamics*, *Time · Out*.
+
+<!-- launchpad:cex_audio_SpecDyn -->
+**Launchpad Mini MK3**
+
+![cex_audio_SpecDyn, mappa del Launchpad](docs/img/cex_audio_SpecDyn_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | **Mode** (ambra = in uso) |
+| 2, layout A | **Threshold** |
+| 3, layout A | **Ratio** |
+| 2, layout B | **Release** |
+| 3, layout B | **Mix** |
+| 4–8 | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | **Hold** acceso o spento |
+| 3 | **Delta** acceso o spento |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
+
+</details>
+
+**Motore:** gen~ in pfft~ · **Fonte:** Roads, *Microsound*, cap. 6 · [Cartella](cex_audio_SpecDyn/) · [Scheda tecnica](cex_audio_SpecDyn/cex_audio_SpecDyn_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
+---
+
+### cex_audio_StableTrans
+
+Divide la traccia in due: i suoni tenuti e gli attacchi, ognuno con il suo volume. Toglie la batteria da un loop, o ne lascia solo i colpi.
+
+![cex_audio_StableTrans, layout A](docs/img/cex_audio_StableTrans_A.png)
+
+<details>
+<summary>Layout B, controlli, Launchpad e Roto-Control</summary>
+
+**Layout B – Performance**
+
+![cex_audio_StableTrans, layout B](docs/img/cex_audio_StableTrans_B.png)
+
+- **Stable** e **Transient:** i due volumi, da -70 a +12 dB, con un tasto acceso/spento ciascuno.
+- **Time**, **Bands** e **Sharp:** come viene deciso che cosa è stabile.
+- **Swell** e **Tail:** fanno entrare piano la parte stabile e allungano gli attacchi.
+- **Roto-Control:** pagine *Split*, *Out*.
+
+<!-- launchpad:cex_audio_StableTrans -->
+**Launchpad Mini MK3**
+
+![cex_audio_StableTrans, mappa del Launchpad](docs/img/cex_audio_StableTrans_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | non usata |
+| 2, layout A | **Stable** |
+| 3, layout A | **Transient** |
+| 2, layout B | **Balance** |
+| 3, layout B | **Mix** |
+| 4–8 | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | **Stable On** acceso o spento |
+| 3 | **Transient On** acceso o spento |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
+
+</details>
+
+**Motore:** gen~ in pfft~ · **Fonte:** Roads, *Microsound*, cap. 6 · [Cartella](cex_audio_StableTrans/) · [Scheda tecnica](cex_audio_StableTrans/cex_audio_StableTrans_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
+---
+
+### cex_audio_CloudConv
+
+La traccia passa dentro una nuvola di grani: pochi grani danno echi intonati, molti grani un riverbero liquido.
+
+![cex_audio_CloudConv, layout A](docs/img/cex_audio_CloudConv_A.png)
+
+<details>
+<summary>Layout B, controlli, Launchpad e Roto-Control</summary>
+
+**Layout B – Performance**
+
+![cex_audio_CloudConv, layout B](docs/img/cex_audio_CloudConv_B.png)
+
+- **Cloud:** Size, Grains (da 2 a 64), Pre Delay, forma nel tempo (Flat, Fall, Rise, Arch) ed Evolve, che rinnova la nuvola.
+- **Grains:** durata, frequenza centrale e Spread in ottave; **Harmonic** li mette su una serie armonica.
+- **Loop:** Feedback, Dark e **Stop In**, che chiude l'ingresso e lascia girare la coda.
+- **Roto-Control:** pagine *Cloud*, *Loop · Out*.
+
+<!-- launchpad:cex_audio_CloudConv -->
+**Launchpad Mini MK3**
+
+![cex_audio_CloudConv, mappa del Launchpad](docs/img/cex_audio_CloudConv_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | **Envelope** (ambra = in uso) |
+| 2, layout A | **Size** |
+| 3, layout A | **Grains** |
+| 2, layout B | **Grain** |
+| 3, layout B | **Mix** |
+| 4–8 | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | **Harmonic** acceso o spento |
+| 3 | **Freeze** acceso o spento |
+| 5 | **Shuffle**: valori a caso |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
+
+</details>
+
+**Motore:** gen~ · **Fonte:** Roads, *Microsound*, cap. 5 · [Cartella](cex_audio_CloudConv/) · [Scheda tecnica](cex_audio_CloudConv/cex_audio_CloudConv_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
+---
+
+### cex_audio_Mutation
+
+Trasforma lo spettro della traccia in quello di un'altra, scelta nel menu Other track. Serve quindi una seconda traccia.
+
+![cex_audio_Mutation, layout A](docs/img/cex_audio_Mutation_A.png)
+
+<details>
+<summary>Layout B, controlli, Launchpad e Roto-Control</summary>
+
+**Layout B – Performance**
+
+![cex_audio_Mutation, layout B](docs/img/cex_audio_Mutation_B.png)
+
+- **Mode:** Blend, Signed, Unsign, Irreg, Irr Uns, Swap, Max e Min: otto modi di mescolare le bande.
+- **Mutate** va da questa traccia all'altra; **Tilt** lo fa prima sui bassi o sugli acuti; Phase sceglie di chi è la fase.
+- **Clump**, **Change** e **Hold:** quante bande insieme, ogni quanto e per quanto tempo.
+- **Match** porta le due tracce allo stesso livello.
+- **Roto-Control:** pagine *Mutation*, *Out*.
+
+<!-- launchpad:cex_audio_Mutation -->
+**Launchpad Mini MK3**
+
+![cex_audio_Mutation, mappa del Launchpad](docs/img/cex_audio_Mutation_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | **Mode** (ambra = in uso) |
+| 2, layout A | **Mutate** |
+| 3, layout A | **Tilt** |
+| 2, layout B | **Clump** |
+| 3, layout B | **Mix** |
+| 4–8 | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | **Match** acceso o spento |
+| 5 | **Shuffle**: valori a caso |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
+
+</details>
+
+**Motore:** gen~ in pfft~ · **Fonte:** Roads, *Microsound*, cap. 6, e Creasey · [Cartella](cex_audio_Mutation/) · [Scheda tecnica](cex_audio_Mutation/cex_audio_Mutation_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
+---
+
+### cex_audio_ChaosIn
+
+Il suono entra nelle equazioni di Lorenz e l'orbita che ne esce torna sul suono. Reagisce a come suoni e non si ripete.
+
+![cex_audio_ChaosIn, layout A](docs/img/cex_audio_ChaosIn_A.png)
+
+<details>
+<summary>Layout B, controlli, Launchpad e Roto-Control</summary>
+
+**Layout B – Performance**
+
+![cex_audio_ChaosIn, layout B](docs/img/cex_audio_ChaosIn_B.png)
+
+- **Mode:** Ring, Voice (si sente l'orbita), Filter e Delay.
+- **Attractor:** Speed, Push (quanto il suono spinge, verso X, Y o Z), Follow, Rho, Sigma, Beta.
+- **Filter · Delay:** Freq, Reso, Time e Feedback; Smooth ammorbidisce l'orbita.
+- **Roto-Control:** pagine *Attractor*, *Filter · Delay*.
+
+<!-- launchpad:cex_audio_ChaosIn -->
+**Launchpad Mini MK3**
+
+![cex_audio_ChaosIn, mappa del Launchpad](docs/img/cex_audio_ChaosIn_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1 | **Mode** (ambra = in uso) |
+| 2, layout A | **Speed** |
+| 3, layout A | **Push** |
+| 2, layout B | **Rho** |
+| 3, layout B | **Depth** |
+| 4–8 | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 5 | **Shuffle**: valori a caso |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
+
+</details>
+
+**Motore:** gen~ · **Fonte:** Wakefield e Taylor, *Generating Sound and Organizing Time*, cap. 4 · [Cartella](cex_audio_ChaosIn/) · [Scheda tecnica](cex_audio_ChaosIn/cex_audio_ChaosIn_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
 ## Schede: MIDI effect
 
 ### cex_midi_RandomSeq
@@ -1573,6 +2189,7 @@ Sequencer generativo: tre voci di ritmi e note casuali quantizzate in scala, con
 
 ![cex_midi_RandomSeq, Composition, layout B](docs/img/cex_midi_RandomSeq_Composition_B.png)
 
+- **Sieve (v4):** in fondo al menu delle scale ci sono sette crivelli, anche senza ottava.
 - **T · rhythm:** modello (Coin, Divide, Pattern), range (/4, x1, x4), **Sync** al tempo di Live con divisione 1/4–1/32 (senza Sync, Rate in BPM), T Bias, Jitter, **Gate** (durata delle note in % del passo).
 - **Modelli a pattern (v2):** gli altri sei del menu. Un colpo suona la voce 1, una pausa la voce 3; la voce 2 suona a ogni passo. Per sentire solo il ritmo, spegni 2 e 3.
   - **Euclid:** colpi distribuiti in modo uniforme.
@@ -1712,6 +2329,7 @@ Un direttore generativo per musica ambient: compone cinque parti (melodia, basso
 
 ![cex_midi_Part](docs/img/cex_midi_Part.png)
 
+- **Cadence (v3):** come si chiude un giro di quattro accordi. *Noise*: la batteria cresce in una rullata mentre melodia e ghost tacciono, poi un colpo. *Side*: la nuova sorgente **Side** di Part salta da un lato all'altro; mappala sul Pan della traccia. Off = come la v2.
 - **Harmony:** scale Hirajoshi, Miyako, Ryukyu, Maj7 o quella del set di Live, quattro accordi cliccabili, durata dell'accordo da 1/2 a 16 battute, Color (note in più), Next chord. **Auto Key** cambia tonica ogni 20–40 s e scala ogni 80–120 s.
 - **Key Path (v2):** come si prepara il cambio di tonalità: settima diminuita, nota comune, medianti, accordi presi in prestito, basso che scende per semitoni, o Direct (a caso, come nella v1). La tastiera mostra dove si può andare e un clic ci porta; **Bridge** è la durata del passaggio.
 - **Parts:** per ogni parte on/off, Density, Velocity e ottava. Le percussioni usano le note 36, 38, 42, 46 di un Drum Rack.
@@ -1778,6 +2396,7 @@ Suona fino a 8 note scelte, una volta ciascuna, in un ordine che ha un numero: c
 ![cex_midi_Permute, layout B](docs/img/cex_midi_Permute_B.png)
 
 - **Note:** gradi della scala (di Live o dal menu) oppure le note tenute sulla tastiera, con Latch.
+- **Sieve (v2):** in fondo al menu delle scale ci sono sette crivelli, cioè scale ricavate dai resti di due numeri. Alcuni, come 5·7, non si ripetono a ogni ottava.
 - **Griglia:** un clic porta una nota su un passo, scambiandola con quella che c'era.
 - **Walk:** Hold, Next, Swap (due note vicine si scambiano, come nelle campane inglesi) e Rnd; Change dice quante note alla fine possono cambiare, Every ogni quanti cicli.
 - **Ritmo:** valore di nota, Sync, Gate, Rests, Velocity e Accent.
@@ -1811,6 +2430,360 @@ Suona fino a 8 note scelte, una volta ciascuna, in un ordine che ha un numero: c
 </details>
 
 **Motore:** script, `cex.dragfile` · [Cartella](cex_midi_Permute/) · [Scheda tecnica](cex_midi_Permute/cex_midi_Permute_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
+---
+
+### cex_midi_Groove
+
+Dice quanto è sincopato un ritmo a quattro corsie e lo trasforma in uno simile con la sincope che vuoi, spostando pochi colpi.
+
+![cex_midi_Groove, layout A](docs/img/cex_midi_Groove_A.png)
+
+<details>
+<summary>Layout B, controlli, Launchpad e Roto-Control</summary>
+
+**Layout B – Performance**
+
+![cex_midi_Groove, layout B](docs/img/cex_midi_Groove_B.png)
+
+- **Target** è la sincope voluta, **Reach** quanto il ritmo si può allontanare da quello dato.
+- **Learn:** scrive il ritmo dalle note che suoni; **Rhythm** passa ai ritmi pronti; **Take** tiene quello trovato.
+- **Lanes** protegge la prima corsia (di solito la cassa); **Listen** fa sentire il ritmo trovato o quello dato.
+- Swing, Accent, Human; quattro note a scelta.
+- **Roto-Control:** pagine *Groove*, *Lanes*.
+
+<!-- launchpad:cex_midi_Groove -->
+**Launchpad Mini MK3**
+
+![cex_midi_Groove, mappa del Launchpad](docs/img/cex_midi_Groove_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1–2, griglia | corsia 1: i 16 passi, accesi o spenti |
+| 3–4, griglia | corsia 2: i 16 passi, accesi o spenti |
+| 5–6, griglia | corsia 3: i 16 passi, accesi o spenti |
+| 7–8, griglia | corsia 4: i 16 passi, accesi o spenti |
+| 1, fader | non usata |
+| 2, fader | **Target**; nel layout B **Swing** |
+| 3, fader | **Reach**; nel layout B **Accent** |
+| 4–8, fader | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | **Shape** acceso o spento |
+| 3 | **Learn** acceso o spento |
+| 4 | **Rhythm**: ritmo pronto seguente |
+| 5 | **Shuffle**: un altro Seed |
+| 6 | scambia griglia e fader con snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
+
+</details>
+
+**Motore:** script v8 · **Fonte:** Zatorre, p. 248; misura della sincope di Longuet-Higgins e Lee · [Cartella](cex_midi_Groove/) · [Scheda tecnica](cex_midi_Groove/cex_midi_Groove_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
+---
+
+### cex_midi_Density
+
+Otto voci per otto celle di tempo. Ogni cella dice in media quanti eventi contiene; dove cadono lo decide il caso.
+
+![cex_midi_Density, layout A](docs/img/cex_midi_Density_A.png)
+
+<details>
+<summary>Layout B, controlli, Launchpad e Roto-Control</summary>
+
+**Layout B – Performance**
+
+![cex_midi_Density, layout B](docs/img/cex_midi_Density_B.png)
+
+- **Fill** riempie la matrice con la legge di Poisson intorno a **Mean**; un clic su una cella ne cambia il livello.
+- **Events** è il numero medio di eventi per livello, **Evolve** rinnova un po' la matrice a ogni giro.
+- **Pitch:** scala di Live, cromatico o batteria; Overlap mescola i registri delle voci; **Grid** mette gli eventi a tempo.
+- **Roto-Control:** pagine *Density*, *Pitch*.
+
+<!-- launchpad:cex_midi_Density -->
+**Launchpad Mini MK3**
+
+![cex_midi_Density, mappa del Launchpad](docs/img/cex_midi_Density_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1–8, griglia | la matrice: righe = voci, colonne = celle di tempo. Ogni pressione aggiunge un livello di densità, da 0 a 4 |
+| 1, fader | **Pitch** (ambra = in uso) |
+| 2, fader | **Mean**; nel layout B **Length** |
+| 3, fader | **Events**; nel layout B **Evolve** |
+| 4–8, fader | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | **Sync** acceso o spento |
+| 3 | **Grid** acceso o spento |
+| 4 | **Fill**: riempie la matrice a caso |
+| 5 | **Shuffle**: un altro Seed |
+| 6 | scambia griglia e fader con snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
+
+</details>
+
+**Motore:** script v8 · **Fonte:** Xenakis, *Formalized Music*, cap. I · [Cartella](cex_midi_Density/) · [Scheda tecnica](cex_midi_Density/cex_midi_Density_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
+---
+
+### cex_midi_Screens
+
+Otto schermi, ognuno con i suoi registri, intensità e densità. Una tabella dice da quale schermo si può passare a quale altro.
+
+![cex_midi_Screens, layout A](docs/img/cex_midi_Screens_A.png)
+
+<details>
+<summary>Layout B, controlli, Launchpad e Roto-Control</summary>
+
+**Layout B – Performance**
+
+![cex_midi_Screens, layout B](docs/img/cex_midi_Screens_B.png)
+
+- **Time** è la durata di uno schermo; **Inertia** lo fa restare, **Return** lo riporta al primo.
+- **Tabella:** righe = da, colonne = a; ogni clic rende il passaggio più probabile. **Table** ne inventa una nuova.
+- **Contrast** e **Spread:** quanto gli schermi sono diversi e larghi. Seed li ricrea uguali.
+- **Roto-Control:** pagine *Screens*, *Pitch*.
+
+<!-- launchpad:cex_midi_Screens -->
+**Launchpad Mini MK3**
+
+![cex_midi_Screens, mappa del Launchpad](docs/img/cex_midi_Screens_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1–8, griglia | la tabella: riga = schermo di partenza, colonna = schermo di arrivo. Ogni pressione rende il passaggio più probabile, da 0 a 3 |
+| 1, fader | non usata |
+| 2, fader | **Density**; nel layout B **Length** |
+| 3, fader | **Inertia**; nel layout B **Return** |
+| 4–8, fader | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | **Sync** acceso o spento |
+| 3 | **Chromatic** acceso o spento |
+| 4 | **Table**: una tabella nuova |
+| 5 | **Shuffle**: un altro Seed |
+| 6 | scambia griglia e fader con snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
+
+</details>
+
+**Motore:** script v8 · **Fonte:** Xenakis, *Formalized Music*, cap. III · [Cartella](cex_midi_Screens/) · [Scheda tecnica](cex_midi_Screens/cex_midi_Screens_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
+---
+
+### cex_midi_Duel
+
+Due giocatori, A e B, scelgono a turno una di sei tattiche musicali; una tabella dà punti a ogni coppia di scelte. Più Skill, meno mosse a caso.
+
+![cex_midi_Duel, layout A](docs/img/cex_midi_Duel_A.png)
+
+<details>
+<summary>Layout B, controlli, Launchpad e Roto-Control</summary>
+
+**Layout B – Performance**
+
+![cex_midi_Duel, layout B](docs/img/cex_midi_Duel_B.png)
+
+- **Tabella 6 × 6:** clic per cambiare i punti, verde per A e rosso per B.
+- **Skill**, **Overlap** (quanto si sovrappongono) e **Contrast**.
+- **Su due tracce:** metti due copie con gli stessi valori, una su Only A e una su Only B: giocano la stessa partita.
+- **Roto-Control:** pagine *Duel*, *Players*.
+
+<!-- launchpad:cex_midi_Duel -->
+**Launchpad Mini MK3**
+
+![cex_midi_Duel, mappa del Launchpad](docs/img/cex_midi_Duel_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1–6, griglia | le prime sei colonne sono la tabella dei punti (righe = tattiche di A, colonne = di B): ogni pressione aggiunge un punto, da -3 a +3. L'ultimo pad delle righe 1, 2 e 3 sceglie **Play**: A + B, Only A, Only B |
+| 7, griglia | la prossima tattica di B |
+| 8, griglia | la prossima tattica di A |
+| 1, fader | **Play** (ambra = in uso) |
+| 2, fader | **Skill**; nel layout B **Gate** |
+| 3, fader | **Overlap**; nel layout B **Contrast** |
+| 4–8, fader | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | **Sync** acceso o spento |
+| 5 | **Shuffle**: un altro Seed |
+| 6 | scambia griglia e fader con snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
+
+</details>
+
+**Motore:** script v8 · **Fonte:** Xenakis, *Formalized Music*, cap. IV · [Cartella](cex_midi_Duel/) · [Scheda tecnica](cex_midi_Duel/cex_midi_Duel_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
+---
+
+### cex_midi_Row
+
+Una serie di dodici note e le sue 48 forme. La stessa serie può comandare anche durate, intensità e ottave.
+
+![cex_midi_Row, layout A](docs/img/cex_midi_Row_A.png)
+
+<details>
+<summary>Layout B, controlli, Launchpad e Roto-Control</summary>
+
+**Layout B – Performance**
+
+![cex_midi_Row, layout B](docs/img/cex_midi_Row_B.png)
+
+- **Order:** Hold, Chain (l'ultima nota è la prima della forma dopo), P I R RI, Fifths, Random.
+- **Kind:** serie libera, a specchio o con tutti gli intervalli; **Learn** la prende da dodici note suonate.
+- **Rhythm:** Even, Series, Notes o Random; **Oct ser** e Dyn legano ottave e intensità alla serie.
+- Chord raccoglie fino a 6 note in un accordo, con Strum.
+- **Roto-Control:** pagine *Row*, *Pitch*.
+
+<!-- launchpad:cex_midi_Row -->
+**Launchpad Mini MK3**
+
+![cex_midi_Row, mappa del Launchpad](docs/img/cex_midi_Row_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1–2, griglia | forma **P** (originale) nelle 12 trasposizioni; colonna 7 = **Order**, colonna 8 = **Rhythm** |
+| 3–4, griglia | forma **I** (inversa) nelle 12 trasposizioni; colonna 7 = **Order**, colonna 8 = **Rhythm** |
+| 5–6, griglia | forma **R** (retrograda) nelle 12 trasposizioni; colonna 7, riga 5 = **Order** Random |
+| 7–8, griglia | forma **RI** (retrograda inversa) nelle 12 trasposizioni |
+| 1, fader | **Order** (ambra = in uso) |
+| 2, fader | **Gate**; nel layout B **Dynamics** |
+| 3, fader | **Rests**; nel layout B **Strum** |
+| 4–8, fader | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | **Sync** acceso o spento |
+| 3 | **Learn** acceso o spento |
+| 4 | **Register** acceso o spento |
+| 5 | **Shuffle**: un altro Seed |
+| 6 | scambia griglia e fader con snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
+
+</details>
+
+**Motore:** script v8 · **Fonte:** Allen, *Advanced Music Theory*, cap. 11 · [Cartella](cex_midi_Row/) · [Scheda tecnica](cex_midi_Row/cex_midi_Row_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
+---
+
+### cex_midi_Windows
+
+Fino a otto voci: ognuna suona una nota per ciclo, che comincia e finisce in un momento libero dentro la sua finestra. Il tempo è in secondi, non in battute.
+
+![cex_midi_Windows, layout A](docs/img/cex_midi_Windows_A.png)
+
+<details>
+<summary>Layout B, controlli, Launchpad e Roto-Control</summary>
+
+**Layout B – Performance**
+
+![cex_midi_Windows, layout B](docs/img/cex_midi_Windows_B.png)
+
+- **Cycle** da 4 secondi a 10 minuti; Window è quanto sono larghe le finestre, Length quanto dura la nota.
+- **Change:** quanto spesso cambia nota una voce; **Rests:** quanto spesso tace.
+- **Notes:** scala di Live, quinte, armonici o cromatico. Le finestre si spostano con il mouse.
+- **Play** acceso segue Play e Stop di Live, spento suona sempre.
+- **Roto-Control:** pagine *Windows*, *Pitch*.
+
+<!-- launchpad:cex_midi_Windows -->
+**Launchpad Mini MK3**
+
+![cex_midi_Windows, mappa del Launchpad](docs/img/cex_midi_Windows_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1–8, griglia | righe = voci, colonne = il ciclo diviso in otto: un pad sposta lì la finestra della voce |
+| 1, fader | **Notes** (ambra = in uso) |
+| 2, fader | **Cycle**; nel layout B **Window** |
+| 3, fader | **Hold**; nel layout B **Rests** |
+| 4–8, fader | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | **Sync** acceso o spento |
+| 5 | **Shuffle**: un altro Seed |
+| 6 | scambia griglia e fader con snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
+
+</details>
+
+**Motore:** script v8 · **Fonte:** Allen, *Advanced Music Theory*, p. 215 · [Cartella](cex_midi_Windows/) · [Scheda tecnica](cex_midi_Windows/cex_midi_Windows_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
+---
+
+### cex_midi_TetraNet
+
+Accordi di quattro note legati fra loro: a ogni passo tre voci restano ferme e una si muove di uno o due semitoni.
+
+![cex_midi_TetraNet, layout A](docs/img/cex_midi_TetraNet_A.png)
+
+<details>
+<summary>Layout B, controlli, Launchpad e Roto-Control</summary>
+
+**Layout B – Performance**
+
+![cex_midi_TetraNet, layout B](docs/img/cex_midi_TetraNet_B.png)
+
+- **Net:** al centro l'accordo, intorno quelli a un passo; un clic ci va. Verde = dentro la scala di Live.
+- **Colour** lascia uscire dalla scala, **New** evita gli accordi già sentiti, **Way** manda le voci in giù, in su o verso casa; **Lock** resta sull'accordo.
+- **Play:** Chord, Arp, Moved (solo la voce che si muove) e Bass+.
+- **Roto-Control:** pagine *Net*, *Voices*.
+
+<!-- launchpad:cex_midi_TetraNet -->
+**Launchpad Mini MK3**
+
+![cex_midi_TetraNet, mappa del Launchpad](docs/img/cex_midi_TetraNet_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1–4, griglia | gli accordi a un passo: premi per andarci. Verde = tutto nella scala, poi sempre più fuori |
+| 5, griglia | non usata |
+| 6, griglia | quanti accordi sono passati (solo luci) |
+| 7, griglia | non usata |
+| 8, griglia | **Play** (ambra = in uso) |
+| 1, fader | **Play** (ambra = in uso) |
+| 2, fader | **Colour**; nel layout B **Gate** |
+| 3, fader | **New**; nel layout B **Strum** |
+| 4–8, fader | 40 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Funzione |
+|---|---|
+| 1 | cambia layout, anche sul device |
+| 2 | **Sync** acceso o spento |
+| 3 | **Lock** acceso o spento |
+| 4 | **Home**: torna all'accordo di partenza |
+| 5 | accordo seguente, scelto dal device |
+| 6 | scambia griglia e fader con snapshot |
+| 7 | tenuto: il pad premuto cancella lo snapshot |
+| 8 | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
+
+</details>
+
+**Motore:** script v8 · **Fonte:** Cubarsi, cap. 5 e 8 · [Cartella](cex_midi_TetraNet/) · [Scheda tecnica](cex_midi_TetraNet/cex_midi_TetraNet_PROGETTO.md) · [↑ Indice](#indice-dei-device)
 
 ## Schede: Modulatori
 
@@ -2139,6 +3112,7 @@ I device si modificano **nel generatore**, mai a mano in Max: `node genera_devic
 | `cex_instr_Strings/other/` | Strings, Resonator |
 | `cex_instr_TideOsc/other/` | TideOsc, Wavetable, HarmOsc, Gendy, Additive, TableOsc |
 | `cex_audio_Filter/other/` | Filter, Reverb, ModalFx, CrossMod, Spectral, GrainDelay, Dynamics e i cinque modulatori |
+| `kit/kit.js`, con una descrizione in `other/genera_device.js` del device | i 19 device del 30/12/2026, da Glisson a TetraNet |
 | `other/` del device | tutti gli altri |
 
 ### Note tecniche
@@ -2181,6 +3155,7 @@ La storia di ogni device è nella sua scheda tecnica.
 | 27/12/2026 | Shatter |
 | 29/12/2026 | MorphDrum |
 | 30/12/2026 | Conductor v2: Key Path |
+| 30/12/2026 | Ventiquattro idee dai libri della biblioteca: 19 device nuovi fatti con `kit/`, metro additivo in MorphDrum v2, filtro per grano in GrainDelay v4, crivelli in Permute v2 e RandomSeq v4, Cadence in Conductor v3 e Part v2 |
 
 ## Crediti e licenze
 

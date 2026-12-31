@@ -1,9 +1,9 @@
 // partmod.genexpr - cex_midi_Part: the modulators and the 8 mappings (gen~ codebox)
 // in1 phasor~ 4n @lock 1 (position inside the beat of Live)
 // out1-8 the mappings (source x Depth x Amount, -1..1), out9 LFO, out10 Random, out11 Envelope (display)
-// Sources: 0 LFO, 1 Random, 2 Envelope, 3 Velocity, 4 Pitch, 5 Evolve, 6 Breath, 7 Chord
-pickSource(s, x0, x1, x2, x3, x4, x5, x6, x7) {
-	return s < 0.5 ? x0 : s < 1.5 ? x1 : s < 2.5 ? x2 : s < 3.5 ? x3 : s < 4.5 ? x4 : s < 5.5 ? x5 : s < 6.5 ? x6 : x7;
+// Sources: 0 LFO, 1 Random, 2 Envelope, 3 Velocity, 4 Pitch, 5 Evolve, 6 Breath, 7 Chord, 8 Side (jumps when a phrase closes)
+pickSource(s, x0, x1, x2, x3, x4, x5, x6, x7, x8) {
+	return s < 0.5 ? x0 : s < 1.5 ? x1 : s < 2.5 ? x2 : s < 3.5 ? x3 : s < 4.5 ? x4 : s < 5.5 ? x5 : s < 6.5 ? x6 : s < 7.5 ? x7 : x8;
 }
 
 Param pos(0);       // song position in beats (polled, about 50 per second)
@@ -29,6 +29,7 @@ Param pit(0);       // -1..1
 Param evo(0);       // from the Conductor
 Param bre(0);
 Param chd(0);
+Param sid(0);
 Param amt(1);
 Param s1(0);
 Param s2(1);
@@ -138,14 +139,14 @@ evs = evs + (evo - evs) * (1 - exp(-3 / samplerate));
 brs = brs + (bre - brs) * (1 - exp(-2.5 / samplerate));
 
 k = 1 - exp(-150 / samplerate);
-o1 = o1 + (pickSource(s1, lfo, rnd, env, vel, pit, evs, brs, chd) * d1 * amt - o1) * k;
-o2 = o2 + (pickSource(s2, lfo, rnd, env, vel, pit, evs, brs, chd) * d2 * amt - o2) * k;
-o3 = o3 + (pickSource(s3, lfo, rnd, env, vel, pit, evs, brs, chd) * d3 * amt - o3) * k;
-o4 = o4 + (pickSource(s4, lfo, rnd, env, vel, pit, evs, brs, chd) * d4 * amt - o4) * k;
-o5 = o5 + (pickSource(s5, lfo, rnd, env, vel, pit, evs, brs, chd) * d5 * amt - o5) * k;
-o6 = o6 + (pickSource(s6, lfo, rnd, env, vel, pit, evs, brs, chd) * d6 * amt - o6) * k;
-o7 = o7 + (pickSource(s7, lfo, rnd, env, vel, pit, evs, brs, chd) * d7 * amt - o7) * k;
-o8 = o8 + (pickSource(s8, lfo, rnd, env, vel, pit, evs, brs, chd) * d8 * amt - o8) * k;
+o1 = o1 + (pickSource(s1, lfo, rnd, env, vel, pit, evs, brs, chd, sid) * d1 * amt - o1) * k;
+o2 = o2 + (pickSource(s2, lfo, rnd, env, vel, pit, evs, brs, chd, sid) * d2 * amt - o2) * k;
+o3 = o3 + (pickSource(s3, lfo, rnd, env, vel, pit, evs, brs, chd, sid) * d3 * amt - o3) * k;
+o4 = o4 + (pickSource(s4, lfo, rnd, env, vel, pit, evs, brs, chd, sid) * d4 * amt - o4) * k;
+o5 = o5 + (pickSource(s5, lfo, rnd, env, vel, pit, evs, brs, chd, sid) * d5 * amt - o5) * k;
+o6 = o6 + (pickSource(s6, lfo, rnd, env, vel, pit, evs, brs, chd, sid) * d6 * amt - o6) * k;
+o7 = o7 + (pickSource(s7, lfo, rnd, env, vel, pit, evs, brs, chd, sid) * d7 * amt - o7) * k;
+o8 = o8 + (pickSource(s8, lfo, rnd, env, vel, pit, evs, brs, chd, sid) * d8 * amt - o8) * k;
 out1 = o1;
 out2 = o2;
 out3 = o3;

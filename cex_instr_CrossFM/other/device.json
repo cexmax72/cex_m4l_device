@@ -1,0 +1,70 @@
+{
+	"name": "cex_instr_CrossFM",
+	"p": "xf",
+	"type": "instr",
+	"W": 658,
+	"title": "Two sines that modulate each other",
+	"kind": "keys",
+	"top": null,
+	"fads": [
+		[
+			"A>B",
+			"B>A"
+		],
+		[
+			"A>A",
+			"B>B"
+		]
+	],
+	"side": [
+		null,
+		null,
+		null,
+		{
+			"press": "scatter"
+		}
+	],
+	"grid": null,
+	"banks": [
+		[
+			"Arrows",
+			[
+				"A>B",
+				"B>A",
+				"A>A",
+				"B>B",
+				"Ratio A",
+				"Ratio B",
+				"Detune",
+				"Mix"
+			]
+		],
+		[
+			"Motion",
+			[
+				"E Decay",
+				"E Index",
+				"L Rate",
+				"L Index",
+				"Smooth",
+				"Key Track",
+				"Width",
+				"Glide"
+			]
+		],
+		[
+			"Amp · Out",
+			[
+				"Attack",
+				"Decay",
+				"Sustain",
+				"Release",
+				"Voices",
+				"Coarse",
+				"Fine",
+				"Level"
+			]
+		]
+	],
+	"fft": 0
+}

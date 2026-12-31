@@ -16,7 +16,17 @@ const NT = 8, NS = 64, NF = 16, HALF = NT * NS * NF;
 const NAMES = ["Kick", "Snare", "Tom", "Metal", "Noise", "Click", "Zap", "Bass"];
 const MEV = 8;                                         // cycles before a step draws its mutation again
 function hsh(a, b, c, d) { const x = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719 + d * 4.581) * 43758.5453; return x - Math.floor(x); }
-// D = the two patterns as in the buffer; q = { mu, mut, seed }; null = silent step
+// additive meter: groups of steps, from step 1 of the song (the same numbers as in sequencer.genexpr)
+const GROUPS = [[], [3, 2, 2], [2, 2, 3], [3, 2], [2, 3], [3, 3, 2], [3, 2, 3], [4, 3], [4, 4, 3], [3, 3, 3, 2]];
+function accent(k, g) {
+	const l = GROUPS[g] || [], sum = l.reduce((a, b) => a + b, 0);
+	if (!sum) return 1;
+	let p = ((k % sum) + sum) % sum;
+	if (!p) return 1.25;
+	for (const n of l) { if (!p) return 1.05; p -= n; if (p < 0) break; }
+	return 0.55;
+}
+// D = the two patterns as in the buffer; q = { mu, mut, seed, len: steps of the cycle, grp: index in GROUPS }; null = silent step
 // src: 0 from A, 1 from B, 2 mutated | v: vel prob ratchet pitch decay fm noise cutoff gate
 function stepAt(D, t, i, cyc, q) {
 	const a = (t * NS + i) * NF, b = a + HALF, oa = D[a] > 0.5, ob = D[b] > 0.5;
@@ -33,6 +43,7 @@ function stepAt(D, t, i, cyc, q) {
 		}
 	} else if (hm < q.mut * 0.12) { on = true; src = 2; vel = 0.35 + 0.35 * hk; prob = 1; rat = 1; bend = true; w = 0; }
 	if (!on) return null;
+	if (q.grp) vel *= accent(cyc * q.len + i, q.grp);
 	const v = [vel, prob, Math.max(1, Math.min(8, rat))];
 	for (let j = 0; j < 6; j++) v.push(mix(4 + j) + (bend ? (hsh(t + 1, i, 7 + j + 16 * ep, q.seed) * 2 - 1) * (j ? 0.25 + 0.35 * q.mut : 3 + 9 * q.mut) : 0));
 	return { src: src, v: v };
@@ -45,7 +56,7 @@ function late(t, i, cyc, slack, seed) { return slack > 0 ? (hsh(t + 1, i, 3 + 16
 const OFF = 0, DIM = 1, WHITE = 3, RED = 5, DRED = 7, AMBER = 9, DAMBER = 11, GREEN = 21, BLUE = 45, DBLUE = 47, SRC = [49, 21, 57];
 let ready = 0, enabled = 0, page = 0, sel = 0, layoutNow = 0, row = 0, arm = 0, cur = -1, D = null, stale = true;
 let mute = new Array(NT).fill(0), burst = new Array(NT).fill(0), snaps = new Array(16).fill(0);
-const C = { Morph: 0, Mutate: 0, Slack: 0, Bars: 4, Steps: 48, Seed: 1, Edit: 0, Motion: 0, Accel: 1 };
+const C = { Morph: 0, Mutate: 0, Slack: 0, Bars: 4, Steps: 48, Seed: 1, Edit: 0, Motion: 0, Accel: 1, Groups: 0 };
 let mat = null, scn = null, matId = 0, scnId = 0, surface = null, bd = null, bs = null, leds = {};
 
 function bufs(a, b, c) { bd = new Buffer(a); bs = new Buffer(c); }
@@ -161,7 +172,7 @@ function colours() {                                   // [64 pads, 8 buttons on
 				if (i < C.Steps) {
 					if (run && i === st[0]) c = WHITE;
 					else if (C.Edit < 2) c = D[C.Edit * HALF + (sel * NS + i) * NF] > 0.5 ? SRC[C.Edit] : i >> 2 & 1 ? OFF : DIM;
-					else { const q = stepAt(D, sel, i, run ? st[1] : 0, { mu: run ? st[6] : m, mut: C.Mutate / 100, seed: C.Seed }); c = q ? SRC[q.src] : i >> 2 & 1 ? OFF : DIM; }
+					else { const q = stepAt(D, sel, i, run ? st[1] : 0, { mu: run ? st[6] : m, mut: C.Mutate / 100, seed: C.Seed, len: C.Steps, grp: C.Groups }); c = q ? SRC[q.src] : i >> 2 & 1 ? OFF : DIM; }
 				}
 			} else if (y === 6) c = row === 1 ? (mute[x] ? DRED : GREEN) : row === 2 ? (burst[x] ? WHITE : RED) : x === sel ? AMBER : DAMBER;
 			else c = way(x, 8);

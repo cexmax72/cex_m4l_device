@@ -38,6 +38,33 @@ const VOX = ['Kick', 'Snare', 'Tom', 'Metal', 'Noise', 'Click', 'Zap', 'Bass'], 
 const nums = (n, from = 1) => Array.from({ length: n }, (_, i) => String(i + from));
 const each = (names, f) => names.map(f);
 
+// ---------- the devices built by kit/: the map comes from other/device.json, only the words are here ----------
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const PRESS = { scatter: ['Shuffle', '**Shuffle**: valori a caso'], shuffle: ['Shuffle', '**Shuffle**: un altro Seed'], fill: ['Fill', '**Fill**: riempie la matrice a caso'], table: ['Table', '**Table**: una tabella nuova'], next: ['Next', 'passo seguente'], home: ['Home', '**Home**: torna all\'accordo di partenza'] };
+// lights of a grid: the script of the device draws them
+function gridLeds(dir, p) {
+	let leds = null;
+	const w = { post() { }, inlet: 0, messagename: '', arrayfromargs: a => Array.from(a), outlet: (n, ...a) => { const m = a.flat(9); if (m[0] === 'leds') leds = m.slice(1); },
+		LiveAPI: function () { this.id = 1; this.get = k => (k === 'root_note' ? [0] : [0, 2, 4, 5, 7, 9, 11]); }, Task: function () { this.schedule = this.cancel = this.repeat = () => { }; }, Date, Math: Object.assign(Object.create(Math), { random: () => 0.37 }) };
+	const c = vm.createContext(w); vm.runInContext(fs.readFileSync(path.join(dir, p + '_engine.js'), 'utf8'), c);
+	vm.runInContext('init();show()', c);
+	return leds;
+}
+function kit(dev, o = {}) {
+	const dir = path.join(__dirname, dev), I = JSON.parse(fs.readFileSync(path.join(dir, 'other/device.json'), 'utf8')), words = o.words || {};
+	const fill = I.top ? I.top[1].concat(new Array(8 - I.top[1].length).fill(null)) : new Array(8).fill(null);
+	const top = { n: 1, l: I.top ? I.top[0] : '', s: [], p: fill, t: I.top ? `**${I.top[0]}** (ambra = in uso)` : 'non usata' };
+	const act = s => s && (s.toggle ? [s.toggle, `**${s.toggle}** acceso o spento`] : words[s.press] || PRESS[s.press]), a = I.side.map(act).concat([null, null, null, null]);
+	const fad = (k, w) => I.fads[k].map(f => Object.assign(fader(f, 'min', 'max', `**${f}**`), { where: w })), both = I.fads[0].map((f, i) => fader(f, 'min', 'max', `**${f}**; nel layout B **${I.fads[1][i]}**`));
+	const BL = 'msg("layout",1)', PG = 'onScene(["value",127,0,5,1])', file = I.p + '_launchpad.js';
+	if (I.kind === 'keys') return { file, rows: [top], side: synth(a[0], a[3], ['Layout', 'cambia layout, anche sul device: cambiano i due fader']),
+		views: [{ title: 'Keyboard', sub: 'faders of layout A', where: 'tastiera', rows: [...fad(0, 'layout A'), keys(5)] }, { title: 'Snapshots', sub: 'faders of layout B', where: 'snapshot', set: BL + ';' + PG, rows: [...fad(1, 'layout B'), snaps(40)] }] };
+	if (I.kind === 'fx') return { file, rows: [top], views: AB(fad(0), fad(1)), after: [snaps(40)], side: effect(a[0], a[1], a[2], a[3]) };
+	return { file, rows: [], setup: `msg("leds",${gridLeds(dir, I.p).join()})`, side: [LAY, a[0], a[1], a[2], a[3], ['Grid\nFaders', 'scambia griglia e fader con snapshot'], CLEAR, SAVE],
+		views: [{ title: 'Grid', where: 'griglia', sub: o.sub || '', rows: o.grid }, { title: 'Faders and snapshots', where: 'fader', set: PG, rows: [top, ...both, snaps(40)] }] };
+}
+const gridRow = (n, l, p, t, s = []) => ({ n, l, s, p, t }), six = (l, last) => l.concat(new Array(7 - l.length).fill(''), last === undefined ? '' : last);
+
 module.exports = {
 	// ---------------------------------------------------------------- instruments
 	cex_instr_MacroVoice: { file: 'mv_launchpad.js',
@@ -185,6 +212,22 @@ module.exports = {
 		views: AB([{ n: 8, l: 'Notes', s: ['8 (high)', '7', '6', '5', '4', '3', '2', '1 (low)'], p: i => (i > 55 ? String(i - 55) : ''), t: 'la melodia: le colonne sono i passi, le righe le note (grave in basso). Un pad porta la sua nota su quel passo, scambiandola con quella che c\'era; blu = passi che possono cambiare, ambra = passo che suona' }],
 			[names('Notes on', nums(8), 'le otto note accese o spente'), fader16('Index', '0', '100%', '**Index** in 16 parti'), names('Walk, Every', ['Hold', 'Next', 'Swap', 'Rnd', 'Every\n1', 'Every\n2', 'Every\n4', 'Every\n8'], '**Walk**; **Every**, ogni quanti cicli'), snaps(32)], 'the melody'),
 		side: effect(['Number\n+ 1', 'permutazione seguente'], ['Number\n- 1', 'permutazione precedente'], ['Walk', '**Walk** seguente (il colore dice quale)'], ['New', '**New**: una permutazione a caso'], ['Latch', '**Latch** acceso o spento']) },
+	// ---------------------------------------------------------------- devices of kit/
+	...Object.fromEntries(['cex_instr_Glisson', 'cex_instr_Trainlet', 'cex_instr_MeshDrum', 'cex_instr_Banded', 'cex_instr_CrossFM', 'cex_instr_ModFM', 'cex_instr_Transient',
+		'cex_audio_SpecDyn', 'cex_audio_StableTrans', 'cex_audio_CloudConv', 'cex_audio_Mutation', 'cex_audio_ChaosIn'].map(d => [d, kit(d)])),
+	cex_midi_Groove: kit('cex_midi_Groove', { sub: 'four lanes of 16 steps', words: { next: ['Rhythm', '**Rhythm**: ritmo pronto seguente'] },
+		grid: [1, 2, 3, 4].map(i => gridRow(2, 'Lane ' + i, nums(16), `corsia ${i}: i 16 passi, accesi o spenti`, ['1-8', '9-16'])) }),
+	cex_midi_Density: kit('cex_midi_Density', { sub: 'voices x cells', grid: [gridRow(8, 'Voice', pads(64), 'la matrice: righe = voci, colonne = celle di tempo. Ogni pressione aggiunge un livello di densità, da 0 a 4', nums(8))] }),
+	cex_midi_Screens: kit('cex_midi_Screens', { sub: 'from row to column', grid: [gridRow(8, 'From', pads(64), 'la tabella: riga = schermo di partenza, colonna = schermo di arrivo. Ogni pressione rende il passaggio più probabile, da 0 a 3', nums(8))] }),
+	cex_midi_Duel: kit('cex_midi_Duel', { sub: 'table of points', grid: [
+		gridRow(6, 'A', i => (i % 8 < 6 ? '' : i === 7 ? 'A + B' : i === 15 ? 'Only A' : i === 23 ? 'Only B' : ''), 'le prime sei colonne sono la tabella dei punti (righe = tattiche di A, colonne = di B): ogni pressione aggiunge un punto, da -3 a +3. L\'ultimo pad delle righe 1, 2 e 3 sceglie **Play**: A + B, Only A, Only B', nums(6)),
+		gridRow(1, 'Next B', six(nums(6)), 'la prossima tattica di B'), gridRow(1, 'Next A', six(nums(6)), 'la prossima tattica di A')] }),
+	cex_midi_Row: kit('cex_midi_Row', { sub: 'the 48 forms', grid: [['P', 'originale', ['Hold', 'Chain'], ['Even', 'Series']], ['I', 'inversa', ['P I R', 'Fifths'], ['Notes', 'Random']], ['R', 'retrograda', ['Random', ''], ['', '']], ['RI', 'retrograda inversa', ['', ''], ['', '']]].map(([l, t, a, b]) =>
+		gridRow(2, l, [...nums(6, 0), a[0], b[0], ...nums(6, 6), a[1], b[1]], `forma **${l}** (${t}) nelle 12 trasposizioni${b[0] ? '; colonna 7 = **Order**, colonna 8 = **Rhythm**' : a[0] ? '; colonna 7, riga 5 = **Order** Random' : ''}`)) }),
+	cex_midi_Windows: kit('cex_midi_Windows', { sub: 'voices x time', grid: [gridRow(8, 'Voice', pads(64), 'righe = voci, colonne = il ciclo diviso in otto: un pad sposta lì la finestra della voce', nums(8))] }),
+	cex_midi_TetraNet: kit('cex_midi_TetraNet', { sub: 'chords one step away', words: { next: ['Next', 'accordo seguente, scelto dal device'] }, grid: [
+		gridRow(4, 'Go to', pads(32), 'gli accordi a un passo: premi per andarci. Verde = tutto nella scala, poi sempre più fuori'), gridRow(1, '', pads(8), 'non usata'), gridRow(1, 'History', pads(8), 'quanti accordi sono passati (solo luci)'),
+		gridRow(1, '', pads(8), 'non usata'), gridRow(1, 'Play', ['Chord', 'Arp', 'Moved', 'Bass+', '', '', '', ''], '**Play** (ambra = in uso)')] }),
 	// ---------------------------------------------------------------- modulators (MIDI and Audio versions)
 	cex_mod_TideMod: mod('tm_launchpad.js', {
 		rows: [names('Ramp, Output', ['AD', 'Loop', 'AR', 'Gates', 'Ampl', 'Phase', 'Freq', 'Trig'], 'i tre modi di **Ramp**, i quattro di **Output** e **Trig**, tenuto'), fader16('Rate', '0.02', '40 Hz', '**Rate** in 16 passi')],

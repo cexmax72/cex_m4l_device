@@ -5,3 +5,5 @@ cex_externals/build/
 cex_externals/externals/
 # campioni Splice di cex_instr_amenbreak: licenza personale, non vanno nel repository
 cex_instr_amenbreak/samples/
+# motori interi e parametri per le prove fuori da Max (scritti da kit/kit.js)
+cex_*/other/build/

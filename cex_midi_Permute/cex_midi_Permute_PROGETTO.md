@@ -2,7 +2,7 @@
 
 MIDI effect che suona fino a 8 note scelte, una volta ciascuna, in un ordine che ha un numero. Con n note gli ordini sono n! (8 note: 40 320). Lo stesso numero, con le stesse note, ridà sempre la stessa melodia. L'idea viene dalle permutazioni citate nel libro di van der Miesen su Mersenne, che scrisse a mano tutti i 40 320 ordini delle 8 note dell'ottava (cap. 5, pp. 268–292); le regole sono scritte da noi.
 
-**Stato:** v1 completa (22/12/2026): provata in simulazione e in Max, poi in Live dall'utente.
+**Stato (30/12/2026):** v2 (Pitch Sieve) completa, provata in simulazione e in Max, poi in Live dall'utente (31/12/2026). v1 completa (22/12/2026): provata in simulazione e in Max, poi in Live dall'utente.
 
 ![Layout A](../docs/img/cex_midi_Permute_A.png)
 
@@ -21,6 +21,7 @@ MIDI effect che suona fino a 8 note scelte, una volta ciascuna, in un ordine che
 ## Regole
 
 - **Numero:** gli ordini sono in fila come le parole di un dizionario, dal primo (note che salgono) all'ultimo (note che scendono).
+- **Sieve (v2):** sette crivelli in fondo al menu Scale (tabella `SIEVES`: nome, periodo, note). Il periodo non è sempre 12, quindi alcune scale non si ripetono a ogni ottava. Dalla teoria dei crivelli di Xenakis (*Formalized Music*, cap. XI–XII). Le 14 scale vecchie danno le stesse note della v1.
 - **Index** è una percentuale: numero = 1 + parte intera di (Index × n!). È un parametro con la virgola, perché quelli interi di Live hanno al massimo 256 valori.
 - **Change** dice quante note alla fine possono cambiare; le altre restano ferme.
 - **Walk** a ogni cambio (ogni 1, 2, 4 o 8 cicli, menu Every):

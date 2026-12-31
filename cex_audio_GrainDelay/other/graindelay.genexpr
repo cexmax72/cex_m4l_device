@@ -55,8 +55,13 @@ Param level(1, min=0, max=4);
 Param mode(0, min=0, max=1);
 Param gliss(0, min=-24, max=24);
 
+// v4: every grain has its own band-pass (grain mode only)
+Param gfl(0, min=0, max=1);       // Filter: 0 = none, up to 0.25 it comes in, then it gets narrower
+Param ffr(1000, min=60, max=12000);
+Param frn(0.5, min=0, max=1);     // F Rnd: every grain another frequency, up to 3 octaves away
+
 Buffer buf("cexgd");
-Data gr(32, 18);
+Data gr(32, 25);     // 18-20 filter of the grain (g, 1/Q, a1), 21-24 its memory
 Data dtap(8, 6);
 Data hd(8, 6);
 Data kr(22);
@@ -365,6 +370,16 @@ if (trig && !dmode) {
 	poke(gr, glv, best, 15);
 	poke(gr, 1 / max(dur, 1), best, 16);
 	poke(gr, gsub, best, 17);
+	poke(gr, 0, best, 18);
+	if (gfl > 0.001) {
+		fc = clamp(ffr * pow(2, noise() * 3 * frn), 40, fs * 0.42);
+		fq2 = 0.7 + gfl * gfl * 24;
+		fg = tan(PI * fc / fs);
+		poke(gr, fg, best, 18);
+		poke(gr, 1 / fq2, best, 19);
+		poke(gr, 1 / (1 + fg * (fg + 1 / fq2)), best, 20);
+		poke(gr, 0, best, 21); poke(gr, 0, best, 22); poke(gr, 0, best, 23); poke(gr, 0, best, 24);
+	}
 	// voice stealing: the next grain likely to be stolen fades out quickly (5 ms)
 	if (na >= 28) {
 		inst = 0.005 * fs;
@@ -426,6 +441,30 @@ for (i = 0; i < 32; i += 1) {
 			idx = head - dl;
 			a = peek(buf, idx, 0, interp="cubic", boundmode="wrap");
 			b = peek(buf, idx, 1, interp="cubic", boundmode="wrap");
+			fg = peek(gr, i, 18);
+			if (fg > 0) {
+				// state variable filter, band-pass with the same level at its centre whatever the width; narrower = louder, it lets less through
+				fk = peek(gr, i, 19);
+				fa = peek(gr, i, 20);
+				s1 = peek(gr, i, 21);
+				s2 = peek(gr, i, 22);
+				v3 = a - s2;
+				v1 = fa * (s1 + fg * v3);
+				v2 = s2 + fg * v1;
+				poke(gr, 2 * v1 - s1, i, 21);
+				poke(gr, 2 * v2 - s2, i, 22);
+				fm2 = min(1, gfl * 4);
+				fup = 1.5 * sqrt(fk);
+				a = a + (v1 * fup - a) * fm2;
+				s1 = peek(gr, i, 23);
+				s2 = peek(gr, i, 24);
+				v3 = b - s2;
+				v1 = fa * (s1 + fg * v3);
+				v2 = s2 + fg * v1;
+				poke(gr, 2 * v1 - s1, i, 23);
+				poke(gr, 2 * v2 - s2, i, 24);
+				b = b + (v1 * fup - b) * fm2;
+			}
 			gl = gl + env * (peek(gr, i, 8) * a + peek(gr, i, 9) * b);
 			grr = grr + env * (peek(gr, i, 10) * a + peek(gr, i, 11) * b);
 		}

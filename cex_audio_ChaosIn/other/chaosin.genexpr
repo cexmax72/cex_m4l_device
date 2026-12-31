@@ -1,0 +1,152 @@
+// chaosin.genexpr - cex_audio_ChaosIn: the track pushes a Lorenz attractor, and the attractor works on the track (Wakefield and
+// Taylor, chapter 4), our own code. Push = how much the sound enters the equations. Four uses of the orbit: Ring, Voice, Filter, Delay.
+Param mode(2);
+Param spd(3);
+Param rho(28);
+Param sig(10);
+Param bta(2.667);
+Param psh(0.3);
+Param pto(0);
+Param flw(0);
+Param dpt(0.6);
+Param frq(900);
+Param res(0.4);
+Param dly(0.08);
+Param fbk(0.2);
+Param smo(0.1);
+Param wid(0.7);
+Param mix(0.7);
+Param lev(0);
+Data dl(131072);
+Data dr(131072);
+History x(1);
+History y(1.2);
+History z(20);
+History wp(0);
+History en(0);
+History c1(0);
+History c2(0);
+History l1(0);
+History b1(0);
+History l2(0);
+History b2(0);
+History f1(0);
+History f2(0);
+History h1(0);
+History h2(0);
+History g1(0);
+History g2(0);
+History t1(0.08);
+History t2(0.08);
+History mx(0);
+History gn(0);
+mx = mx + (mix - mx) * 0.001;
+gn = gn + (dbtoa(lev) - gn) * 0.001;
+mn = (in1 + in2) * 0.5;
+en = fixdenorm(en + (abs(mn) - en) * (abs(mn) > en ? 0.005 : 0.0003));
+// Speed = turns of the orbit per second, about; Follow = faster when the sound is loud
+v = spd * pow(2, flw * 4 * min(1, en * 3));
+dt = min(0.012, v * 0.75 / samplerate);
+n = 1;
+if (v * 0.75 / samplerate > 0.006) { n = 2; }
+if (v * 0.75 / samplerate > 0.012) { n = 4; }
+if (v * 0.75 / samplerate > 0.024) { n = 8; }
+dt = min(0.012, v * 0.75 / samplerate / n);
+// the push is a speed: strong enough for slow orbits too
+q = mn * psh * psh * 4000;
+for (i = 0; i < n; i += 1) {
+	dx = sig * (y - x);
+	dy = x * (rho - z) - y;
+	dz = x * y - bta * z;
+	if (pto < 0.5) { dx = dx + q; } else if (pto < 1.5) { dy = dy + q; } else { dz = dz + abs(q); }
+	// second order: a trial step, then the average of the two slopes
+	xx = x + dx * dt;
+	yy = y + dy * dt;
+	zz = z + dz * dt;
+	x = clamp(x + 0.5 * dt * (dx + sig * (yy - xx)), -100, 100);
+	y = clamp(y + 0.5 * dt * (dy + xx * (rho - zz) - yy), -150, 150);
+	z = clamp(z + 0.5 * dt * (dz + xx * yy - bta * zz), -50, 250);
+}
+if (abs(x) + abs(y) < 0.0001) { x = 0.1; }
+rr = 1 / sqrt(max(4, rho));
+u1 = x * rr * 0.28;
+u2 = (z / max(4, rho) - 0.9) * 1.6;
+k = 1 - exp(-TWOPI * 2000 * pow(0.0005, smo) / samplerate);
+c1 = c1 + (u1 - c1) * k;
+c2 = c2 + (u2 - c2) * k;
+m1 = clamp(c1, -1.5, 1.5);
+m2 = clamp(c2 * wid + c1 * (1 - wid), -1.5, 1.5);
+w1 = in1;
+w2 = in2;
+if (mode < 0.5) {
+	// Ring: the orbit multiplies the track
+	w1 = in1 * (1 - dpt + dpt * m1 * 1.6);
+	w2 = in2 * (1 - dpt + dpt * m2 * 1.6);
+} else if (mode < 1.5) {
+	// Voice: the orbit itself, as loud as the track
+	a = 1 - dpt + dpt * min(1, en * 4);
+	w1 = m1 * 0.6 * a;
+	w2 = m2 * 0.6 * a;
+} else if (mode < 2.5) {
+	// Filter: the orbit moves a resonant low pass
+	r = 2 - 1.9 * res;
+	g = tan(PI * clamp(frq * pow(2, 3 * dpt * m1), 30, 0.42 * samplerate) / samplerate);
+	a = 1 / (1 + g * (g + r));
+	d = in1 - l1;
+	v1 = a * (b1 + g * d);
+	v2 = l1 + g * v1;
+	b1 = fixdenorm(2 * v1 - b1);
+	l1 = fixdenorm(2 * v2 - l1);
+	w1 = v2;
+	g = tan(PI * clamp(frq * pow(2, 3 * dpt * m2), 30, 0.42 * samplerate) / samplerate);
+	a = 1 / (1 + g * (g + r));
+	d = in2 - l2;
+	v1 = a * (b2 + g * d);
+	v2 = l2 + g * v1;
+	b2 = fixdenorm(2 * v1 - b2);
+	l2 = fixdenorm(2 * v2 - l2);
+	w2 = v2;
+}
+// Delay, and the loop for the other three
+wp = wp >= 131071 ? 0 : wp + 1;
+t1 = t1 + (dly - t1) * 0.0003;
+a = t1 * samplerate;
+b = a;
+if (mode > 2.5) { a = a * pow(2, 1.2 * dpt * m1); b = b * pow(2, 1.2 * dpt * m2); }
+a = clamp(a, 8, 131000);
+b = clamp(b, 8, 131000);
+k = wp - a;
+if (k < 0) { k = k + 131072; }
+i = floor(k);
+j = i >= 131071 ? 0 : i + 1;
+s1 = peek(dl, i) + (peek(dl, j) - peek(dl, i)) * (k - i);
+k = wp - b;
+if (k < 0) { k = k + 131072; }
+i = floor(k);
+j = i >= 131071 ? 0 : i + 1;
+s2 = peek(dr, i) + (peek(dr, j) - peek(dr, i)) * (k - i);
+if (mode > 2.5) {
+	poke(dl, fixdenorm(tanh(in1 + s1 * fbk)), wp);
+	poke(dr, fixdenorm(tanh(in2 + s2 * fbk)), wp);
+	w1 = s1;
+	w2 = s2;
+} else {
+	w1 = w1 + s1 * fbk;
+	w2 = w2 + s2 * fbk;
+	poke(dl, fixdenorm(tanh(w1)), wp);
+	poke(dr, fixdenorm(tanh(w2)), wp);
+}
+k = 1 - TWOPI * 8 / samplerate;
+h1 = fixdenorm(w1 - g1 + k * h1);
+g1 = w1;
+h2 = fixdenorm(w2 - g2 + k * h2);
+g2 = w2;
+o1 = h1;
+o2 = h2;
+o1 = abs(o1) > 0.9 ? sign(o1) * (0.9 + 0.1 * tanh((abs(o1) - 0.9) * 5)) : o1;
+o2 = abs(o2) > 0.9 ? sign(o2) * (0.9 + 0.1 * tanh((abs(o2) - 0.9) * 5)) : o2;
+out1 = (in1 * (1 - mx) + o1 * mx) * gn;
+out2 = (in2 * (1 - mx) + o2 * mx) * gn;
+out3 = x;
+out4 = z;
+out5 = en;

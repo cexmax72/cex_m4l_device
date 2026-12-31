@@ -1045,7 +1045,7 @@ function musRatio(r) {
 const mus = list => list.map(musRatio);
 const GD_RATIOS = ['1/4', '1/2', '1', '2', '3', '4', '6', '8', '12', '16'];
 const GRAINDELAY = {
-	name: 'cex_audio_GrainDelay', p: 'gd', dir: 'cex_audio_GrainDelay', kind: 'own', W: 804,
+	name: 'cex_audio_GrainDelay', p: 'gd', dir: 'cex_audio_GrainDelay', kind: 'own', W: 862,
 	MODE: 'Mode', FACES: { lbl_g: 0, lbl_gd: 1 },          // v3: title and dial names follow Grain / Delay
 	DIALS: [
 		['Time', 'Time', 0, 1, 0.3, { color: AMBER }],
@@ -1062,22 +1062,28 @@ const GRAINDELAY = {
 		['Feedback', 'Feedback', 0, 1, 0, {}],
 		['Mix', 'Dry/Wet', 0, 1, 0.5, {}],
 		['Reverb', 'Reverb', 0, 1, 0, {}],
-		['Level', 'Level', -24, 6, 0, { unit: 4 }]
+		['Level', 'Level', -24, 6, 0, { unit: 4 }],
+		['Filter', 'Filter', 0, 1, 0, { color: PURPLE }],          // v4: a band-pass for every grain
+		['F Freq', 'Freq', 60, 12000, 1000, { unit: 3, exp: 3, color: PURPLE }],
+		['F Rnd', 'F Rnd', 0, 1, 0.5, { color: TEAL }]
 	],
 	TABS: [['Media', ['Dirty tape', 'Clean tape', 'Vintage', 'Digital'], 3, 4], ['Mode', ['Grain', 'Delay'], 0, 1]],
 	TOGGLES: [['Freeze', 'Freeze', 'Freeze', 0, RED], ['Latch', 'Latch', 'Latch', 1, AMBER], ['Sync', 'Sync', 'Sync', 0, TEAL],
 		['Seed', 'Seed', 'Seed', 0, AMBER], ['Reverse', 'Reverse', 'Reverse', 0, TEAL], ['Normalize', 'Normalize', 'Normalize', 0, TEAL],
 		['Fade', 'Fade', 'Fade', 0, TEAL], ['Shuffle', 'Shuffle', 'Shuffle', 0, TEAL], ['Undo', 'Undo', 'Undo', 0, RED]],
 	EXTRA_KEYS: ['Freeze', 'Seed', 'Reverse', 'Normalize', 'Fade', 'Shuffle', 'Undo'],
-	NOSNAP: ['Mode', 'Gliss'],          // v2 controls kept out of the snapshots, so the snapshots saved with v1 still load
+	NOSNAP: ['Mode', 'Gliss', 'Filter', 'F Freq', 'F Rnd'],          // v2 and v4 controls kept out of the snapshots, so the snapshots saved with v1 still load
 	BANKS: [
 		['Grains', ['Time', 'Size', 'Shape', 'Pitch', 'Density', 'Feedback', 'Mix', 'Reverb']],
 		['Random', ['T Rnd', 'S Rnd', 'Sh Rnd', 'P Rnd', 'Media', 'Freeze', 'Seed', 'Level']],
-		['Delay · Buffer', ['Mode', 'Gliss', 'Ratio', 'Sync', 'Latch', 'Media', 'Feedback', 'Level']]
+		['Delay · Buffer', ['Mode', 'Gliss', 'Ratio', 'Sync', 'Latch', 'Media', 'Feedback', 'Level']],
+		['Grain filter', ['Filter', 'F Freq', 'F Rnd', 'Density', 'Size', 'Pitch', 'P Rnd', 'Mix']]
 	],
 	FADERS: [['Density', 0, 1], ['Pitch', -24, 24], ['Gliss', -24, 24], ['Feedback', 0, 1], ['Mix', 0, 1], ['Reverb', 0, 1]],
 	R: {
-		panBG: [[0, 0, 804, 169], [0, 0, 804, 169]],
+		panBG: [[0, 0, 862, 169], [0, 0, 862, 169]],
+		panF: [[806, 2, 54, 165], [806, 2, 54, 165]], lbl_f: [[808, 4, 52, 16], [808, 4, 52, 16]],
+		Filter: [d(809, 20), d(809, 20)], 'F Freq': [d(809, 68), d(809, 68)], 'F Rnd': [d(809, 116), d(809, 116)],
 		panG: [[2, 2, 266, 165], null], panS: [[272, 2, 134, 165], null], panM: [[410, 2, 92, 165], null], panB: [[506, 2, 84, 165], null],
 		panO: [[594, 2, 208, 165], null],
 		panXY: [null, [2, 2, 200, 165]], panP: [null, [206, 2, 596, 165]],
@@ -1101,7 +1107,7 @@ const GRAINDELAY = {
 	},
 	LABELS: [['lbl_g', 'Grains · Beads', AMBER], ['lbl_s', 'Seed', AMBER], ['lbl_m', 'Media', GREY_TXT], ['lbl_b', 'Buffer', GREY_TXT], ['lbl_o', 'Output', GREY_TXT],
 		['lbl_hint', 'Delay: Taps = ×1–16, Env = shape of', GREY_TXT], ['lbl_hint2', 'the repeats, Time = longest at 0.5', GREY_TXT],
-		['lbl_xy', 'Time × Size', AMBER], ['lbl_p', 'Performance', GREY_TXT]],
+		['lbl_xy', 'Time × Size', AMBER], ['lbl_p', 'Performance', GREY_TXT], ['lbl_f', 'Grain BP', PURPLE]],
 	LABELS2: [['lbl_gd', 'Delay · Beads', AMBER]],
 	lp: {
 		top: [{ type: 'hold', key: 'Seed', mode: '_mom', color: 'orange' }, { type: 'toggle', key: 'Freeze', color: 'red' },
@@ -1135,7 +1141,7 @@ const GRAINDELAY = {
 			const p = P.obj('prepend ' + name, x, y); P.link(s, 0, p, 0); P.link(p, 0, g, 0);
 		};
 		[['Time', 'time'], ['Size', 'size'], ['Shape', 'shape'], ['Pitch', 'pitch'], ['T Rnd', 'trnd'], ['S Rnd', 'srnd'], ['Sh Rnd', 'shrnd'],
-			['P Rnd', 'prnd'], ['Density', 'density'], ['Ratio', 'ratioi'], ['Feedback', 'feedback'], ['Mix', 'drywet'], ['Reverb', 'reverb'], ['Gliss', 'gliss']]
+			['P Rnd', 'prnd'], ['Density', 'density'], ['Ratio', 'ratioi'], ['Feedback', 'feedback'], ['Mix', 'drywet'], ['Reverb', 'reverb'], ['Gliss', 'gliss'], ['Filter', 'gfl'], ['F Freq', 'ffr'], ['F Rnd', 'frn']]
 			.forEach(([n, m], i) => send(dial[n], m, 20 + (i % 7) * 110, 250 + Math.floor(i / 7) * 60));
 		send(dial.Level, 'level', 800, 250, 'dbtoa');
 		[['Freeze', 'freeze'], ['Latch', 'latch'], ['Sync', 'sync'], ['Seed', 'seed']].forEach(([n, m], i) => send(ctl[n], m, 920 + i * 100, 250));
@@ -1148,7 +1154,7 @@ const GRAINDELAY = {
 			const m = P.msg('_parameter_shortname ' + t, 1420 + k * 200, 90 + j * 25); P.link(sm, k, m, 0); P.link(m, 0, dial[n], 0);
 		}));
 		[1, 0].forEach((v, k) => {          // these three act only on the grains
-			const m = P.msg('active ' + v, 1820 + k * 80, 90); P.link(sm, k, m, 0); ['Gliss', 'S Rnd', 'P Rnd'].forEach(n => P.link(m, 0, dial[n], 0));
+			const m = P.msg('active ' + v, 1820 + k * 80, 90); P.link(sm, k, m, 0); ['Gliss', 'S Rnd', 'P Rnd', 'Filter', 'F Freq', 'F Rnd'].forEach(n => P.link(m, 0, dial[n], 0));
 		});
 		P.hi = false;
 		P.link(g, 0, po, 0); P.link(g, 1, po, 1);

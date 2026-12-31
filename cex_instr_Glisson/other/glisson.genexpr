@@ -1,0 +1,101 @@
+// glisson.genexpr - cex_instr_Glisson: clouds of grains whose pitch slides (Roads, Microsound, chapter 4), our own code.
+// Sections for kit/synth.genexpr. Every voice throws grains: each is a sine with some brightness, under a bell envelope,
+// that moves by Depth octaves. Where it goes: up, down, by chance, towards the note (In) or away from it (Out).
+// === DATA
+Param dens(24);
+Param dur(0.12);
+Param dep(1);
+Param way(3);
+Param sct(0.3);
+Param jit(0.6);
+Param bri(0.3);
+Param wid(0.7);
+Param shp(0);
+Param den(0);
+Param ded(0);
+Param qnt(0);
+Data gc(8, 2);
+Data gr(128, 8);
+Data lg(24, 4);
+History lgn(0);
+// gc: 0 phase of the cloud 1 length of this wait
+// gr (voice x 16 + slot): 0 age 1 length 2 phase 3 step 4 ratio of the step 5 left 6 right 7 brightness
+// === START
+poke(gc, 1, v, 0);
+poke(gc, 1, v, 1);
+if (fresh > 0.5) { for (i = 0; i < 16; i += 1) { poke(gr, 0, v * 16 + i, 1); } }
+// === VOICE
+u = 0;
+q = clamp(dens * pow(2, den * 4 * me), 0.2, 800);
+ph = peek(gc, j, 0) + q / samplerate * peek(gc, j, 1);
+if (ph >= 1) {
+	ph = min(1, ph - 1);
+	r1 = noise();
+	r2 = noise();
+	r3 = noise();
+	r4 = noise();
+	poke(gc, 1 / (1 + 0.9 * jit * r1), j, 1);
+	d1 = dep * (1 + 0.5 * jit * r2) * (1 + 2 * ded * me);
+	pc = sct * r3;
+	if (qnt > 0.5) { pc = floor(pc * 2 + 0.5) / 2; }
+	fa = pc - d1 * 0.5;
+	fb = pc + d1 * 0.5;
+	if (way < 0.5) { fa = pc - d1; fb = pc; }
+	else if (way < 1.5) { fa = pc + d1; fb = pc; }
+	else if (way < 2.5) { if (r4 > 0) { u = fa; fa = fb; fb = u; } }
+	else if (way < 3.5) { fa = pc + d1 * (r4 > 0 ? 1 : -1); fb = 0; }
+	else { fa = 0; fb = pc + d1 * (r4 > 0 ? 1 : -1); }
+	ln = max(48, dur * samplerate);
+	s = j * 16;
+	bs = -1;
+	for (h = 0; h < 16; h += 1) {
+		y = peek(gr, j * 16 + h, 1);
+		y = y > 0 ? peek(gr, j * 16 + h, 0) / y : 2;
+		if (y > bs) { bs = y; s = j * 16 + h; }
+	}
+	// both ends stay under the limit of the sampling rate
+	x = min(fq * pow(2, fa), 0.4 * samplerate) / samplerate;
+	y = min(fq * pow(2, fb), 0.4 * samplerate) / samplerate;
+	poke(gr, 0, s, 0);
+	poke(gr, ln, s, 1);
+	poke(gr, 0.5 + 0.5 * noise(), s, 2);
+	poke(gr, x, s, 3);
+	poke(gr, pow(2, log2(y / x) / ln), s, 4);
+	u = 0.25 * PI * (1 + wid * noise());
+	w = 0.9 / sqrt(max(1, min(16, q * dur)));
+	poke(gr, w * cos(u), s, 5);
+	poke(gr, w * sin(u), s, 6);
+	poke(gr, bri * clamp(0.1 / max(x, y), 0, 1.4), s, 7);
+	if (j == lv) {
+		poke(lg, fa, lgn, 0);
+		poke(lg, fb, lgn, 1);
+		poke(lg, u, lgn, 2);
+		lgn = lgn >= 23 ? 0 : lgn + 1;
+	}
+}
+poke(gc, ph, j, 0);
+for (h = 0; h < 16; h += 1) {
+	s = j * 16 + h;
+	ln = peek(gr, s, 1);
+	if (ln > 0) {
+		a = peek(gr, s, 0);
+		if (a < ln) {
+			t = a / ln;
+			ph = peek(gr, s, 2);
+			st = peek(gr, s, 3);
+			b = peek(gr, s, 7);
+			y = sin(TWOPI * ph);
+			y = sin(TWOPI * ph + b * y);
+			if (shp < 0.5) { w = sin(PI * t); w = w * w; }
+			else if (shp < 1.5) { w = t < 0.04 ? t / 0.04 : exp(-5 * (t - 0.04)) * min(1, (1 - t) * 10); }
+			else { w = t > 0.96 ? (1 - t) / 0.04 : exp(5 * (t - 0.96)) * min(1, t * 10); }
+			y = y * w;
+			z1 = z1 + y * peek(gr, s, 5);
+			z2 = z2 + y * peek(gr, s, 6);
+			ph = ph + st;
+			poke(gr, ph - floor(ph), s, 2);
+			poke(gr, st * peek(gr, s, 4), s, 3);
+			poke(gr, a + 1, s, 0);
+		} else { poke(gr, 0, s, 1); }
+	}
+}

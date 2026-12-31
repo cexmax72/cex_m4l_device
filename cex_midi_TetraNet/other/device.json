@@ -1,0 +1,71 @@
+{
+	"name": "cex_midi_TetraNet",
+	"p": "tn",
+	"type": "midi",
+	"W": 478,
+	"title": "Four-note chords, one voice at a time",
+	"kind": "grid",
+	"top": [
+		"Play",
+		[
+			"Chord",
+			"Arp",
+			"Moved",
+			"Bass+"
+		]
+	],
+	"fads": [
+		[
+			"Colour",
+			"New"
+		],
+		[
+			"Gate",
+			"Strum"
+		]
+	],
+	"side": [
+		{
+			"toggle": "Sync"
+		},
+		{
+			"toggle": "Lock"
+		},
+		{
+			"press": "home"
+		},
+		{
+			"press": "next"
+		}
+	],
+	"grid": "rows 1-4 = the chords one step away (green = in the scale); row 6 the last ones; row 8 Play",
+	"banks": [
+		[
+			"Net",
+			[
+				"Chord",
+				"Step",
+				"Colour",
+				"New",
+				"Play",
+				"Way",
+				"Lock",
+				"Rate"
+			]
+		],
+		[
+			"Voices",
+			[
+				"Gate",
+				"Strum",
+				"Base",
+				"Velocity",
+				"Human",
+				"Arp",
+				"Open",
+				"Restart"
+			]
+		]
+	],
+	"fft": 0
+}

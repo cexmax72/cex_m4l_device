@@ -1,0 +1,64 @@
+// stabletrans.genexpr - cex_audio_StableTrans: what stays and what changes, on two faders (Roads, Microsound, chapter 6: stable
+// and transient extraction), our own code. Runs inside pfft~ 2048 4. A band is stable when it is near its own average in time, a
+// transient when it is near the average of its neighbours: the two are compared band by band. One frame late (see `dry`).
+Buffer disp("cex_ss_disp");
+Param srt(44100);
+Param stb(0);
+Param trs(0);
+Param son(1);
+Param ton(1);
+Param tim(0.12);
+Param wdt(12);
+Param shr(2);
+Param bal(0);
+Param swl(0);
+Param dcy(0);
+Data pv(1024, 4);
+Data mg(1025, 3);
+Data st(1024, 3);
+History run(0);
+History tog(0);
+// pv: re im of the last frame (L, R)  mg: 0 1 running sums of this and of the last frame 2 root of the magnitude of the last frame
+// st: 0 average in time 1 mask 2 gain kept by Swell
+b = in5;
+if (b < 0.5) { run = 0; tog = 1 - tog; }
+fr = 512 / srt;
+m = sqrt(sqrt((in1 * in1 + in2 * in2 + in3 * in3 + in4 * in4) * 0.5) / 512);
+run = run + m;
+poke(mg, run, b + 1, tog);
+if (b < 0.5) { poke(mg, 0, 0, tog); }
+// the average in time takes in the new frame too: it stands around the frame that goes out
+p1 = peek(mg, b, 2);
+poke(mg, m, b, 2);
+h = peek(st, b, 0);
+h = h + (m - h) * (1 - exp(-fr / tim));
+poke(st, fixdenorm(h), b, 0);
+w = max(1, floor(wdt * (0.4 + b / 400)));
+i = max(0, b - w);
+j = min(1024, b + w + 1);
+v = (peek(mg, j, 1 - tog) - peek(mg, i, 1 - tog)) / (j - i);
+hh = min(h, max(p1, m) * 2) * pow(2, bal * 2);
+x = pow(hh / max(hh, max(v, 0.0000001)), 2 * shr);
+y = pow(v / max(hh, max(v, 0.0000001)), 2 * shr);
+k = x / max(0.0000001, x + y);
+ga = son > 0.5 ? dbtoa(stb) : 0;
+gc = ton > 0.5 ? dbtoa(trs) : 0;
+g = ga * k + gc * (1 - k);
+// Swell: the stable part enters slowly after a transient. Tail: the transients fade slowly
+o = peek(st, b, 2);
+if (g > o) { o = o + (g - o) * (1 - exp(-fr / (0.002 + swl))); }
+else { o = o + (g - o) * (1 - exp(-fr / (0.002 + dcy))); }
+poke(st, fixdenorm(o), b, 2);
+out1 = peek(pv, b, 0) * o;
+out2 = peek(pv, b, 1) * o;
+out3 = peek(pv, b, 2) * o;
+out4 = peek(pv, b, 3) * o;
+poke(pv, in1, b, 0);
+poke(pv, in2, b, 1);
+poke(pv, in3, b, 2);
+poke(pv, in4, b, 3);
+i = floor(clamp((log2(max(1, b) * srt / 2048) - 4.8) / 9.6, 0, 0.999) * 64);
+if (b > 0.5) {
+	poke(disp, 40 * log10(max(p1, 0.0001)), i, 0);
+	poke(disp, k, i + 64, 0);
+}

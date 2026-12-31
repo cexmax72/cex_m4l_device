@@ -1,0 +1,65 @@
+{
+	"name": "cex_audio_SpecDyn",
+	"p": "sd",
+	"type": "audio",
+	"W": 577,
+	"title": "Gate and compressor for every band",
+	"kind": "fx",
+	"top": [
+		"Mode",
+		[
+			"Gate",
+			"Comp",
+			"Lift",
+			"Under"
+		]
+	],
+	"fads": [
+		[
+			"Threshold",
+			"Ratio"
+		],
+		[
+			"Release",
+			"Mix"
+		]
+	],
+	"side": [
+		{
+			"toggle": "Hold"
+		},
+		{
+			"toggle": "Delta"
+		}
+	],
+	"grid": null,
+	"banks": [
+		[
+			"Dynamics",
+			[
+				"Threshold",
+				"Offset",
+				"Tilt",
+				"Ratio",
+				"Range",
+				"Smooth",
+				"Mode",
+				"Source"
+			]
+		],
+		[
+			"Time · Out",
+			[
+				"Attack",
+				"Release",
+				"Average T",
+				"Hold",
+				"Delta",
+				"Makeup",
+				"Mix",
+				"Level"
+			]
+		]
+	],
+	"fft": 2048
+}

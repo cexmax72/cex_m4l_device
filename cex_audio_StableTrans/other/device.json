@@ -1,0 +1,53 @@
+{
+	"name": "cex_audio_StableTrans",
+	"p": "ss",
+	"type": "audio",
+	"W": 447,
+	"title": "What stays and what changes",
+	"kind": "fx",
+	"top": null,
+	"fads": [
+		[
+			"Stable",
+			"Transient"
+		],
+		[
+			"Balance",
+			"Mix"
+		]
+	],
+	"side": [
+		{
+			"toggle": "Stable On"
+		},
+		{
+			"toggle": "Transient On"
+		}
+	],
+	"grid": null,
+	"banks": [
+		[
+			"Split",
+			[
+				"Stable",
+				"Transient",
+				"Time",
+				"Bands",
+				"Sharp",
+				"Balance",
+				"Swell",
+				"Tail"
+			]
+		],
+		[
+			"Out",
+			[
+				"Stable On",
+				"Transient On",
+				"Mix",
+				"Level"
+			]
+		]
+	],
+	"fft": 2048
+}

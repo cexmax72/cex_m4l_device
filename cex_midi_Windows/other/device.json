@@ -1,0 +1,64 @@
+{
+	"name": "cex_midi_Windows",
+	"p": "tw",
+	"type": "midi",
+	"W": 487,
+	"title": "Free notes inside windows of seconds",
+	"kind": "grid",
+	"top": [
+		"Notes",
+		[
+			"Scale",
+			"Fifths",
+			"Harmon",
+			"Chrom"
+		]
+	],
+	"fads": [
+		[
+			"Cycle",
+			"Hold"
+		],
+		[
+			"Window",
+			"Rests"
+		]
+	],
+	"side": [
+		{
+			"toggle": "Sync"
+		},
+		null,
+		null,
+		{
+			"press": "shuffle"
+		}
+	],
+	"grid": "rows = voices, columns = time: a pad moves the window there",
+	"banks": [
+		[
+			"Windows",
+			[
+				"Cycle",
+				"Voices",
+				"Window",
+				"Hold",
+				"Rests",
+				"Change",
+				"Seed",
+				"Notes"
+			]
+		],
+		[
+			"Pitch",
+			[
+				"Base",
+				"Span",
+				"Velocity",
+				"Vel Rnd",
+				"Sync"
+			]
+		]
+	],
+	"fft": 0
+}

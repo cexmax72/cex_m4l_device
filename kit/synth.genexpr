@@ -1,0 +1,121 @@
+// synth.genexpr - the eight voices shared by the instruments made with kit/kit.js. The sections in < > come from the engine
+// of the device: FUNCS functions, DATA parameters and memory, START a note begins in voice v, VOICE one sample of voice j
+// (fq = frequency of the note, en = its envelope, me = decay envelope 1 to 0: writes z1 and z2), POST works on o1 and o2.
+// <FUNCS>
+// <NOTES>
+Param edc(0.8);
+Param att(0.005);
+Param dca(0.6);
+Param sus(0.7);
+Param rel(0.5);
+Param gli(0);
+Param lev(-6);
+Param nv(8);
+Param bend(0);
+Param bps(2);
+Param bt(0);
+Param play(0);
+// <DATA>
+Data vo(8, 11);
+History ser(0);
+History lastp(60);
+History first(1);
+History lv(0);
+History gn(0);
+History dx1(0);
+History dy1(0);
+History dx2(0);
+History dy2(0);
+// vo: 0 pitch 1 target 2 gate 3 volume 4 velocity 5 note 6 order 7 stage 8 decay envelope 9 frequency 10 age in samples
+// <RUN>
+born = -1;
+if (nev > 0.5) {
+	if (nall > 0.5) { for (j = 0; j < 8; j += 1) { poke(vo, 0, j, 2); } }
+	if (nw > 0.5) {
+		best = 0;
+		bs = 1000000000;
+		for (j = 0; j < 8; j += 1) {
+			if (j < nv) {
+				cc = peek(vo, j, 2) > 0.5 ? 10 + peek(vo, j, 6) : peek(vo, j, 3);
+				if (peek(vo, j, 5) == np && peek(vo, j, 3) > 0.0001) { cc = -1; }
+				if (cc < bs) { bs = cc; best = j; }
+			}
+		}
+		ser = ser + 1;
+		if (bs >= 0) { poke(vo, gli > 0.001 && first < 0.5 ? lastp : np, best, 0); }
+		fresh = peek(vo, best, 3) <= 0 ? 1 : 0;
+		poke(vo, np, best, 1);
+		poke(vo, 1, best, 2);
+		poke(vo, (nw / 127) * (0.4 + 0.6 * nw / 127), best, 4);
+		poke(vo, np, best, 5);
+		poke(vo, ser, best, 6);
+		poke(vo, 0, best, 7);
+		poke(vo, 1, best, 8);
+		poke(vo, 0, best, 10);
+		lastp = np;
+		first = 0;
+		born = best;
+		lv = best;
+		v = best;
+		// <START>
+	} else if (np > 0.5) {
+		for (j = 0; j < 8; j += 1) { if (peek(vo, j, 5) == np) { poke(vo, 0, j, 2); } }
+	}
+}
+o1 = 0;
+o2 = 0;
+gn = gn + (dbtoa(lev) - gn) * 0.001;
+ra = 1 / (max(0.001, att) * samplerate);
+rd = 1 - exp(-4 / (max(0.005, dca) * samplerate));
+rs = 1 - exp(-5 / (max(0.005, rel) * samplerate));
+ed = 1 - exp(-4 / (max(0.005, edc) * samplerate));
+gk = 1 - exp(-8 / (max(0.0005, 0.35 * gli) * samplerate));
+// <FRAME>
+for (j = 0; j < 8; j += 1) {
+	en = peek(vo, j, 3);
+	ga = peek(vo, j, 2);
+	if (j >= nv) { ga = 0; }
+	if (ga > 0.5) {
+		if (peek(vo, j, 7) < 0.5) {
+			en = en + ra;
+			if (en >= 1) { en = 1; poke(vo, 1, j, 7); }
+		} else { en = en + (sus - en) * rd; }
+	} else { en = en - en * rs; if (en < 0.00003) { en = 0; } }
+	poke(vo, en, j, 3);
+	if (en > 0 || j == born) {
+		me = peek(vo, j, 8);
+		me = me - me * ed;
+		poke(vo, me, j, 8);
+		ag = peek(vo, j, 10);
+		poke(vo, ag + 1, j, 10);
+		pt = peek(vo, j, 0);
+		pt = pt + (peek(vo, j, 1) - pt) * gk;
+		poke(vo, pt, j, 0);
+		if (ag - 16 * floor(ag / 16) < 0.5) { poke(vo, 440 * pow(2, (pt - 69 + tune + bend) / 12), j, 9); }
+		fq = peek(vo, j, 9);
+		z1 = 0;
+		z2 = 0;
+		// <VOICE>
+		x = en * peek(vo, j, 4);
+		o1 = o1 + z1 * x;
+		o2 = o2 + z2 * x;
+	}
+}
+// <POST>
+k = 1 - TWOPI * 12 / samplerate;
+x = o1 - dx1 + k * dy1;
+dx1 = o1;
+dy1 = fixdenorm(x);
+y = o2 - dx2 + k * dy2;
+dx2 = o2;
+dy2 = fixdenorm(y);
+o1 = x * gn;
+o2 = y * gn;
+// many loud voices together: soft ceiling
+if (abs(o1) > 0.7) { o1 = sign(o1) * (0.7 + 0.3 * tanh((abs(o1) - 0.7) / 0.3)); }
+if (abs(o2) > 0.7) { o2 = sign(o2) * (0.7 + 0.3 * tanh((abs(o2) - 0.7) / 0.3)); }
+out1 = o1;
+out2 = o2;
+out3 = peek(vo, lv, 3) > 0 ? peek(vo, lv, 9) : 0;
+out4 = peek(vo, lv, 3);
+out5 = peek(vo, lv, 8);

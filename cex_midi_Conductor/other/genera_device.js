@@ -194,14 +194,15 @@ const CTL = [
 	['Progression', 'menu', 'Progr', ['Classic', 'Pedal', 'Falling', 'Rising', 'Wander'], 0],
 	['Chord Type', 'menu', 'Ch Type', ['Color', 'Triad', 'Seventh', 'Sus', 'Quartal', 'Open 5ths', 'Cluster', 'Drone'], 0],
 	['Key Path', 'menu', 'Key Path', ['Direct', 'Dim 7th', 'Common Tone', 'Mediants', 'Borrowed', 'Bass Walk', 'Mixed'], 0],
-	['Bridge', 'tab', 'Bridge', ['1/4', '1/2', '1'], 1]
+	['Bridge', 'tab', 'Bridge', ['1/4', '1/2', '1'], 1],
+	['Cadence', 'menu', 'Cadence', ['No cadence', 'Noise', 'Side', 'Noise + Side'], 0]          // v3
 ];
 const KEYS = CTL.map(c => c[0].replace(/ /g, '_'));
 const BANKS = [
 	['Flow', ['Density', 'Evolve', 'Breath', 'Drift', 'Length', 'Human', 'Melody Mode', 'Color']],
 	['Parts', [...PARTS.map(p => p + ' Density'), 'Chord Time', 'Auto Key', 'Run']],
 	['Harmony', ['Scale', 'Root', 'Progression', 'Chord Type', 'Color', 'Chord Time', 'Auto Key', 'Melody Mode']],
-	['Time · Export', ['Sync', 'Step', 'Tempo', 'Run', 'Length', 'Human', 'Bars', 'Take']],
+	['Time · Export', ['Sync', 'Step', 'Tempo', 'Run', 'Length', 'Human', 'Bars', 'Cadence']],
 	['Key Path', ['Key Path', 'Bridge', 'Auto Key', 'Root', 'Scale', 'Chord Time', 'Progression', 'Chord Type']]
 ];
 
@@ -234,11 +235,12 @@ const R = {
 	timer: [[6, 151, 182, 16], null], notes: [[6, 137, 182, 16], null],
 	Density: [[484, 21, 46, 48], null], Evolve: [[530, 21, 46, 48], null], Drift: [[576, 21, 46, 48], null],
 	Breath: [[484, 73, 46, 48], null], Length: [[530, 73, 46, 48], null], Human: [[576, 73, 46, 48], null],
-	lbl_mel: [[484, 126, 80, 16], [634, 120, 44, 16]], 'Melody Mode': [[486, 143, 134, 15], [680, 121, 98, 15]],
+	lbl_mel: [[484, 142, 48, 16], [634, 116, 50, 16]], 'Melody Mode': [[532, 143, 88, 15], [686, 117, 92, 15]],
+	lbl_cad: [[484, 124, 52, 16], [634, 131, 52, 16]], Cadence: [[532, 125, 88, 15], [686, 133, 92, 14]],
 	Run: [[636, 22, 66, 24], [636, 22, 142, 36]], Sync: [[706, 22, 72, 13], null], Step: [[706, 38, 72, 15], null],
 	Tempo: [[632, 50, 46, 48], null], lbl_link: [[682, 57, 60, 16], null], Link: [[684, 74, 94, 16], null],
 	lbl_this: [[634, 102, 120, 16], null], 'This Track': [[636, 119, 142, 15], null],
-	Launchpad: [[636, 145, 142, 16], [636, 145, 142, 16]], UI: [[737, 4, 42, 15], [737, 4, 42, 15]],
+	Launchpad: [[636, 145, 142, 16], [636, 149, 142, 15]], UI: [[737, 4, 42, 15], [737, 4, 42, 15]],
 	roll: [null, [8, 22, 264, 84]], fparts: [null, [287, 22, 192, 104]], fflow: [null, [494, 22, 126, 141]]
 };
 PARTS.forEach((p, i) => {
@@ -398,7 +400,7 @@ function conductor() {
 	P.link(en, 3, gt, 1);                                            // Evolve, Breath and chord for the modulators of cex_midi_Part
 	faders('cd_parts.js', 'fparts', PARTS.map(p => p + ' Density'), 400);
 	faders('cd_flow.js', 'fflow', FLOW, 1050);
-	[['lbl_parts', 'Parts', BLUE], ['lbl_out', 'Time · Out'], ['lbl_play', 'Play'], ['lbl_exp', 'Export MIDI', TEAL], ['lbl_bars', 'Bars'], ['lbl_take', 'Take'], ['lbl_drag', 'Drag to a track'], ['lbl_mel', 'Melody'], ['lbl_path', 'Key Path', TEAL], ['lbl_bridge', 'Bridge'],
+	[['lbl_parts', 'Parts', BLUE], ['lbl_out', 'Time · Out'], ['lbl_play', 'Play'], ['lbl_exp', 'Export MIDI', TEAL], ['lbl_bars', 'Bars'], ['lbl_take', 'Take'], ['lbl_drag', 'Drag to a track'], ['lbl_mel', 'Melody'], ['lbl_cad', 'Cadence'], ['lbl_path', 'Key Path', TEAL], ['lbl_bridge', 'Bridge'],
 		['lbl_link', 'Link'], ['lbl_this', 'This track plays'], ...PARTS.map((p, i) => ['lbl_oct' + i, 'Oct'])].forEach(([k, t, c], i) => label(k, t, 20 + i * 90, 1260, c));
 	// UI layout
 	const ui = P.tab('UI', 'UI', ['A', 'B'], 0, 1600, 900, 40, 15, 1); place(ui, 'UI');
@@ -432,7 +434,7 @@ function conductor() {
 // ---------- cex_midi_Part ----------
 const DIVS = [['1/16', 0.25], ['1/8T', 1 / 3], ['1/8', 0.5], ['1/4T', 2 / 3], ['1/8D', 0.75], ['1/4', 1], ['1/4D', 1.5], ['1/2', 2],
 	['1 bar', -1], ['2 bars', -2], ['4 bars', -4], ['8 bars', -8], ['16 bars', -16]];
-const SOURCES = ['LFO', 'Random', 'Envelope', 'Velocity', 'Pitch', 'Evolve', 'Breath', 'Chord'], SRC0 = [0, 1, 2, 0, 6, 5, 3, 4];
+const SOURCES = ['LFO', 'Random', 'Envelope', 'Velocity', 'Pitch', 'Evolve', 'Breath', 'Chord', 'Side'], SRC0 = [0, 1, 2, 0, 6, 5, 3, 4];
 // [name, kind, short, gen~ parameter, ...]
 const MODS = [
 	['LFO Shape', 'menu', 'LFO', 'lsh', ['Sine', 'Triangle', 'Ramp up', 'Ramp down', 'Square'], 0],
@@ -457,7 +459,7 @@ const PART_BANKS = [
 	['Map Depth', [1, 2, 3, 4, 5, 6, 7, 8].map(n => 'Depth ' + n)],
 	['Map Source', [1, 2, 3, 4, 5, 6, 7, 8].map(n => 'Source ' + n)]
 ];
-// modulators and the 8 Map slots; notes: [object, outlet] of pitch and velocity as they leave, mod: Evolve Breath Chord from the Conductor
+// modulators and the 8 Map slots; notes: [object, outlet] of pitch and velocity as they leave, mod: Evolve Breath Chord Side from the Conductor
 function partMods(P, place, label, toggle, n, mod) {
 	const g = genBox(P, fs.readFileSync(path.join(__dirname, 'partmod.genexpr'), 'utf8'), 1, 11, 1100, 560);
 	const send = (src, o, par, x, y) => { const p = P.obj('prepend ' + par, x, y); P.link(src, o, p, 0); P.link(p, 0, g, 0); };
@@ -481,7 +483,7 @@ function partMods(P, place, label, toggle, n, mod) {
 	P.link(n.mk, 1, bx, 1); P.link(n.mk, 0, bx, 0);
 	P.link(bx, 4, sl, 0); P.link(sl, 1, tv, 0); P.link(tv, 1, vs, 0); P.link(tv, 0, co, 0); P.link(bx, 3, pp, 0); P.link(pp, 0, cp, 0);
 	send(bx, 2, 'hld', 700, 730); send(cp, 0, 'pit', 780, 730); send(co, 0, 'trg', 880, 730); send(vs, 0, 'vel', 980, 730);
-	const um = P.obj('unpack 0. 0. 0.', 700, 780); P.link(mod[0], mod[1], um, 0); ['evo', 'bre', 'chd'].forEach((k, i) => send(um, i, k, 700 + i * 90, 810));
+	const um = P.obj('unpack 0. 0. 0. 0.', 700, 780); P.link(mod[0], mod[1], um, 0); ['evo', 'bre', 'chd', 'sid'].forEach((k, i) => send(um, i, k, 700 + i * 90, 810));
 	// display
 	const vw = P.v8ui('cd_modview.js', 0, 1500, 700, 214, 37); place(P.name(vw, 'modview'), 'modview');
 	const qm = P.obj('metro 33', 1500, 560), tb = P.obj('t b b b', 1500, 585), pk = P.obj('pack 0. 0. 0.', 1500, 640), pv = P.obj('prepend v', 1500, 670);

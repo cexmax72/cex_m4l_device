@@ -1,0 +1,156 @@
+// mesh.genexpr - cex_instr_MeshDrum: a skin as a net of 15 x 15 points that pull each other (two-dimensional waveguide mesh
+// written as finite differences: Creasey, 21.3.2), our own code. One skin: a new note hits it again while it moves.
+// Tension: a hard hit stretches the skin, so the pitch starts higher and falls. The rim is still (points outside Shape stay 0).
+// <NOTES>
+Param lev(-6);
+Param bend(0);
+Param bps(2);
+Param bt(0);
+Param play(0);
+Param dcy(0.8);
+Param dmp(0.3);
+Param hrd(0.5);
+Param psx(0.35);
+Param psy(0.4);
+Param rnd(0.1);
+Param frm(0);
+Param ten(0.3);
+Param ski(0.25);
+Param skd(0.08);
+Param skt(0.5);
+Param snr(0);
+Param wid(0.6);
+Param cho(0);
+Param drv(0);
+Data ma(289, 2);
+Data ex(289);
+Data mk(289);
+Data lp(289);
+History cur(0);
+History frmo(-1);
+History nrg(0);
+History hz(110);
+History vel(0);
+History age(1000000);
+History hx(0.35);
+History hy(0.4);
+History sne(0);
+History nl(0);
+History nh(0);
+History gate(0);
+History dx1(0);
+History dy1(0);
+History dx2(0);
+History dy2(0);
+History gn(0);
+History sl(0);
+History quiet(1);
+History smp(0);
+// <RUN>
+if (frm != frmo) {
+	// which points move: square, round, long
+	frmo = frm;
+	for (i = 0; i < 289; i += 1) {
+		x = i - 17 * floor(i / 17) - 8;
+		y = floor(i / 17) - 8;
+		w = 0;
+		if (abs(x) < 7.5 && abs(y) < 7.5) { w = 1; }
+		if (frm > 0.5 && frm < 1.5 && x * x + y * y > 56.5) { w = 0; }
+		if (frm > 1.5 && abs(y) > 3.5) { w = 0; }
+		poke(mk, w, i);
+		if (w < 0.5) { poke(ma, 0, i, 0); poke(ma, 0, i, 1); poke(lp, 0, i); }
+	}
+}
+if (nev > 0.5) {
+	if (nw > 0.5) {
+		hz = 440 * pow(2, (np - 69 + tune) / 12);
+		vel = nw / 127;
+		vel = vel * (0.4 + 0.6 * vel);
+		age = 0;
+		gate = np;
+		quiet = 0;
+		hx = clamp(psx + 0.5 * rnd * noise(), 0.03, 0.97);
+		hy = clamp(psy + 0.5 * rnd * noise(), 0.03, 0.97);
+		// the stick covers one or more points: hard = small
+		wd = 0.7 + 2.6 * (1 - hrd);
+		sm = 0;
+		for (i = 0; i < 289; i += 1) {
+			x = (i - 17 * floor(i / 17) - 1) / 14 - hx;
+			y = (floor(i / 17) - 1) / 14 - hy;
+			if (frm > 1.5) { y = (floor(i / 17) - 5) / 6 - hy; }
+			w = peek(mk, i) * exp(-(x * x + y * y) * 196 / (wd * wd));
+			sm = sm + w;
+			poke(ex, w, i);
+		}
+		sm = 1 / max(0.2, sm);
+		for (i = 0; i < 289; i += 1) { poke(ex, peek(ex, i) * sm, i); }
+	} else if (cho > 0.5 && np == gate) { gate = -1; }
+}
+o1 = 0;
+o2 = 0;
+if (quiet < 0.5) {
+	// size of one step of the wave for the pitch of the first mode
+	mw = frm < 0.5 ? 0.098017 : (frm < 1.5 ? 0.107593 : 0.154382);
+	f = hz * pow(2, bend / 12) * (1 + 1.2 * ten * min(1, nrg));
+	lm = min(0.4, pow(sin(min(1.4, PI * f / samplerate)) / mw, 2) * 0.5);
+	// loss: Decay for everything, Damp for the short waves
+	gd = exp(-6.9 / (max(0.02, gate < 0 ? min(dcy, 0.08) : dcy) * samplerate));
+	gf = 0.045 * dmp * dmp;
+	st = max(2, (0.0002 + 0.004 * (1 - hrd)) * samplerate);
+	hit = age < st ? sin(PI * age / st) : 0;
+	hit = hit * vel * 3 / st * (1 + 3 * hrd);
+	a = cur;
+	b = 1 - cur;
+	pw = 0;
+	for (i = 18; i < 271; i += 1) {
+		if (peek(mk, i) > 0.5) {
+			x = peek(ma, i, a);
+			y = peek(ma, i - 1, a) + peek(ma, i + 1, a) + peek(ma, i - 17, a) + peek(ma, i + 17, a) - 4 * x;
+			w = peek(ma, i, b);
+			// velocity form: loss on the speed, and on its difference from the neighbours
+			w = x + (x - w) * gd + lm * y + gf * (y - peek(lp, i)) + hit * peek(ex, i);
+			poke(lp, y, i);
+			poke(ma, fixdenorm(w), i, b);
+			pw = pw + w * w;
+		}
+	}
+	cur = b;
+	nrg = nrg + (sqrt(pw) * 0.5 - nrg) * (sqrt(pw) * 0.5 > nrg ? 0.05 : 0.0005);
+	c1 = 144 - 3 - 17 * (frm > 1.5 ? 1 : 3);
+	c2 = 144 + 2 + 17 * (frm > 1.5 ? 2 : 4);
+	m1 = peek(ma, c1, cur);
+	m2 = peek(ma, c2, cur);
+	m0 = peek(ma, 144, cur) * 0.6;
+	mm = m0 + 0.5 * (m1 + m2);
+	o1 = mm + wid * (m1 - m2);
+	o2 = mm - wid * (m1 - m2);
+	// the short noise of the stick on the skin, and wires that rattle with it
+	n = noise();
+	nk = 1 - exp(-TWOPI * (600 * pow(2, 4.5 * skt)) / samplerate);
+	nl = nl + (n - nl) * nk;
+	nh = nh + (nl - nh) * 0.05;
+	w = nl - nh;
+	x = ski * vel * exp(-6.9 * age / (max(0.003, skd) * samplerate)) * 1.6;
+	sne = sne + (abs(mm) - sne) * (abs(mm) > sne ? 0.02 : 0.0006);
+	x = x + snr * min(1.5, sne * 3) * 1.3;
+	o1 = o1 + w * x;
+	o2 = o2 + w * x * (1 - 0.3 * wid) + (n * 0.12 - nl * 0.12) * x * wid;
+	age = age + 1;
+	if (age > samplerate && pw < 0.0000000001) { quiet = 1; }
+}
+gn = gn + (dbtoa(lev) - gn) * 0.001;
+k = 1 - TWOPI * 12 / samplerate;
+x = o1 - dx1 + k * dy1;
+dx1 = o1;
+dy1 = fixdenorm(x);
+y = o2 - dx2 + k * dy2;
+dx2 = o2;
+dy2 = fixdenorm(y);
+w = 1 + 7 * drv * drv;
+x = tanh(x * w) / pow(w, 0.6);
+y = tanh(y * w) / pow(w, 0.6);
+out1 = x * gn;
+out2 = y * gn;
+out3 = quiet < 0.5 ? min(1, nrg) : 0;
+out4 = hx;
+out5 = hy;

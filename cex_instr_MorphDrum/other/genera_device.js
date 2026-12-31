@@ -31,7 +31,8 @@ const SND = [
 // controls of the whole device: name, min, max, first value, options (they go to ctl() in md_engine.js)
 const EVO = [
 	['Morph', 0, 100, 0, { unit: 5, color: TEAL }], ['Bars', 0, 6, 4, { color: TEAL, items: ['1', '2', '4', '8', '16', '32', '64'] }], ['Mutate', 0, 100, 15, { unit: 5, color: PINK }],
-	['Slack', 0, 100, 0, { unit: 5, color: TEAL }], ['Gate', 0, 100, 100, { unit: 5 }], ['Room', 0, 100, 30, { unit: 5 }], ['Width', 0, 100, 30, { unit: 5 }]
+	['Slack', 0, 100, 0, { unit: 5, color: TEAL }], ['Gate', 0, 100, 100, { unit: 5 }], ['Room', 0, 100, 30, { unit: 5 }], ['Width', 0, 100, 30, { unit: 5 }],
+	['Groups', 0, 9, 0, { color: AMBER, items: ['Off', '3+2+2', '2+2+3', '3+2', '2+3', '3+3+2', '3+2+3', '4+3', '4+4+3', '3+3+3+2'] }]          // v2: additive meter
 ];
 const LANES = ['Vel', 'Pitch', 'Decay', 'FM', 'Noise', 'Cut', 'Gate', 'Rat', 'Prob'];
 const d = (x, y) => [x, y, 42, 48];
@@ -54,7 +55,7 @@ const R = {
 	'Mute all': [null, [859, 40, 53, 15]], Save: [null, [859, 57, 53, 15]], Out: [d(808, 117), d(864, 86)]
 };
 SND.forEach((q, i) => { R['V ' + q[0]] = [d(532 + (i % 4) * 45, 20 + (i >> 2) * 48.5 | 0), null]; });
-EVO.forEach((q, i) => { R[q[0]] = [d([718, 763, 808, 718, 763, 808, 718][i], [20, 20, 20, 68, 68, 68, 117][i]), null]; });
+EVO.forEach((q, i) => { R[q[0]] = [d([718, 763, 808, 718, 763, 808, 718, 763][i], [20, 20, 20, 68, 68, 68, 117, 117][i]), null]; });
 
 const box = (P, text, ni, no, x, y, types, extra = {}) => P.add(Object.assign({ maxclass: 'newobj', text, numinlets: ni, numoutlets: no,
 	outlettype: types || new Array(no).fill(''), patching_rect: [x, y, Math.max(40, text.length * 7 + 12), 22] }, extra));

@@ -1,8 +1,8 @@
-# cex_midi_RandomSeq v3 — progetto
+# cex_midi_RandomSeq v4 — progetto
 
 Sequencer generativo Max for Live (**MIDI effect**) basato su Marbles: genera ritmi casuali (sezione T) e note casuali quantizzate in scala (sezione X), con la memoria "Déjà vu" che trasforma il caso in loop ripetibili. Va messo davanti a uno strumento, per esempio `cex_instr_MacroVoice` o `cex_instr_Strings`, oppure a un Drum Rack.
 
-**Stato (22/12/2026): v3 (Composition) completa, provata in simulazione, in Max e in Live.** v2 completa (19/12/2026). v1 provata in Live: note, sync, scale, Launchpad e Roto-Control funzionano.
+**Stato (30/12/2026): v4 (Pitch Sieve) completa, provata in simulazione e in Max, poi in Live dall'utente (31/12/2026).** **v3 (Composition) completa, provata in simulazione, in Max e in Live.** v2 completa (19/12/2026). v1 provata in Live: note, sync, scale, Launchpad e Roto-Control funzionano.
 
 ## Motore: `vb.mi.mrbls~`
 
@@ -98,3 +98,4 @@ Studiato dal sorgente (`D:\Musica Elettronica\Strumenti\vb.mi-dev\source\project
 | 19/12/2026 | v2: sei modelli a pattern, Fill, Length, Rotate, New. T Model è ora un menu. In simulazione: conteggi esatti per ogni lunghezza da 2 a 32, cicli di de Bruijn completi, 13 partizioni di 12 in 5, modelli di Marbles con le stesse note della v1, snapshot della v1 (25 valori) leggibili. In Max: passi allineati al trasporto, altezze nuove a ogni passo, nessun errore del device in console. Provata in Live dall'utente: funziona. |
 | 22/12/2026 | v3: modello Composition (durate permesse, Hits, Walk), pannello a destra (664 → 818 px), New anche nel layout B. Simulazione: 5.932 ordini uguali a un elenco completo, 4.816 combinazioni di comandi senza errori, i nove modelli di prima uguali alla v2, snapshot di v1 (25 valori) e v2 (29) ancora leggibili. In Max: 107 passi allineati al trasporto, i 10 ordini di 12 in 5 percorsi tutti, ogni nota si chiude. Provata in Live dall'utente: funziona. |
 | 24/12/2026 | Meno CPU per la grafica: il display delle note si ridisegna solo quando i valori cambiano. Il disegno è identico a prima (vecchio e nuovo script confrontati passo per passo). Provato in Live dall'utente: tutto ok. |
+| 30/12/2026 | v4: sette crivelli in fondo al menu Scale (`SIEVES`). Marbles lavora in cromatico e `toSieve()` porta la nota sul crivello. Le sette scale vecchie danno le stesse note della v3 (simulazione). Provata in simulazione e in Max. Provata in Live dall'utente (31/12/2026). |

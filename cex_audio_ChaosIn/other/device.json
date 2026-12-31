@@ -1,0 +1,65 @@
+{
+	"name": "cex_audio_ChaosIn",
+	"p": "ci",
+	"type": "audio",
+	"W": 547,
+	"title": "The track inside a Lorenz attractor",
+	"kind": "fx",
+	"top": [
+		"Mode",
+		[
+			"Ring",
+			"Voice",
+			"Filter",
+			"Delay"
+		]
+	],
+	"fads": [
+		[
+			"Speed",
+			"Push"
+		],
+		[
+			"Rho",
+			"Depth"
+		]
+	],
+	"side": [
+		null,
+		null,
+		null,
+		{
+			"press": "scatter"
+		}
+	],
+	"grid": null,
+	"banks": [
+		[
+			"Attractor",
+			[
+				"Speed",
+				"Push",
+				"Follow",
+				"Rho",
+				"Sigma",
+				"Beta",
+				"Depth",
+				"Mode"
+			]
+		],
+		[
+			"Filter · Delay",
+			[
+				"Freq",
+				"Reso",
+				"Time",
+				"Feedback",
+				"Smooth",
+				"Width",
+				"Mix",
+				"Level"
+			]
+		]
+	],
+	"fft": 0
+}

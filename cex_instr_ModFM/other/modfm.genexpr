@@ -1,0 +1,77 @@
+// modfm.genexpr - cex_instr_ModFM: Modified FM used as formants that move (Wakefield and Taylor, end of chapter 8; Lazzarini and
+// Timoney), our own code. Sections for kit/synth.genexpr. exp(k cos(m) - k) is a pulse at the note without negative sidebands: times
+// a cosine at the nearest harmonics of the formant, it gives a clean hill of harmonics, as wide as Wide says.
+// === FUNCS
+hill(ph, f0, fr, bw) {
+	// two carriers, the harmonics under and over the formant, mixed by how near they are
+	n = max(1, fr / f0);
+	c = floor(n);
+	g = n - c;
+	k = 1 / max(0.0004, pow(2, max(0.05, bw / f0)) - 1);
+	k = min(400, 0.7 * k * k);
+	m = exp(k * (cos(TWOPI * ph) - 1));
+	return m * ((1 - g) * cos(TWOPI * c * ph) + g * cos(TWOPI * (c + 1) * ph));
+}
+// === DATA
+Param f1(500);
+Param f2(1500);
+Param f3(3000);
+Param b1(0.35);
+Param b2(0.3);
+Param l1(1);
+Param l2(0.7);
+Param l3(0.3);
+Param shf(0);
+Param trk(0.15);
+Param efr(0.4);
+Param ebw(0);
+Param lra(0.3);
+Param lfr(0.1);
+Param sub(0.2);
+Param wid(0.5);
+Param dtn(0.1);
+Param bre(0);
+Data os(8, 6);
+History lp(0);
+// os: 0 1 phases of the two copies 2 3 4 formants (smoothed, octaves) 5 noise
+// === START
+poke(os, 0.25, v, 0);
+poke(os, 0.6, v, 1);
+if (fresh > 0.5) { for (i = 2; i < 6; i += 1) { poke(os, 0, v, i); } }
+// === FRAME
+lp = lp + lra / samplerate;
+lp = lp - floor(lp);
+// === VOICE
+mv = 3 * efr * me + 1.5 * lfr * sin(TWOPI * (lp + j * 0.07)) + (shf + trk * (pt - 60)) / 12;
+top = 0.42 * samplerate;
+q = clamp(f1 * pow(2, mv), 40, top);
+r = clamp(f2 * pow(2, mv), 40, top);
+s = clamp(f3 * pow(2, mv), 40, top);
+u = peek(os, j, 2);
+u = u <= 0 ? q : u + (q - u) * 0.004;
+poke(os, u, j, 2);
+w = peek(os, j, 3);
+w = w <= 0 ? r : w + (r - w) * 0.004;
+poke(os, w, j, 3);
+t = peek(os, j, 4);
+t = t <= 0 ? s : t + (s - t) * 0.004;
+poke(os, t, j, 4);
+bb = pow(2, 3 * ebw * me);
+n = peek(os, j, 5);
+n = n + (noise() - n) * 0.3;
+poke(os, n, j, 5);
+for (i = 0; i < 2; i += 1) {
+	f = min(fq * (1 + (i - 0.5) * dtn * 0.02), 0.3 * samplerate);
+	ph = peek(os, j, i) + f / samplerate;
+	ph = ph - floor(ph);
+	poke(os, ph, j, i);
+	pw = b1 * bb;
+	y = l1 * hill(ph, f, u, u * pw);
+	y = y + l2 * hill(ph, f, w, w * b2 * bb);
+	y = y + l3 * hill(ph, f, t, t * b2 * bb);
+	y = y * (1 + bre * 3 * n);
+	y = y + sub * sin(TWOPI * ph);
+	y = y * 0.42;
+	if (i < 0.5) { z1 = z1 + y * (0.5 + 0.5 * wid); z2 = z2 + y * (0.5 - 0.5 * wid); }
+	else { z1 = z1 + y * (0.5 - 0.5 * wid); z2 = z2 + y * (0.5 + 0.5 * wid); }
+}

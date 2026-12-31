@@ -1,0 +1,104 @@
+// cloudconv.genexpr - cex_audio_CloudConv: the track convolved with a cloud of grains (Roads, Microsound, chapter 5), our own code.
+// To convolve with a grain is to pass through a resonance as long as the grain, late by its place in the cloud: so the cloud is
+// a set of up to 64 taps on one memory, each with its own resonance, place and side. Few grains = echoes, many = liquid reverb.
+Param siz(1.5);
+Param num(32);
+Param grn(0.05);
+Param cnt(900);
+Param spr(3);
+Param env(1);
+Param evo(0.2);
+Param fbk(0);
+Param cub(0);
+Param wid(0.9);
+Param prd(0);
+Param har(0);
+Param mix(0.4);
+Param lev(0);
+Param frz(0);
+Data dl(524288);
+Data tp(64, 11);
+// tp: 0 place (samples) 1 a1 2 a2 3 gain in 4 left 5 right 6 y1 7 y2 8 age of the grain (0-1) 9 speed of the age 10 frequency (display)
+History wp(0);
+History hp(0);
+History hx(0);
+History fb(0);
+History mx(0);
+History gn(0);
+History nn(32);
+History d1(0);
+History d2(0);
+History d3(0);
+History x3(0);
+History d4(0);
+History x4(0);
+History scn(0);
+nn = nn + (num - nn) * 0.0005;
+mx = mx + (mix - mx) * 0.001;
+gn = gn + (dbtoa(lev) - gn) * 0.001;
+x = (in1 + in2) * 0.5 * (frz > 0.5 ? 0 : 1) + fb;
+hp = x - hx + 0.9985 * hp;
+hx = x;
+wp = wp >= 524287 ? 0 : wp + 1;
+poke(dl, fixdenorm(hp), wp);
+z1 = 0;
+z2 = 0;
+ls = min(siz + prd, 10) * samplerate;
+for (i = 0; i < 64; i += 1) {
+	if (i < nn + 1) {
+		a = peek(tp, i, 8) + peek(tp, i, 9);
+		if (a >= 1 || peek(tp, i, 9) == 0) {
+			// a new grain: another place, another pitch
+			a = peek(tp, i, 9) == 0 ? 0.5 * (1 + noise()) * 0.8 : 0;
+			u = (i + 0.5 + 0.5 * noise()) / max(1, num);
+			u = u - floor(u);
+			q = min(520000, (prd + u * siz) * samplerate + 1);
+			f = cnt * pow(2, spr * 0.5 * noise());
+			if (har > 0.5) { f = cnt * max(1, floor(f / cnt + 0.5)); if (noise() > 0.3) { f = f / 2; } }
+			f = clamp(f, 30, 0.42 * samplerate);
+			// Tight 0: the resonances are as long as Grain; high ones ring less
+			r = exp(-3 / (max(grn, 1.5 / f) * samplerate));
+			w = env < 0.5 ? 1 : (env < 1.5 ? exp(-3.5 * u) : (env < 2.5 ? exp(-3.5 * (1 - u)) : sin(PI * u)));
+			v = 0.25 * PI * (1 + wid * noise());
+			poke(tp, q, i, 0);
+			poke(tp, 2 * r * cos(TWOPI * f / samplerate), i, 1);
+			poke(tp, r * r, i, 2);
+			poke(tp, w * (1 - r * r) * min(12, sqrt(0.35 / (1 - r))), i, 3);
+			poke(tp, cos(v), i, 4);
+			poke(tp, sin(v), i, 5);
+			poke(tp, f, i, 10);
+			// Evolve: from one minute to a fraction of a second
+			t = 60 * pow(0.004, evo);
+			poke(tp, evo < 0.005 ? 0.00000000001 : 1 / (t * samplerate * (1 + 0.4 * noise())), i, 9);
+		}
+		poke(tp, a, i, 8);
+		k = wp - peek(tp, i, 0);
+		if (k < 0) { k = k + 524288; }
+		x = peek(dl, floor(k)) * clamp(nn - i, 0, 1) * min(1, min(a, 1 - a) * 12 + 0.0001);
+		y1 = peek(tp, i, 6);
+		y2 = peek(tp, i, 7);
+		y = fixdenorm(x * peek(tp, i, 3) + peek(tp, i, 1) * y1 - peek(tp, i, 2) * y2);
+		poke(tp, y1, i, 7);
+		poke(tp, y, i, 6);
+		z1 = z1 + y * peek(tp, i, 4);
+		z2 = z2 + y * peek(tp, i, 5);
+	}
+}
+k = 1.6 / sqrt(max(2, nn));
+z1 = z1 * k;
+z2 = z2 * k;
+// Cut: darker cloud
+kc = 1 - exp(-TWOPI * (18000 * pow(0.02, cub)) / samplerate);
+d1 = d1 + (z1 - d1) * kc;
+d2 = d2 + (z2 - d2) * kc;
+fb = tanh((d1 + d2) * 0.9 * fbk);
+o1 = d1;
+o2 = d2;
+o1 = abs(o1) > 0.9 ? sign(o1) * (0.9 + 0.1 * tanh((abs(o1) - 0.9) * 5)) : o1;
+o2 = abs(o2) > 0.9 ? sign(o2) * (0.9 + 0.1 * tanh((abs(o2) - 0.9) * 5)) : o2;
+out1 = (in1 * (1 - mx) + o1 * mx) * gn;
+out2 = (in2 * (1 - mx) + o2 * mx) * gn;
+// for the display: one grain after the other
+scn = scn >= 64 * 2205 ? 0 : scn + 1;
+i = floor(scn / 2205);
+out3 = abs(d1) + abs(d2);

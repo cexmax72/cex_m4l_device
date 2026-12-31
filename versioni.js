@@ -11,15 +11,19 @@ const path = require('path');
 const VERSIONS = {
 	cex_instr_MacroVoice: '2', cex_instr_Strings: '2', cex_instr_ShapeOsc: '4', cex_instr_ModalVoice: '3',
 	cex_instr_TideOsc: '4', cex_instr_Wavetable: '4', cex_instr_HarmOsc: '3', cex_instr_Gendy: '2',
-	cex_instr_Additive: '3', cex_instr_TableOsc: '3', cex_instr_OrbitDrum: '3', cex_instr_MorphDrum: '1', cex_instr_Ambient: '1', cex_instr_Terrain: '2', cex_instr_Pulsar: '1',
+	cex_instr_Additive: '3', cex_instr_TableOsc: '3', cex_instr_OrbitDrum: '3', cex_instr_MorphDrum: '2', cex_instr_Ambient: '1', cex_instr_Terrain: '2', cex_instr_Pulsar: '1',
 	cex_audio_Granular: '3', cex_audio_Resonator: '4', cex_audio_Filter: '2', cex_audio_Reverb: '2',
-	cex_audio_ModalFx: '3', cex_audio_CrossMod: '2', cex_audio_Spectral: '2', cex_audio_GrainDelay: '3',
+	cex_audio_ModalFx: '3', cex_audio_CrossMod: '2', cex_audio_Spectral: '2', cex_audio_GrainDelay: '4',
 	cex_audio_Dynamics: '3', cex_audio_Shatter: '1',
-	cex_midi_RandomSeq: '3', cex_midi_DrumMap: '3', cex_midi_Conductor: '2', cex_midi_Permute: '1', cex_midi_Part: '1',
+	cex_midi_RandomSeq: '4', cex_midi_DrumMap: '3', cex_midi_Conductor: '3', cex_midi_Permute: '2', cex_midi_Part: '2',
 	cex_midi_TideMod: '2', cex_audio_TideMod: '2', cex_midi_RandomMod: '3', cex_audio_RandomMod: '3',
 	cex_midi_Segments: '2', cex_audio_Segments: '2', cex_midi_Keyframer: '3', cex_audio_Keyframer: '3',
 	cex_midi_Euclid: '1', cex_audio_Euclid: '1',
-	cex_instr_amenbreak: '1'
+	cex_instr_amenbreak: '1',
+	// made with kit/kit.js
+	cex_instr_Glisson: '1', cex_instr_Trainlet: '1', cex_instr_MeshDrum: '1', cex_instr_Banded: '1', cex_instr_CrossFM: '1', cex_instr_ModFM: '1', cex_instr_Transient: '1',
+	cex_audio_SpecDyn: '1', cex_audio_StableTrans: '1', cex_audio_CloudConv: '1', cex_audio_Mutation: '1', cex_audio_ChaosIn: '1',
+	cex_midi_Groove: '1', cex_midi_Density: '1', cex_midi_Screens: '1', cex_midi_Duel: '1', cex_midi_Row: '1', cex_midi_Windows: '1', cex_midi_TetraNet: '1'
 };
 
 // the same script in every device folder; name and version are its arguments

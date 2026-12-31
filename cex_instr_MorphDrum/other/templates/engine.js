@@ -24,7 +24,7 @@ const BURST = [[0.25, 0.0625], [0.5, 0.125], [0.25, 0.125], [1 / 6, 1 / 24], [0.
 const PATCHER = this.patcher;
 
 let D = new Float64Array(DSIZE), S = SND0.map(s => s.slice()), mute = new Array(NT).fill(0), snaps = new Array(NSNAP).fill(null);
-const C = { Morph: 0, Mutate: 0, Slack: 0, Gate: 100, Room: 30, Width: 30, Bars: 4, Steps: 48, Rate: 2, Seed: 1, Motion: 0, Ping: 0, When: 0, Burst: 0, Accel: 1, Edit: 0 };
+const C = { Morph: 0, Mutate: 0, Slack: 0, Gate: 100, Room: 30, Width: 30, Bars: 4, Steps: 48, Rate: 2, Seed: 1, Motion: 0, Ping: 0, When: 0, Burst: 0, Accel: 1, Edit: 0, Groups: 0 };
 let sel = 0, lane = 0, barLen = 4, ready = false, restored = false, bd = null, bp = null, bs = null, hitN = 0, mN = 0, arm = 0, cur = -1, lastM = -1;
 
 function blank() { for (let i = 0; i < DSIZE; i++) D[i] = DEF[i % NF]; }
@@ -103,6 +103,7 @@ function apply(name) {
 		case "Steps": outlet(2, "len", v); break;
 		case "Rate": outlet(2, "spb", SPB[v]); break;
 		case "Seed": outlet(2, "seed", v); break;
+		case "Groups": ["ga", "gb", "gc", "gd"].forEach((n, i) => outlet(2, n, GROUPS[v][i] || 0)); break;
 		case "Motion": outlet(2, "run", v === 1 ? 1 : v === 2 ? -1 : 0); break;
 		case "Ping": outlet(2, "ping", v); break;
 		case "When": outlet(2, "mmd", v); break;
@@ -274,7 +275,7 @@ function timesig(a, b) { if (a > 0 && b > 0) { barLen = a * 4 / b; if (ready) ou
 
 // ---------- what plays now to a MIDI clip, in the first empty slot of this track ----------
 function clipData() {                                  // from the first cycle, with Morph where it is; the clip lasts whole bars
-	const spb = SPB[C.Rate], cyc = C.Steps / spb, q = { mu: C.Morph / 100, mut: C.Mutate / 100, seed: C.Seed }, notes = [];
+	const spb = SPB[C.Rate], cyc = C.Steps / spb, q = { mu: C.Morph / 100, mut: C.Mutate / 100, seed: C.Seed, len: C.Steps, grp: C.Groups }, notes = [];
 	let n = 1;
 	while (n < 16 && Math.abs(n * barLen / cyc - Math.round(n * barLen / cyc)) > 1e-6) n++;
 	const len = n * barLen;

@@ -1,0 +1,63 @@
+{
+	"name": "cex_midi_Groove",
+	"p": "gm",
+	"type": "midi",
+	"W": 499,
+	"title": "Measures the syncopation and changes it",
+	"kind": "grid",
+	"top": null,
+	"fads": [
+		[
+			"Target",
+			"Reach"
+		],
+		[
+			"Swing",
+			"Accent"
+		]
+	],
+	"side": [
+		{
+			"toggle": "Shape"
+		},
+		{
+			"toggle": "Learn"
+		},
+		{
+			"press": "next"
+		},
+		{
+			"press": "shuffle"
+		}
+	],
+	"grid": "four lanes of 16 steps, two rows each",
+	"banks": [
+		[
+			"Groove",
+			[
+				"Target",
+				"Reach",
+				"Seed",
+				"Vary",
+				"Swing",
+				"Accent",
+				"Human",
+				"Rate"
+			]
+		],
+		[
+			"Lanes",
+			[
+				"Note 1",
+				"Note 2",
+				"Note 3",
+				"Note 4",
+				"Velocity",
+				"Lanes",
+				"Listen",
+				"Shape"
+			]
+		]
+	],
+	"fft": 0
+}

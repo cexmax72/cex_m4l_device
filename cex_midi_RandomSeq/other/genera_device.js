@@ -189,7 +189,7 @@ const MENUS = [
 	// 0-2 are Marbles; from 3 on, patterns computed by the engine
 	['T Model', 'T Model', ['Coin', 'Divide', 'Pattern', 'Euclid', 'Sieve', 'Necklace', 'De Bruijn', 'Partition', 'Markov', 'Composition'], 0],
 	['Clock', 'Clock', ['1/4', '1/8', '1/16', '1/32'], 2],
-	['Scale', 'Scale', ['Live', 'Major', 'Minor', 'Penta', 'Gamelan', 'Bhairav', 'Shree'], 0]
+	['Scale', 'Scale', ['Live', 'Major', 'Minor', 'Penta', 'Gamelan', 'Bhairav', 'Shree', 'Sieve 7', 'Sieve 8', 'Sieve 3·4', 'Sieve 3·5', 'Sieve 4·5', 'Sieve 4·7', 'Sieve 5·7'], 0]
 ];
 const KEYS = ['T_Model', 'T_Range', 'Sync', 'Clock', 'Rate', 'T_Bias', 'Jitter', 'Gate', 'Deja_T', 'Deja_X', 'Lock',
 	'Deja_vu', 'Length', 'Scale', 'X_Range', 'Spread', 'X_Bias', 'Steps', 'X_Mode', 'Output', 'Octave', 'Y_Vel',

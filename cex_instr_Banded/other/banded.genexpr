@@ -1,0 +1,129 @@
+// banded.genexpr - cex_instr_Banded: bars, glasses and bowls as banded waveguides (Creasey, 21.3.1; Essl and Cook), our own code.
+// Sections for kit/synth.genexpr. Every mode is a delay line as long as its period with a narrow filter around its frequency;
+// the exciter (a strike and a bow) feeds them all, and the bow hears the sum of all of them.
+// === FUNCS
+ratio(m, i) {
+	a = 1;
+	if (m < 0.5) { a = i < 1 ? 1 : (i < 2 ? 2.756 : (i < 3 ? 5.404 : (i < 4 ? 8.933 : 13.34))); }
+	else if (m < 1.5) { a = i < 1 ? 1 : (i < 2 ? 3.984 : (i < 3 ? 10.668 : (i < 4 ? 17.98 : 23.68))); }
+	else if (m < 2.5) { a = i < 1 ? 1 : (i < 2 ? 2.32 : (i < 3 ? 4.25 : (i < 4 ? 6.63 : 9.38))); }
+	else if (m < 3.5) { a = i < 1 ? 1 : (i < 2 ? 2.78 : (i < 3 ? 5.18 : (i < 4 ? 8.16 : 11.66))); }
+	else { a = i < 1 ? 1 : (i < 2 ? 2 : (i < 3 ? 3 : (i < 4 ? 4 : 5))); }
+	return a;
+}
+// === DATA
+Param mat(0);
+Param mt2(1);
+Param mor(0);
+Param stk(0.8);
+Param hrd(0.5);
+Param bow(0);
+Param prs(0.4);
+Param bsp(0.5);
+Param dcy(3);
+Param dmp(0.4);
+Param inh(0);
+Param pos(0.3);
+Param wid(0.6);
+Param chk(1);
+Data dl(163840);
+Data md(40, 9);
+Data ex(8, 4);
+History cn(0);
+// dl: 40 lines of 4096 samples
+// md (voice x 5 + mode): 0 write place 1 period 2 b0 3 a1 4 a2 5 gain of the loop 6 y1 7 y2 8 x2-holder (x1 and x2 packed below)
+// ex: 0 samples since the strike 1 low pass of the noise 2 last sum of the modes 3 place of the strike
+Data mx(40, 3);
+// mx: 0 x1 1 x2 2 last output of the line
+// === START
+poke(ex, 0, v, 0);
+poke(ex, 0, v, 1);
+if (fresh > 0.5) {
+	poke(ex, 0, v, 2);
+	for (i = 0; i < 5; i += 1) {
+		s = v * 5 + i;
+		poke(md, 0, s, 0);
+		poke(md, 0, s, 6);
+		poke(md, 0, s, 7);
+		poke(mx, 0, s, 0);
+		poke(mx, 0, s, 1);
+		poke(mx, 0, s, 2);
+		for (h = 0; h < 4096; h += 1) { poke(dl, 0, s * 4096 + h); }
+	}
+}
+// === FRAME
+cn = cn >= 31 ? 0 : cn + 1;
+// === VOICE
+// coefficients every 32 samples, and at once for a new note
+if (cn == j * 4 || j == born) {
+	for (i = 0; i < 5; i += 1) {
+		s = j * 5 + i;
+		x = ratio(mat, i);
+		y = ratio(mt2, i);
+		x = x * pow(y / x, mor);
+		x = x * (1 + inh * 0.12 * i * i * 0.5);
+		f = fq * x;
+		on = f < 0.45 * samplerate ? 1 : 0;
+		f = min(f, 0.45 * samplerate);
+		w = TWOPI * f / samplerate;
+		r = 1 - PI * clamp(f * 0.012, 4, 400) / samplerate;
+		poke(md, max(2, samplerate / f), s, 1);
+		poke(md, on * (1 - r * r) * 0.5, s, 2);
+		poke(md, 2 * r * cos(w), s, 3);
+		poke(md, r * r, s, 4);
+		// gain of one turn for the wanted decay: shorter for the high modes with Damp, and when the key is up with Choke
+		tt = dcy / (1 + dmp * 3 * i);
+		if (chk > 0.5 && ga < 0.5) { tt = min(tt, max(0.02, rel)); }
+		poke(md, exp(-6.9 / max(1, tt * f)), s, 5);
+	}
+}
+// strike: a short soft push with some noise. bow: friction that depends on the difference of speed
+t = peek(ex, j, 0);
+poke(ex, t + 1, j, 0);
+ln = (0.0004 + 0.006 * (1 - hrd) * (1 - hrd)) * samplerate;
+n = noise();
+x = peek(ex, j, 1);
+x = x + (n - x) * (0.05 + 0.9 * hrd * hrd);
+poke(ex, x, j, 1);
+ee = 0;
+eb = 0;
+if (t < ln) { ee = stk * 0.5 * sin(PI * t / ln) * (1 + 0.8 * x) * PI / 2 / ln; }
+if (bow > 0.001 && ga > 0.5) {
+	dv = 0.25 * (0.3 + bsp) * min(1, t / (0.08 * samplerate)) - peek(ex, j, 2);
+	q = dv * (6 - 4.5 * prs) + 0.02 * x;
+	q = pow(abs(q) + 0.75, -4);
+	if (q > 1) { q = 1; }
+	eb = bow * dv * q * 0.9;
+}
+sm = 0;
+for (i = 0; i < 5; i += 1) {
+	s = j * 5 + i;
+	pr = peek(md, s, 1);
+	wp = peek(md, s, 0);
+	// the period, less the delay of the filter at its centre (none) : read between two samples
+	rp = wp - pr;
+	if (rp < 0) { rp = rp + 4096; }
+	k = floor(rp);
+	x = peek(dl, s * 4096 + k);
+	k = k + 1;
+	if (k > 4095) { k = 0; }
+	x = x + (peek(dl, s * 4096 + k) - x) * (rp - floor(rp));
+	ps = abs(cos(PI * (i + 1) * pos * 0.5));
+	// the strike is made up for the narrow filter, so every mode starts at the same strength in every octave
+	x = x * peek(md, s, 5) + (eb + ee / (1 - peek(md, s, 4))) * (0.25 + 0.75 * ps);
+	y = peek(md, s, 2) * (x - peek(mx, s, 1)) + peek(md, s, 3) * peek(md, s, 6) - peek(md, s, 4) * peek(md, s, 7);
+	y = clamp(fixdenorm(y), -4, 4);
+	poke(mx, peek(mx, s, 0), s, 1);
+	poke(mx, x, s, 0);
+	poke(md, peek(md, s, 6), s, 7);
+	poke(md, y, s, 6);
+	poke(dl, y, s * 4096 + wp);
+	poke(md, wp >= 4095 ? 0 : wp + 1, s, 0);
+	sm = sm + y;
+	u = wid * (i == 0 ? 0 : (i - 2 * floor(i / 2) > 0.5 ? -0.8 : 0.8));
+	z1 = z1 + y * (1 - u);
+	z2 = z2 + y * (1 + u);
+}
+poke(ex, sm, j, 2);
+z1 = z1 * 0.6;
+z2 = z2 * 0.6;

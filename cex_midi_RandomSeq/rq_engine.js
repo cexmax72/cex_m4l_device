@@ -25,6 +25,16 @@ outlets = 4;
 
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const SCALES = ["Live", "Major", "Minor", "Penta", "Gamelan", "Bhairav", "Shree"];
+// pitch sieves (Xenakis): the notes whose distance from the root, divided by a number, leaves a given rest. Written as
+// [name, period, notes]; when the period is not 12 the scale does not repeat at the octave
+const SIEVES = [["Sieve 7",7,[0,2,3]],
+	["Sieve 8",8,[0,1,3,6]],
+	["Sieve 3·4",12,[0,3,4,6,8,9]],
+	["Sieve 3·5",15,[0,3,5,6,9,10,12]],
+	["Sieve 4·5",20,[0,4,5,8,10,12,15,16]],
+	["Sieve 4·7",28,[0,4,7,8,12,14,16,20,21,24]],
+	["Sieve 5·7",35,[0,5,7,10,14,15,20,21,25,28,30]]];
+const NS = SCALES.length;                              // from here on the menu Scale holds the sieves
 const CLOCKS = ["1/4", "1/8", "1/16", "1/32"];
 const DRUMS = [36, 38, 42];
 
@@ -294,7 +304,12 @@ function clock() {
 	status();
 }
 function scale() {
-	const i = Math.round(S.Scale);
+	const i = Math.round(S.Scale), sv = SIEVES[i - NS];
+	if (sv) {                                            // Marbles gives every semitone, play() moves it to the sieve
+		toMarbles("x_scale", 0); toMarbles(["set_scale", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]); slot0Live = 1;
+		outlet(3, "scalename", sv[0] + " in " + NOTE_NAMES[root]);
+		return;
+	}
 	if (i === 0) {
 		toMarbles("x_scale", 0);
 		toMarbles(["set_scale"].concat(liveIntervals));
@@ -334,6 +349,8 @@ function play(v, x, y) {
 		vel = 30 + 97 * clamp(x / xmax);
 	} else {
 		p = 60 + (Math.round(S.Octave) - 3) * 12 + root + Math.round(x * 120);
+		const sv = SIEVES[Math.round(S.Scale) - NS];
+		if (sv) p = root + toSieve(p - root, sv);
 		const yn = clamp(y + 0.5);
 		vel = 100 * (1 - S.Y_Vel) + S.Y_Vel * (20 + 107 * yn);
 	}
@@ -341,6 +358,12 @@ function play(v, x, y) {
 	const dur = Math.max(10, S.Gate / 100 * period);
 	outlet(1, "note", p, Math.max(1, Math.min(127, Math.round(vel))), Math.round(dur));
 	outlet(3, "ev", v, p);
+}
+// the closest note of a sieve that starts from the root of octave 3 (C3 = 60)
+function toSieve(p, sv) {
+	const at = q => sv[2].indexOf((((q - 60) % sv[1]) + sv[1]) % sv[1]) >= 0;
+	for (let d = 0; d < sv[1]; d++) { if (at(p - d)) return p - d; if (at(p + d)) return p + d; }
+	return p;
 }
 function clamp(n) { return Math.max(0, Math.min(1, n)); }
 

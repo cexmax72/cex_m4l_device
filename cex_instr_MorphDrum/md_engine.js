@@ -15,7 +15,17 @@ const NT = 8, NS = 64, NF = 16, HALF = NT * NS * NF;
 const NAMES = ["Kick", "Snare", "Tom", "Metal", "Noise", "Click", "Zap", "Bass"];
 const MEV = 8;                                         // cycles before a step draws its mutation again
 function hsh(a, b, c, d) { const x = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719 + d * 4.581) * 43758.5453; return x - Math.floor(x); }
-// D = the two patterns as in the buffer; q = { mu, mut, seed }; null = silent step
+// additive meter: groups of steps, from step 1 of the song (the same numbers as in sequencer.genexpr)
+const GROUPS = [[], [3, 2, 2], [2, 2, 3], [3, 2], [2, 3], [3, 3, 2], [3, 2, 3], [4, 3], [4, 4, 3], [3, 3, 3, 2]];
+function accent(k, g) {
+	const l = GROUPS[g] || [], sum = l.reduce((a, b) => a + b, 0);
+	if (!sum) return 1;
+	let p = ((k % sum) + sum) % sum;
+	if (!p) return 1.25;
+	for (const n of l) { if (!p) return 1.05; p -= n; if (p < 0) break; }
+	return 0.55;
+}
+// D = the two patterns as in the buffer; q = { mu, mut, seed, len: steps of the cycle, grp: index in GROUPS }; null = silent step
 // src: 0 from A, 1 from B, 2 mutated | v: vel prob ratchet pitch decay fm noise cutoff gate
 function stepAt(D, t, i, cyc, q) {
 	const a = (t * NS + i) * NF, b = a + HALF, oa = D[a] > 0.5, ob = D[b] > 0.5;
@@ -32,6 +42,7 @@ function stepAt(D, t, i, cyc, q) {
 		}
 	} else if (hm < q.mut * 0.12) { on = true; src = 2; vel = 0.35 + 0.35 * hk; prob = 1; rat = 1; bend = true; w = 0; }
 	if (!on) return null;
+	if (q.grp) vel *= accent(cyc * q.len + i, q.grp);
 	const v = [vel, prob, Math.max(1, Math.min(8, rat))];
 	for (let j = 0; j < 6; j++) v.push(mix(4 + j) + (bend ? (hsh(t + 1, i, 7 + j + 16 * ep, q.seed) * 2 - 1) * (j ? 0.25 + 0.35 * q.mut : 3 + 9 * q.mut) : 0));
 	return { src: src, v: v };
@@ -64,7 +75,7 @@ const BURST = [[0.25, 0.0625], [0.5, 0.125], [0.25, 0.125], [1 / 6, 1 / 24], [0.
 const PATCHER = this.patcher;
 
 let D = new Float64Array(DSIZE), S = SND0.map(s => s.slice()), mute = new Array(NT).fill(0), snaps = new Array(NSNAP).fill(null);
-const C = { Morph: 0, Mutate: 0, Slack: 0, Gate: 100, Room: 30, Width: 30, Bars: 4, Steps: 48, Rate: 2, Seed: 1, Motion: 0, Ping: 0, When: 0, Burst: 0, Accel: 1, Edit: 0 };
+const C = { Morph: 0, Mutate: 0, Slack: 0, Gate: 100, Room: 30, Width: 30, Bars: 4, Steps: 48, Rate: 2, Seed: 1, Motion: 0, Ping: 0, When: 0, Burst: 0, Accel: 1, Edit: 0, Groups: 0 };
 let sel = 0, lane = 0, barLen = 4, ready = false, restored = false, bd = null, bp = null, bs = null, hitN = 0, mN = 0, arm = 0, cur = -1, lastM = -1;
 
 function blank() { for (let i = 0; i < DSIZE; i++) D[i] = DEF[i % NF]; }
@@ -143,6 +154,7 @@ function apply(name) {
 		case "Steps": outlet(2, "len", v); break;
 		case "Rate": outlet(2, "spb", SPB[v]); break;
 		case "Seed": outlet(2, "seed", v); break;
+		case "Groups": ["ga", "gb", "gc", "gd"].forEach((n, i) => outlet(2, n, GROUPS[v][i] || 0)); break;
 		case "Motion": outlet(2, "run", v === 1 ? 1 : v === 2 ? -1 : 0); break;
 		case "Ping": outlet(2, "ping", v); break;
 		case "When": outlet(2, "mmd", v); break;
@@ -314,7 +326,7 @@ function timesig(a, b) { if (a > 0 && b > 0) { barLen = a * 4 / b; if (ready) ou
 
 // ---------- what plays now to a MIDI clip, in the first empty slot of this track ----------
 function clipData() {                                  // from the first cycle, with Morph where it is; the clip lasts whole bars
-	const spb = SPB[C.Rate], cyc = C.Steps / spb, q = { mu: C.Morph / 100, mut: C.Mutate / 100, seed: C.Seed }, notes = [];
+	const spb = SPB[C.Rate], cyc = C.Steps / spb, q = { mu: C.Morph / 100, mut: C.Mutate / 100, seed: C.Seed, len: C.Steps, grp: C.Groups }, notes = [];
 	let n = 1;
 	while (n < 16 && Math.abs(n * barLen / cyc - Math.round(n * barLen / cyc)) > 1e-6) n++;
 	const len = n * barLen;

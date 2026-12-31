@@ -1,0 +1,85 @@
+// mutation.genexpr - cex_audio_Mutation: from the spectrum of this track to the one of another (Roads, Microsound, chapter 6; Creasey;
+// the mutations are an idea of Larry Polansky), our own code. Inside pfft~ 2048 4. A = this track, B = the side input.
+// Blend mixes the two strengths; Signed and Unsigned mix the changes from one frame to the next; Irregular takes some bands
+// from B and the others from A; Swap trades whole bands; Max and Min keep the stronger or the weaker one.
+Buffer disp("cex_mu_disp");
+Param srt(44100);
+Param mode(0);
+Param amt(0.5);
+Param clm(4);
+Param rte(0.3);
+Param prs(0.9);
+Param gnb(0);
+Param phs(0.5);
+Param tlt(0);
+Param lnk(0);
+Data st(1024, 4);
+Data rn(1024);
+History ea(0.001);
+History eb(0.001);
+History sa(0);
+History sb(0);
+History cr(0);
+// st: 0 last strength of A 1 of B 2 last strength of the result 3 -
+b = in9;
+fr = 512 / srt;
+if (b < 0.5) {
+	// Match: B as loud as A
+	ea = ea + (sqrt(sa) - ea) * 0.05;
+	eb = eb + (sqrt(sb) - eb) * 0.05;
+	sa = 0;
+	sb = 0;
+}
+ma = sqrt((in1 * in1 + in2 * in2 + in3 * in3 + in4 * in4) * 0.5);
+mb = sqrt((in5 * in5 + in6 * in6 + in7 * in7 + in8 * in8) * 0.5);
+sa = sa + ma * ma;
+sb = sb + mb * mb;
+gb = dbtoa(gnb) * (lnk > 0.5 ? clamp(ea / max(eb, 0.01), 0, 16) : 1);
+mb = mb * gb;
+// one chance for every clump of bands, new now and then
+u = floor(b / clm);
+if (b - u * clm < 0.5) {
+	cr = peek(rn, u);
+	if (cr == 0 || 0.5 + 0.5 * noise() < fr * 40 * rte * rte) { cr = 0.0001 + 0.4999 * (1 + noise()); poke(rn, cr, u); }
+}
+// Tilt: more of B up or down in the spectrum
+w = clamp(amt + tlt * (log2(max(1, b) / 40) / 5) * (1 - abs(2 * amt - 1)), 0, 1);
+hit = cr < w ? 1 : 0;
+da = ma - peek(st, b, 0);
+dd = mb - peek(st, b, 1);
+poke(st, ma, b, 0);
+poke(st, mb, b, 1);
+lst = peek(st, b, 2);
+mid = ma * (1 - w) + mb * w;
+m = mid;
+p = w;
+if (mode < 0.5) { m = pow(max(ma, 0.00001), 1 - w) * pow(max(mb, 0.00001), w); m = 0.5 * (m + mid); }
+else if (mode < 1.5) { m = lst + da + w * (dd - da); }
+else if (mode < 2.5) { m = lst + (abs(da) + w * (abs(dd) - abs(da))) * (da < 0 ? -1 : 1); }
+else if (mode < 3.5) { m = lst + (hit > 0.5 ? dd : da); p = hit; }
+else if (mode < 4.5) { m = lst + (hit > 0.5 ? abs(dd) : abs(da)) * (da < 0 ? -1 : 1); }
+else if (mode < 5.5) { m = hit > 0.5 ? mb : ma; p = hit; }
+else if (mode < 6.5) { m = max(ma * min(1, 2 - 2 * w), mb * min(1, 2 * w)); p = mb * w > ma * (1 - w) ? 1 : 0; }
+else { x = min(ma, mb) * 1.5; m = ma + (x - ma) * min(1, 2 * w); if (w > 0.5) { m = x + (mb - x) * (2 * w - 1); } }
+// Hold: how much the result keeps of its own past before it goes back to the middle of the two
+if (mode > 0.5 && mode < 4.5) { m = max(0, m); m = mid + (m - mid) * pow(prs, fr * 60); m = min(m, 4 * max(ma, mb) + 2 * mid + 0.98 * lst); }
+poke(st, fixdenorm(m), b, 2);
+// Phase: 0 from A, 1 from B, in the middle from the one that wins in the band
+q = p;
+if (phs < 0.5) { q = p * 2 * phs; } else { q = p + (1 - p) * (2 * phs - 1); }
+ka = (1 - q) * m / max(ma, 0.0001);
+kb = q * m / max(mb, 0.0001) * gb;
+ka = min(ka, 1000);
+kb = min(kb, 1000);
+// strength per side: each side keeps its own share
+out1 = in1 * ka + in5 * kb;
+out2 = in2 * ka + in6 * kb;
+out3 = in3 * ka + in7 * kb;
+out4 = in4 * ka + in8 * kb;
+i = floor(clamp((log2(max(1, b) * srt / 2048) - 4.8) / 9.6, 0, 0.999) * 64);
+if (b > 0.5) {
+	poke(disp, 20 * log10(max(ma / 512, 0.00001)), i, 0);
+	poke(disp, 20 * log10(max(mb / 512, 0.00001)), i + 64, 0);
+	poke(disp, 20 * log10(max(m / 512, 0.00001)), i + 128, 0);
+	poke(disp, 0.001 + q, i + 192, 0);
+}

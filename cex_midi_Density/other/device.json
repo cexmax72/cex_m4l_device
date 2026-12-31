@@ -1,0 +1,68 @@
+{
+	"name": "cex_midi_Density",
+	"p": "dm",
+	"type": "midi",
+	"W": 466,
+	"title": "Voices x time, with chance densities",
+	"kind": "grid",
+	"top": [
+		"Pitch",
+		[
+			"Scale",
+			"Chrom",
+			"Drums"
+		]
+	],
+	"fads": [
+		[
+			"Mean",
+			"Events"
+		],
+		[
+			"Length",
+			"Evolve"
+		]
+	],
+	"side": [
+		{
+			"toggle": "Sync"
+		},
+		{
+			"toggle": "Grid"
+		},
+		{
+			"press": "fill"
+		},
+		{
+			"press": "shuffle"
+		}
+	],
+	"grid": "the matrix: voices x cells, each press one event more",
+	"banks": [
+		[
+			"Density",
+			[
+				"Mean",
+				"Events",
+				"Evolve",
+				"Seed",
+				"Cell",
+				"Length",
+				"Velocity",
+				"Vel Rnd"
+			]
+		],
+		[
+			"Pitch",
+			[
+				"Base",
+				"Span",
+				"Mix",
+				"Pitch",
+				"Grid",
+				"Sync"
+			]
+		]
+	],
+	"fft": 0
+}

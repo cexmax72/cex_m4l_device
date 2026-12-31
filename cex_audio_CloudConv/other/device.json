@@ -1,0 +1,68 @@
+{
+	"name": "cex_audio_CloudConv",
+	"p": "cc",
+	"type": "audio",
+	"W": 536,
+	"title": "The track inside a cloud of grains",
+	"kind": "fx",
+	"top": [
+		"Envelope",
+		[
+			"Flat",
+			"Fall",
+			"Rise",
+			"Arch"
+		]
+	],
+	"fads": [
+		[
+			"Size",
+			"Grains"
+		],
+		[
+			"Grain",
+			"Mix"
+		]
+	],
+	"side": [
+		{
+			"toggle": "Harmonic"
+		},
+		{
+			"toggle": "Freeze"
+		},
+		null,
+		{
+			"press": "scatter"
+		}
+	],
+	"grid": null,
+	"banks": [
+		[
+			"Cloud",
+			[
+				"Size",
+				"Grains",
+				"Pre Delay",
+				"Evolve",
+				"Grain",
+				"Centre",
+				"Spread",
+				"Envelope"
+			]
+		],
+		[
+			"Loop · Out",
+			[
+				"Feedback",
+				"Dark",
+				"Harmonic",
+				"Freeze",
+				"Width",
+				"Mix",
+				"Level"
+			]
+		]
+	],
+	"fft": 0
+}
