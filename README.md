@@ -970,6 +970,10 @@ Drum machine a sintesi con 8 voci e due pattern, **A** e **B**, fino a 64 passi.
 
 Bianco = posizione attuale: passo che suona, Morph, snapshot in uso, Burst premuto.
 
+**Per cambiare il numero di step** premi le frecce gialle **◄** e **►** in alto: uno step per volta. Per un secondo la griglia mostra la lunghezza in verde, con l'ultimo step bianco; in quel momento puoi anche premere direttamente il pad dell'ultimo step. Finché **Launchpad** è acceso nel device, le due frecce non spostano la griglia delle clip di Live.
+
+**Altro modo:** nel layout A tieni premuto **Length**, il tasto rotondo giallo nella colonna a destra (il terzo dall'alto), e premi il pad dell'ultimo step.
+
 ![cex_instr_MorphDrum, mappa del Launchpad](docs/img/cex_instr_MorphDrum_launchpad.svg)
 
 | Riga | Funzione |
@@ -983,12 +987,18 @@ Bianco = posizione attuale: passo che suona, Morph, snapshot in uso, Burst premu
 | 5, layout B | mute delle otto voci (rosso scuro = in mute) |
 | 6, layout B | **Burst** delle otto voci, finché tieni premuto |
 | 7–8, layout B | 16 snapshot: richiama, oppure salva se **Save** è acceso |
+| 1–8, layout A tenendo premuto **Length** | numero di step, da 1 a 64, uguale per tutte le voci: il pad che premi è l'ultimo (bianco). Se accorci, gli step oltre la fine restano in memoria |
+
+| Tasto in alto | Funzione |
+|---|---|
+| 3 | freccia ◄, gialla: **Steps -**, uno step in meno; di continuo se tieni premuto |
+| 4 | freccia ►, gialla: **Steps +**, uno step in più; di continuo se tieni premuto |
 
 | Tasto a destra | Layout A | Layout B |
 |---|---|---|
 | 1 | cambia layout, anche sul device | cambia layout, anche sul device |
 | 2 | **A / B / Live** (viola = A, verde = B, bianco = Live) | **Hold**: ferma Morph |
-| 3 | altra pagina, solo se i passi sono più di 48 | **Back**: Morph torna verso A |
+| 3 | **Length** (giallo; bianco mentre lo tieni). Tenuto: la griglia sceglie il numero di step. Tocco breve: altra pagina, solo se gli step sono più di 48 (blu = seconda pagina) | **Back**: Morph torna verso A |
 | 4 | riga 7 = mute; di nuovo = voci | **Bars**: valore seguente |
 | 5 | riga 7 = Burst, finché tieni premuto; di nuovo = voci | **Accel** dei Burst |
 | 6 | **New seed** | **New seed** |

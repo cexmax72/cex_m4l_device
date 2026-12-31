@@ -21,6 +21,8 @@ Formato dei buffer: nelle prime righe di `sequencer.genexpr`.
 
 - `other/genera_device.js` scrive il device e gli script da `other/templates/`. Non modificare i `md_*.js` nella cartella principale.
 - `templates/model.js` ripete in JavaScript le scelte del sequencer: lo usano display, Launchpad e To Clip. Se cambia una formula in `sequencer.genexpr` va cambiata anche lì (`other/test/` confronta i due).
+- **Numero di step dal Launchpad (31/12/2026):** nel layout A il tasto **Length** (terzo a destra, giallo), tenuto, apre il righello (`ruler`: 1 = tenuto, 2 = lunghezza scelta) e il pad premuto diventa **Steps**. Al rilascio `unrule()` cambia pagina solo se il tocco è stato più breve di 350 ms e nessun pad è stato premuto. Provato in Live con il Launchpad (31/12/2026).
+- **Steps - e Steps +** (31/12/2026): frecce ◄ e ► (`Left_Button` e `Right_Button` dello script di Live, prese con grab_control e ridate allo spegnimento), `onArrow()` e `nudge()`; tenute ripetono dopo 400 ms ogni 90 ms. Per 1 s la griglia è il righello (`ruling()`). Provate in Live con il Launchpad (31/12/2026).
 - Mappa del Launchpad: nel README generale, scritta da `launchpad_schemi.js` nella cartella principale.
 - Pattern, suoni, mute e snapshot stanno in un pattr nascosto (`md_store`). I parametri per voce servono solo all'automazione.
 - Le manopole della voce scelta non sono automatizzabili: si automatizza `Kick Pitch` e simili.

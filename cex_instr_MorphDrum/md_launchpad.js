@@ -1,9 +1,10 @@
 // md_launchpad.js - cex_instr_MorphDrum: Launchpad Mini MK3 through the Live API (object [v8]).
 // The controls of Live's Launchpad_Mini_MK3 script are borrowed with grab_control, as in the other devices.
 // Layout A, from the top: rows 1-6 steps of the voice (48 per page) | 7 voices (or mutes, or bursts) | 8 Morph in 8 places
-//   right: 1 layout | 2 A / B / Live | 3 page | 4 row 7 mutes | 5 row 7 bursts | 6 new seed | 7 Run / Hold | 8 Clear
+//   right: 1 layout | 2 A / B / Live | 3 Length (yellow): held = length, short press = page | 4 row 7 mutes | 5 row 7 bursts | 6 new seed | 7 Run / Hold | 8 Clear
 // Layout B: rows 1-2 Morph in 16 places | 3 Mutate | 4 Slack | 5 mutes | 6 bursts (hold) | 7-8 snapshots
 //   right: 1 layout | 2 Hold | 3 Back | 4 Bars | 5 Accel | 6 new seed | 7 Run | 8 Save
+// Top row, both layouts: arrows left and right = Steps - and Steps + (held = goes on)
 // Outlets: 0 engine | 1 controls (name value)
 
 autowatch = 1;
@@ -53,8 +54,8 @@ function late(t, i, cyc, slack, seed) { return slack > 0 ? (hsh(t + 1, i, 3 + 16
 // ---------- end of the model ----------
 // </MODEL>
 
-const OFF = 0, DIM = 1, WHITE = 3, RED = 5, DRED = 7, AMBER = 9, DAMBER = 11, GREEN = 21, BLUE = 45, DBLUE = 47, SRC = [49, 21, 57];
-let ready = 0, enabled = 0, page = 0, sel = 0, layoutNow = 0, row = 0, arm = 0, cur = -1, D = null, stale = true;
+const OFF = 0, DIM = 1, WHITE = 3, RED = 5, DRED = 7, AMBER = 9, DAMBER = 11, YELLOW = 13, GREEN = 21, BLUE = 45, DBLUE = 47, SRC = [49, 21, 57];
+let ready = 0, enabled = 0, page = 0, ruler = 0, since = 0, show = 0, dir = 0, arrows = [], sel = 0, layoutNow = 0, row = 0, arm = 0, cur = -1, D = null, stale = true;
 let mute = new Array(NT).fill(0), burst = new Array(NT).fill(0), snaps = new Array(16).fill(0);
 const C = { Morph: 0, Mutate: 0, Slack: 0, Bars: 4, Steps: 48, Seed: 1, Edit: 0, Motion: 0, Accel: 1, Groups: 0 };
 let mat = null, scn = null, matId = 0, scnId = 0, surface = null, bd = null, bs = null, leds = {};
@@ -66,7 +67,7 @@ function anything() {
 	const a = arrayfromargs(arguments), v = a[0];
 	switch (messagename) {
 		case "sel": sel = v; break;
-		case "layout": letgo(); layoutNow = v; break;
+		case "layout": letgo(); layoutNow = v; ruler = 0; break;
 		case "dirty": case "rebind": stale = true; break;
 		case "ctl": if (v in C) C[v] = a[1]; break;
 		case "mutes": mute = a; break;
@@ -98,16 +99,27 @@ function grab() {
 	if (scnId) surface.call("grab_control", "id", scnId);
 	mat = new LiveAPI(onPad, "id " + matId); mat.property = "value";
 	if (scnId) { scn = new LiveAPI(onScene, "id " + scnId); scn.property = "value"; }
+	[["Left_Button", -1], ["Right_Button", 1]].forEach(([n, d]) => {
+		const id = idOf(surface.call("get_control", n));
+		if (!(id > 0)) return;
+		surface.call("grab_control", "id", id);
+		const api = new LiveAPI(v => onArrow(d, v), "id " + id); api.property = "value";
+		arrows.push({ id: id, api: api });
+	});
 	leds = {};
 	draw();
 	timer.repeat();
 }
 function release() {
+	ruler = show = 0; again.cancel();
 	timer.cancel();
 	if (surface) {
 		if (mat) surface.call("release_control", "id", matId);
 		if (scn) surface.call("release_control", "id", scnId);
+		arrows.forEach(a => surface.call("release_control", "id", a.id));
 	}
+	arrows.forEach(a => { a.api.property = ""; });
+	arrows = [];
 	if (mat) mat.property = "";
 	if (scn) scn.property = "";
 	mat = scn = null;
@@ -122,8 +134,9 @@ function onPad(args) {
 	press(a[2], a[3], a[1] > 0);
 }
 function press(x, y, on) {
-	if (y === (layoutNow ? 5 : 6) && (layoutNow || row === 2)) { outlet(0, "hold", x, on ? 1 : 0); return; }
+	if (y === (layoutNow ? 5 : 6) && (layoutNow || row === 2) && !(ruling() && on)) { outlet(0, "hold", x, on ? 1 : 0); return; }
 	if (!on) return;
+	if (ruling()) { if (ruler) ruler = 2; else show = Date.now() + 1000; outlet(1, "Steps", y * 8 + x + 1); return; }      // the pad is the last step
 	if (!layoutNow) {
 		if (y < 6) { const i = page * 48 + y * 8 + x; if (i < C.Steps) outlet(0, "toggle", sel, i); }
 		else if (y === 6) outlet(0, row === 1 ? "setmute" : "select", x);
@@ -136,15 +149,32 @@ function press(x, y, on) {
 }
 function onScene(args) {
 	const a = [].concat(args);
-	if (a[0] !== "value" || a.length < 4 || !(a[1] > 0)) return;
-	side(Math.max(a[2], a[3]));
+	if (a[0] !== "value" || a.length < 4) return;
+	const i = Math.max(a[2], a[3]);
+	if (a[1] > 0) side(i); else if (i === 2) unrule();
+}
+// Steps - and Steps + on the arrows: one step at once, then on while held. For a second the grid shows the length,
+// and there a pad chooses it as with Length held
+const again = new Task(() => { nudge(); again.schedule(90); });
+function nudge() { show = Date.now() + 1000; C.Steps = Math.max(1, Math.min(64, C.Steps + dir)); outlet(1, "Steps", C.Steps); }
+function onArrow(d, args) {
+	const a = [].concat(args);
+	if (a[0] !== "value") return;
+	again.cancel();
+	if (a[1] > 0) { dir = d; nudge(); again.schedule(400); }
+}
+function ruling() { return ruler > 0 || Date.now() < show; }
+// Length released: a short press with no pad chosen changes the page
+function unrule() {
+	if (ruler === 1 && Date.now() - since < 350) page = !page && C.Steps > 48 ? 1 : 0;
+	ruler = 0;
 }
 function side(i) {
 	if (i === 0) outlet(1, "UI", layoutNow ? 0 : 1);
 	else if (i === 5) outlet(0, "newseed");
 	else if (!layoutNow) {
 		if (i === 1) outlet(1, "Edit", (C.Edit + 1) % 3);
-		else if (i === 2) page = !page && C.Steps > 48 ? 1 : 0;
+		else if (i === 2) { ruler = 1; since = Date.now(); }
 		else if (i === 3 || i === 4) { letgo(); row = row === i - 2 ? 0 : i - 2; }
 		else if (i === 6) outlet(1, "Motion", C.Motion ? 0 : 1);
 		else outlet(0, "clearvoice");
@@ -162,11 +192,13 @@ function colours() {                                   // [64 pads, 8 buttons on
 	const st = [].concat(bs.peek(1, 0, 8)), run = st[3] > 0.5, m = run ? st[2] : C.Morph / 100, p = [], s = [];
 	if (stale || !D) { D = Float32Array.from([].concat(bd.peek(1, 0, 2 * HALF))); stale = false; }
 	if (page && C.Steps <= 48) page = 0;
+	const last = C.Steps - 1, len = ruling();
 	const way = (i, n) => (i === Math.round(m * (n - 1)) ? WHITE : i < m * (n - 1) ? GREEN : i === n - 1 ? DIM : OFF);
 	const bar = (x, v, c) => (x <= v / 100 * 7 + 0.01 && (x || v > 0) ? c : x ? OFF : DIM);
 	for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
 		let c = OFF;
-		if (!layoutNow) {
+		if (len) c = y * 8 + x < last ? GREEN : y * 8 + x === last ? WHITE : OFF;
+		else if (!layoutNow) {
 			if (y < 6) {
 				const i = page * 48 + y * 8 + x;
 				if (i < C.Steps) {
@@ -184,7 +216,7 @@ function colours() {                                   // [64 pads, 8 buttons on
 		else { const i = (y - 6) * 8 + x; c = i === cur ? WHITE : snaps[i] ? BLUE : arm ? DAMBER : DIM; }
 		p.push(c);
 	}
-	if (!layoutNow) s.push(BLUE, [49, 21, WHITE][C.Edit], C.Steps > 48 ? (page ? AMBER : BLUE) : OFF, row === 1 ? AMBER : BLUE, row === 2 ? AMBER : BLUE, 57, C.Motion ? GREEN : DIM, DRED);
+	if (!layoutNow) s.push(BLUE, [49, 21, WHITE][C.Edit], ruler ? WHITE : page ? BLUE : YELLOW, row === 1 ? AMBER : BLUE, row === 2 ? AMBER : BLUE, 57, C.Motion ? GREEN : DIM, DRED);
 	else s.push(AMBER, C.Motion === 0 ? WHITE : DIM, C.Motion === 2 ? 49 : DIM, DBLUE, C.Accel ? AMBER : DIM, 57, C.Motion === 1 ? GREEN : DIM, arm ? RED : DIM);
 	return [p, s];
 }
@@ -193,4 +225,5 @@ function draw() {
 	const [p, s] = colours();
 	p.forEach((c, i) => led(i % 8, i >> 3, c));
 	s.forEach((c, i) => sled(i, c));
+	arrows.forEach((a, i) => { if (leds["a" + i] !== YELLOW) { leds["a" + i] = YELLOW; a.api.call("send_value", YELLOW); } });
 }

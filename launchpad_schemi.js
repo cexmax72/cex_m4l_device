@@ -12,13 +12,13 @@ const error = s => { errors++; console.log('ERROR ' + s); };
 
 // ---------- the script of a device, with a false Live and false buffers ----------
 function start(dev, map, view) {
-	const bufs = { d: new Float32Array(65536), p: new Float32Array(8192), s: new Float32Array(256) }, grid = new Array(64).fill(0), right = new Array(8).fill(0), out = [];
+	const bufs = { d: new Float32Array(65536), p: new Float32Array(8192), s: new Float32Array(256) }, grid = new Array(64).fill(0), right = new Array(8).fill(0), top = new Array(8).fill(0), out = [];
 	class LiveAPI {
 		constructor(a, b) { this.path = typeof a === 'function' ? b : a; const m = /^id (\d+)/.exec(this.path); this.id = m ? +m[1] : 1; }
 		call(f, ...a) {
 			if (f === 'get_control_names') return ['Clip_Launch_Matrix', 'Scene_Launch_Buttons'];
-			if (f === 'get_control') return ['id', a[0] === 'Clip_Launch_Matrix' ? 10 : 11];
-			if (f === 'send_value') { if (this.id === 10) grid[a[1] * 8 + a[0]] = a[2]; else right[a[0]] = a[2]; }
+			if (f === 'get_control') return ['id', { Clip_Launch_Matrix: 10, Left_Button: 12, Right_Button: 13 }[a[0]] || 11];
+			if (f === 'send_value') { if (this.id === 10) grid[a[1] * 8 + a[0]] = a[2]; else if (this.id > 11) top[this.id - 10] = a[0]; else right[a[0]] = a[2]; }
 			return 0;
 		}
 		get(k) { return k === 'root_note' ? [k, 0] : [k, 0, 2, 4, 5, 7, 9, 11]; }
@@ -39,7 +39,7 @@ function start(dev, map, view) {
 	if (view.set) run(view.set);
 	// three snapshots stored, the second in use
 	run('if(typeof KEYS!=="undefined"){snaps[0]=snaps[1]=snaps[2]=KEYS.map(()=>0);curSnap=1;["drawLower","drawGrid","drawSnaps"].forEach(f=>{if(typeof globalThis[f]==="function")globalThis[f]()})} if(typeof draw==="function")draw();');
-	return { run, grid, right, out };
+	return { run, grid, right, top, out };
 }
 
 // ---------- drawing ----------
@@ -60,25 +60,26 @@ function cell(x, y, c, t, round) {
 }
 const flatRows = (map, v) => { const a = []; map.rows.concat(v.rows, map.after || []).forEach(r => { for (let i = 0; i < r.n; i++) a.push([r, i]); }); return a; };
 const padText = (r, i, run) => (typeof r.p === 'function' ? r.p(i, run) : r.p[i]);
-const sideOf = (map, k) => (k && map.sideB) || map.side;
+const sideOf = (map, k) => map[map.views[k].side] || (k && map.sideB) || map.side;
 function draw(dev, map) {
-	const n = map.views.length, PANE = LX + 9 * S + 34, W = n * PANE + 10, H = 66 + 8 * S + 18;
+	const n = map.views.length, PANE = LX + 9 * S + 34, W = n * PANE + 10, T = map.top ? S : 0, H = 66 + T + 8 * S + 18;
 	let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10">
 <title>${dev}, Launchpad Mini MK3</title>
 <style>.b{fill:#f2f2f2;text-anchor:middle}.k{fill:#111}.l{font-size:13px;fill:#eee;text-anchor:end}.n{font-size:11px;fill:#a5a5ab;text-anchor:end}.t{font-size:18px;fill:#fff;font-weight:600}.s{font-size:13px;fill:#a5a5ab;font-weight:400}</style>
 <rect width="${W}" height="${H}" rx="14" fill="#18181a"/>
 `;
 	map.views.forEach((v, k) => {
-		const D = start(dev, map, v), x0 = 14 + k * PANE + LX, y0 = 66, rows = flatRows(map, v), side = sideOf(map, k);
+		const D = start(dev, map, v), x0 = 14 + k * PANE + LX, y0 = 66 + T, rows = flatRows(map, v), side = sideOf(map, k);
 		if (rows.length !== 8) error(`${dev}, ${v.title}: ${rows.length} rows`);
-		s += `<text x="${x0}" y="32" class="t">${v.title}${v.sub ? ` <tspan class="s" dx="8">${v.sub}</tspan>` : ''}</text><rect x="${x0 - 8}" y="${y0 - 8}" width="${9 * S + 10}" height="${8 * S + 10}" rx="12" fill="#0d0d0f"/>\n`;
+		s += `<text x="${x0}" y="32" class="t">${v.title}${v.sub ? ` <tspan class="s" dx="8">${v.sub}</tspan>` : ''}</text><rect x="${x0 - 8}" y="${y0 - 8 - T}" width="${9 * S + 10}" height="${8 * S + 10 + T}" rx="12" fill="#0d0d0f"/>\n`;
+		if (T) for (let x = 0; x < 8; x++) { if (!!D.top[x] !== !!map.top[x]) error(`${dev}, ${v.title}: light of the top button ${x + 1} and its description do not agree`); s += cell(x0 + x * S, y0 - T, D.top[x], map.top[x] ? map.top[x][0] : '', true); }
 		rows.forEach(([r, j], y) => {
 			for (let x = 0; x < 8; x++) if (D.grid[y * 8 + x] === undefined) error(`${dev}, ${v.title}: light ${x + 1} of row ${y + 1} is undefined`); else s += cell(x0 + x * S, y0 + y * S, D.grid[y * 8 + x], padText(r, j * 8 + x, D.run) || '');
 			const a = j ? '' : r.l, b = r.s[j] || '', yy = y0 + y * S + P / 2;
 			if (a) s += `<text x="${x0 - 16}" y="${yy + (b ? -2 : 4)}" class="l">${esc(a)}</text>`;
 			if (b) s += `<text x="${x0 - 16}" y="${yy + (a ? 13 : 4)}" class="n">${esc(b)}</text>`;
 		});
-		for (let i = 0; i < 8; i++) { const b = side[i], c = D.right[i]; if (c && !b) error(`${dev}, ${v.title}: button ${i + 1} is lit but has no description`); if (c === undefined && !k) console.log(`note: ${dev}, the script sends no colour to button ${i + 1} (${b[0]}) when it is off`); s += cell(x0 + 8 * S, y0 + i * S, c || 0, b && (c || c === undefined || b[2]) ? b[0] : '', true); }
+		for (let i = 0; i < 8; i++) { const b = side[i], c = D.right[i]; if (c && !b) error(`${dev}, ${v.title}: button ${i + 1} is lit but has no description`); if (c === undefined && !k) console.log(`note: ${dev}, the script sends no colour to button ${i + 1} (${b[0]}) when it is off`); s += cell(x0 + 8 * S, y0 + i * S, c || 0, v.hold === i ? 'HOLD' : b && (c || c === undefined || b[2]) ? b[0] : '', true); if (v.hold === i) s += `<circle cx="${x0 + 8 * S + P / 2}" cy="${y0 + i * S + P / 2}" r="${P / 2 + 4}" fill="none" stroke="#ffe14a" stroke-width="4"/>`; }
 		s += '\n';
 	});
 	return s + '</svg>\n';
@@ -104,6 +105,10 @@ function check(dev, map) {
 			}
 			if (CHECK) console.log(`  row ${y + 1} ${r.l}: ` + told.join(' | '));
 		});
+		if (map.top) [[2, -1], [3, 1]].forEach(([i, d]) => {
+			const D = start(dev, map, v); D.out.length = 0; D.run(`onArrow(${d},["value",127]);onArrow(${d},["value",0])`);
+			if (D.out.length !== 1) error(`${dev}, ${v.title}: top button ${i + 1} sends ${D.out.length} messages`); else if (CHECK) console.log(`  top ${i + 1} ${map.top[i][0].replace('\n', ' ')}: ${D.out[0]}`);
+		});
 		for (let i = 0; i < 8; i++) {
 			const q = press('onScene', `0,${i}`), does = q.sent.length > 0 || q.lit;
 			if (CHECK) console.log(`  button ${i + 1} ${side[i] ? side[i][0].replace('\n', ' ') : '-'}: ${q.sent.join(' ; ') || (q.lit ? '(lights or octave)' : '-')}`);
@@ -124,6 +129,7 @@ function tables(dev, map) {
 	let end = y;
 	map.views.forEach(v => { let z = y; v.rows.forEach(r => { if (r.t) s += `| ${span(z, r.n)}${one ? '' : ', ' + (r.where || v.where)} | ${r.t} |\n`; z += r.n; }); end = z; });
 	(map.after || []).forEach(r => { s += `| ${span(end, r.n)} | ${r.t} |\n`; end += r.n; });
+	if (map.top) { s += '\n| Tasto in alto | Funzione |\n|---|---|\n'; map.top.forEach((b, i) => { if (b) s += `| ${i + 1} | ${b[1]} |\n`; }); }
 	if (map.sideB) { s += '\n| Tasto a destra | Layout A | Layout B |\n|---|---|---|\n'; map.side.forEach((b, i) => { s += `| ${i + 1} | ${b[1]} | ${map.sideB[i][1]} |\n`; }); }
 	else { s += '\n| Tasto a destra | Funzione |\n|---|---|\n'; map.side.forEach((b, i) => { if (b) s += `| ${i + 1} | ${b[1]} |\n`; }); }
 	return s;
