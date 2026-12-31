@@ -15,7 +15,7 @@ outlets = 2;
 // </MODEL>
 
 const OFF = 0, DIM = 1, WHITE = 3, RED = 5, DRED = 7, AMBER = 9, DAMBER = 11, YELLOW = 13, GREEN = 21, BLUE = 45, DBLUE = 47, SRC = [49, 21, 57];
-let ready = 0, enabled = 0, page = 0, ruler = 0, since = 0, show = 0, dir = 0, arrows = [], sel = 0, layoutNow = 0, row = 0, arm = 0, cur = -1, D = null, stale = true;
+let ready = 0, enabled = 0, page = 0, ruler = 0, since = 0, show = 0, dir = 0, held = 0, arrows = [], sel = 0, layoutNow = 0, row = 0, arm = 0, cur = -1, D = null, stale = true;
 let mute = new Array(NT).fill(0), burst = new Array(NT).fill(0), snaps = new Array(16).fill(0);
 const C = { Morph: 0, Mutate: 0, Slack: 0, Bars: 4, Steps: 48, Seed: 1, Edit: 0, Motion: 0, Accel: 1, Groups: 0 };
 let mat = null, scn = null, matId = 0, scnId = 0, surface = null, bd = null, bs = null, leds = {};
@@ -71,7 +71,7 @@ function grab() {
 	timer.repeat();
 }
 function release() {
-	ruler = show = 0; again.cancel();
+	ruler = show = held = 0; again.cancel();
 	timer.cancel();
 	if (surface) {
 		if (mat) surface.call("release_control", "id", matId);
@@ -96,7 +96,7 @@ function onPad(args) {
 function press(x, y, on) {
 	if (y === (layoutNow ? 5 : 6) && (layoutNow || row === 2) && !(ruling() && on)) { outlet(0, "hold", x, on ? 1 : 0); return; }
 	if (!on) return;
-	if (ruling()) { if (ruler) ruler = 2; else show = Date.now() + 1000; outlet(1, "Steps", y * 8 + x + 1); return; }      // the pad is the last step
+	if (ruling()) { again.cancel(); if (ruler) ruler = 2; else show = Date.now() + 1000; outlet(1, "Steps", y * 8 + x + 1); return; }      // the pad is the last step
 	if (!layoutNow) {
 		if (y < 6) { const i = page * 48 + y * 8 + x; if (i < C.Steps) outlet(0, "toggle", sel, i); }
 		else if (y === 6) outlet(0, row === 1 ? "setmute" : "select", x);
@@ -114,16 +114,16 @@ function onScene(args) {
 	if (a[1] > 0) side(i); else if (i === 2) unrule();
 }
 // Steps - and Steps + on the arrows: one step at once, then on while held. For a second the grid shows the length,
-// and there a pad chooses it as with Length held
+// and there a pad chooses it as with Length held; with the key still held the pad stops the count
 const again = new Task(() => { nudge(); again.schedule(90); });
 function nudge() { show = Date.now() + 1000; C.Steps = Math.max(1, Math.min(64, C.Steps + dir)); outlet(1, "Steps", C.Steps); }
 function onArrow(d, args) {
 	const a = [].concat(args);
 	if (a[0] !== "value") return;
-	again.cancel();
-	if (a[1] > 0) { dir = d; nudge(); again.schedule(400); }
+	if (a[1] > 0) { held = d + 2; dir = d; again.cancel(); nudge(); again.schedule(400); }
+	else if (held === d + 2) { held = 0; again.cancel(); }
 }
-function ruling() { return ruler > 0 || Date.now() < show; }
+function ruling() { return ruler > 0 || held > 0 || Date.now() < show; }
 // Length released: a short press with no pad chosen changes the page
 function unrule() {
 	if (ruler === 1 && Date.now() - since < 350) page = !page && C.Steps > 48 ? 1 : 0;

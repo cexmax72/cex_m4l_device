@@ -971,7 +971,7 @@ Drum machine a sintesi con 8 voci e due pattern, **A** e **B**, fino a 64 passi.
 
 Bianco = posizione attuale: passo che suona, Morph, snapshot in uso, Burst premuto.
 
-**Per cambiare il numero di step** premi le frecce gialle **◄** e **►** in alto: uno step per volta. Per un secondo la griglia mostra la lunghezza in verde, con l'ultimo step bianco; in quel momento puoi anche premere direttamente il pad dell'ultimo step. Finché **Launchpad** è acceso nel device, le due frecce non spostano la griglia delle clip di Live.
+**Per cambiare il numero di step** premi le frecce gialle **◄** e **►** in alto: uno step per volta. Per un secondo la griglia mostra la lunghezza in verde, con l'ultimo step bianco; in quel momento, o finché tieni premuto uno dei due tasti gialli, puoi anche premere direttamente il pad dell'ultimo step. Finché **Launchpad** è acceso nel device, le due frecce non spostano la griglia delle clip di Live.
 
 **Altro modo:** nel layout A tieni premuto **Length**, il tasto rotondo giallo nella colonna a destra (il terzo dall'alto), e premi il pad dell'ultimo step.
 
