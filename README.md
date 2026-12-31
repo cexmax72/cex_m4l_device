@@ -68,6 +68,7 @@ Il nome porta alla scheda del device. Tutti i device sono completi e provati in 
 | [cex_midi_RandomSeq](#cex_midi_randomseq) | Ritmi e note casuali in scala, con memoria | Marbles | v4 |
 | [cex_midi_DrumMap](#cex_midi_drummap) | Batteria da una mappa di ritmi, Euclid e Sieve | Grids | v3 |
 | [cex_midi_Conductor e cex_midi_Part](#cex_midi_conductor-e-cex_midi_part) | Direttore generativo a cinque parti (due device) | un'idea di AMBIENTWS | v3, v2 |
+| [cex_midi_Cycles e cex_midi_CyclePart](#cex_midi_cycles-e-cex_midi_cyclepart) | Quattro anelli di numeri: melodia, ritmo, modulazione, eco (due device) | successioni di Fibonacci con modulo | v1, v1 |
 | [cex_midi_Permute](#cex_midi_permute) | Melodie numerate: tutti gli ordini di 8 note | permutazioni di Mersenne | v2 |
 | [cex_midi_Groove](#cex_midi_groove) | Misura la sincope di un ritmo e la porta dove vuoi | misura di Longuet-Higgins e Lee | v1 |
 | [cex_midi_Density](#cex_midi_density) | Matrice voci × tempo con densità a caso | Achorripsis di Xenakis | v1 |
@@ -90,15 +91,15 @@ Il nome porta alla scheda del device. Tutti i device sono completi e provati in 
 I modulatori hanno due versioni nella stessa cartella: `cex_midi_…`, che parte dalle note, e `cex_audio_…`, che parte dai transienti dell'audio.
 
 <!-- conteggio:inizio -->
-**Device creati: 55** (60 file `.amxd`)
+**Device creati: 57** (62 file `.amxd`)
 
 | Tipo | Quanti |
 |---|---|
 | Instrument | 23 |
 | Audio effect | 15 |
-| MIDI effect | 12 |
+| MIDI effect | 14 |
 | Modulatori (versione MIDI e audio) | 5 |
-| **Totale** | **55** |
+| **Totale** | **57** |
 <!-- conteggio:fine -->
 
 ## Installazione
@@ -2392,6 +2393,67 @@ Vale per `cex_midi_Conductor`: `cex_midi_Part` non usa il Launchpad.
 
 ---
 
+### cex_midi_Cycles e cex_midi_CyclePart
+
+Quattro anelli di numeri che girano insieme: ognuno può essere una melodia, un ritmo, una modulazione o un'eco che cambia nota. La griglia 8×8 è quella del Launchpad: premi un pad e parte l'anello che passa di lì. Le lunghezze diverse creano sfasamenti da sole.
+
+![cex_midi_Cycles, layout A](docs/img/cex_midi_Cycles_A.png)
+
+<details>
+<summary>Layout B, controlli, Launchpad e Roto-Control</summary>
+
+**Layout B – Performance**
+
+![cex_midi_Cycles, layout B](docs/img/cex_midi_Cycles_B.png)
+
+**cex_midi_CyclePart**
+
+![cex_midi_CyclePart](docs/img/cex_midi_CyclePart.png)
+
+- **Rings:** quattro anelli di numeri, ognuno con il suo ruolo. Il numero dopo è A × il penultimo + B × l'ultimo, e arrivato a **Size** riparte da zero: la sequenza torna sempre su se stessa, dopo al massimo 48 passi.
+- **Cycle:** la griglia mostra tutti gli anelli della regola, un colore per ciascuno; un clic fa ripartire da lì. **Size** 3–8, **A**, **B**, **Rate** da 1/1 a 1/32. **New rule** passa a un'altra regola. Certe regole hanno una o due note di introduzione prima dell'anello.
+- **Notes:** i numeri sono gradi della scala (quella di Live o un'altra). Octave, Gate, Velocity, **Accent** (sul numero più alto), **Rests** (quanti numeri tacciono), Chance.
+- **Drums:** per ogni numero scegli Kick, Snare, Hat, Open o silenzio (note 36, 38, 42, 46 di un Drum Rack); **Repeats** ripete il colpo sul numero più alto.
+- **Mod:** ogni numero è un valore fra **Min** e **Max**; con **Map** muove un parametro di Live, **Smooth** ammorbidisce i passaggi.
+- **Echo:** ogni nota che suoni fa partire l'anello, sempre più piano: **Echoes** quante ripetizioni, **Fade** quanto calano, **Shift** di quante ottave si spostano. Funziona anche con Live fermo.
+- **This track** suona l'anello sulla traccia del device; il piccolo **cex_midi_CyclePart** lo porta su un'altra traccia, con lo stesso **Link** (1–4), Transp e Velo.
+- **Align** fa ripartire tutti gli anelli insieme; **Sync** segue il trasporto di Live, altrimenti il device va da solo; 32 snapshot nel layout B.
+- **Roto-Control:** pagine *Ring 1–4* (regola e tempo) e *Ring 1–4 role* (comandi del ruolo).
+
+<!-- launchpad:cex_midi_Cycles -->
+**Launchpad Mini MK3**
+
+Vale per `cex_midi_Cycles`: `cex_midi_CyclePart` non usa il Launchpad. Nel layout A le luci mostrano la griglia dell'anello scelto: colore acceso = anello in uso, spento = gli altri anelli, bianco = numero che suona. Con **Size** sotto 8 la griglia è più piccola, in basso a sinistra.
+
+![cex_midi_Cycles, mappa del Launchpad](docs/img/cex_midi_Cycles_launchpad.svg)
+
+| Riga | Funzione |
+|---|---|
+| 1–8, layout A | la griglia dell'anello scelto: colonna = primo numero, riga = secondo (0 in basso). Un pad fa ripartire l'anello da lì |
+| 1, layout B | anello 1: acceso o spento; i quattro ruoli; **Rate** più lento o più veloce; **New rule** |
+| 2, layout B | anello 2: acceso o spento; i quattro ruoli; **Rate** più lento o più veloce; **New rule** |
+| 3, layout B | anello 3: acceso o spento; i quattro ruoli; **Rate** più lento o più veloce; **New rule** |
+| 4, layout B | anello 4: acceso o spento; i quattro ruoli; **Rate** più lento o più veloce; **New rule** |
+| 5–8, layout B | 32 snapshot: premi per richiamare; con **Save** tenuto si salva, con **Clear** tenuto si cancella |
+
+| Tasto a destra | Layout A | Layout B |
+|---|---|---|
+| 1 | cambia layout, anche sul device | cambia layout, anche sul device |
+| 2 | sceglie l'anello 1 | sceglie l'anello 1 |
+| 3 | sceglie l'anello 2 | sceglie l'anello 2 |
+| 4 | sceglie l'anello 3 | sceglie l'anello 3 |
+| 5 | sceglie l'anello 4 | sceglie l'anello 4 |
+| 6 | **Run** acceso o spento | **Run** acceso o spento |
+| 7 | regola precedente | tenuto: il pad premuto cancella lo snapshot |
+| 8 | regola seguente | tenuto: il pad premuto salva lo snapshot |
+<!-- /launchpad -->
+
+</details>
+
+**Motore:** script v8 · **Fonte:** l'idea di [Fibonacci Music Box](https://marcthespark.github.io/FibonacciMusicBox/), codice nostro · [Cartella](cex_midi_Cycles/) · [Scheda tecnica](cex_midi_Cycles/cex_midi_Cycles_PROGETTO.md) · [↑ Indice](#indice-dei-device)
+
+---
+
 ### cex_midi_Permute
 
 Suona fino a 8 note scelte, una volta ciascuna, in un ordine che ha un numero: con 8 note gli ordini sono 40 320, e lo stesso numero ridà sempre la stessa melodia. Va messo davanti a uno strumento.
@@ -3166,6 +3228,7 @@ La storia di ogni device è nella sua scheda tecnica.
 | 29/12/2026 | MorphDrum |
 | 30/12/2026 | Conductor v2: Key Path |
 | 30/12/2026 | Ventiquattro idee dai libri della biblioteca: 19 device nuovi fatti con `kit/`, metro additivo in MorphDrum v2, filtro per grano in GrainDelay v4, crivelli in Permute v2 e RandomSeq v4, Cadence in Conductor v3 e Part v2 |
+| 31/12/2026 | Cycles e CyclePart |
 
 ## Crediti e licenze
 

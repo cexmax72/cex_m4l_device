@@ -23,7 +23,8 @@ const VERSIONS = {
 	// made with kit/kit.js
 	cex_instr_Glisson: '1', cex_instr_Trainlet: '1', cex_instr_MeshDrum: '1', cex_instr_Banded: '1', cex_instr_CrossFM: '1', cex_instr_ModFM: '1', cex_instr_Transient: '1',
 	cex_audio_SpecDyn: '1', cex_audio_StableTrans: '1', cex_audio_CloudConv: '1', cex_audio_Mutation: '1', cex_audio_ChaosIn: '1',
-	cex_midi_Groove: '1', cex_midi_Density: '1', cex_midi_Screens: '1', cex_midi_Duel: '1', cex_midi_Row: '1', cex_midi_Windows: '1', cex_midi_TetraNet: '1'
+	cex_midi_Groove: '1', cex_midi_Density: '1', cex_midi_Screens: '1', cex_midi_Duel: '1', cex_midi_Row: '1', cex_midi_Windows: '1', cex_midi_TetraNet: '1',
+	cex_midi_Cycles: '1', cex_midi_CyclePart: '1'
 };
 
 // the same script in every device folder; name and version are its arguments

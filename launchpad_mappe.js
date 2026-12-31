@@ -50,6 +50,13 @@ function gridLeds(dir, p) {
 	vm.runInContext('init();show()', c);
 	return leds;
 }
+// lights of cex_midi_Cycles: its engine decides them, one set for each layout
+function cycleLights(lay) {
+	const got = {}, w = { post() { }, inlet: 0, messagename: '', arrayfromargs: a => Array.from(a), outlet: (n, ...a) => { const m = a.flat(9); got[m[0]] = m.slice(1); }, LiveAPI: function () { this.id = 1; this.get = k => (k === 'root_note' ? [0] : [0, 2, 4, 5, 7, 9, 11]); }, Date };
+	const c = vm.createContext(w); vm.runInContext(fs.readFileSync(path.join(__dirname, 'cex_midi_Cycles/cy_engine.js'), 'utf8'), c);
+	vm.runInContext(`init();[0,1,2].forEach(i=>{action('save');snap(i)});cur=1;lay=${lay};show()`, c);
+	return ['leds', 'side'].map(k => `msg("${k}",${got[k].join()})`).join(';');
+}
 function kit(dev, o = {}) {
 	const dir = path.join(__dirname, dev), I = JSON.parse(fs.readFileSync(path.join(dir, 'other/device.json'), 'utf8')), words = o.words || {};
 	const fill = I.top ? I.top[1].concat(new Array(8 - I.top[1].length).fill(null)) : new Array(8).fill(null);
@@ -210,6 +217,12 @@ module.exports = {
 		views: AB(['Melody', 'Bass', 'Chords', 'Ghost', 'Perc'].map(p => pct(p, `densità di **${p}**`)).concat([pct('Density', '**Density** di tutto')]).map(r => Object.assign(r, { s: ['density'] })),
 			['Density', 'Evolve', 'Breath', 'Drift'].map(p => pct(p, `**${p}**`)).concat([snaps(16)])),
 		side: effect(['Run', '**Run** acceso o spento'], ['Next\nchord', 'accordo seguente'], ['New\nkey', 'tonalità nuova, con il Key Path scelto'], ['Breathe', '**Breathe**: una pausa']) },
+	cex_midi_Cycles: { file: 'cy_launchpad.js', heading: 'cex_midi_Cycles e cex_midi_CyclePart', rows: [],
+		note: 'Vale per `cex_midi_Cycles`: `cex_midi_CyclePart` non usa il Launchpad. Nel layout A le luci mostrano la griglia dell\'anello scelto: colore acceso = anello in uso, spento = gli altri anelli, bianco = numero che suona. Con **Size** sotto 8 la griglia è più piccola, in basso a sinistra.',
+		views: [{ title: 'Layout A', where: 'layout A', sub: 'the ring you play', set: cycleLights(0), rows: [{ n: 8, l: 'Number b', s: ['7', '6', '5', '4', '3', '2', '1', '0'], p: i => `${i % 8}, ${7 - (i >> 3)}`, t: 'la griglia dell\'anello scelto: colonna = primo numero, riga = secondo (0 in basso). Un pad fa ripartire l\'anello da lì' }] },
+			{ title: 'Layout B', where: 'layout B', sub: 'the four rings', set: cycleLights(1), side: 'sideB', rows: [1, 2, 3, 4].map(i => names('Ring ' + i, ['On', 'Notes', 'Drums', 'Mod', 'Echo', 'Rate\nslower', 'Rate\nfaster', 'New\nrule'], `anello ${i}: acceso o spento; i quattro ruoli; **Rate** più lento o più veloce; **New rule**`)).concat([snaps(32)]) }],
+		side: [LAY, ...[1, 2, 3, 4].map(i => ['Ring\n' + i, `sceglie l'anello ${i}`]), ['Run', '**Run** acceso o spento'], ['Rule\nback', 'regola precedente'], ['New\nrule', 'regola seguente']],
+		sideB: [LAY, ...[1, 2, 3, 4].map(i => ['Ring\n' + i, `sceglie l'anello ${i}`]), ['Run', '**Run** acceso o spento'], CLEAR, SAVE] },
 	cex_midi_Permute: { file: 'pm_launchpad.js', setup: 'msg("order",8,4,3,0,5,2,7,4,1,6);msg("step",2)', rows: [],
 		views: AB([{ n: 8, l: 'Notes', s: ['8 (high)', '7', '6', '5', '4', '3', '2', '1 (low)'], p: i => (i > 55 ? String(i - 55) : ''), t: 'la melodia: le colonne sono i passi, le righe le note (grave in basso). Un pad porta la sua nota su quel passo, scambiandola con quella che c\'era; blu = passi che possono cambiare, ambra = passo che suona' }],
 			[names('Notes on', nums(8), 'le otto note accese o spente'), fader16('Index', '0', '100%', '**Index** in 16 parti'), names('Walk, Every', ['Hold', 'Next', 'Swap', 'Rnd', 'Every\n1', 'Every\n2', 'Every\n4', 'Every\n8'], '**Walk**; **Every**, ogni quanti cicli'), snaps(32)], 'the melody'),
